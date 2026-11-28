@@ -364,7 +364,7 @@
   }
   enviarB.addEventListener('click', () => enviar());
   // «Reconectar»: prueba ya, sin esperar a los 5 s; mientras prueba, el led parpadea.
-  reconectarB.addEventListener('click', () => { avisar('Probando la conexión…'); consultar().then(() => { if (!sinConexion) avisar(''); else avisar('Sigue sin conexión: se reintenta cada 5 s.'); }); });
+  reconectarB.addEventListener('click', () => { avisar('Comprobando la conexión…'); consultar().then(() => { if (!sinConexion) avisar(''); else avisar('Sigue sin conexión: se reintenta cada 5 s.'); }); });
 
   // ── Ponerse al día: acuses, avisos de Claude y versión nueva (decisión 419) ──
   let consultando = null;
@@ -389,7 +389,7 @@
       const volvio = sinConexion;
       let cambio = sinConexion;
       sinConexion = false;
-      if (volvio) avisar('');  // vuelta la conexión, se borra el aviso de sin conexión («Sigue sin conexión…», «Probando…»)
+      if (volvio) avisar('');  // vuelta la conexión, se borra el aviso de sin conexión («Sigue sin conexión…», «Comprobando…»)
       // Al volver la conexión, lo guardado sin enviar se puede enviar: se reintenta ya.
       if (volvio && preguntas.some(p => (borrador.preguntas[p.clave] || {}).estado === 'guardada')) { clearTimeout(reintento); reintento = setTimeout(() => enviar(), 300); }
       for (const p of preguntas) {
