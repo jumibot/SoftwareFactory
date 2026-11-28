@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 463 | 2026-11-28 | [Lo exterior va al lado de su caja o carpeta, en el lado que da afuera, no al otro lado de la figura](463-2026-11-28-lo-exterior-va-al-lado-de-su-caja-o-carpeta-en-el-lado-que-da-afuera-no-al-otro-lado-de-la-figura.md) |
 | 462 | 2026-11-28 | [Volver a abrir una página que ya está abierta la recarga en su propia pestaña](462-2026-11-28-volver-a-abrir-una-pagina-que-ya-esta-abierta-la-recarga-en-su-propia-pestana.md) |
 | 461 | 2026-11-28 | [La próxima versión de la SF es la 2.0.0, con las páginas que contestan y la skill de diagramas nueva](461-2026-11-28-la-proxima-version-de-la-sf-es-la-2-0-0-con-las-paginas-que-contestan-y-la-skill-de-diagramas-nueva.md) |
 | 460 | 2026-11-28 | [La herramienta «Respuestas» lista las preguntas del documento, con su estado, y lleva a cada una al pulsarla](460-2026-11-28-la-herramienta-respuestas-lista-las-preguntas-del-documento-con-su-estado-y-lleva-a-cada-una-al-pulsarla.md) |
