@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 475 | 2026-11-28 | [El árbol de Documentos del panel: qué entra, nombres por título, sitio y tema del proyecto también al activar rama](475-2026-11-28-el-arbol-de-documentos-del-panel-que-entra-nombres-por-titulo-sitio-y-tema-del-proyecto-tambien-al-activar-rama.md) |
 | 474 | 2026-11-28 | [La horizontal de un diagrama sale siempre que hay ancho, y los flujos de un carril se juntan como afluentes](474-2026-11-28-la-horizontal-de-un-diagrama-sale-siempre-que-hay-ancho-y-los-flujos-de-un-carril-se-juntan-como-afluentes.md) |
 | 473 | 2026-11-28 | [En una decisión, el «sí» va recto o las dos salidas van centradas bajo ella](473-2026-11-28-en-una-decision-el-si-va-recto-o-las-dos-salidas-van-centradas-bajo-ella.md) |
 | 472 | 2026-11-28 | [En el móvil se comenta una página seleccionando texto y pulsando «Comentar» en la herramienta Respuestas](472-2026-11-28-en-el-movil-se-comenta-una-pagina-seleccionando-texto-y-pulsando-comentar-en-la-herramienta-respuestas.md) |
