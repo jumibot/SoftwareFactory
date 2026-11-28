@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 470 | 2026-11-28 | [Las cajas del mismo tipo tienen el mismo tamaño en una figura](470-2026-11-28-las-cajas-del-mismo-tipo-tienen-el-mismo-tamano-en-una-figura.md) |
 | 469 | 2026-11-28 | [Lo exterior que arranca el flujo va lo primero, encima de la primera caja](469-2026-11-28-lo-exterior-que-arranca-el-flujo-va-lo-primero-encima-de-la-primera-caja.md) |
 | 468 | 2026-11-28 | [El botón Abrir del panel: qué documentos abre, de dónde y con qué tema](468-2026-11-28-el-boton-abrir-del-panel-que-documentos-abre-de-donde-y-con-que-tema.md) |
 | 467 | 2026-11-28 | [La SF declara sus tests igual que un proyecto regular](467-2026-11-28-la-sf-declara-sus-tests-igual-que-un-proyecto-regular.md) |
