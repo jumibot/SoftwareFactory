@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 460 | 2026-11-28 | [La herramienta «Respuestas» lista las preguntas del documento, con su estado, y lleva a cada una al pulsarla](460-2026-11-28-la-herramienta-respuestas-lista-las-preguntas-del-documento-con-su-estado-y-lleva-a-cada-una-al-pulsarla.md) |
 | 459 | 2026-11-28 | [Una página que se queda sin conexión con sf_proxy intenta reconectar cada 5 segundos o cuando se le pide](459-2026-11-28-una-pagina-que-se-queda-sin-conexion-con-sf-proxy-intenta-reconectar-cada-5-segundos-o-cuando-se-le-pide.md) |
 | 458 | 2026-11-28 | [La barra de enviar respuestas sigue a las herramientas del documento: con la barra lateral abierta, va en ella](458-2026-11-28-la-barra-de-enviar-respuestas-sigue-a-las-herramientas-del-documento-con-la-barra-lateral-abierta-va-en-ella.md) |
 | 457 | 2026-11-28 | [Lo que la orden de comprobar ha visto lanzar se guarda en sf/, versionado en develop](457-2026-11-28-lo-que-la-orden-de-comprobar-ha-visto-lanzar-se-guarda-en-sf-versionado-en-develop.md) |
