@@ -392,6 +392,10 @@ python -I -X utf8 <skills>/crear_documentos/scripts/respaldar.py <documento>.md 
 
 Copia el `.md` y su `.html` como `<nombre>_antes-<motivo>.<ext>`; el motivo son una o dos palabras de lo que cambia la versión nueva. Volver atrás es copiar de vuelta la versión respaldada, sin tocar git. Si ya hay un respaldo con ese nombre, se detiene: se elige otro motivo (qué hacer con dos vueltas del mismo motivo, y qué documentos se respaldan, está por decidir; la regla de cada vuelta es «Los documentos nuevos van a develop en cada vuelta y se ofrecen en el navegador», 216).
 
+## Abrir el documento
+
+Un documento generado se abre con la herramienta del mod `mcp__sf__abrir_pagina` (sf_proxy), nunca desde el disco ni con un navegador suelto: así lleva la herramienta de comentarios (el generador ya pone `#sf-documento` en todo documento con secciones) y, con preguntas abiertas, la de respuestas (434, 495).
+
 ## Comprobación
 
 Antes de entregar, con Playwright y el navegador instalado (sin el Chromium de Playwright, usa el Chrome o el Edge del equipo). **Primero, una sola orden**, que tiene que salir sin errores:
