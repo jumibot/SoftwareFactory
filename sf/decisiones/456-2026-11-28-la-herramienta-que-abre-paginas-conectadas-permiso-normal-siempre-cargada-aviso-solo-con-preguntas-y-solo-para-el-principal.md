@@ -1,0 +1,5 @@
+# La herramienta que abre páginas conectadas: permiso normal, siempre cargada, aviso solo con preguntas y solo para el principal
+
+Regla: la herramienta del mod que abre una página conectada por sf_proxy pide el permiso normal de Claude Code (el propietario elige «siempre» una vez; el plugin no la da por permitida); está siempre cargada, no escondida hasta buscarla; el aviso «Para contestar, ábrela desde Claude» sale solo en las páginas con preguntas, y la herramienta lo explica al usarla; y solo la usa el agente principal, oculta para los subagentes. El botón Abrir del panel lo conecta con sf_proxy la tarea 452, que hace el botón; la 475 deja preparado cómo se abre. La prueba de punta a punta se hace con el informe real de la 475, con su copia de respaldo.
+
+Porqué: que el propietario apruebe lo que abre páginas; que Claude no abra la página desde disco por olvido; que el aviso no sea ruido donde no hay nada que contestar; que las respuestas lleguen a quien habla con el propietario; y que dos tareas no toquen el mismo código (norma del propietario, 28/11/2026, tarea 475).

@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 456 | 2026-11-28 | [La herramienta que abre páginas conectadas: permiso normal, siempre cargada, aviso solo con preguntas y solo para el principal](456-2026-11-28-la-herramienta-que-abre-paginas-conectadas-permiso-normal-siempre-cargada-aviso-solo-con-preguntas-y-solo-para-el-principal.md) |
 | 455 | 2026-11-28 | [En una secuencia, lo exterior es una flecha más hacia una bolita al lado](455-2026-11-28-en-una-secuencia-lo-exterior-es-una-flecha-mas-hacia-una-bolita-al-lado.md) |
 | 454 | 2026-11-28 | [En el ordenador, la vertical usa el ancho que hay y admite varias columnas](454-2026-11-28-en-el-ordenador-la-vertical-usa-el-ancho-que-hay-y-admite-varias-columnas.md) |
 | 453 | 2026-11-28 | [Cada caja va cerca de las cajas con las que se une, no debajo de otras que no son suyas](453-2026-11-28-cada-caja-va-cerca-de-las-cajas-con-las-que-se-une-no-debajo-de-otras-que-no-son-suyas.md) |
