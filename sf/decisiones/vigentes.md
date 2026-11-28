@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 466 | 2026-11-28 | [Recomendación: en una decisión, el camino directo es el del sí](466-2026-11-28-recomendacion-en-una-decision-el-camino-directo-es-el-del-si.md) |
 | 465 | 2026-11-28 | [La vertical ancha del ordenador mide unos 760 px](465-2026-11-28-la-vertical-ancha-del-ordenador-mide-unos-760-px.md) |
 | 464 | 2026-11-28 | [Las dos salidas de una decisión van al mismo nivel, con la condición centrada entre ellas](464-2026-11-28-las-dos-salidas-de-una-decision-van-al-mismo-nivel-una-junto-a-otra-bajo-la-decision.md) |
 | 463 | 2026-11-28 | [Lo exterior va al lado de su caja o carpeta, en el lado que da afuera, no al otro lado de la figura](463-2026-11-28-lo-exterior-va-al-lado-de-su-caja-o-carpeta-en-el-lado-que-da-afuera-no-al-otro-lado-de-la-figura.md) |
