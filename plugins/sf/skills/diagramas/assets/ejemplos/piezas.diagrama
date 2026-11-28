@@ -1,18 +1,18 @@
 tipo: piezas
-titulo: Las piezas del plugin sf
-descripcion: Qué lleva plugins/sf, cómo se usan entre sí y de qué depende.
+titulo: Las piezas de la tienda web
+descripcion: Qué lleva la aplicación, cómo se usan entre sí y de qué depende.
 foco: hooks
 nodos:
-  cmd: Comandos | /sf y /sf_…
-  hooks: Mod de estado | hooks/ · panel
-  tools: Herramientas | cola.py · kit
+  cmd: Páginas | /tienda y /cesta
+  hooks: Servidor web | rutas · sesión
+  tools: Herramientas | lector · informes
   tests: Pruebas | tests/ · unittest
-  tpl: Plantillas | reglas de proyecto
-  skills: Skills | método y documentos
-  deps: Dependencias | threejs · oklch · gsap | externo
+  tpl: Plantillas | correos y facturas
+  skills: Módulos | pagos y envíos
+  deps: Dependencias | pasarela · mapas | externo
 zonas:
-  plugin: PLUGIN SF · PLUGINS/SF/ | mod, tools, tests, tpl, skills
-  mod: MOD · HOOKS/ | cmd, hooks
+  plugin: APLICACIÓN · APP/ | web, tools, tests, tpl, skills
+  web: WEB · RUTAS/ | cmd, hooks
 flechas:
   cmd > hooks: ABRE
   hooks > tools: LANZA
@@ -20,10 +20,10 @@ flechas:
   skills > tools: USAN
   skills > deps: DEPENDEN DE
 fichas:
-  cmd: /sf abre el panel; los demás, en register.tsx.
-  hooks: panel.tsx pinta el panel; cola.ts lanza cola.py; contexto.ts entrega las reglas.
-  tools: cola.py, configuracion.py y el kit de documentos.
-  tests: Se pasan antes de cerrar cada tarea.
-  tpl: claude-sf.md y claude-sf-metodologia.md, que entrega el mod.
-  skills: metodologia, orquestacion, flujo_tareas, crear_documentos…
-  deps: Skills externas, tal cual, fijadas en el catálogo.
+  cmd: /tienda enseña el catálogo; /cesta, lo elegido.
+  hooks: rutas.py atiende cada página; sesion.py guarda la cesta; correo.py avisa.
+  tools: lector.py, informes.py y la copia de seguridad.
+  tests: Se pasan antes de cada versión.
+  tpl: El correo de confirmación y la factura, que envía el servidor.
+  skills: pagos, envíos, existencias, cupones…
+  deps: Servicios externos, tal cual, con su versión fijada.

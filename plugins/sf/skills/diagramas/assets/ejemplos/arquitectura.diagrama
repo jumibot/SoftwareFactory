@@ -1,30 +1,30 @@
 tipo: arquitectura
-titulo: Arquitectura de la SF
-descripcion: Del repositorio fuente al proyecto: RELEASE publica, ACTUALIZAR instala, cola.py escribe la cola y el panel la lee.
+titulo: Arquitectura de la tienda
+descripcion: Del catálogo al cliente: PUBLICAR fija los precios, ACTUALIZAR los instala, el lector escribe los pedidos y el panel los lee.
 foco: plug
 nodos:
-  dev: develop | rama de trabajo
-  main: main · vX.Y.Z | lo publicado
-  plug: Plugin sf | instalado
-  cola: cola.py | ~/.claude/sf/
-  pet: peticiones.json | la cola
-  panel: Panel | el mod, /sf
+  cat: borrador | catálogo de trabajo
+  pub: publicado · v12 | lo que se vende
+  plug: Tienda web | instalada
+  lect: lector.py | /srv/tienda/
+  pet: pedidos.json | la lista
+  panel: Panel | el encargado, /panel
 zonas:
-  repo: REPOSITORIO | dev, main
-  equipo: EQUIPO · ~/.CLAUDE | cola, plug
-  proyecto: PROYECTO · .SF/ | pet, panel
+  oficina: OFICINA | cat, pub
+  servidor: SERVIDOR · /SRV | lect, plug
+  almacen: ALMACÉN · /DATOS | pet, panel
 flechas:
-  dev > main: RELEASE
-  main > plug: ACTUALIZAR | rojo
-  plug > cola: COPIA
-  cola > pet: ESCRIBE
+  cat > pub: PUBLICAR
+  pub > plug: ACTUALIZAR | rojo
+  plug > lect: COPIA
+  lect > pet: ESCRIBE
   panel > pet: LEE | discontinua
 fichas:
-  dev: La rama de trabajo; cada tarea entra por squash.
-  main: Lo que instalan los proyectos.
-    - RELEASE: sube la versión, pasa develop a main y pone el tag
-  plug: Instalado desde el catálogo softwarefactory.
+  cat: El catálogo de trabajo; cada cambio se revisa antes.
+  pub: Lo que ve el cliente.
+    - PUBLICAR: fija los precios, pasa el borrador a publicado y le pone número
+  plug: Instalada desde el catálogo publicado.
     - ACTUALIZAR (rojo): instala la versión publicada
-  cola: El lanzador; la única vía para escribir la cola.
-  pet: Tareas, pasos y estados, en .sf/.
-  panel: Lo pinta el mod de estado; lee la cola y lanza cola.py.
+  lect: El lector; la única vía para escribir los pedidos.
+  pet: Pedidos, líneas y estados, en /datos.
+  panel: Lo usa el encargado; lee los pedidos y lanza el lector.

@@ -19,6 +19,13 @@
 /* Forma según el ancho de la figura: la horizontal desde 800 px de contenedor; por debajo, la vertical. */
 .diagrama .solo-estrecho { display: none; }
 @container (max-width: 799px) { .diagrama .solo-ancho { display: none; } .diagrama .solo-estrecho { display: block; } }
+/* Una horizontal más ancha que la figura (decisión 431): por defecto, la vertical; con «Horizontal», ella, con scroll
+   lateral dentro de la figura (la página no se desliza). */
+.diagrama .d-h-scroll { display: none; }
+.diagrama[data-d-orientacion="horizontal"] .d-h-scroll { display: block; }
+.diagrama[data-d-orientacion="horizontal"] .d-v-scroll { display: none; }
+.diagrama .d-desliza { overflow-x: auto; max-width: 100%; }
+.diagrama .d-desliza > svg.ancho { max-width: none; }
 
 /* Nodos que se pulsan y resaltado del recorrido */
 .diagrama [data-nodo][tabindex] { cursor: pointer; outline: none; }
@@ -171,6 +178,9 @@
 .d-gen .d-punta { fill: var(--texto-suave, #555); fill: context-stroke; }
 .d-gen .d-punta-on { fill: var(--primario-linea, var(--primario, #00726b)); }
 .d-gen .d-ini, .d-gen .d-fin, .d-gen .d-punto { fill: var(--texto-suave, #555); }
+/* lo de fuera (447): la bolita sólida (la interfaz), quién está detrás y, si es una persona, su icono */
+.d-gen .d-fuera .d-bola, .d-gen .d-icono-persona { fill: var(--texto-suave, #555); }
+.d-gen text.d-fuera-n { fill: var(--d-rotulo, var(--texto-suave, #555)); font-family: ui-monospace, Consolas, monospace; letter-spacing: .04em; }
 .d-gen .foco .d-punto { fill: var(--primario-linea, var(--primario, #00726b)); }
 .d-gen .d-fin-a { fill: none; stroke: var(--texto-suave, #555); stroke-width: 1.2; }
 .d-gen .d-nota-c { fill: var(--fondo-medio, #ebeae7); stroke: none; }
@@ -228,12 +238,20 @@
 .d-gen:not([data-d-forma="croqueta"]) svg[data-forma="croqueta"], .d-gen[data-d-forma="croqueta"] svg[data-forma="redondeada"] { display: none !important; }
 .diagrama[data-d-orientacion="vertical"] .solo-ancho, .diagrama[data-d-orientacion="horizontal"] .solo-estrecho { display: none; }
 .diagrama[data-d-orientacion="vertical"] .solo-estrecho, .diagrama[data-d-orientacion="horizontal"] .solo-ancho { display: block; }
+/* La vertical ancha (decisión 454): del ancho de la página, para el ordenador; la de 400, para el móvil. La figura
+   enseña una u otra según su ancho; las dos siguen las demás reglas (orientación, variantes). */
+.diagrama svg.vertical.d-vw, .d-gen:not(.d-no-letra) svg.vertical.d-vw { max-width: 640px; }
+@container (max-width: 599px) { .diagrama svg.d-vw { display: none !important; } }
+@container (min-width: 600px) { .diagrama svg.d-vn { display: none !important; } }
 /* Sin horizontal en la variante que se ve (data-sin-h: las variantes sin ella): sus notas, las de la vertical; y, si se
    elige «Horizontal», el aviso de que no cabe. Nunca se queda sin dibujo: su vertical no es solo-estrecho. */
 .d-gen .d-aviso-h { display: none; margin: 0 0 .6rem; font-size: .875rem; color: var(--texto-suave, #555); }
 .d-gen:is([data-sin-h~="desplegadas-redondeada"][data-d-cajas="desplegadas"]:not([data-d-forma="croqueta"]), [data-sin-h~="desplegadas-croqueta"][data-d-cajas="desplegadas"][data-d-forma="croqueta"], [data-sin-h~="plegadas-redondeada"]:is([data-d-cajas="plegadas"], [data-d-cajas="acordeon"]):not([data-d-forma="croqueta"]), [data-sin-h~="plegadas-croqueta"]:is([data-d-cajas="plegadas"], [data-d-cajas="acordeon"])[data-d-forma="croqueta"]) svg.d-notas-svg.vertical { display: block; }
-.d-gen:is([data-sin-h~="desplegadas-redondeada"][data-d-cajas="desplegadas"]:not([data-d-forma="croqueta"]), [data-sin-h~="desplegadas-croqueta"][data-d-cajas="desplegadas"][data-d-forma="croqueta"], [data-sin-h~="plegadas-redondeada"]:is([data-d-cajas="plegadas"], [data-d-cajas="acordeon"]):not([data-d-forma="croqueta"]), [data-sin-h~="plegadas-croqueta"]:is([data-d-cajas="plegadas"], [data-d-cajas="acordeon"])[data-d-forma="croqueta"]) svg.d-notas-svg.solo-ancho { display: none !important; }
+.d-gen:is([data-sin-h~="desplegadas-redondeada"][data-d-cajas="desplegadas"]:not([data-d-forma="croqueta"]), [data-sin-h~="desplegadas-croqueta"][data-d-cajas="desplegadas"][data-d-forma="croqueta"], [data-sin-h~="plegadas-redondeada"]:is([data-d-cajas="plegadas"], [data-d-cajas="acordeon"]):not([data-d-forma="croqueta"]), [data-sin-h~="plegadas-croqueta"]:is([data-d-cajas="plegadas"], [data-d-cajas="acordeon"])[data-d-forma="croqueta"]) svg.d-notas-svg:is(.solo-ancho, .d-h-scroll) { display: none !important; }
 .d-gen:is([data-sin-h~="desplegadas-redondeada"][data-d-cajas="desplegadas"]:not([data-d-forma="croqueta"]), [data-sin-h~="desplegadas-croqueta"][data-d-cajas="desplegadas"][data-d-forma="croqueta"], [data-sin-h~="plegadas-redondeada"]:is([data-d-cajas="plegadas"], [data-d-cajas="acordeon"]):not([data-d-forma="croqueta"]), [data-sin-h~="plegadas-croqueta"]:is([data-d-cajas="plegadas"], [data-d-cajas="acordeon"])[data-d-forma="croqueta"])[data-d-orientacion="horizontal"] .d-aviso-h { display: block; }
+/* Una vista que no cabe en horizontal, en una figura que sí (474): su vertical siempre; si se elige «Horizontal», lo dice. */
+.d-gen .d-aviso-h-vista { display: none; margin: 0 0 .6rem; font-size: .875rem; color: var(--texto-suave, #555); }
+.d-gen[data-d-orientacion="horizontal"] .d-aviso-h-vista { display: block; }
 /* Plegar una caja sola: el circulito de su esquina (lo monta diagramas.js; sin JavaScript no sale). La caja crece o
    encoge en su sitio y sus flechas la siguen; las demás no se mueven. */
 .d-gen .d-plegado { display: none; }
@@ -279,7 +297,7 @@
 /* Con el chip a la vista, el nombre y el detalle bajan un poco para dejarle sitio (translate: se suma al de la letra). */
 .d-gen:not(.d-no-chips) .d-con-chip > :is(.d-nn, .d-sb) { translate: 0 7px; }
 .d-gen:not(.d-no-chips) .d-plegar[style] { translate: var(--dx) var(--dy); }
-.d-gen .d-chip-c { fill: none; stroke: var(--texto-suave, #555); stroke-opacity: .5; stroke-width: .8; }
+.d-gen .d-chip-c { fill: none; stroke: var(--texto-suave, #555); stroke-opacity: .8; stroke-width: .8; }   /* 3:1 o más (WCAG 1.4.11) */
 .d-gen text.d-chip { font-family: ui-monospace, Consolas, monospace; letter-spacing: .1em; fill: var(--texto, #1a1a1a); }
 /* Detalle de las cajas: sans o mono (la de diagram-design). */
 .d-gen[data-d-detalle="mono"] .d-nodo > text.d-sb { font-family: ui-monospace, Consolas, monospace; }
@@ -295,8 +313,8 @@
 .d-gen:is([data-d-tamano-nota="compacto"], [data-d-tamano-nota="amplio"]) [data-tam="normal"],
 .d-gen:not([data-d-lugar-nota="lado"]) svg[data-lugar="lado"],
 .d-gen:is([data-d-lugar-nota="lado"], [data-d-lugar-nota="debajo"]) svg.ancho .d-notas-g,
-.d-gen[data-d-lugar-nota="lado"] svg.solo-ancho[data-lugar="debajo"],
-.d-gen.d-hueco[data-d-lugar-nota="hueco"] svg.solo-ancho[data-lugar="debajo"] { display: none !important; }
+.d-gen[data-d-lugar-nota="lado"] svg:is(.solo-ancho, .d-h-scroll)[data-lugar="debajo"],
+.d-gen.d-hueco[data-d-lugar-nota="hueco"] svg:is(.solo-ancho, .d-h-scroll)[data-lugar="debajo"] { display: none !important; }
 .d-gen .d-fila > svg { min-width: 0; }
 .d-gen[data-d-lugar-nota="lado"] .d-fila:has(> svg.d-notas-svg) { display: flex; align-items: flex-start; }
 .d-gen[data-d-lugar-nota="lado"] .d-fila > svg.ancho { flex: 960 1 0; }

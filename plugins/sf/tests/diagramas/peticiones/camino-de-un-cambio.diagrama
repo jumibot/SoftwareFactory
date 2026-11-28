@@ -1,0 +1,97 @@
+objetivo: Que el propietario y quien desarrolle con la SF vean, al empezar el documento, por qué ramas pasa un cambio hasta publicarse, quién lo mueve y dónde hace falta el OK del propietario.
+concepto: El trabajo de una tarea nace en su rama, que sale de develop; el subagente lo hace en su rama auxiliar y el principal lo trae. Se prueba con develop dentro y, con el OK del propietario, entra en develop como un solo commit que se sube a GitHub. Más tarde, RELEASE pasa develop a main con un tag de versión.
+puntos-clave:
+  Cada tarea tiene su rama, que sale de develop. | tarea
+  El subagente hace sus commits en su rama auxiliar y el principal los trae. | trab > traer
+  Se prueba con lo último de develop dentro. | probar
+  Sin el OK no entra nada en develop; si hay que corregir, vuelve al subagente. | probar > ok > trab
+  Entra en develop como un solo commit, y develop se sube a GitHub. | ok > squash > subir
+  Publicar es otro paso, más tarde: develop pasa a main con su tag. | subir > rel
+modulos-clave: tarea, aux, dev, pub, trab, traer, probar, ok, squash, subir, rel
+interconexiones-clave:
+  trab > traer
+  ok > squash
+  ok > trab
+  subir > rel
+decisiones: ok
+actores: principal, subagente, propietario
+glosario:
+  develop | la rama donde se junta lo terminado
+  main | la rama con lo publicado, la que instalan los proyectos
+  rama de la tarea | feature/NN-nombre, una por tarea, desde develop
+  rama auxiliar | sub-NN, la del subagente, en su propio worktree
+  squash | juntar todos los commits de la rama en uno solo al entrar en develop
+  Activar rama | botón del panel que integra develop en la rama y la activa para probar
+  RELEASE | botón del panel que publica una versión
+  tag | la marca de versión, vX.Y.Z, de cada publicación
+
+tipo: proceso
+titulo: El camino de un cambio
+descripcion: De la rama de la tarea a develop con el OK del propietario, y de develop a main al publicar.
+pie: SF · REPOSITORIO | UNA RAMA POR TAREA
+foco: ok
+nodos:
+  trab: Hacer los commits de trabajo | el subagente, en su worktree
+  traer: Traer sus commits | sin mezclar: solo avanza la rama
+  probar: Probar con develop dentro | Activar rama, en el panel
+  ok: ¿Da el OK el propietario? | dec
+  squash: Juntar la tarea en un commit | con sus pasos en el mensaje
+  subir: Subir develop a GitHub | revisa antes lo que sale
+  rel: Publicar una versión | RELEASE: main recibe develop y el tag
+flechas:
+  inicio > trab
+  trab > traer: SUS COMMITS | flujo
+  traer > probar | flujo
+  probar > ok | flujo
+  ok > squash: SÍ, CERRAR | flujo
+  ok > trab: CORREGIR | vuelta
+  squash > subir | flujo
+  subir > rel: CUANDO SE PIDA | discontinua
+exterior:
+  subir > github: PUSH DE DEVELOP | quien=GitHub | sistema
+  rel > github2: PUSH DE MAIN Y TAG | quien=GitHub | sistema
+zonas:
+  tarea: RAMA DE LA TAREA | traer, probar, ok | Sale de develop al poner la tarea en curso; aquí se prueba y se cierra
+  aux: RAMA AUXILIAR | trab | Sale de la rama de la tarea; en ella trabaja el subagente
+  dev: DEVELOP | squash, subir | Donde se junta lo terminado
+  pub: MAIN | rel | Lo publicado, con su tag
+carriles:
+  aux > tarea: SUS COMMITS
+  tarea > dev: SQUASH CON EL OK
+  dev > pub: RELEASE
+fichas:
+  trab: Todo el trabajo de la tarea lo hace su subagente.
+    - Antes, el principal crea la rama de la tarea desde develop.
+    - codigo: sub-NN, en su propio worktree
+    - Cada commit lleva el número de la tarea.
+    - Nunca toca la rama de la tarea.
+  traer: El principal revisa el cambio y lo trae.
+    - codigo: git merge --ff-only sub-NN
+    - Solo avanza la rama: no hay commit de mezcla.
+    - Activar rama adelanta también la auxiliar, para que esto siga valiendo.
+  probar: El propietario pulsa Activar rama.
+    - Integra develop en la rama (merge) y la activa.
+    - Si choca, lo deshace y lo resuelve el subagente.
+  ok: Lo decide el propietario, con Cerrar o en el chat.
+    - SÍ: la tarea se cierra y entra en develop.
+    - CORREGIR: el subagente sigue en su rama auxiliar.
+  squash: Todos los commits de la rama, en uno solo.
+    - codigo: git merge --squash
+    - El título es el de la tarea, con su número.
+    - Se deshace entero con un git revert.
+  subir: Sube develop al remoto del proyecto.
+    - Con el repositorio público, revisa antes lo que sale.
+    - Si no sube, la tarea se cierra igual y se sube luego.
+    - Después borra la rama y recoge el subagente.
+  rel: Solo cuando el propietario lo pide, con RELEASE.
+    - Sube la versión en un commit, en develop.
+    - main avanza hasta develop y recibe el tag.
+    - Sube develop, main y el tag a GitHub.
+recorrido:
+  trab: Al poner la tarea en curso, Claude crea su rama desde develop; el subagente trabaja en una rama auxiliar que sale de ella.
+  trab > traer: Cuando termina, el principal revisa el cambio y trae sus commits a la rama de la tarea.
+  probar: El propietario pulsa Activar rama: la rama recibe lo último de develop y queda activa para probar.
+  ok > trab: Si hay que corregir algo, vuelve al subagente, que sigue vivo hasta el cierre.
+  ok > squash: Con el OK, la tarea entra en develop como un solo commit.
+  subir: develop sube a GitHub; la rama de la tarea se borra.
+  subir > rel: Publicar es aparte: cuando el propietario pulsa RELEASE, develop pasa a main con su tag.

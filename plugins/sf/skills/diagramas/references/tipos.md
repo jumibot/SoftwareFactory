@@ -1,6 +1,6 @@
 # Tipos de diagrama
 
-Los 45 tipos de diagram-design (commit `f24d98b`), con sus convenciones y límites, y su forma vertical en la SF. Se elige por lo que se quiere enseñar; si dos encajan, el del eje dominante; si una tabla de tres columnas dice lo mismo, la tabla. El detalle fino de cada tipo, en `references/type-<tipo>.md` del repositorio de origen, en ese commit.
+Los 45 tipos de diagram-design (revisión `f24d98b`), con sus convenciones y límites, y su forma vertical en la SF. Se elige por lo que se quiere enseñar; si dos encajan, el del eje dominante; si una tabla de tres columnas dice lo mismo, la tabla. El detalle fino de cada tipo, en `references/type-<tipo>.md` del repositorio de origen, en esa revisión.
 
 **Primero el comportamiento.** Si lo que importa es cómo se comporta (un cuello de botella, un ciclo de vida con esperas y salidas, controles por dónde se aplican), se elige antes el patrón y luego el tipo:
 

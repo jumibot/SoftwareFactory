@@ -98,6 +98,7 @@ def _diagramas():
     selectores = {clave: _opciones(*valores) for clave, valores in modulo.SELECTORES.items()}
     temas = sorted(p.stem for p in TEMAS.glob("*.json"))
     selectores["tema"] = _opciones("documento", *temas)
+    selectores["marco"] = _si_no    # el marco exterior de la figura (la casilla «Tarjeta»: borde y esquinas)
     return selectores
 
 
@@ -134,6 +135,7 @@ POR_DEFECTO = {
     "recuadros": {"filete": "si"},
     "lectura": {"menu": "botones"},
     "aparte": {"escenario": "derivado", "hud": "primario"},
+    "diagramas": {"marco": "si"},
 }
 CLAVES = {"version", "origen", "nombre", "historial", *CATALOGO}
 
@@ -475,6 +477,12 @@ def aplicar_diagramas(html: str, estilo: dict | None) -> str:
         for clave, valor in ajustes.items():
             if clave == "tema" and valor == "documento":
                 tag = re.sub(r'\sdata-d-tema="[^"]*"', "", tag)
+                continue
+            if clave == "marco":      # sin marco: la figura sin la tarjeta (borde y esquinas); el aire, el de la figura
+                sin = valor in ("no", False)
+                clases = re.search(r'class="([^"]*)"', tag).group(1).split()
+                clases = [c for c in clases if c != "d-no-tarjeta"] + (["d-no-tarjeta"] if sin else [])
+                tag = re.sub(r'class="[^"]*"', f'class="{" ".join(clases)}"', tag, count=1)
                 continue
             atributo = f'data-d-{clave}="{valor}"'
             if re.search(rf'\sdata-d-{re.escape(clave)}="', tag):

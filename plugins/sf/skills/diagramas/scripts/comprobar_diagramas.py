@@ -92,7 +92,8 @@ MEDIR = r"""
     res.figuras.push(f);
     const R = caja(svg), papel = fondoPagina(svg);
     f.papel = papel;
-    if (R.x < -0.5 || R.x + R.w > innerWidth + 0.5) f.errores.push(`el dibujo se sale de la pantalla (${Math.round(R.x)}–${Math.round(R.x + R.w)} px)`);
+    // una horizontal con scroll lateral (decisión 431) va más ancha que la pantalla: su ancho no es error
+    if (!svg.closest('.d-desliza') && (R.x < -0.5 || R.x + R.w > innerWidth + 0.5)) f.errores.push(`el dibujo se sale de la pantalla (${Math.round(R.x)}–${Math.round(R.x + R.w)} px)`);
 
     // Accesibilidad
     const rol = svg.getAttribute('role');
@@ -104,6 +105,11 @@ MEDIR = r"""
 
     // Visible él y todo lo que lo contiene dentro del svg (un grupo oculto oculta a sus hijos: las notas de otro tamaño).
     const visto = e => { for (let x = e; x && x !== svg; x = x.parentElement) if (!visible(x)) return false; return true; };
+    // Cada elemento, una vez (decisión 428): ni una caja ni una carpeta dos veces en un mismo dibujo.
+    const veces = {};
+    svg.querySelectorAll('g[data-nodo]').forEach(g => { if (visto(g)) veces['«' + g.dataset.nodo + '»'] = (veces['«' + g.dataset.nodo + '»'] || 0) + 1; });
+    svg.querySelectorAll('.d-zona-g[data-nombre]').forEach(g => { if (visto(g)) veces['la carpeta «' + g.dataset.nombre + '»'] = (veces['la carpeta «' + g.dataset.nombre + '»'] || 0) + 1; });
+    Object.entries(veces).filter(([, v]) => v > 1).forEach(([k, v]) => f.errores.push(`${k} se dibuja ${v} veces: cada elemento, una vez`));
     const formas = [...svg.querySelectorAll('rect, circle, ellipse, polygon, path, line, polyline')].filter(e => !enDefs(e) && visto(e));
     const textos = [...svg.querySelectorAll('text')].filter(e => !enDefs(e) && visto(e) && (e.textContent || '').trim());
     const tieneTrazo = e => { const cs = getComputedStyle(e); return cs.stroke !== 'none' && parseFloat(cs.strokeWidth) > 0 && rgba(cs.stroke); };
@@ -206,6 +212,12 @@ MEDIR = r"""
         const d = Math.hypot(Math.max(b.x - x, 0, x - b.x - b.w), Math.max(b.y - y, 0, y - b.y - b.h));
         if (d < mejor) { mejor = d; en = s; }
       }
+      // la de una entrada o una salida de fuera (451) puede ir junto a su bolita, al final de su flecha corta
+      const fu = svg.querySelector(`[data-fuera="${CSS.escape(g.dataset.de)}"], [data-fuera="${CSS.escape(g.dataset.a)}"]`);
+      if (fu) {
+        const cf = caja(fu.querySelector('circle.d-bola, .d-icono-persona') || fu);
+        mejor = Math.min(mejor, Math.hypot(Math.max(cf.x - b.x - b.w, 0, b.x - cf.x - cf.w), Math.max(cf.y - b.y - b.h, 0, b.y - cf.y - cf.h)));
+      }
       if (mejor > 16 * k) f.errores.push(`la etiqueta «${nombreTexto(t)}» queda a ${Math.round(mejor / k)} de su flecha (${g.dataset.de} → ${g.dataset.a}): junto a ella`);
       else if (svg.querySelector(`[data-nodo="${CSS.escape(g.dataset.de)}"].dec`) && L > 240 && en > Math.max(120, L / 3))
         f.avisos.push(`la etiqueta «${nombreTexto(t)}» queda lejos de la decisión de la que sale (${g.dataset.de}): cerca de ella`);
@@ -227,7 +239,20 @@ MEDIR = r"""
           const x = cx(A) + (cx(B) - cx(A)) * i / 40, y = cy(A) + (cy(B) - cy(A)) * i / 40;
           return x > o.c.x + 2 && x < o.c.x + o.c.w - 2 && y > o.c.y + 2 && y < o.c.y + o.c.h - 2;
         }));
-        if (medio.length) f.avisos.push(`«${nodo[n].nombre}» queda lejos de «${nodo[v].nombre}», la única con que se une (en medio, «${medio.map(([, o]) => o.nombre).join('», «')}»): ¿al lado, en otra columna?`);
+        if (medio.length) f.avisos.push(`«${nodo[n].nombre}» queda lejos de «${nodo[v].nombre}», la única con que se une (en medio, «${medio.map(([, o]) => o.nombre).join('», «')}»): la colocación es de la skill, que no la acerca`);
+      });
+      // Cada caja, cerca de las que se une (decisión 453): una flecha que salta dos cajas o más que no son suyas (ni se
+      // unen con ninguna de sus dos puntas), aviso. Las vueltas atrás no cuentan.
+      const vistas_ = new Set();
+      svg.querySelectorAll('path[data-de][data-a]').forEach(p => {
+        const a = p.dataset.de, b = p.dataset.a, k = a + '>' + b;
+        if (!visto(p) || a === b || !nodo[a] || !nodo[b] || vistas_.has(k) || p.classList.contains('vuelta')) return;
+        vistas_.add(k);
+        const A = nodo[a].c, B = nodo[b].c, cx = r => r.x + r.w / 2, cy = r => r.y + r.h / 2;
+        const ajenas = Object.entries(nodo).filter(([n, o]) => n !== a && n !== b && !(vec[n] && (vec[n].has(a) || vec[n].has(b)))
+          && [...Array(41).keys()].some(i => { const x = cx(A) + (cx(B) - cx(A)) * i / 40, y = cy(A) + (cy(B) - cy(A)) * i / 40;
+            return x > o.c.x + 2 && x < o.c.x + o.c.w - 2 && y > o.c.y + 2 && y < o.c.y + o.c.h - 2; }));
+        if (ajenas.length >= 2) f.avisos.push(`la flecha de «${nodo[a].nombre}» a «${nodo[b].nombre}» salta ${ajenas.length} cajas que no son suyas («${ajenas.map(([, o]) => o.nombre).join('», «')}»): cada caja, cerca de las que se une`);
       });
       // Un flujo lineal va recto si cabe: una cadena de tres pasos o más dentro de una zona (cada uno, una entrada y una
       // salida dentro de ella) que no va en una fila ni en una columna, con sitio en la zona para ir recta.
@@ -257,11 +282,39 @@ MEDIR = r"""
     const zonasN = {};
     svg.querySelectorAll('.d-zona-n').forEach(t => { const k = t.textContent.trim(); zonasN[k] = (zonasN[k] || 0) + 1; });
     Object.entries(zonasN).forEach(([k, n]) => { if (n > 1) f.errores.push(`la zona «${k}» se pinta en ${n} carpetas: una sola`); });
-    // La forma de los bloques (decisión 415): un ciclo entre bloques o hermanos que van apilados pudiendo ir de otra forma.
-    const bq = svg.dataset.bloques || '';
-    if (bq === 'apilado-anillo') f.avisos.push('hay un ciclo entre bloques y va apilado, aunque cabe en anillo: ¿«anillo:» en los datos?');
-    if (bq === 'apilado-columnas') (svg.dataset.hermanos || '').split(';').filter(Boolean).forEach(g =>
-      f.avisos.push(`«${g.split('|').join('» y «')}» dependen de lo mismo y van uno encima del otro, aunque caben lado a lado: ¿«columnas:» en los datos?`));
+    // Un tramo de flecha que corre junto al borde de una caja o de una carpeta, a menos de 6, se confunde con él: con
+    // aire (encargo del propietario, caso 475 por actor). Se mira en unidades del dibujo, los tramos rectos de 12 o más.
+    {
+      const ctm = svg.getScreenCTM(); const k = ctm ? Math.hypot(ctm.a, ctm.b) : 1;
+      const bordes = [...svg.querySelectorAll('.d-nodo .d-caja:not(.d-toque), .d-nodo rect.d-caja, rect.d-zona, path.d-carpeta-dentro')]
+        .filter(visto).map(e => { const c = caja(e), carpeta = e.matches('rect.d-zona, path.d-carpeta-dentro') || /^_b/.test(e.closest('[data-nodo]')?.dataset.nodo || '');
+          // (de una carpeta, su borde de arriba es el de su cuerpo, bajo la franja de su pestaña)
+          return {x: c.x / k, y: c.y / k + (carpeta ? 22 : 0), r: (c.x + c.w) / k, b: (c.y + c.h) / k,
+          nombre: e.closest('[data-nodo]') ? `«${e.closest('[data-nodo]').querySelector('text')?.textContent.trim() || ''}»` : 'una carpeta',
+          // de una carpeta (abierta o cerrada), 12 de aire o más: el generador deja 16 (483); de una caja, 6
+          aire: carpeta ? 12 : 6}; });
+      const pegados = new Set();
+      svg.querySelectorAll('path.d-fl[data-de]').forEach(e => {
+        if (!visto(e)) return;
+        const pts = (e.getAttribute('d').match(/-?[\d.]+,-?[\d.]+/g) || []).map(t => t.split(',').map(Number));
+        const m = e.getScreenCTM(); if (!m) return;
+        const ab = pts.map(([x, y]) => [(m.a * x + m.c * y + m.e) / k, (m.b * x + m.d * y + m.f) / k]);
+        for (let i = 0; i + 1 < ab.length; i++) {
+          const [p, q] = [ab[i], ab[i + 1]], vert = Math.abs(p[0] - q[0]) < 0.5, hor = Math.abs(p[1] - q[1]) < 0.5;
+          if (!vert && !hor) continue;
+          const a0 = vert ? Math.min(p[1], q[1]) : Math.min(p[0], q[0]), a1 = vert ? Math.max(p[1], q[1]) : Math.max(p[0], q[0]);
+          if (a1 - a0 < 12) continue;
+          const c = vert ? p[0] : p[1];
+          bordes.forEach(b => {
+            const lados = vert ? [b.x, b.r] : [b.y, b.b], [e0, e1] = vert ? [b.y, b.b] : [b.x, b.r];
+            if (Math.min(a1, e1) - Math.max(a0, e0) < 12) return;
+            if (lados.some(l => Math.abs(c - l) > 0.75 && Math.abs(c - l) < b.aire))
+              pegados.add(`la flecha ${e.dataset.de} → ${e.dataset.a} corre pegada al borde de ${b.nombre}: con más aire`);
+          });
+        }
+      });
+      pegados.forEach(t => f.avisos.push(t));
+    }
     // Desequilibrio: con bloques cerrados, cada fila (lo que se solapa en altura: carpetas de zona y nodos sueltos) que
     // lleva uno debe repartirse respecto a la figura; su centro de masas lejos del centro, con sitio para centrarla, avisa.
     if (svg.querySelector('[data-nodo^="_b"]')) {
@@ -292,13 +345,28 @@ MEDIR = r"""
         });
       }
     }
-    // Centrado: con bloques, cada vista se ajusta a lo que dibuja; márgenes izquierdo y derecho muy distintos, o un
-    // hueco grande arriba, es un dibujo descentrado en su espacio (p. ej., el tamaño de otra vista).
+    // Lo de fuera (447): cada bolita (o, si es una persona, su icono en lugar de la bolita: 450), sin caja, con su
+    // flecha, que sale de ella o llega a ella.
+    svg.querySelectorAll('[data-fuera]').forEach(g => {
+      const id = g.dataset.fuera, c = g.querySelector('circle.d-bola'), ic = g.querySelector('.d-icono-persona');
+      if (c && ic) { f.errores.push(`el punto de fuera «${id}» lleva icono y bolita: el icono de la persona sustituye a la bolita`); return; }
+      if (!(c || ic) || g.querySelector('rect')) { f.errores.push(`el punto de fuera «${id}» no es una bolita (o un icono de persona) sin caja`); return; }
+      const bb = (c || ic).getBBox(), cx = bb.x + bb.width / 2, cy = bb.y + bb.height / 2, r = Math.max(bb.width, bb.height) / 2;
+      const toca = [...svg.querySelectorAll(`path.d-fl[data-de="${id}"], path.d-fl[data-a="${id}"]`)].some(p => {
+        const n = p.getTotalLength(), q = p.dataset.de === id ? p.getPointAtLength(0) : p.getPointAtLength(n);
+        return Math.hypot(q.x - cx, q.y - cy) <= r + 5;
+      });
+      // (en la secuencia en vertical, cada mensaje es una fila: la suya, «actor → quien», con la bolita al final: 455)
+      const fila = svg.querySelector(`.d-paso[data-de="${id}"], .d-paso[data-a="${id}"]`);
+      if (!toca && !fila) f.errores.push(`el punto de fuera «${id}» no tiene su flecha: de la bolita a su caja (o de su caja a ella)`);
+    });
+    // Centrado: con carpetas, la vista cerrada, centrada; las demás conservan su sitio (abrir una carpeta no mueve las
+    // de antes: 483). Márgenes izquierdo y derecho muy distintos, o un hueco grande arriba, es un dibujo descentrado.
     if (svg.closest('.d-vista') && !svg.classList.contains('d-notas-svg')) {
       const vb = svg.viewBox.baseVal, b = svg.getBBox();
       if (vb && vb.width && b.width) {
         const izq = b.x - vb.x, der = vb.x + vb.width - (b.x + b.width), arr = b.y - vb.y;
-        if (Math.abs(izq - der) > Math.max(24, 0.06 * vb.width))
+        if (svg.closest('.d-vista').dataset.vista === 'cerrado' && Math.abs(izq - der) > Math.max(24, 0.06 * vb.width))
           f.errores.push(`descentrado: ${Math.round(izq)} a la izquierda y ${Math.round(der)} a la derecha del dibujo (de ${Math.round(vb.width)}): centrado en su espacio`);
         if (arr > 40) f.errores.push(`hueco de ${Math.round(arr)} arriba del dibujo: ajustado a lo que dibuja`);
       }
@@ -317,25 +385,35 @@ async () => {
     // En un documento, la figura puede estar en una sección plegada: se abre (y las que la contienen) antes de probarla.
     for (let d = fig.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
     await espera(); await espera();
-    // Bloques: empiezan cerrados; pulsar uno lo abre en su sitio, su nombre lo cierra y «Abrir todos» abre el dibujo.
+    // Carpetas (por niveles): empiezan cerradas; pulsar una la abre en su sitio, su nombre la cierra y «Abrir todas»
+    // abre el dibujo entero.
     const vistas = fig.querySelectorAll(':scope > .d-vista');
     if (vistas.length) {
       const vis = () => [...new Set([...vistas].filter(d => !d.hidden).map(d => d.dataset.vista))].join(' ');   // (dos juegos, con chips)
-      if (vis() !== 'cerrado') errores.push(`la figura no empieza con los bloques cerrados (se ve «${vis()}»)`);
+      const ini = fig.dataset.vistaInicial || 'cerrado';
+      if (vis() !== ini) errores.push(`la figura no empieza con ${ini === 'todo' ? 'todo abierto' : 'las carpetas cerradas'} (se ve «${vis()}»)`);
+      if (ini !== 'cerrado') { fig.querySelector('.d-bloques-b[data-ver="cerrado"]').click(); await espera(); }
       const b = [...fig.querySelectorAll('[data-nodo^="_b"]')].find(n => n.getBoundingClientRect().width > 0);
-      if (!b) errores.push('bloques cerrados sin una caja que se pulse');
+      if (!b) errores.push('carpetas cerradas sin una que se pulse');
       else {
         b.dispatchEvent(new MouseEvent('click', {bubbles: true})); await espera();
-        const k = 'b' + b.dataset.nodo.slice(2);
-        if (vis() !== k) errores.push(`pulsar «${b.dataset.nodo}» no abre su bloque (se ve «${vis()}»)`);
+        const k = +fig.dataset.carpetas === 1 ? 'todo' : 'b' + b.dataset.nodo.slice(2);
+        if (vis() !== k) errores.push(`pulsar «${b.dataset.nodo}» no abre su carpeta (se ve «${vis()}»)`);
+        // y no queda a la vista nada de la vista anterior (ni un contorno de caja detrás de la nueva)
+        await espera(); await espera();
+        const pintadas = [...vistas].filter(d => { const r = d.getBoundingClientRect(), cs = getComputedStyle(d);
+          return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && +cs.opacity > 0; }).map(d => d.dataset.vista);
+        const otras = [...new Set(pintadas)].filter(v => v !== k);
+        if (otras.length) errores.push(`al abrir «${b.dataset.nodo}» se sigue viendo la vista «${otras.join(' ')}» detrás de la nueva`);
         const g = [...fig.querySelectorAll(`.d-vista[data-vista="${k}"] .d-zona-g`)].find(n => n.getBoundingClientRect().width > 0);
-        if (!g) errores.push(`el bloque abierto «${k}» no tiene un nombre que lo cierre`);
+        if (!g) errores.push(`la carpeta abierta «${k}» no tiene un nombre que la cierre`);
         else { g.dispatchEvent(new MouseEvent('click', {bubbles: true})); await espera();
-          if (vis() !== 'cerrado') errores.push(`el nombre del bloque abierto no lo vuelve a cerrar (se ve «${vis()}»)`); }
+          if (vis() !== 'cerrado') errores.push(`el nombre de la carpeta abierta no la vuelve a cerrar (se ve «${vis()}»)`); }
       }
       const todo = fig.querySelector('.d-bloques-b[data-ver="todo"]');
-      if (!todo) errores.push('bloques sin el botón «Abrir todos»');
-      else { todo.click(); await espera(); if (vis() !== 'todo') errores.push('«Abrir todos» no abre el dibujo entero'); }
+      const hayTodo = [...vistas].some(d => d.dataset.vista === 'todo');
+      if (!todo || !hayTodo) errores.push('carpetas sin «Abrir todas» o sin el dibujo entero');
+      else { todo.click(); await espera(); if (vis() !== 'todo') errores.push('«Abrir todas» no abre el dibujo entero'); }
     }
     const nodo = [...fig.querySelectorAll('[data-nodo][tabindex]')].find(n => n.getBoundingClientRect().width > 0 && !n.dataset.nodo.startsWith('_b'));
     fig.querySelectorAll('[data-nodo][tabindex]').forEach(n => { if (!n.getBoundingClientRect().width) return;
@@ -358,7 +436,7 @@ async () => {
     if (abierta()) errores.push('Escape no cierra la ficha');
     if (document.activeElement !== nodo) errores.push('al cerrar la ficha, el foco no vuelve al nodo');
     // Recorrer (replay): el botón abre el primer paso en el HUD, → pasa al siguiente y Escape sale.
-    const rec = fig.querySelector('.d-rec'), n = fig.querySelectorAll('.d-pasos > div').length;
+    const rec = fig.querySelector('.d-rec:not(.d-bloques-b):not(.d-nuevo-b)'), n = fig.querySelectorAll('.d-pasos > div').length;
     if (n && !rec) errores.push('figura con recorrido y sin el botón «Recorrer»');
     if (rec) {
       const r = rec.getBoundingClientRect();
@@ -399,19 +477,33 @@ PUNTOS = r"""
   document.querySelectorAll('figure.d-gen[data-puntos-clave]').forEach((fig, i) => {
     const f = {n: i + 1, nombre: 'puntos clave · ' + (fig.querySelector('.d-titulo')?.textContent.trim() || ''), errores: [], avisos: []};
     const inicial = fig.querySelector('.d-vista[data-vista="cerrado"]');
-    const svgs = [...fig.querySelectorAll('svg')].filter(visto);
+    // con carpetas, en sus vistas: cerradas, cada una abierta en su sitio y todas abiertas (las de varias, de más)
+    const vistas = [...fig.querySelectorAll(':scope > .d-vista')].filter(d => /^(cerrado|todo|b\d+)$/.test(d.dataset.vista));
+    const antes = vistas.map(d => d.hidden);
+    const svgsDe = () => [...fig.querySelectorAll('svg')].filter(visto);
+    const enVistas = fn => {
+      if (!vistas.length) return fn(svgsDe());
+      const out = [];
+      vistas.forEach(v => { vistas.forEach(d => { d.hidden = d !== v; }); out.push(...fn(svgsDe())); });
+      vistas.forEach((d, k) => { d.hidden = antes[k]; });
+      return [...new Set(out)];
+    };
+    const bloqueDe = JSON.parse(fig.dataset.bloqueDe || '{}');
     const busca = (sel, en) => en.filter(s => [...s.querySelectorAll(sel)].some(visto));
     const zona = (n, en) => en.filter(s => [...s.querySelectorAll('text')].some(t => visto(t) && t.textContent.trim().toLowerCase() === n.toLowerCase()));
+    // una flecha entre dos bloques se ve aunque uno esté cerrado: la que va de él (o de su bloque) a él (o a su bloque)
+    const flecha = (a, b) => [a, bloqueDe[a]].filter(Boolean).flatMap(x => [b, bloqueDe[b]].filter(Boolean)
+      .map(y => `path.d-fl[data-de="${x}"][data-a="${y}"]`)).join(', ');
     for (const p of JSON.parse(fig.dataset.puntosClave)) {
       const cosas = [...p.nodos.map(n => [`«${n}»`, en => busca(`[data-nodo="${n}"] .d-caja`, en)]),
                      ...p.zonas.map(n => [`la zona «${n}»`, en => zona(n, en)]),
-                     ...p.flechas.map(([a, b]) => [`«${a} > ${b}»`, en => busca(`path.d-fl[data-de="${a}"][data-a="${b}"]`, en)])];
+                     ...p.flechas.map(([a, b]) => [`«${a} > ${b}»`, en => busca(flecha(a, b), en)])];
       for (const [que, donde] of cosas) {
-        const hay = donde(svgs);
+        const hay = enVistas(donde);
         if (!hay.length) f.errores.push(`el punto clave «${p.texto}» no se ve: ${que} no está en el dibujo`);
-        // con los bloques cerrados al empezar (decisión 415), se ve su bloque: cuenta como visible
+        // con las carpetas cerradas al empezar, se ve su carpeta: cuenta como visible
         else if (inicial && !inicial.querySelector('.d-nodo.bloque') && !hay.some(s => inicial.contains(s)))
-          f.avisos.push(`el punto clave «${p.texto}»: ${que} solo se ve al abrir su bloque`);
+          f.avisos.push(`el punto clave «${p.texto}»: ${que} solo se ve al abrir su carpeta`);
       }
     }
     if (f.errores.length || f.avisos.length) out.push(f);
@@ -493,6 +585,17 @@ def comprobar(ruta: Path, anchos, letra_min: float, modos=('claro',), capturas: 
                         if f['errores'] or f['avisos']:
                             f['nombre'] = 'con los chips cambiados · ' + (f['nombre'] or '')
                             medida['figuras'].append(f)
+                # Una horizontal más ancha que la figura (decisión 431) solo se ve si se elige «Horizontal»: se mide así,
+                # con scroll lateral; cuentan solapes, cruces y lo que falte, no su ancho.
+                desliza = pagina.evaluate("[...document.querySelectorAll('figure svg')].map((s, i) => s.closest('.d-desliza') ? i + 1 : 0).filter(Boolean)")
+                if desliza:
+                    poner_h = "v => document.querySelectorAll('.diagrama').forEach(d => { if (d.querySelector('.d-desliza')) { if (v) d.dataset.dOrientacionAntes = d.dataset.dOrientacion || ''; d.dataset.dOrientacion = v || d.dataset.dOrientacionAntes; } })"
+                    pagina.evaluate(poner_h, 'horizontal')
+                    for f in revisar(pagina.evaluate(MEDIR, [letra_min]), letra_min)['figuras']:
+                        if f['n'] in desliza and (f['errores'] or f['avisos']):
+                            f['nombre'] = 'en horizontal, con scroll · ' + (f['nombre'] or '')
+                            medida['figuras'].append(f)
+                    pagina.evaluate(poner_h, '')
                 medida['figuras'] += pagina.evaluate(PUNTOS)
                 if capturas:
                     capturas.mkdir(parents=True, exist_ok=True)
@@ -502,7 +605,7 @@ def comprobar(ruta: Path, anchos, letra_min: float, modos=('claro',), capturas: 
                             destino = capturas / f'{ruta.stem}-{ancho}-{modo}-{i + 1}.png'
                             figs.nth(i).screenshot(path=str(destino))
                             medida.setdefault('capturas', []).append(str(destino))
-                pagina.evaluate("document.querySelectorAll('.d-gen > .d-vista').forEach(d => { d.hidden = d.dataset.vista !== 'cerrado'; })")
+                pagina.evaluate("document.querySelectorAll('.d-gen > .d-vista').forEach(d => { d.hidden = d.dataset.vista !== (d.parentNode.dataset.vistaInicial || 'cerrado'); })")
                 medida['interaccion'] = pagina.evaluate(INTERACCION)
                 medida['js'] = errores_js
                 salida.append(medida)

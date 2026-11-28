@@ -272,6 +272,16 @@ class Parametros(Base):
         self.assertIn('data-d-recorrido="acento"', tag)
         self.assertNotIn('data-d-tema', tag)
 
+    def test_el_marco_de_los_diagramas_es_del_estilo(self):
+        """«diagramas.marco: no» quita el borde exterior de cada figura (la tarjeta); por defecto, con marco."""
+        figura = '<figure class="diagrama d-gen" id="f" data-diagrama><p>x</p></figure>'
+        md = MD.format(extra='') + '\n' + figura + '\n'
+        tag = lambda h: re.search(r'<figure class="diagrama[^>]*>', h).group(0)
+        self.escribir_estilo(estilo_morado())
+        self.assertNotIn('d-no-tarjeta', tag(self.generar(md=md)))
+        self.escribir_estilo(estilo_morado(diagramas={'marco': 'no'}))
+        self.assertIn('d-no-tarjeta', tag(self.generar(md=md)))
+
 
 class Cabecera(Base):
     def test_numero_etiqueta_y_306(self):

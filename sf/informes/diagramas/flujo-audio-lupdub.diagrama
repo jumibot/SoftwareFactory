@@ -31,11 +31,18 @@ nodos:
   alt: Altavoz | o cascos | chip=SALIDA
   reloj: Reloj | tarjeta de audio | chip=CONTROL
 zonas:
-  acciones: ACCIONES | acB, acA, acG
-  control: CONTROL | pac, prog, cola
-  voces: MOTOR · VOCES | vc, vp, va, ve
-  cadena: MOTOR · MEZCLA Y CADENA | mxc, pared, fon, mxp, tubo, mxa, grab, mxe, conv
-  escucha: ESCUCHA · WEB | gan, up, lim, vol, alt, reloj
+  acciones: ACCIONES | acB, acA, acG | Lo que el usuario pide
+  control: CONTROL | pac, prog, cola | Programa los eventos del paciente
+  voces: MOTOR · VOCES | vc, vp, va, ve | Genera las voces del cuerpo y del equipo
+  cadena: MOTOR · MEZCLA Y CADENA | mxc, pared, fon, mxp, tubo, mxa, grab, mxe, conv | Mezcla las voces y las filtra como el fonendo
+  escucha: ESCUCHA · WEB | gan, up, lim, vol, alt, reloj | Sube a 48 kHz y lo saca; su reloj marca el tiempo
+carriles:
+  acciones > control: CAMBIAR PACIENTE O FONENDO
+  acciones > escucha: GRABAR UNA MUESTRA
+  control > voces: EVENTOS A LAS VOCES
+  voces > cadena: CADA VOZ, A SU MEZCLADOR
+  cadena > escucha: EL AUDIO, 1 × 128
+  escucha > control: EL RELOJ PIDE 128
 flechas:
   pac > prog: | discontinua
   prog > cola: | discontinua

@@ -1,23 +1,23 @@
 tipo: secuencia
-titulo: De la petición al cierre
-descripcion: Quién habla con quién y qué orden de cola.py cambia el estado de la tarea.
-foco: prin
+titulo: Del pedido a la entrega
+descripcion: Quién habla con quién y qué orden del registro cambia el estado del pedido.
+foco: tien
 actores:
-  prop: Propietario
-  prin: Principal
-  sub: Subagente
-  cola: cola.py
+  cli: Cliente
+  tien: Tienda
+  alm: Almacén
+  reg: registro
 mensajes:
-  prop > prin: PIDE
-  prin > cola: CREAR | estado=Pendientes
-  prin > cola: EN-CURSO · RAMA | estado=En curso
-  prin > sub: ENCARGA
-  sub > prin: INFORME | discontinua
-  prin > prop: ¿OK? · PRUEBA
-  prop > prin: OK | verde
-  prin > cola: CERRAR | estado=Cerradas
+  cli > tien: PIDE
+  tien > reg: CREAR | estado=Recibido
+  tien > reg: PREPARAR · LOTE | estado=Preparando
+  tien > alm: ENCARGA
+  alm > tien: AVISO | discontinua
+  tien > cli: ¿OK? · PAGO
+  cli > tien: OK | verde
+  tien > reg: CERRAR | estado=Entregado
 fichas:
-  prop: Pide, prueba y da el OK; nada se cierra sin él.
-  prin: Habla con el propietario y lleva la cola; encarga el trabajo.
-  sub: Hace todo el trabajo de su tarea, en su worktree.
-  cola: Cada orden, un cambio de estado.
+  cli: Pide, paga y confirma; nada se envía sin él.
+  tien: Habla con el cliente y lleva el registro; encarga la preparación.
+  alm: Prepara todo el pedido, en su estantería.
+  reg: Cada orden, un cambio de estado.

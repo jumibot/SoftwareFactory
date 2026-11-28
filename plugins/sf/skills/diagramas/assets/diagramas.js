@@ -349,6 +349,8 @@
   // Zonas que se pliegan: pulsar su nombre (o Intro o Espacio en él) pone encima una tapa con su nombre, en su sitio;
   // pulsar la tapa la quita.
   function zonas(fig) {
+    // con zonas que se pulsan, el <svg role="img"> esconde sus hijos al lector de pantalla: pasa a grupo
+    fig.querySelectorAll('svg[role="img"]').forEach(s => { if (s.querySelector('.d-zona-g')) s.setAttribute('role', 'group'); });
     fig.querySelectorAll('.d-zona-g').forEach(g => {
       const tapa = g.closest('svg').querySelector(`.d-tapa[data-zona="${g.dataset.zona}"]`);
       if (!tapa) return;
@@ -361,8 +363,9 @@
       tapa.addEventListener('click', e => { e.stopPropagation(); pon(false); g.focus({ preventScroll: true }); });
     });
   }
-  // Bloques (decisión 415): la figura empieza con los bloques cerrados; pulsar uno lo abre en su sitio (su estado) y
-  // el nombre de su zona lo vuelve a cerrar. «Abrir todos», el dibujo entero; «Recorrer» también lo abre entero.
+  // Carpetas (por niveles, tarea 483): la figura empieza con las carpetas cerradas; pulsar una la abre en su sitio, con
+  // las que ya estén abiertas (la vista «b0-2»; todas, «todo»), y su nombre la cierra sola. «Abrir todas», el dibujo
+  // entero; «Recorrer» también lo abre entero.
   function bloques(fig) {
     const est = [...fig.querySelectorAll(':scope > .d-vista')];
     if (!est.length) return;
@@ -388,24 +391,43 @@
       barra.querySelectorAll('.d-bloques-b').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ver === e || (b.dataset.ver === 'cerrado' && e !== 'todo'))));
       if (foco) { const n = [...fig.querySelectorAll(foco)].find(x => x.getBoundingClientRect().width); if (n) n.focus({ preventScroll: true }); }
     };
-    bt('Bloques cerrados', 'cerrado'); bt('Abrir todos', 'todo');
+    bt('Carpetas cerradas', 'cerrado');
+    if (est.some(d => d.dataset.vista === 'todo')) bt('Abrir todas', 'todo');
     const bloque = t => { const n = t.closest && t.closest('[data-nodo^="_b"]'); return n && fig.contains(n) ? n : null; };
-    const nombre = t => { const g = t.closest && t.closest('.d-zona-g'); const d = g && g.closest('.d-vista'); return g && d && /^b\d+$/.test(d.dataset.vista) ? d : null; };
+    const nombre = t => { const g = t.closest && t.closest('.d-zona-g'); const d = g && g.closest('.d-vista'); return g && d && d.dataset.vista !== 'cerrado' && g.dataset.bloque !== undefined ? g : null; };
+    // varias abiertas (decisión 445): la vista «b0-2», si la hay; pulsar una cerrada la añade y su nombre la quita
+    const nz = +fig.dataset.carpetas || 0;
+    const abiertas = e => (e === 'todo' ? [...Array(nz).keys()] : /^b[\d-]+$/.test(e || '') ? e.slice(1).split('-').map(Number) : []);
+    const clave = zs => { const u = [...new Set(zs)].sort((a, b) => a - b); return !u.length ? 'cerrado' : u.length === nz ? 'todo' : 'b' + u.join('-'); };
+    const hay = e => est.some(d => d.dataset.vista === e);
     // el foco sigue al bloque solo con el teclado; con el ratón no se mueve (sin anillo de foco)
-    const abre = (n, tecla) => { const z = `.d-vista[data-vista="b${n.dataset.nodo.slice(2)}"] .d-zona-g`; ver('b' + n.dataset.nodo.slice(2), tecla && z, [n, z]); };
-    const cierra = (d, tecla) => { const b = `.d-vista[data-vista="cerrado"] [data-nodo="_${d.dataset.vista}"]`;
-      ver('cerrado', tecla && b, [[...d.querySelectorAll('.d-zona-g')].find(x => x.getBoundingClientRect().width), b]); };
+    const abre = (n, tecla) => {
+      const z = +n.dataset.nodo.slice(2);
+      let e = clave([...abiertas(fig.dataset.bloque), z]);
+      if (!hay(e)) e = 'b' + z;
+      const v = est.find(d => d.dataset.vista === e);
+      const sel = `.d-vista[data-vista="${e}"] .d-zona-g` + (v && v.querySelector(`.d-zona-g[data-bloque="${z}"]`) ? `[data-bloque="${z}"]` : '');
+      ver(e, tecla && sel, [n, sel]);
+    };
+    const cierra = (g, tecla) => {
+      const d = g.closest('.d-vista'), ya = abiertas(d.dataset.vista);
+      const z = g.dataset.bloque !== undefined ? +g.dataset.bloque : ya[0];
+      let e = clave(ya.filter(x => x !== z));
+      if (!hay(e)) e = 'cerrado';
+      const b = `.d-vista[data-vista="${e}"] [data-nodo="_b${z}"]`;
+      ver(e, tecla && b, [g, b]);
+    };
     fig.addEventListener('click', e => {
       const n = bloque(e.target), d = !n && nombre(e.target);
       if (n) { e.stopPropagation(); abre(n); } else if (d) { e.stopPropagation(); cierra(d); }
-      else if (e.target.closest && e.target.closest('.d-rec:not(.d-bloques-b):not(.d-nuevo-b)') && fig.dataset.bloque !== 'todo') ver('todo');
+      else if (e.target.closest && e.target.closest('.d-rec:not(.d-bloques-b):not(.d-nuevo-b)') && fig.dataset.bloque !== 'todo' && est.some(d => d.dataset.vista === 'todo')) ver('todo');
     }, true);
     fig.addEventListener('keydown', e => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       const n = bloque(e.target), d = !n && nombre(e.target);
       if (n) { e.preventDefault(); e.stopPropagation(); abre(n, true); } else if (d) { e.preventDefault(); e.stopPropagation(); cierra(d, true); }
     }, true);
-    ver('cerrado');
+    ver(fig.dataset.vistaInicial || 'cerrado');
   }
   // «raiz»: el documento al cargar, o la sección que se sustituye al ponerse al día la página (actualizar.js, decisión 471).
   const iniciar = (raiz = document) => { raiz.querySelectorAll('[data-diagrama]').forEach(montar); raiz.querySelectorAll('figure.d-gen').forEach(f => { esquinas(f); plegado(f); rotulos(f); zonas(f); bloques(f); }); };

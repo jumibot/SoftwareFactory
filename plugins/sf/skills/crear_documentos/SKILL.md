@@ -256,7 +256,7 @@ El aspecto de los documentos es del proyecto, no de cada documento (decisiones 3
 | `pagina` | `ancho` (de 980 a 1400 px; 1240), `esquinas` (de 0 a 16 px; las de cada pieza), `codigo` (`bloque` o `linea`; bloque), `pie` (`claro` u `oscuro`; claro), `filetes` (`si` o `no`: los filetes que separan la portada clara, el menú y el pie; si) |
 | `recuadros` | `filete` (`si` o `no`: la barra izquierda de los recuadros; sin ella, el recuadro va con su fondo tintado y las esquinas de la página; si) |
 | `lectura` | `destino`, `herramientas` y `menu`: el valor de partida de cada documento, que puede cambiarlo en su cabecera (318) |
-| `diagramas` | Los ajustes de la herramienta «Diagramas» (`forma`, `borde`, `fondo`, `grosor`, `punta`, `esquinas`, `recorrido`… con los valores del selector) y `tema` (`documento` o uno del catálogo): el generador los pone en cada figura y el lector los sigue cambiando |
+| `diagramas` | Los ajustes de la herramienta «Diagramas» (`forma`, `borde`, `fondo`, `grosor`, `punta`, `esquinas`, `recorrido`… con los valores del selector) y `tema` (`documento` o uno del catálogo), y `marco` (`si` por defecto; `no`, la figura sin su borde exterior, con el mismo aire arriba y abajo): el generador los pone en cada figura y el lector los sigue cambiando |
 | `aparte` | `escenario` (`derivado`, oscuro y sacado del `oscuro`; o `claro`; derivado) y `hud` (`primario`, su tono vivo aclarado hasta 7:1 sobre el escenario; `acento`; o `#rrggbb`, que necesita 4,5:1; primario) de la infografía técnica, que no pasa por el generador: los escribe en ella `infografia_tecnica/scripts/estilo_infografia.py` |
 
 ```json

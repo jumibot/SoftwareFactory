@@ -8,38 +8,38 @@ destino: usuario
 herramientas: todas
 pie: Cada diagrama se nombra en el .md (![](ejemplos/x.diagrama)) y documento_a_html.py lo dibuja con generar_diagrama.py.
 ---
-# Diagramas de la SF
+# Diagramas de una tienda
 
 > **Cómo se hizo**
 > Cada figura sale de un archivo de datos de assets/ejemplos con generar_diagrama.py --fragmento, pegada tal cual en el .md. La herramienta «Diagramas» cambia cómo se ven todas a la vez.
 
-## Estados | El ciclo de una tarea {#estados-sec}
+## Estados | El ciclo de un pedido {#estados-sec}
 
-Una tarea pasa por cuatro fases: Pendientes, En curso, En observación y Cerradas. Claude la devuelve a Pendientes si su rama no tiene trabajo; Descartar y Eliminar la sacan del camino [[E1]](#src-E1 "Metodología de la SF"){: .ref}.
+Un pedido pasa por cuatro fases: Recibidos, En preparación, En reparto y Entregados. La tienda lo devuelve a Recibidos si no hay existencias; Cancelar y Borrar lo sacan del camino [[E1]](#src-E1 "Manual de la tienda"){: .ref}.
 
 ![](ejemplos/estados.diagrama)
 
-## Proceso | Publicar con RELEASE {#proceso-sec}
+## Proceso | Enviar un pedido {#proceso-sec}
 
-RELEASE comprueba que todo está en orden, sube la versión, pasa develop a main con su tag y hace push. Si algo falla, no publica y dice qué falta.
+ENVIAR comprueba que hay existencias, aparta las unidades, pasa el paquete a la furgoneta con su etiqueta y avisa al cliente. Si algo falta, no envía y dice qué.
 
 ![](ejemplos/proceso.diagrama)
 
-## Arquitectura | De la fuente al proyecto {#arquitectura-sec}
+## Arquitectura | Del catálogo al cliente {#arquitectura-sec}
 
-El repositorio publica, el equipo instala el plugin y cola.py, y el proyecto guarda la cola que el panel lee.
+La oficina publica, el servidor instala la tienda y el lector, y el almacén guarda los pedidos que el panel lee.
 
 ![](ejemplos/arquitectura.diagrama)
 
-## Piezas | Lo que lleva el plugin {#piezas-sec}
+## Piezas | Lo que lleva la aplicación {#piezas-sec}
 
-Comandos, mod de estado, herramientas, pruebas, plantillas y skills, y de qué dependen.
+Páginas, servidor web, herramientas, pruebas, plantillas y módulos, y de qué dependen.
 
 ![](ejemplos/piezas.diagrama)
 
-## Secuencia | De la petición al cierre {#secuencia-sec}
+## Secuencia | Del pedido a la entrega {#secuencia-sec}
 
-El propietario pide; el principal lleva la cola con cola.py y encarga el trabajo al subagente; el propietario da el OK y el principal cierra.
+El cliente pide; la tienda lleva el registro y encarga la preparación al almacén; el cliente confirma y la tienda cierra.
 
 ![](ejemplos/secuencia.diagrama)
 
@@ -52,6 +52,6 @@ De la visión al cierre, con lo que deja cada fase: visión, especificación, de
 ## Fuentes | Fuentes {#fuentes}
 
 ::: fuentes
-**Metodología de la Software Factory.** Tareas y cola, en la skill sf:metodologia.
+**Manual de la tienda.** Pedidos y estados, en un manual de ejemplo.
 {: #src-E1}
 :::

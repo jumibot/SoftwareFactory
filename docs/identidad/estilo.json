@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "origen": "tinta",
   "historial": [
     {
@@ -31,6 +31,12 @@
       "fecha": "2026-11-27",
       "cambio": "colores.primario-texto: \"#806700\"",
       "motivo": "enlaces de la decisión de las preguntas a 4,5:1, tarea 479"
+    },
+    {
+      "version": 6,
+      "fecha": "2026-11-28",
+      "cambio": "diagramas.marco: \"no\"",
+      "motivo": "el propietario prefiere los diagramas sin el borde exterior; el aire con el texto se queda (tarea 483)"
     }
   ],
   "identidad": {
@@ -135,7 +141,8 @@
     "menu": "botones"
   },
   "diagramas": {
-    "tema": "documento"
+    "tema": "documento",
+    "marco": "no"
   },
   "aparte": {
     "escenario": "derivado",

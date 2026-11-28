@@ -19,7 +19,7 @@ import subprocess
 import sys
 from html import escape
 from difflib import SequenceMatcher
-from itertools import permutations, product
+from itertools import combinations, permutations, product
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
@@ -57,12 +57,15 @@ ANCHO_LADO = 200                                   # la columna de las notas al 
 POR_DEFECTO = {**CASILLAS, **{k: v[0] for k, v in SELECTORES.items()}}
 CLASES_NODO = {'foco', 'salida', 'final', 'externo', 'fin', 'dec', 'lado', 'izquierda', 'accion', 'previsto', 'nuevo'}
 LATERALES = {'lado', 'izquierda'}                  # al lado del eje, a la altura de su destino (decisión 326)
+COLOCACION = {'lado', 'izquierda', 'salida'}         # marcas de colocación de los datos: obsoletas (decisión 428)
 BOTONES = {'verde': ('#15803d', '#4ade80'), 'rojo': ('#c81e1e', '#f87171'), 'morado': ('#9333ea', '#c084fc')}
 # Colores que los datos pueden dar a una etiqueta (color=X o X sola) o a una línea (linea=X): los del tema y estos tres.
 COLORES = ('acento', 'segundo', 'gris') + tuple(BOTONES)
 
 # ── medidas (unidades del SVG) ──
 ANCHO = {'v': 400, 'h': 960}
+ANCHO_H_SIN_SCROLL = 1104   # la horizontal de arquitectura y piezas crece hasta aquí sin scroll (decisión 474)
+ANCHO_VA = 760          # la vertical ancha, para el ordenador (decisiones 454 y 465)
 # La letra de diagram-design (output-spec, «Type ramp», standard): nombre 12 (Geist 600), detalle 9, etiqueta de flecha y
 # antetítulo 8 (Geist Mono); el texto de las notas, 10 (anotación densa, 7 a 11). Lo que hace Claude, 12 en cursiva de
 # serifa. La horizontal se dibuja así. La vertical se ve al 86 % (400 en 375 px): va un 7/6 mayor, para que en el móvil
@@ -196,11 +199,21 @@ def modelo(d):
                                   if isinstance(d.get('interconexiones-clave'), list) else [])
     ops = [x.strip() for x in d.get('opciones', '').split(',') if x.strip()]
     m['completo'] = 'completo' in ops        # el presupuesto, solo informativo: el diagrama tiene que ser completo
-    m['una_columna'] = 'una-columna' in ops  # sin probar una columna más para las ramas laterales ni los bloques
+    # las marcas de colocación son obsoletas (decisiones 428 y 429): la colocación es del generador; se ignoran con aviso
+    m['obsoletas'] = []
+    m['una_columna'] = False
+    if 'una-columna' in ops:
+        m['obsoletas'].append('«opciones: una-columna»')
     m['abiertos'] = 'abiertos' in ops        # los bloques empiezan abiertos (por defecto, cerrados: decisión 415)
     for o in [x for x in ops if x not in ('completo', 'una-columna', 'abiertos')]:
         if '=' in o:
             k, v = [y.strip() for y in o.split('=', 1)]
+            if k == 'orientacion':
+                if v not in SELECTORES['orientacion']:
+                    raise Error(f'«{k}={v}» no vale; valores: {", ".join(SELECTORES[k])}')
+                if v != 'auto':
+                    m['obsoletas'].append(f'«orientacion={v}»')
+                continue
             m['opciones'][k] = v
         else:
             no = o.startswith('sin ')
@@ -239,6 +252,10 @@ def modelo(d):
             nodo['clases'].add('foco')
         m['nodos'][nid] = nodo
         m['orden'].append(nid)
+    for nid, nodo in m['nodos'].items():
+        for x in sorted(nodo['clases'] & COLOCACION):
+            m['obsoletas'].append(f'«{x}» en «{nid}»')
+        nodo['clases'] -= COLOCACION
     # Sin corchetes (decisión 420): lo que actúa sobre varias cajas a la vez apunta a la zona que las lleva.
     if d.get('corchetes'):
         raise Error('«corchetes:» ya no existe: usa una zona (las cajas sobre las que actúa, en una carpeta) y apunta la '
@@ -273,6 +290,42 @@ def modelo(d):
             if x != 'inicio' and x not in m['nodos']:
                 sin_nodo.append((x, x == de, e['n']))         # ¿una zona? se mira con las zonas
         m['flechas'].append(fl)
+    # Lo de fuera (decisión 447): «exterior:», las entradas («fuera > caja: ETIQUETA | marcas») y las salidas
+    # («caja > fuera: ETIQUETA | marcas») del sistema, con un id propio para su punto de fuera (la bolita) y, opcional,
+    # quién la origina o la recibe (quien=Nombre_con_guiones_bajos, persona o sistema). Es dato: no se deduce. En un
+    # proceso o unos estados se dibuja: una bolita (la interfaz) con su flecha directa a su caja (o desde ella).
+    m['exterior'] = []
+    for e in d.get('exterior', []):
+        mm = re.match(r'([\w-]+)\s*>\s*([\w-]+)\s*(?::\s*(.*)|(\|.*))?$', e['texto'])
+        if not mm:
+            raise Error(f'línea {e["n"]}: lo de fuera va como «fuera > caja: ETIQUETA | marcas» (una entrada) o '
+                        f'«caja > fuera: ETIQUETA | marcas» (una salida)')
+        de, a, resto, marcas = mm.groups()
+        if (de in m['nodos']) == (a in m['nodos']):
+            raise Error(f'línea {e["n"]}: una entrada o una salida une una caja con un punto de fuera (un id nuevo, que no '
+                        f'sea caja): «{de} > {a}»')
+        f = campos(resto or marcas or '')
+        f = f[:1] + [p for x in f[1:] for p in x.split()]
+        quien = next((x[6:].replace('_', ' ') for x in f[1:] if x.startswith('quien=')), '')
+        es = 'persona' if 'persona' in f[1:] else 'sistema'
+        sentido, fuera, caja = ('entrada', de, a) if a in m['nodos'] else ('salida', a, de)
+        if fuera == 'inicio' or any(x['id'] == fuera for x in m['exterior']):
+            raise Error(f'línea {e["n"]}: «{fuera}» ya es otro punto de fuera: cada entrada o salida, el suyo')
+        marcas = [x for x in f[1:] if not x.startswith('quien=')]
+        fl = {'de': de, 'a': a, 'etiqueta': f[0] if f else '', 'clases': {x for x in marcas if '=' not in x} - {'persona', 'sistema'},
+              'estado': '', 'cauce': '', 'fuera': fuera}
+        for x in marcas:
+            k, _, v = x.partition('=')
+            if k in ('color', 'linea'):
+                if v not in COLORES:
+                    raise Error(f'línea {e["n"]}: color «{v}» desconocido; colores: {", ".join(COLORES)}')
+                fl[k] = v
+        fl['color'] = fl.get('color') or next((x for x in fl['clases'] if x in COLORES), '')
+        m['exterior'].append({'id': fuera, 'caja': caja, 'sentido': sentido, 'etiqueta': fl['etiqueta'],
+                              'quien': quien, 'es': es, 'marcas': marcas, 'flecha': fl})
+    if m['exterior'] and m['tipo'] not in ('estados', 'proceso', 'secuencia'):
+        m.setdefault('avisos_concretado', []).append(
+            f'«exterior:» (decisión 447): {len(m["exterior"])} entradas o salidas de fuera; en este tipo el generador aún no las dibuja')
     # Cauces (cauce=X en las flechas): lo que viaja por cada una (audio, control…). El del flujo, en el color del camino
     # (acento); los demás, en segundo, morado, verde y gris, por orden; la línea que dan los datos manda.
     cauces = list(dict.fromkeys(f['cauce'] for f in m['flechas'] if f['cauce']))
@@ -291,7 +344,10 @@ def modelo(d):
     zdat = []
     for e in d.get('zonas', []):
         mm = re.match(r'([\w-]+):\s*(.*)$', e['texto'])
-        nombre, _, ids = (mm.group(2) if mm else e['texto']).partition('|')
+        partes = (mm.group(2) if mm else e['texto']).split('|')
+        nombre, ids = partes[0], partes[1] if len(partes) > 1 else ''
+        if len(partes) > 2:           # qué hace la carpeta (decisión 440): la enseña cerrada
+            m.setdefault('zona_desc', {})[nombre.strip()] = '|'.join(partes[2:]).strip()
         zdat.append((mm.group(1) if mm else None, nombre.strip(), [x.strip() for x in ids.split(',') if x.strip()], e['n']))
     zids = {z[0]: z for z in zdat if z[0] and z[0] not in m['nodos']}
     madre = {}
@@ -320,20 +376,21 @@ def modelo(d):
         (m['subzonas'] if z[0] in madre else m['zonas']).append((z[1], nodos_de(z)))
         if z[0] not in madre:
             m['zona_ids'].append(z[0])
-    # Cada zona, una sola carpeta (encargo del propietario): sus nodos, seguidos en el orden, donde sale el primero (las de
-    # dentro, también seguidas). Un recorrido que vuelve a una zona ya dejada no abre otra carpeta: lo que vuelve va a ella
-    # (en la vertical, al lado de los suyos: m['desplazados']).
-    antes_ = list(m['orden'])
-    for _, ids in m['subzonas'] + m['zonas']:
-        grupo, nuevo = set(ids), []
-        for n in m['orden']:
-            if n in grupo:
-                if n not in nuevo:
+    # El orden (decisión 428): por las flechas, de las carpetas de primer nivel hacia dentro; cada zona, seguida (una
+    # sola carpeta); el orden de los datos solo desempata. m['vuelven']: lo que une una carpeta con otra de antes.
+    concretado(m, zdat, zids)
+    if m['tipo'] in ('estados', 'proceso'):
+        m['orden'], m['vuelven'] = orden_topologico(m, zdat, zids)
+    else:                                   # los demás tipos: el orden de los datos, cada zona seguida
+        for _, ids in m['subzonas'] + m['zonas']:
+            grupo, nuevo = set(ids), []
+            for n in m['orden']:
+                if n not in grupo:
+                    nuevo.append(n)
+                elif n not in nuevo:
                     nuevo += [x for x in m['orden'] if x in grupo]
-            else:
-                nuevo.append(n)
-        m['orden'] = nuevo
-    m['desplazados'] = [n for n in m['orden'] if m['orden'].index(n) < antes_.index(n)]
+            m['orden'] = nuevo
+        m['vuelven'] = []
     m['nodos'] = {n: m['nodos'][n] for n in m['orden']}
     # Una flecha a una zona (decisión 420): actúa sobre todas sus cajas y llega a su carpeta. Por dentro, el destino
     # son los pasos de la zona (sin lo de al lado ni las acciones), seguidos en una columna.
@@ -347,17 +404,31 @@ def modelo(d):
             raise Error(f'línea {n}: la zona «{x}» no tiene pasos a los que llegar')
         m['corchetes'][x] = (zids[x][1], pasos)
     m['zona_dentro'] = set(madre)
+    m['zona_madre'] = dict(madre)
     m['zona_ids_todas'] = [z[0] for z in zdat if z[0]]
     m['zona_nombre'] = {z[0]: z[1] for z in zdat if z[0]}
+    # «carriles:», la descripción de lo que pasa entre dos carpetas (decisión 439): «carpeta > carpeta: descripción»,
+    # con los ids de dos carpetas de primer nivel (o de un nodo fuera de ellas) entre las que va algún flujo
+    lado_de = {zid: f'_b{k}' for k, zid in enumerate(m['zona_ids']) if zid}
+    suelto = {n for n in m['nodos'] if not any(n in ids for _, ids in m['zonas'])}
+    de_nodo = {n: f'_b{k}' for k, (_, ids) in enumerate(m['zonas']) for n in ids}
+    m['carriles'] = {}
+    for e in d.get('carriles', []):
+        mc = re.match(r'([\w-]+)\s*>\s*([\w-]+)\s*:\s*(.+)$', e['texto'])
+        if not mc:
+            raise Error(f'línea {e["n"]}: un carril va como «carpeta > carpeta: descripción»')
+        a, b, t = mc.groups()
+        for x in (a, b):
+            if x not in lado_de and x not in suelto:
+                raise Error(f'línea {e["n"]}: «{x}» no es una carpeta de primer nivel (ni un nodo fuera de ellas)')
+        ka, kb = lado_de.get(a, a), lado_de.get(b, b)
+        if not any(de_nodo.get(f['de'], f['de']) == ka and de_nodo.get(f['a'], f['a']) == kb for f in m['flechas']):
+            raise Error(f'línea {e["n"]}: de «{a}» a «{b}» no va ningún flujo')
+        m['carriles'][(ka, kb)] = t.strip()
     # «anillo: a, b, c» o «columnas: a | b | c» (ids de zonas de primer nivel) fijan la forma de los bloques (decisión 415)
-    m['forma_bloques'] = None
-    for clave, sep in (('anillo', ','), ('columnas', '|')):
+    for clave in ('anillo', 'columnas'):
         if d.get(clave):
-            ids = [x.strip() for x in d[clave].split(sep) if x.strip()]
-            for x in ids:
-                if x not in m['zona_ids']:
-                    raise Error(f'«{clave}:» nombra «{x}», que no es una zona de primer nivel')
-            m['forma_bloques'] = (clave, [m['zona_ids'].index(x) for x in ids] + [z for z in range(len(m['zonas'])) if m['zona_ids'][z] not in ids])
+            m['obsoletas'].append(f'«{clave}:»')
     for e in d.get('fichas', []):
         fid, _, resumen = e['texto'].partition(':')
         m['fichas'][fid.strip()] = (resumen.strip(), e['lineas'])
@@ -509,7 +580,10 @@ def codo(puntos, r=8):
 class Lienzo:
     def __init__(self, m, o, cajas='desplegadas', forma='redondeada'):
         self.m, self.o = m, o                      # o: 'v' u 'h'
-        self.W = ANCHO[o]
+        self.W = (m.get('_ancho_h') or ANCHO[o]) if o == 'h' else (m.get('_ancho_v') or ANCHO[o])
+        # una horizontal más ancha que la figura: con scroll lateral (431); la de arquitectura y piezas, sin scroll hasta
+        # ANCHO_H_SIN_SCROLL, que se ve entera en cuanto hay ancho (474)
+        self.scroll = o == 'h' and self.W > (ANCHO_H_SIN_SCROLL if m['tipo'] in ('arquitectura', 'piezas') else ANCHO[o])
         e = self.escala = LETRA[o]
         medio = lambda v: round(v * e * 2) / 2
         self.fn, self.fs, self.fe, self.fc, self.fx = medio(12), medio(9), medio(8), medio(12), medio(10)
@@ -537,6 +611,12 @@ class Lienzo:
         sufijo = ('-p' if self.plegadas else '') + ('-c' if self.croqueta else '')
         self.pref = f'{m["id"]}-{o}{sufijo}'
         self.fondo, self.flechas, self.etiquetas, self.nodos = [], [], [], []
+        # El plano (decisión 428): cada zona, nodo y flecha de lo concretado, una vez; las maquetaciones lo rellenan y
+        # svg() lo emite en el orden de lo concretado (las zonas de fuera adentro, los nodos, las flechas)
+        self.plano = {}
+        self.zid_de = {v: k for k, v in m.get('zona_nombre', {}).items()}
+        self.capa_zonas, self.nodos_de = {}, {}
+        self.marcos = {}                           # el marco de cada carpeta dibujada, por su id (para verificar)
         self.plegar = []                           # el circulito de cada caja que se pliega sola
         self.tapas = []                            # la tapa de cada zona, para plegarla en su sitio
         self.nombres_zona = []                     # el nombre de cada zona, que se pone al final (acabar)
@@ -550,18 +630,61 @@ class Lienzo:
         self.hueco = True                          # las notas pueden ir en el hueco libre de la horizontal
         self.notas_dentro = False
 
+    def poner(self, clase, clave, valor, nombre=None):
+        """Rellena el plano: cada elemento, una vez; dos veces, o lo que no es de lo concretado, es un fallo de la skill."""
+        if (clase, clave) in self.plano:
+            raise Error(f'fallo de la skill: {clase} «{nombre or clave}» se dibuja dos veces (cada elemento, una vez: decisión 428)')
+        if clase == 'nodo' and clave not in self.m['nodos']:
+            raise Error(f'fallo de la skill: se dibuja «{clave}», que no es ningún nodo de los datos')
+        self.plano[(clase, clave)] = valor
+
+    def zid(self, nombre):
+        return self.zid_de.get(nombre, nombre)
+
     # nodos
     def nodo(self, nid, rc):
         n = self.m['nodos'][nid]
+        self.poner('nodo', nid, rc)
         self.cajas[nid] = rc
         self.obst.append(rc)
+        if 'fuera' in n['clases']:    # lo de fuera (447): una bolita sólida, la interfaz, y quién está detrás; si es
+            # una persona, su icono en lugar de la bolita (450)
+            self.radio[nid] = rc.w / 2
+            cx, cy, r = rc.cx, rc.cy, rc.w / 2 - 1
+            o = [f'<g data-fuera="{nid}" class="d-fuera{" d-persona" if "persona" in n["clases"] else ""}">']
+            if 'persona' in n['clases']:  # cabeza y hombros, en el sitio de la bolita
+                o.append(f'<g class="d-icono-persona"><circle cx="{cx:g}" cy="{rc.y + 4:g}" r="4"/>'
+                         f'<path d="M{rc.x:g},{rc.b + 1:g} q0,-7.5 {rc.w / 2:g},-7.5 q{rc.w / 2:g},0 {rc.w / 2:g},7.5 z"/></g>')
+            else:
+                o.append(f'<circle class="d-bola" cx="{cx:g}" cy="{cy:g}" r="{r:g}"/>')
+            if n['nombre']:
+                fz, persona = self.fe + 1, False
+                lin, wt = self.nombre_fuera(n)
+                paso, ht = round(fz * 1.3), round(fz * 1.3) * (len(lin) - 1) + fz
+                if n.get('lado_nombre') == 'a':   # encima, desde su borde izquierdo (451, en vertical)
+                    x, y = rc.x, rc.y - 4 - ht
+                elif n.get('lado_nombre') == 'ai':  # encima, hasta su borde derecho (463: a la izquierda de su caja)
+                    x, y = rc.r - wt, rc.y - 4 - ht
+                elif self.o == 'v' and n.get('lado_nombre') != 'd':   # a su izquierda (su flecha sale por la derecha)
+                    x, y = rc.x - 8 - wt, cy - ht / 2 - 2
+                else:                     # a su derecha (451: en vertical, las salidas; en horizontal, todas)
+                    x, y = rc.r + 8, cy - ht / 2 - 2
+                if persona:               # el icono de persona: cabeza y hombros
+                    o.append(f'<g class="d-icono-persona"><circle cx="{x + 5:g}" cy="{y + 3.5:g}" r="3"/>'
+                             f'<path d="M{x:g},{y + fz + 2:g} q0,-6.5 5,-6.5 q5,0 5,6.5 z"/></g>')
+                for i, t in enumerate(lin):
+                    o.append(f'<text class="d-fuera-n" x="{x + (14 if persona else 0):g}" y="{y + fz * .86 + paso * i:.1f}" '
+                             f'font-size="{fz}">{escape(t)}</text>')
+                self.obst.append(R(x - 2, y - 2, wt + 4, ht + 6))
+            self.nodos_de[nid] = ''.join(o) + '</g>'
+            return
         if 'final' in n['clases']:
             cx, cy = rc.cx, rc.y + 10
             o = [f'<g data-nodo="{nid}" class="d-nodo d-final"><rect class="d-caja d-toque" x="{rc.x:g}" y="{rc.y:g}" width="{rc.w:g}" height="{rc.h:g}"/>'
                  f'<circle class="d-fin-a" cx="{cx:g}" cy="{cy:g}" r="8"/><circle class="d-fin" cx="{cx:g}" cy="{cy:g}" r="4"/>']
             for i, t in enumerate(self.partir(n['nombre'], rc.w, self.fc, K_CURSIVA)):
                 o.append(f'<text class="d-cl" x="{cx:g}" y="{cy + 12 + self.fc + round(self.fc * 1.4) * i:g}" font-size="{self.fc}" text-anchor="middle">{escape(t)}</text>')
-            self.nodos.append(''.join(o) + '</g>')
+            self.nodos_de[nid] = ''.join(o) + '</g>'
             return
         if 'bloque' in n['clases']:
             self.bloque(nid, n, rc)
@@ -616,7 +739,7 @@ class Lienzo:
             o.append(f'<text class="d-sb{oculto}" x="{rc.cx:g}" y="{y + extra + self.pn + self.ps * i:.1f}" font-size="{self.fs}" text-anchor="middle">{escape(s)}</text>')
         if 'fin' in n['clases']:
             o.append(f'<circle class="d-fin-a" cx="{rc.r - 14:g}" cy="{rc.y + 14:g}" r="6"/><circle class="d-fin" cx="{rc.r - 14:g}" cy="{rc.y + 14:g}" r="3"/>')
-        self.nodos.append(''.join(o) + '</g>')
+        self.nodos_de[nid] = ''.join(o) + '</g>'
 
     def tab_bloque(self, nombre):
         """Ancho y alto de la pestaña de un bloque cerrado."""
@@ -637,11 +760,21 @@ class Lienzo:
         self.pestanas[nid] = (rc.x, rc.x + wt, T)
         tinte = f' d-tinte-{n["linea"]}' if n.get('linea') else ''
         cy = rc.y + T + (rc.h - T) / 2
+        lineas = lineas_bloque(n['sub'], rc.w - 24, self.fn)        # su descripción, en varias líneas si no cabe en una
+        paso = round(self.fn * 1.35)
         o = [f'<g data-nodo="{nid}" class="d-nodo bloque">',
              f'<path class="d-carpeta-base" d="{d}"/><path class="d-carpeta{tinte}" d="{d}"/><path class="d-caja d-toque" d="{d}"/>',
-             f'<text class="d-bloque-n" x="{rc.x + 10:g}" y="{rc.y + T / 2 + self.ft * .36:.1f}" font-size="{self.ft}">{escape(n["nombre"])}</text>',
-             f'<text class="d-bloque-s" x="{rc.cx:g}" y="{cy + self.fn * .36:.1f}" font-size="{self.fn}" text-anchor="middle">{escape(n["sub"])}</text>']
-        self.nodos.append(''.join(o) + '</g>')
+             f'<text class="d-bloque-n" x="{rc.x + 10:g}" y="{rc.y + T / 2 + self.ft * .36:.1f}" font-size="{self.ft}">{escape(n["nombre"])}</text>']
+        for i, t in enumerate(lineas):
+            o.append(f'<text class="d-bloque-s" x="{rc.cx:g}" y="{cy + self.fn * .36 + paso * (i - (len(lineas) - 1) / 2):.1f}" '
+                     f'font-size="{self.fn}" text-anchor="middle">{escape(t)}</text>')
+        self.nodos_de[nid] = ''.join(o) + '</g>'
+
+    def nombre_fuera(self, n):
+        """Quién está detrás de un punto de fuera (447): sus líneas (dos como mucho) y su ancho, con el icono."""
+        fz, ic = self.fe + 1, 0
+        lin = self.partir(n['nombre'], 96, fz, K_MONO) or [n['nombre']]
+        return lin, max(ancho_texto(t, fz, K_MONO) for t in lin) + ic
 
     def partir(self, t, w, fs, k=K_SANS):
         """Parte un texto en líneas que quepan en w; dos como mucho."""
@@ -717,7 +850,66 @@ class Lienzo:
         return p
 
     # flechas
+    def apartar(self, fl, pts):
+        """Dos flechas nunca comparten tramo: el de esta que va por la misma recta que uno de otra ya dibujada, un poco
+        a un lado (sin salirse del lado de su caja, sin pisar otra caja ni otro tramo). Si no se puede, como estaba."""
+        def tramos(q):
+            return [(i, a, b) for i, (a, b) in enumerate(zip(q, q[1:])) if abs(a[0] - b[0]) < 1 or abs(a[1] - b[1]) < 1]
+
+        def comun(a, b, otros, tol=2):
+            v = abs(a[0] - b[0]) < 1
+            k, j = (0, 1) if v else (1, 0)
+            lo, hi = sorted((a[j], b[j]))
+            for c, d in otros:
+                if (abs(c[0] - d[0]) < 1) != v or abs(c[k] - a[k]) >= tol:
+                    continue
+                if min(hi, max(c[j], d[j])) - max(lo, min(c[j], d[j])) > 2:
+                    return True
+            return False
+
+        def en_borde(n, q, v):            # ¿el extremo q, movido a lo largo, sigue en el lado de su caja n?
+            r = self.cajas.get(n)
+            if r is None:
+                return n == 'inicio'
+            if r.w <= 16 and r.h <= 16:   # (una bolita de fuera: no se mueve)
+                return False
+            return r.x + 6 <= q[0] <= r.r - 6 if v else r.y + 6 <= q[1] <= r.b - 6
+
+        otros = [(a, b) for _, q in self.caminos for a, b in zip(q, q[1:])]
+        if not otros or len(pts) < 2:
+            return pts
+        for _ in range(len(pts) + 2):
+            mal = next(((i, a, b) for i, a, b in tramos(pts) if comun(a, b, otros)), None)
+            if mal is None:
+                return pts
+            i, a, b = mal
+            v = abs(a[0] - b[0]) < 1
+            hecho = None
+            for d in (8, -8, 14, -14, 20, -20):
+                q = list(pts)
+                mueve = lambda t: (t[0] + d, t[1]) if v else (t[0], t[1] + d)
+                q[i], q[i + 1] = mueve(q[i]), mueve(q[i + 1])
+                if i == 0 and not en_borde(fl['de'], q[0], v):
+                    continue
+                if i + 1 == len(q) - 1 and not en_borde(fl['a'], q[-1], v):
+                    continue
+                if min(min(x for x, _ in q), min(y for _, y in q)) < 0:
+                    continue
+                nuevos = [(q[j], q[j + 1]) for j in (i - 1, i, i + 1) if 0 <= j < len(q) - 1]
+                if any(comun(c, e, otros, 4) for c, e in nuevos):
+                    continue
+                if any(seg_rect(c, e, 1).corta(R(r.x + 2, r.y + 2, r.w - 4, r.h - 4)) for c, e in nuevos
+                       for n, r in self.cajas.items() if n not in (fl['de'], fl['a']) and r.w > 16 and not n.startswith('_b')):
+                    continue
+                hecho = q
+                break
+            if hecho is None:
+                return pts
+            pts = hecho
+        return pts
+
     def flecha(self, fl, puntos, etiqueta=True):
+        self.poner('flecha', id(fl), fl, f'{fl["de"]} > {fl["a"]}')
         clases = ['d-fl']
         if fl.get('linea'):
             clases.append(f'd-l-{fl["linea"]}')
@@ -731,7 +923,7 @@ class Lienzo:
             clases.append('d-principal d-flujo')
         if 'nuevo' in fl['clases'] or fl['de'] in self.nuevos or fl['a'] in self.nuevos:
             clases.append('d-nuevo')
-        puntos = list(puntos)
+        puntos = self.apartar(fl, list(puntos))
         if fl.get('zona_rc'):             # a la carpeta de una zona (a_carpeta): hasta su borde
             puntos = recortar(puntos, fl['zona_rc'])
             fl = dict(fl, a=fl['zona'])
@@ -743,16 +935,18 @@ class Lienzo:
         (x1, y1), (x2, y2) = puntos[-2], puntos[-1]
         lg = max(abs(x2 - x1), abs(y2 - y1))
         if fl['de'].startswith('_b') and fl['a'].startswith('_b') and lg >= 18:
-            # entre dos bloques cerrados: ancha y rellena; el trazo acaba donde empieza la punta
+            # entre dos bloques cerrados: ancha y rellena; el trazo acaba donde empieza la punta (sin punta, en el borde
+            # de la carpeta abierta, donde siguen sus flujos: decisión 444)
             clases = [c for c in clases if c not in ('d-discontinua',)] + ['d-fl-bloque']
-            ux, uy = (x2 - x1) / lg, (y2 - y1) / lg
-            L_ = min(14, lg - 2)
-            bx, by = x2 - ux * L_, y2 - uy * L_
-            cabeza = (f'<polygon class="d-cabeza d-l-{fl.get("linea") or "gris"}" points="{x2:g},{y2:g} {bx - uy * 11:g},{by + ux * 11:g} '
-                      f'{bx + uy * 11:g},{by - ux * 11:g}"/>')
             for a, b in zip(puntos, puntos[1:]):
                 self.obst.append(seg_rect(a, b, 3))          # con el margen de libre(), la etiqueta, fuera de su cuerpo
-            puntos = puntos[:-1] + [(bx, by)]
+            if 'sin-punta' not in fl['clases']:
+                ux, uy = (x2 - x1) / lg, (y2 - y1) / lg
+                L_ = min(14, lg - 2)
+                bx, by = x2 - ux * L_, y2 - uy * L_
+                cabeza = (f'<polygon class="d-cabeza d-l-{fl.get("linea") or "gris"}" points="{x2:g},{y2:g} {bx - uy * 11:g},{by + ux * 11:g} '
+                          f'{bx + uy * 11:g},{by - ux * 11:g}"/>')
+                puntos = puntos[:-1] + [(bx, by)]
             punta = ''
         de = f' data-de="{fl["de"]}" data-a="{fl["a"]}"' if fl['de'] != 'inicio' else ''
         recto = 'M' + ' L'.join(f'{x:g},{y:g}' for x, y in puntos)
@@ -786,8 +980,8 @@ class Lienzo:
         if c:
             self.pon_etiqueta(fl, t, c, claude)
             return
-        raise Error(f'no hay sitio para la etiqueta «{t}» ({fl["de"]} > {fl["a"]}) en la {"vertical" if self.o == "v" else "horizontal"}: '
-                    'acórtala, quita una flecha o pásala a una nota')
+        raise Error(f'fallo de la skill: no hay sitio para la etiqueta «{t}» ({fl["de"]} > {fl["a"]}) en la '
+                    f'{"vertical" if self.o == "v" else "horizontal"}')
 
     def ancho_etq(self, fl):
         """Ancho de la máscara de una etiqueta: mono de 8, o la de Claude (la cursiva es más estrecha: con la medida de la
@@ -838,31 +1032,23 @@ class Lienzo:
             x = rc.r - 8 - w if derecha else rc.x + 8
         # el nombre se pulsa (30 de alto como poco: 24 px a 375) y pliega la zona en su sitio: una tapa con su nombre
         k = len(self.tapas)
+        zid = self.zid(nombre)
+        self.poner('zona', zid, rc, nombre)
+        self.marcos[zid] = rc
         self.zonas_rc.append(rc)
-        self.fondo.append(f'<rect class="d-zona" x="{rc.x:g}" y="{rc.y:g}" width="{rc.w:g}" height="{rc.h:g}" rx="8"/>')
+        self.capa_zonas[zid] = f'<rect class="d-zona" x="{rc.x:g}" y="{rc.y:g}" width="{rc.w:g}" height="{rc.h:g}" rx="8"/>'
         self.fondo.append('')                     # la carpeta y su nombre, en acabar(): la pestaña donde no la cruce una flecha
-        self.nombres_zona.append((len(self.fondo) - 1, rc, nombre, x, w, k))
+        self.nombres_zona.append((len(self.fondo) - 1, rc, nombre, x, w, k, zid))
         self.tapas.append(f'<g class="d-tapa" data-zona="{k}"><rect x="{rc.x:g}" y="{rc.y:g}" width="{rc.w:g}" height="{rc.h:g}" rx="8"/>'
                           f'<text class="d-tapa-n" x="{rc.cx:g}" y="{rc.cy + self.fn * .36:.1f}" font-size="{self.fn}" text-anchor="middle">{escape(nombre)}</text></g>')
         for a, b in (((rc.x, rc.y), (rc.r, rc.y)), ((rc.r, rc.y), (rc.r, rc.b)), ((rc.x, rc.b), (rc.r, rc.b)), ((rc.x, rc.y), (rc.x, rc.b))):
             self.segs.append((a, b))
 
-    def encuadre(self, arriba=12, abajo=16):
-        """Lo que hay que mover el dibujo para centrarlo a lo ancho y dejar arriba solo su margen, y el alto que queda:
-        lo que ocupan cajas, zonas, tramos de flecha y lo apartado para etiquetas y nombres."""
-        rs = list(self.cajas.values()) + list(self.zonas_rc) + list(self.obst)
-        xs = [r.x for r in rs] + [r.r for r in rs] + [p[0] for a in self.segs for p in a]
-        ys = [r.y for r in rs] + [r.b for r in rs] + [p[1] for a in self.segs for p in a]
-        if not xs:
-            return 0, 0, self.H
-        x0, x1, y0, y1 = min(xs) - 6, max(xs) + 6, min(ys) - 6, max(ys) + 6      # 6: el trazo ancho de un bloque
-        dx = round((self.W - (x1 - x0)) / 2 - x0, 1) if x1 - x0 < self.W else 0
-        dy = round(arriba - y0, 1)
-        return dx, dy, round(y1 - y0 + arriba + abajo, 1)
-
     def carpeta_dentro(self, r, nombre, T, alt=None):
         """La carpeta de una zona de dentro a la que llega una flecha (decisión 420): su nombre en la pestaña, del tamaño
         de su cabecera, y el fondo suave de su cauce. La pestaña, al poner los nombres (donde no la cruce una flecha)."""
+        self.poner('zona', self.zid(nombre), r, nombre)
+        self.marcos[self.zid(nombre)] = r
         self.fondo.append('')
         self.dentro_pend.append((len(self.fondo) - 1, r, nombre, T))
         self.dentro_alt[len(self.fondo) - 1] = (alt, len(self.segs))   # sin sitio para la pestaña: la cabecera sobre alt
@@ -880,30 +1066,39 @@ class Lienzo:
                 f'<path d="M0,1 L10,5 L0,9 z" class="d-punta d-pl"/><path d="M0,0.5 L10,5 L0,9.5 L0,7.6 L6.2,5 L0,2.4 z" class="d-punta d-pa"/></marker>'
                 f'<marker id="{p}-m-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8.4" markerHeight="8.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">'
                 f'<path d="M0,1 L10,5 L0,9 z" class="d-punta-on d-pl"/><path d="M0,0.5 L10,5 L0,9.5 L0,7.6 L6.2,5 L0,2.4 z" class="d-punta-on d-pa"/></marker></defs>')
-        cuerpo = ''.join(self.fondo + self.flechas + self.etiquetas + self.nodos + self.plegar + self.tapas)
+        cuerpo = ''.join(self.emitir_zonas() + self.fondo + self.flechas + self.etiquetas + self.emitir_nodos() + self.nodos
+                         + self.plegar + self.tapas)
         alto = self.H
-        if self.m.get('centrar'):
-            # con bloques, cada vista se ajusta a lo que dibuja: centrada a lo ancho y sin hueco arriba, a la misma escala
-            dx, dy, alto = self.encuadre()
-            if dx or dy:
-                cuerpo = f'<g transform="translate({dx:g} {dy:g})">{cuerpo}</g>'
-        elif self.tope < 0:       # la pestaña de un bloque cerrado, arriba del todo: todo baja lo que asoma
+        if self.tope < 0:         # la pestaña de una carpeta cerrada, arriba del todo: todo baja lo que asoma
             cuerpo = f'<g transform="translate(0 {-self.tope:g})">{cuerpo}</g>'
             alto -= self.tope
-        # la forma de los bloques (decisión 415): anillo, columnas o apilado pudiendo ir de otra forma (y los hermanos)
-        blq = getattr(self, 'bloques', '')
-        if blq:
-            blq = f' data-bloques="{blq}"'
-            if blq.startswith(' data-bloques="apilado') and getattr(self, 'hermanos', None):
-                blq += ' data-hermanos="' + escape(';'.join('|'.join(self.m['zonas'][z][0] for z in g) for g in self.hermanos)) + '"'
-        return (f'<svg class="{clase}"{blq} viewBox="0 0 {self.W} {alto:g}" style="--d-fe:{self.fe}px" role="img" aria-labelledby="{p}-t {p}-d">'
+        ancho = f';width:{self.W}px' if getattr(self, 'scroll', False) else ''
+        return (f'<svg class="{clase}" viewBox="0 0 {self.W} {alto:g}" style="--d-fe:{self.fe}px{ancho}" role="img" aria-labelledby="{p}-t {p}-d">'
                 f'<title id="{p}-t">{escape(self.m["titulo"] or self.m["tipo"])}</title><desc id="{p}-d">{escape(aria)}</desc>{defs}{cuerpo}</svg>')
 
-    def cabecera(self, c, nombre):
+    def emitir_zonas(self):
+        """Los marcos de las zonas, en el orden de lo concretado: de fuera adentro y, a igualdad, en el de los datos."""
+        madre, orden = self.m.get('zona_madre', {}), self.m.get('zona_ids_todas', [])
+
+        def hondo(z):
+            k = 0
+            while z in madre:
+                z, k = madre[z], k + 1
+            return k
+        zs = sorted(self.capa_zonas, key=lambda z: (hondo(z), orden.index(z) if z in orden else len(orden)))
+        return [self.capa_zonas[z] for z in zs]
+
+    def emitir_nodos(self):
+        """Las cajas, en el orden de lo concretado."""
+        return [self.nodos_de[n] for n in list(self.m['nodos']) + [n for n in self.nodos_de if n not in self.m['nodos']] if n in self.nodos_de]
+
+    def cabecera(self, c, nombre, puesta=False):
         """El nombre de una zona de dentro, sobre su primer nodo, sin pisar el centro (por donde le llega su flecha): a
         la izquierda; si no cabe, acabando antes del centro o empezando después, dentro de su zona y sin pisar cajas."""
         w = ancho_texto(nombre, self.fsz, K_MONO) + 4
         y0 = c.y - 8 - self.fsz
+        if not puesta:              # una zona de dentro, como cabecera: también en el plano (con puesta, ya estaba)
+            self.poner('zona', self.zid(nombre), R(c.x, y0, w, self.fsz + 4), nombre)
         zona = min((z for z in self.zonas_rc if z.x <= c.cx <= z.r and z.y <= c.cy <= z.b), key=lambda z: z.w * z.h, default=None)
 
         def vale(x0):
@@ -938,7 +1133,7 @@ class Lienzo:
             if puesto is None and alt is not None:     # una zona de dentro sin flechas que le lleguen: su cabecera
                 del self.segs[k:k + 4]
                 self.zonas_rc.remove(r)
-                self.cabecera(alt, nombre)
+                self.cabecera(alt, nombre, puesta=True)
                 continue
             if puesto is None:
                 raise Error(f'no hay sitio para la pestaña de «{nombre}» sin que la cruce una flecha: un nombre más corto')
@@ -951,7 +1146,8 @@ class Lienzo:
         self.dentro_pend = []
         self.dentro_alt = {}
         T = 22
-        for i, rc, nombre, x0, _, k in self.nombres_zona:
+        bloque_de = lambda zid: (f' data-bloque="{self.bloque_zona[zid]}"' if zid in getattr(self, 'bloque_zona', {}) else '')
+        for i, rc, nombre, x0, _, k, zid in self.nombres_zona:
             puesto = None
             # su tamaño de título; si no hay sitio libre (una zona estrecha que cruzan sus flechas), uno menor
             for fz in (self.fz, round(self.fz * .85 * 2) / 2, self.fe):
@@ -959,6 +1155,9 @@ class Lienzo:
                 if wt > rc.w - 16:
                     continue
                 pref = min(max(x0 - 10, rc.x), rc.r - 8 - wt)
+                if zid in getattr(self, 'fijas', ()):           # una carpeta abierta del esqueleto: como cerrada (483)
+                    puesto = (fz, wt, pref)
+                    break
                 for x_ in [pref] + list(range(int(rc.x), int(rc.r - wt - 8) + 1, 4)):
                     if not any(R(x_, rc.y, wt, T + 2).corta(t) for t in tramos):
                         puesto = (fz, wt, x_)
@@ -982,7 +1181,7 @@ class Lienzo:
                         rc.x, rc.w = x1, x2 - x1
                         nuevos = [((rc.x, rc.y), (rc.r, rc.y)), ((rc.r, rc.y), (rc.r, rc.b)), ((rc.x, rc.b), (rc.r, rc.b)), ((rc.x, rc.y), (rc.x, rc.b))]
                         self.segs = [nuevos[viejos.index(sg)] if sg in viejos else sg for sg in self.segs]
-                        self.fondo[i - 1] = f'<rect class="d-zona" x="{rc.x:g}" y="{rc.y:g}" width="{rc.w:g}" height="{rc.h:g}" rx="8"/>'
+                        self.capa_zonas[zid] = f'<rect class="d-zona" x="{rc.x:g}" y="{rc.y:g}" width="{rc.w:g}" height="{rc.h:g}" rx="8"/>'
                         self.tapas[k] = (f'<g class="d-tapa" data-zona="{k}"><rect x="{rc.x:g}" y="{rc.y:g}" width="{rc.w:g}" height="{rc.h:g}" rx="8"/>'
                                          f'<text class="d-tapa-n" x="{rc.cx:g}" y="{rc.cy + self.fn * .36:.1f}" font-size="{self.fn}" text-anchor="middle">{escape(nombre)}</text></g>')
                         puesto = (fz, wt, x_)
@@ -993,8 +1192,9 @@ class Lienzo:
             self.obst.append(R(x - 6, rc.y - 4, wt + 12, T + 8))           # aire: ninguna etiqueta se le pega
             linea = self.color_zona.get(nombre, '')
             tinte = f' d-tinte-{linea}' if linea else ''
-            self.fondo[i] = (f'<path class="d-carpeta d-carpeta-zona{tinte}" d="{carpeta_d(rc.x, rc.y, rc.w, rc.h, x, wt, T)}"/>'
-                             f'<g class="d-zona-g" data-zona="{k}" data-nombre="{escape(nombre)}" tabindex="0" role="button" aria-expanded="true" '
+            dentro = ' d-carpeta-dentro' if nombre in getattr(self, 'subzonas', ()) else ''     # por niveles, una de dentro
+            self.fondo[i] = (f'<path class="d-carpeta d-carpeta-zona{dentro}{tinte}" d="{carpeta_d(rc.x, rc.y, rc.w, rc.h, x, wt, T)}"/>'
+                             f'<g class="d-zona-g" data-zona="{k}"{bloque_de(zid)} data-nombre="{escape(nombre)}" tabindex="0" role="button" aria-expanded="true" '
                              f'aria-label="Plegar la zona {escape(nombre)}"><rect class="d-zona-t" x="{x:g}" y="{rc.y:g}" width="{wt:g}" height="30" rx="4"/>'
                              f'<text class="d-carril d-etiqueta d-zona-n" x="{x + 10:g}" y="{rc.y + T / 2 + fz * .36:.1f}" font-size="{fz}">{escape(nombre)}</text></g>')
         self.nombres_zona = []
@@ -1008,6 +1208,153 @@ class Lienzo:
 
 
 # ───────────────────────── maquetaciones ─────────────────────────
+
+def concretado(m, zdat, zids):
+    """Lo concretado, antes de dibujar (decisión 428): cada nodo, en una carpeta como mucho (o en varias, una dentro de
+    otra); ninguna carpeta vacía; «inicio», a un nodo; una decisión con menos de dos salidas, aviso. Los errores hablan solo de
+    lo concretado, nunca de cómo dibujarlo; las zonas que se contienen y los nombres que no existen ya se miran al leer."""
+    madre = {x: z[0] for z in zdat if z[0] for x in z[2] if x in zids}
+
+    def arriba(z):              # la cadena de zonas que llevan a z (z incluida)
+        out = [z]
+        while out[-1] in madre:
+            out.append(madre[out[-1]])
+        return out
+    donde = {}
+    for k, z in enumerate(zdat):
+        for x in z[2]:
+            if x in m['nodos']:
+                donde.setdefault(x, []).append((z[0] or f'_z{k}', z[3]))
+    for n, zs in donde.items():
+        for (a, la), (b, lb) in zip(zs, zs[1:]):
+            if a not in arriba(b) and b not in arriba(a):
+                raise Error(f'línea {lb}: «{n}» va en dos carpetas que no están una dentro de otra; cada caja, en una')
+    for zid, nombre, ids, n in zdat:
+        if not ids:
+            raise Error(f'línea {n}: la zona «{zid or nombre}» está vacía: una carpeta lleva sus cajas')
+        if not m.get('zona_desc', {}).get(nombre):      # sin ella, no se inventa (decisión 440)
+            m.setdefault('avisos_concretado', []).append(
+                f'la carpeta «{nombre}» no dice qué hace: «{zid or nombre}: {nombre} | … | descripción» en «zonas:»')
+    for f in m['flechas']:
+        if f['de'] == 'inicio' and f['a'] not in m['nodos']:
+            raise Error(f'«inicio > {f["a"]}»: «inicio» va a un nodo, no a una zona')
+    for nid, nd in m['nodos'].items():
+        if 'dec' in nd['clases']:
+            sale = [f for f in m['flechas'] if f['de'] == nid and f['a'] != nid]
+            if len(sale) < 2:         # sin la otra (el final implícito) o sin ninguna: se avisa
+                m.setdefault('avisos_concretado', []).append(
+                    f'«{nd["nombre"]}» es una decisión con {"una sola salida" if sale else "ninguna salida"}: '
+                    'cada salida, con su flecha y su etiqueta')
+
+
+def _kahn(unidades, arcos, prioridad):
+    """Orden topológico de las unidades por los arcos; a igualdad, por prioridad; un ciclo se rompe por la de menor
+    prioridad que quede."""
+    pre = {u: {a for a, b in arcos if b == u and a != u} for u in unidades}
+    out, quedan = [], list(unidades)
+    while quedan:
+        libres = [u for u in quedan if not pre[u] - set(out)] or quedan
+        u = min(libres, key=prioridad)
+        out.append(u)
+        quedan.remove(u)
+    return out
+
+
+def orden_topologico(m, zdat, zids):
+    """El orden de los nodos (decisión 428): las carpetas de primer nivel y los nodos sueltos, por las flechas de ida
+    (sin las vueltas; de un par con flechas en los dos sentidos, la que lleva más ida o, a igualdad, la que sale de lo
+    que va antes en los datos); el primero, lo de «inicio». Dentro de cada carpeta, lo mismo con sus nodos y sus zonas
+    de dentro (cada una, seguida). El orden de los datos solo desempata. Devuelve (orden, lo que vuelve: los nodos de
+    las flechas que van de una carpeta a otra de antes)."""
+    datos = {n: i for i, n in enumerate(m['orden'])}
+    hijos = {}
+    for k, z in enumerate(zdat):
+        hijos[z[0] if z[0] in zids else f'_z{k}'] = z[2]
+    madre = {x for z in zdat for x in z[2] if x in zids}
+    raiz = [z[0] if z[0] in zids else f'_z{k}' for k, z in enumerate(zdat) if z[0] not in madre]
+
+    def nodos(u):
+        if u in m['nodos']:
+            return [u]
+        return [n for x in hijos[u] for n in nodos(x)]
+    dentro = {}
+    for u in raiz:
+        for n in nodos(u):
+            dentro.setdefault(n, u)
+    raiz = raiz + [n for n in m['orden'] if n not in dentro]
+    ini = next((f['a'] for f in m['flechas'] if f['de'] == 'inicio'), None)
+    ida = [(f['de'], f['a']) for f in m['flechas'] if f['de'] in m['nodos'] and f['a'] in m['nodos']
+           and not f['clases'] & {'vuelta', 'claude'} and f['de'] != f['a']]
+
+    def ordena(unidades):
+        unidades = [u for u in unidades if nodos(u)]
+        de = {n: u for u in unidades for n in nodos(u)}
+        cuenta = {}
+        for a, b in ida:
+            if a in de and b in de and de[a] != de[b]:
+                cuenta[(de[a], de[b])] = cuenta.get((de[a], de[b]), 0) + 1
+        primero = {u: min(datos[n] for n in nodos(u)) for u in unidades}
+        arcos = set()
+        for (a, b), c in cuenta.items():
+            r = cuenta.get((b, a), 0)
+            if not r or (c, -primero[a]) > (r, -primero[b]):
+                arcos.add((a, b))
+        out = []
+        for u in _kahn(unidades, arcos, lambda u: (ini not in nodos(u), primero[u])):
+            out += [u] if u in m['nodos'] else ordena(hijos[u])
+        return out
+    orden = list(dict.fromkeys(ordena(raiz)))
+    orden += [n for n in m['orden'] if n not in orden]
+    pos = {n: i for i, n in enumerate(orden)}
+    arriba = {n: dentro.get(n, n) for n in orden}
+    primero = {}
+    for n in orden:
+        primero.setdefault(arriba[n], pos[n])
+    vuelven = list(dict.fromkeys(x for f in m['flechas'] if f['de'] in dentro and f['a'] in dentro
+                                 and arriba[f['de']] != arriba[f['a']] and primero[arriba[f['de']]] > primero[arriba[f['a']]]
+                                 for x in (f['de'], f['a'])))
+    return orden, vuelven
+
+
+def avisos_si_recto(m):
+    """Decisiones 466 y 473: valen dos formas, el sí recto y el no a un lado, o la decisión centrada entre sus dos
+    salidas al mismo nivel (464). Aviso solo si el camino recto es el del no: el recto, la salida con «flujo» o, sin
+    ella, la que va a lo siguiente del orden. Si la vertical ancha la centra entre sus dos salidas, no se avisa."""
+    out = []
+    centradas = []
+
+    def centrada(d):
+        if not centradas:             # solo si hace falta: las centradas de la vertical ancha, en todas sus vistas
+            centradas.append(set())
+            if por_niveles(m):
+                for nombre, ab in vistas_niveles(m):
+                    try:
+                        L = esqueleto(dict(m, id='c-' + nombre, _ancho_v=ANCHO_VA), 'v', abiertas=ab, uniones=True)
+                        centradas[0] |= getattr(L, 'centradas', set())
+                    except Exception:
+                        pass
+        return d in centradas[0]
+    orden = m['orden']
+    for d, n in m['nodos'].items():
+        if 'dec' not in n['clases']:
+            continue
+        sal = [f for f in m['flechas'] if f['de'] == d and f['a'] != d and f['a'] in m['nodos']]
+        si = [f for f in sal if re.match(r'\s*S[ÍI](?!w)', f.get('etiqueta') or '', re.I)]
+        no = [f for f in sal if re.match(r'\s*NO(?!w)', f.get('etiqueta') or '', re.I)]
+        if len(si) != 1 or len(no) != 1:
+            continue
+        con_flujo = [f for f in (si[0], no[0]) if 'flujo' in f['clases']]
+        if len(con_flujo) == 1:
+            recto = con_flujo[0]
+        else:
+            sig = orden[orden.index(d) + 1] if d in orden and orden.index(d) + 1 < len(orden) else None
+            recto = next((f for f in (si[0], no[0]) if f['a'] == sig), None)
+        if recto is no[0] and not centrada(d):
+            out.append(f'«{n["nombre"]}»: el camino recto es el del no («{no[0]["etiqueta"]}») y el sí '
+                       f'(«{si[0]["etiqueta"]}») es la rama: mejor al revés, con la condición formulada para que el sí '
+                       'siga el flujo, o centrada entre sus dos salidas (decisiones 466 y 473)')
+    return out
+
 
 def principales(m):
     return [n for n in m['orden'] if not m['nodos'][n]['clases'] & ({'salida', 'final', 'accion'} | LATERALES)]
@@ -1038,15 +1385,13 @@ def columna(m, L):
     wcol = min(wcol, L.W - 2 * x0 - (16 * len(largas) + 8 if largas else 0))
     pide_col = max([ancho_texto(m['nodos'][n]['nombre'], L.fn, K_NEGRITA) + (32 if L.croqueta else 20) for n in prin] + [100])
     if wcol < pide_col:
-        raise Error(f'{len(largas)} vueltas largas no caben a la derecha de la columna ({wcol:.0f} < {pide_col:.0f}): '
-                    'lo que sale del camino, al lado; menos vueltas o nombres más cortos')
+        raise Error(f'fallo de la skill: {len(largas)} vueltas largas no caben a la derecha de la columna ({wcol:.0f} < {pide_col:.0f})')
     carriles_x = [x0 + wcol + 16 + 16 * k for k in range(len(largas))]
     xl = (carriles_x[-1] + 24) if carriles_x else x0 + wcol + 32
     wl = L.W - 16 - xl
     pide = max([ancho_texto(m['nodos'][n]['nombre'], L.fn, K_NEGRITA) + (32 if L.croqueta else 20) for n in lados if 'final' not in m['nodos'][n]['clases']] + [100])
     if lados and wl < pide:
-        raise Error(f'las salidas no caben al lado del camino en la vertical ({wl:.0f} < {pide:.0f}): '
-                    'menos vueltas largas o nombres más cortos')
+        raise Error(f'fallo de la skill: las salidas no caben al lado del camino en la vertical ({wl:.0f} < {pide:.0f})')
     y = 16
     if m['opciones']['carriles']:
         L.carril(x0, 28, wcol, 'CAMINO')
@@ -1162,6 +1507,20 @@ def eje(m, L):
     # a la izquierda, «izquierda» y las acciones que no van «lado»; a la derecha, «lado», las salidas y los finales
     izq = [n for n in m['orden'] if 'izquierda' in nod[n]['clases'] or ('accion' in nod[n]['clases'] and 'lado' not in nod[n]['clases'])]
     der = [n for n in m['orden'] if n not in prin and n not in izq]
+    # cada columna de al lado, en el orden de lo que tiene a su lado en el eje (sin cruzarse); cada zona, seguida; el
+    # orden de los datos desempata (decisión 428)
+    zona0 = {n: z for z, (_, ids) in enumerate(m['zonas']) for n in ids}
+    flechas0 = [f for f in m['flechas'] if f['de'] != 'inicio' and f['de'] != f['a']]
+
+    def por_ancla(c):
+        clave, ant = {}, -1
+        for n in c:
+            ks = [prin.index(x) for f in flechas0 if n in (f['de'], f['a']) for x in (f['de'], f['a']) if x in prin]
+            ant = min(ks) if ks else ant
+            g = zona0.get(n, n)
+            clave[g] = min(clave.get(g, ant), ant) if ks or g not in clave else clave[g]
+        return sorted(c, key=lambda n: (clave[zona0.get(n, n)], c.index(next(x for x in c if zona0.get(x, x) == zona0.get(n, n))), c.index(n)))
+    izq, der = por_ancla(izq), por_ancla(der)
     columnas = [izq, prin, der]
     col_de = {n: k for k, c in enumerate(columnas) for n in c}
     # corchetes: abarcan nodos seguidos de una columna; cuentan como de esa columna para las anclas
@@ -1260,8 +1619,7 @@ def eje(m, L):
         m_der += etq_vuelta
     libre = L.W - m_izq - m_der - sum(huecos)
     if sum(w_min) > libre:
-        raise Error(f'las columnas no caben en la vertical ({sum(w_min) + L.W - libre:.0f} > {L.W}): '
-                    'nombres más cortos, menos nodos al lado o una columna menos')
+        raise Error(f'fallo de la skill: las columnas no caben en la vertical ({sum(w_min) + L.W - libre:.0f} > {L.W})')
     ws = list(w_min)
     for k in (1, 2, 0):                                    # lo que sobra, primero al eje y luego a los lados
         ws[k] = min(w_com[k], ws[k] + max(0, libre - sum(ws))) if columnas[k] else 0
@@ -1333,7 +1691,7 @@ def eje(m, L):
                     cambia = True
             if not cambia:
                 return
-        raise Error('no se pueden poner los nodos de al lado a la altura de su ancla: revisa el orden de los datos')
+        raise Error('fallo de la skill: no sabe poner los nodos de al lado a la altura de su ancla')
 
     def marcos():
         out = []
@@ -1361,7 +1719,7 @@ def eje(m, L):
                 y[n] += delta
         resolver()
     else:
-        raise Error('las zonas no caben sin pisarse en la vertical: revisa qué nodos van en cada una')
+        raise Error('fallo de la skill: las zonas no caben sin pisarse en la vertical')
     for n in m['orden']:
         L.nodo(n, R(xs[col_de[n]], y[n], ws[col_de[n]], h[n]))
     rc = marcos()
@@ -1464,6 +1822,11 @@ def eje(m, L):
         entre = [L.cajas[n] for n in prin[prin.index(a):prin.index(b) + 1]]
         for derecha in (True, False):
             xr = max(c.r for c in entre) + 14 if derecha else min(c.x for c in entre) - 14
+            # con aire respecto a la carpeta que lleva las cajas: por fuera de su borde, a 10 de él, no pegado a él
+            bordes_z = [z.r if derecha else z.x for z in L.zonas_rc if z.y < cb.cy and z.b > ca.cy and
+                        (max(c.r for c in entre) <= z.r < xr + 10 if derecha else xr - 10 < z.x <= min(c.x for c in entre))]
+            if bordes_z:
+                xr = max(bordes_z) + 10 if derecha else min(bordes_z) - 10
             ocupado = any((c.x < xr + 8 and c.r > xr - 8) for n, c in L.cajas.items() if col_de[n] != 1 and c.y < cb.cy and c.b > ca.cy)
             ocupado = ocupado or any(seg_rect((xr, ca.cy), (xr, cb.cy), 6).corta(seg_rect(p, q, .5)) for p, q in usados)
             if not ocupado and 8 <= xr <= L.W - 8:
@@ -1524,9 +1887,13 @@ def rutas_v(ca, cb, W, calles, margen):
             if (xa < lado_b) == derecha:
                 cands.append([(xa, sale), (xa, cb.cy), (lado_b, cb.cy)])
         y1, y2 = (ca.b + 20, cb.y - 20) if baja else (ca.y - 20, cb.b + 20)
-        # por una calle, cada flecha su carril: el centro y, si está ocupado, a 10 a un lado o al otro
-        for dx in (0, -10, 10):
+        # por una calle, cada flecha su carril: el centro y, si está ocupado, a 10 a un lado o al otro (a 6 en una calle
+        # estrecha), siempre a 6 o más de las cajas (pegado a una, se confunde con su borde)
+        for dx in (0, -10, 10, -6, 6):
             for xs in calles:
+                medio = getattr(calles, 'medio', {}).get(xs, 99)
+                if abs(dx) > medio - 6 or (abs(dx) == 6 and medio - 10 >= 6):
+                    continue
                 for xa in xs_a:
                     for xb in xs_b:
                         cands.append([(xa, sale), (xa, y1), (xs + dx, y1), (xs + dx, y2), (xb, y2), (xb, entra)])
@@ -1557,11 +1924,18 @@ def ruta_libre(p, propias, cajas, usados, cruzar=False):
                            and not seg_rect(a, b, 6).corta(seg_rect(c, c, .5)) and not seg_rect(a, b, 6).corta(seg_rect(d, d, .5))))
 
 
+class Calles(list):
+    """Los centros de las calles, con medio[x]: la mitad del hueco más estrecho de esa calle."""
+
+
 def calles_de(cajas):
     """Las calles verticales: el centro del hueco entre dos cajas vecinas de una misma fila."""
     v = list(cajas.values())
-    return sorted({(c.r + d.x) / 2 for c in v for d in v if c.y == d.y and d.x > c.r
-                   and not any(e.y == c.y and c.r < e.x < d.x for e in v)})
+    huecos = [((c.r + d.x) / 2, (d.x - c.r) / 2) for c in v for d in v if c.y == d.y and d.x > c.r
+              and not any(e.y == c.y and c.r < e.x < d.x for e in v)]
+    out = Calles(sorted({x for x, _ in huecos}))
+    out.medio = {x: min(h for y, h in huecos if y == x) for x in out}
+    return out
 
 
 def enrutar_v(flechas, cajas, W, etq, usados0=(), bordes=(), fuera=lambda f: False):
@@ -1711,7 +2085,7 @@ def rejilla_v(m, L):
             intentos = [(k, p) for k, p in ((3, False), (3, L.plegadas), (2, False), (2, True), (1, False)) if k <= len(ids)]
             k, r = next(((k, x) for k, p in intentos for x in [reparto(ids, k, p)] if x), (0, None))
             if r is None:
-                raise Error(f'los nodos de «{sub or nombre or "fuera de las zonas"}» no caben en la vertical: acorta sus nombres')
+                raise Error(f'fallo de la skill: los nodos de «{sub or nombre or "fuera de las zonas"}» no caben en la vertical')
             gx, w, nombres, lineas = r
             h = L.alto + L.pnn * (nombres - 1) + (0 if L.plegadas else L.ps * (lineas - 1))
             # una cadena (cada nodo de la zona, con flecha al siguiente): en serpentina, en el orden de la zona
@@ -1776,6 +2150,39 @@ def rejilla_v(m, L):
     L.acabar()
 
 
+def marcos_fila(m, L):
+    """Las carpetas en la fila horizontal (decisión 431: las carpetas son concepto, también en horizontal): cada zona,
+    un marco alrededor de sus cajas, las de dentro antes y dentro de la suya. Si un marco abarcaría una caja de otra
+    zona, la fila no sabe dibujarlo: error (la horizontal va entonces por bloques)."""
+    hechos, T = {}, 30
+
+    def marco(nombre, ids, dentro):
+        cs = [L.cajas[n] for n in ids if n in L.cajas] + [hechos[z] for z in hechos if set(sub_ids[z]) <= set(ids) and z != nombre]
+        if not cs:
+            return None
+        pad, arriba = (6, 24) if dentro else (10, T)
+        x0, y0 = min(c.x for c in cs) - pad, min(c.y for c in cs) - arriba
+        r = R(x0, y0, max(c.r for c in cs) + pad - x0, max(c.b for c in cs) + pad - y0)
+        if any(r.corta(c) for n, c in L.cajas.items() if n not in ids):
+            raise Error(f'la fila no sabe dibujar la carpeta «{nombre}» sin abarcar cajas de otra')
+        if r.x < 4 or r.y < 4:
+            raise Error(f'la fila no sabe dibujar la carpeta «{nombre}» dentro del dibujo')
+        if r.r > L.W - 4:
+            raise Error(f'no cabe en horizontal ({r.r + 4:.0f} > {L.W})')
+        hechos[nombre] = r
+        return r
+    sub_ids = {nombre: ids for nombre, ids in m.get('subzonas', []) + m['zonas']}
+    for nombre, ids in m.get('subzonas', []):
+        r = marco(nombre, ids, True)
+        if r:
+            L.carpeta_dentro(r, nombre, 20)
+    for nombre, ids in m['zonas']:
+        r = marco(nombre, ids, False)
+        if r:
+            L.zona(r, nombre)
+    L.H = max([L.H] + [r.b + 16 for r in hechos.values()])
+
+
 def fila(m, L):
     """Horizontal para estados y proceso: el camino en una fila de cajas del mismo ancho, con flechas rectas entre
     vecinas si sus etiquetas caben; si no, esa ida va por encima y su vuelta por debajo. Las vueltas que hace Claude, por
@@ -1784,6 +2191,9 @@ def fila(m, L):
     prin = principales(m)
     lados = [n for n in m['orden'] if n not in prin]
     pos = {n: i for i, n in enumerate(prin)}
+    if any(f['de'] in lados and f['a'] in lados for f in m['flechas']):
+        # la segunda fila solo cuelga del camino: entre dos de sus cajas no hay por dónde (se ve la vertical)
+        raise Error('no cabe en horizontal: una flecha une dos cajas de la segunda fila')
     vecinas = [f for f in m['flechas'] if f['de'] in pos and f['a'] in pos and abs(pos[f['a']] - pos[f['de']]) == 1]
     largas = [f for f in m['flechas'] if f['de'] in pos and f['a'] in pos and abs(pos[f['a']] - pos[f['de']]) > 1]
     bucles = [f for f in vecinas if 'vuelta' in f['clases'] and pos[f['a']] < pos[f['de']]]
@@ -1828,7 +2238,7 @@ def fila(m, L):
     alto = L.alto + (0 if L.plegadas else L.ps * (lineas - 1))
     arriba = any(modos[min(pos[f['de']], pos[f['a']])] == 'a' and pos[f['a']] > pos[f['de']] for f in rectas if f['etiqueta'])
     abajo_arcos = any(modos[min(pos[f['de']], pos[f['a']])] == 'a' and pos[f['a']] < pos[f['de']] for f in rectas if f['etiqueta'])
-    y = 24 + (40 if m['opciones']['carriles'] else 0)
+    y = 24 + (40 if m['opciones']['carriles'] else 0) + (32 if m['zonas'] else 0)    # sitio para las pestañas
     if m['opciones']['carriles']:
         L.carril(16, 36, L.W - 32, 'CAMINO')
     # la vuelta de Claude, por encima de los arcos de su hueco si los hay
@@ -1842,16 +2252,20 @@ def fila(m, L):
     y0c = yb + (64 if abajo_arcos else 28)
     carriles_y = [y0c + 18 * k for k in range(len(largas))]
     ys = (carriles_y[-1] + 40) if carriles_y else y0c + 44
-    usados = []
+    usados = []                     # lo ya puesto en la segunda fila: (x, ancho); ninguna caja pisa a otra
     for nid in lados:
-        origen = next((f['de'] for f in m['flechas'] if f['a'] == nid and f['de'] in pos), prin[0])
+        origen = next((f['de'] for f in m['flechas'] if f['a'] == nid and f['de'] in L.cajas), None) or             next((f['a'] for f in m['flechas'] if f['de'] == nid and f['a'] in L.cajas), prin[0])
         nd = m['nodos'][nid]
         ws = L.medida_nodo(nid, 120) if 'final' not in nd['clases'] else 160
-        xx = L.cajas[origen].cx - ws / 2
-        while any(abs(xx - u) < ws + 24 for u in usados):
-            xx += ws + 24
-        usados.append(xx)
-        L.nodo(nid, R(max(16, min(xx, L.W - 16 - ws)), ys, ws, L.alto if 'final' not in nd['clases'] else 72))
+        libre = lambda x_: 16 <= x_ <= L.W - 16 - ws and all(x_ + ws + 24 <= u or u + wu + 24 <= x_ for u, wu in usados)
+        quiere = max(16, min(L.cajas[origen].cx - ws / 2, L.W - 16 - ws))
+        sitios = [x_ for x_ in sorted({quiere} | {u + wu + 24 for u, wu in usados} | {u - ws - 24 for u, wu in usados}) if libre(x_)]
+        if not sitios:
+            raise Error(f'no cabe en horizontal: «{nd["nombre"]}» no tiene sitio en la segunda fila')
+        xx = min(sitios, key=lambda x_: abs(x_ - quiere))
+        usados.append((xx, ws))
+        L.nodo(nid, R(xx, ys, ws, L.alto if 'final' not in nd['clases'] else 72))
+    marcos_fila(m, L)
     abajo = {}
     for f in largas + [f for f in m['flechas'] if f['a'] in lados or f['de'] in lados]:
         if f['de'] == 'inicio':
@@ -2020,6 +2434,7 @@ def enrutar(m, L):
             continue
         ca, cb = L.cajas[f['de']], L.cajas[f['a']]
         otros = [c for n, c in L.cajas.items() if n not in (f['de'], f['a'])]
+        limpia = lambda p: not any(seg_rect(a, b, 4).corta(o) for a, b in zip(p, p[1:]) for o in otros)
         sx = max(ca.x, cb.x), min(ca.r, cb.r)
         sy = max(ca.y, cb.y), min(ca.b, cb.b)
         if sx[1] - sx[0] >= 24:
@@ -2031,27 +2446,104 @@ def enrutar(m, L):
         else:
             ida = [(ca.r if cb.cx > ca.cx else ca.x, ca.cy), (cb.cx, ca.cy), (cb.cx, cb.y - 2 if cb.y > ca.cy else cb.b + 2)]
             vuelta = [(ca.cx, ca.b if cb.cy > ca.cy else ca.y), (ca.cx, cb.cy), (cb.x - 2 if cb.x > ca.cx else cb.r + 2, cb.cy)]
-            limpia = lambda p: not any(seg_rect(a, b, 4).corta(o) for a, b in zip(p, p[1:]) for o in otros)
-            pts = ida if limpia(ida) or not limpia(vuelta) else vuelta
+            pts = ida if limpia(ida) else vuelta if limpia(vuelta) else None
+        if pts is None or not limpia(pts):    # (474) ninguna flecha por debajo de una caja: rodea por un hueco libre
+            pts = next((p for p in rodeos(ca, cb, list(L.cajas.values()), L.W) if limpia(p)), pts or ida)
         L.flecha(f, pts)
+
+
+def huecos(cs, a, b, eje):
+    """Los centros de los huecos libres entre a y b en un eje ('x' o 'y'): donde no hay ninguna caja de cs."""
+    lo, hi = min(a, b), max(a, b)
+    tramos = sorted((c.x, c.r) if eje == 'x' else (c.y, c.b) for c in cs)
+    out, ini = [], lo
+    for t0, t1 in tramos:
+        if t1 <= ini:
+            continue
+        if t0 > ini and t0 - ini >= 16:
+            out.append((ini + min(t0, hi)) / 2)
+        ini = max(ini, t1)
+        if ini >= hi:
+            break
+    if ini < hi and hi - ini >= 16:
+        out.append((ini + hi) / 2)
+    return [v for v in out if lo < v < hi]
+
+
+def rodeos(ca, cb, cs, W=None):
+    """Caminos de ca a cb por un hueco libre: en Z, por una columna vacía entre las dos o por una fila vacía; en la
+    misma columna, en U por el hueco de al lado (a la derecha o a la izquierda). Los más cortos primero."""
+    out = []
+    if max(ca.x, cb.x) < min(ca.r, cb.r):     # la misma columna: por el hueco de la derecha o el de la izquierda
+        r_, x_ = max(ca.r, cb.r), min(ca.x, cb.x)
+        y0, y1 = min(ca.y, cb.y), max(ca.b, cb.b)
+        fila = [c for c in cs if c.b > y0 and c.y < y1]
+        der = min([c.x for c in fila if c.x >= r_], default=(W or r_ + 48) - 8)
+        izq = max([c.r for c in fila if c.r <= x_], default=8)
+        yb = cb.cy
+        if der - r_ >= 16:
+            xm = (r_ + der) / 2 if der - r_ < 32 else r_ + 10      # dentro de su carpeta: más cerca de la caja que del borde
+            out.append([(ca.r, ca.cy), (xm, ca.cy), (xm, yb), (cb.r + 2, yb)])
+        if x_ - izq >= 16:
+            xm = (x_ + izq) / 2 if x_ - izq < 32 else x_ - 10
+            out.append([(ca.x, ca.cy), (xm, ca.cy), (xm, yb), (cb.x - 2, yb)])
+    der = cb.cx > ca.cx
+    xa, xb = (ca.r, cb.x - 2) if der else (ca.x, cb.r + 2)
+    for xm in huecos(cs, ca.r if der else cb.r, cb.x if der else ca.x, 'x'):
+        out.append([(xa, ca.cy), (xm, ca.cy), (xm, cb.cy), (xb, cb.cy)])
+    baja = cb.cy > ca.cy
+    ya, yb = (ca.b, cb.y - 2) if baja else (ca.y, cb.b + 2)
+    for ym in huecos(cs, ca.b if baja else cb.b, cb.y if baja else ca.y, 'y'):
+        out.append([(ca.cx, ya), (ca.cx, ym), (cb.cx, ym), (cb.cx, yb)])
+    return sorted(out, key=_largo)
+
+
+def pasos_secuencia(m):
+    """Los mensajes de una secuencia con lo exterior en su momento (decisión 455): una salida de un actor, tras el
+    último mensaje en que está él; una entrada, antes del primero. [(mensaje, None) o (None, exterior)]."""
+    pasos = [(f, None) for f in m['flechas']]
+    for e in m.get('exterior', []):
+        toca = [i for i, (f, _) in enumerate(pasos) if f is not None and e['caja'] in (f['de'], f['a'])]
+        i = (toca[-1] + 1 if toca else len(pasos)) if e['sentido'] == 'salida' else (toca[0] if toca else 0)
+        pasos.insert(i, (None, e))
+    return pasos
 
 
 def secuencia(m, L):
     actores = m['orden']
     L.pendientes = []
+    pasos = pasos_secuencia(m)
+    fuera = [e for _, e in pasos if e]
+    if fuera:                         # cada punto de fuera, un nodo: su bolita (o su icono) y quién está detrás
+        L.m = dict(L.m, nodos=dict(L.m['nodos'], **{e['id']: {'id': e['id'], 'nombre': e['quien'], 'sub': '', 'chip': '',
+                                                             'clases': {'fuera', e['es']}, 'lado_nombre': 'a'} for e in fuera}))
     if L.o == 'h':
         n = len(actores)
-        paso_x = (L.W - 32) / n
+        # a la derecha de las columnas, el sitio de lo de fuera: su bolita y, encima, su nombre (455)
+        RX = max([max(L.nombre_fuera(L.m['nodos'][e['id']])[1], 14) + 24 for e in fuera], default=0)
+        paso_x = (L.W - 32 - RX) / n
         xs = [16 + paso_x * (i + .5) for i in range(n)]
         pos = dict(zip(actores, xs))
         y0, paso = 24 + L.alto + 32, 60
-        H = y0 + paso * len(m['flechas']) + 16
+        H = y0 + paso * len(pasos) + 16
         for a in actores:
             w = min(paso_x - 16, L.medida_nodo(a, 120))
             L.fondo.append(f'<line class="d-vida" x1="{pos[a]:g}" y1="{24 + L.alto - 4:g}" x2="{pos[a]:g}" y2="{H - 8:g}" data-de="{a}" data-a="{a}"/>')
             L.nodo(a, R(pos[a] - w / 2, 24, w, L.alto - 4))
-        for i, f in enumerate(m['flechas']):
+        xf = L.W - 16 - RX + 8           # la bolita, en el sitio de lo de fuera
+        for i, (f, e) in enumerate(pasos):
             y = y0 + paso * i
+            if e:                         # lo de fuera: de la columna de su actor a su bolita (o de ella a la columna)
+                L.nodo(e['id'], R(xf, y - 7, 14, 14))
+                x1 = pos[e['caja']]
+                fl = dict(e['flecha'], de=e['caja'] if e['sentido'] == 'salida' else e['id'],
+                          a=e['id'] if e['sentido'] == 'salida' else e['caja'])
+                pts = [(x1 + 4, y), (xf, y)] if e['sentido'] == 'salida' else [(xf, y), (x1 + 6, y)]
+                L.flecha(fl, pts, etiqueta=False)
+                L.H = H
+                w = L.ancho_etq(fl)
+                L.pon_etiqueta(fl, fl['etiqueta'], R(x1 + 14, y - 8 - L.fe - 8, w, L.fe + 8), False)
+                continue
             x1, x2 = pos[f['de']], pos[f['a']]
             s = 1 if x2 > x1 else -1
             L.flecha(f, [(x1 + 4 * s, y), (x2 - 6 * s, y)], etiqueta=False)
@@ -2074,8 +2566,11 @@ def secuencia(m, L):
     for i, a in enumerate(actores):
         L.nodo(a, R(16 + (i % cols) * (w + 16), y + (i // cols) * (L.alto + 8), w, L.alto - 4))
     y += ((len(actores) + cols - 1) // cols) * (L.alto + 8) + 16
-    for i, f in enumerate(m['flechas']):
-        de, a = m['nodos'][f['de']]['nombre'], m['nodos'][f['a']]['nombre']
+    for i, (f, e) in enumerate(pasos):
+        if e:                         # lo de fuera, en su momento: «actor → quien», con el color de lo exterior (455)
+            f = dict(e['flecha'], de=e['caja'] if e['sentido'] == 'salida' else e['id'],
+                     a=e['id'] if e['sentido'] == 'salida' else e['caja'])
+        de, a = L.m['nodos'][f['de']]['nombre'], L.m['nodos'][f['a']]['nombre']
         claude = 'cursiva' in f['clases']
         color = f['color']
         cl = ('d-cl' if claude else 'd-etiqueta') + (f' d-b-{color}' if color else '')
@@ -2090,6 +2585,11 @@ def secuencia(m, L):
         if f['estado']:
             o.append(f'<text class="d-sb" x="{L.W - 16:g}" y="{y2:g}" font-size="{L.fs}" text-anchor="end">→ {escape(f["estado"])}</text>')
         L.etiquetas.append(''.join(o) + '</g>')
+        if e:                         # y su bolita (o su icono), al final de la fila: su nombre ya va en ella
+            nd = L.m['nodos'][e['id']]
+            nd['nombre'] = ''
+            L.nodo(e['id'], R(L.W - 16 - 14, y1 - 11, 14, 14))
+            nd['nombre'] = e['quien']
         y += round(46 * L.escala)
     L.H = L.notas(y + 8) + 8
 
@@ -2105,6 +2605,7 @@ def fases(m, L):
             if i:
                 L.flechas.append(f'<line class="d-regla d-fase" x1="28" y1="{y - paso + 9:g}" x2="28" y2="{y - 9:g}" data-de="{ids[i - 1]}" data-a="{n}"/>')
             foco = 'foco' in nd['clases']
+            L.poner('nodo', n, R(8, y - 26, L.W - 16, alto_h))
             L.cajas[n] = R(8, y - 26, L.W - 16, alto_h)
             subs = L.partir(nd['sub'], L.W - 72, L.fs) if nd['sub'] and not L.plegadas else []
             o = [f'<g data-nodo="{n}" class="d-nodo d-hito{" foco" if foco else ""}"><rect class="d-caja d-toque" x="8" y="{y - 26:g}" width="{L.W - 16}" height="{alto_h}" rx="6"/>',
@@ -2137,6 +2638,7 @@ def fases(m, L):
         y_txt = (yl - 24 - L.pn * (lineas - 1)) if arriba else yl + 40
         top = (y_txt - 20) if arriba else yl - 14
         bot = (yl + 14) if arriba else y_txt + L.pn * (lineas - 1) + 8
+        L.poner('nodo', nid, R(x - w / 2, top, w, bot - top))
         L.cajas[nid] = R(x - w / 2, top, w, bot - top)
         o = [f'<g data-nodo="{nid}" class="d-nodo d-hito{" foco" if foco else ""}"><rect class="d-caja d-toque" x="{x - w / 2:g}" y="{top:g}" width="{w:g}" height="{bot - top:g}" rx="6"/>',
              f'<circle class="d-punto" cx="{xs[i]:g}" cy="{yl}" r="{7 if foco else 5}"/>']
@@ -2151,691 +2653,39 @@ def fases(m, L):
     L.H = L.notas(max(c.b for c in L.cajas.values()) + 24) + 8
 
 
-# ───────────────────────── bloques: ciclo o jerarquía (decisión 415) ─────────────────────────
-# El primer paso al colocar las zonas de un flujo: el grafo de bloques (las zonas de primer nivel; las aristas, todas
-# las flechas entre ellas salvo las de las acciones). Si hay un ciclo entre bloques, en anillo: lado a lado, alternando
-# el sentido, para que el ciclo se cierre en su sitio; si es una jerarquía en un solo sentido, en columnas por orden, y
-# lo supeditado al lado de lo que depende. Se mide contra la forma apilada y se queda la que mejor se lee; «anillo:» o
-# «columnas:» en los datos la fijan y «opciones: una-columna» lo apaga.
+# ───────────────────────── el camino y lo que sale de él ─────────────────────────
 
-def _fuertes(n, suc):
-    """Componentes fuertemente conexas (Tarjan) de un grafo de n vértices."""
-    indice, bajo, pila, en_pila, out, k = {}, {}, [], set(), [], [0]
-
-    def visita(v):
-        indice[v] = bajo[v] = k[0]
-        k[0] += 1
-        pila.append(v)
-        en_pila.add(v)
-        for w in suc[v]:
-            if w not in indice:
-                visita(w)
-                bajo[v] = min(bajo[v], bajo[w])
-            elif w in en_pila:
-                bajo[v] = min(bajo[v], indice[w])
-        if bajo[v] == indice[v]:
-            c = []
-            while True:
-                w = pila.pop()
-                en_pila.discard(w)
-                c.append(w)
-                if w == v:
-                    break
-            out.append(sorted(c))
-    for v in range(n):
-        if v not in indice:
-            visita(v)
+def camino(m):
+    """El camino (decisión 428: lo dicen las flechas): las flechas «flujo», si las hay; si no, el recorrido más largo
+    hacia delante (en el orden, sin las vueltas) desde «inicio» o el primer nodo. Lo demás sale del camino."""
+    nod = m['nodos']
+    fl = [f for f in m['flechas'] if f['de'] in nod and f['a'] in nod and f['de'] != f['a']]
+    if any('flujo' in f['clases'] for f in fl):
+        en = {x for f in fl if 'flujo' in f['clases'] for x in (f['de'], f['a'])}
+        return [n for n in m['orden'] if n in en]
+    pos = {n: i for i, n in enumerate(m['orden'])}
+    ini = next((f['a'] for f in m['flechas'] if f['de'] == 'inicio' and f['a'] in nod), None)
+    ini = ini or next((n for n in m['orden'] if 'accion' not in nod[n]['clases']), None)
+    if ini is None:
+        return []
+    sig = {n: [f['a'] for f in fl if f['de'] == n and pos[f['a']] > pos[n] and not f['clases'] & {'vuelta', 'claude'}
+               and 'accion' not in nod[f['a']]['clases']] for n in nod}
+    largo, siguiente = {}, {}
+    for n in reversed(m['orden']):
+        mejor = max(sig[n], key=lambda x: (largo[x], -pos[x]), default=None)
+        largo[n] = 1 + (largo[mejor] if mejor else 0)
+        siguiente[n] = mejor
+    out, n = [], ini
+    while n:
+        out.append(n)
+        n = siguiente[n]
     return out
 
 
-def bloques(m):
-    """El grafo de bloques y su forma: {'forma': 'anillo' | 'columnas', 'orden': [zonas], 'ciclo': [zonas],
-    'hermanos': [[zonas]]} o None si no hay bloques que colocar así (menos de dos zonas, o nodos fuera de las zonas)."""
-    zonas = m['zonas']
-    if len(zonas) < 2 or m.get('una_columna'):
-        return None
-    zd = {n: z for z, (_, ids) in enumerate(zonas) for n in ids}
-    for cid, (_, ids) in m.get('corchetes', {}).items():
-        zd[cid] = zd.get(ids[0])
-    acc = {n for n, d in m['nodos'].items() if 'accion' in d['clases']}
-    if any(n not in zd and n not in acc for n in m['nodos']):
-        return None
-    ar = {}
-    for f in m['flechas']:
-        if f['de'] in acc or f['a'] in acc or f['de'] == 'inicio':
-            continue
-        a, b = zd.get(f['de']), zd.get(f['a'])
-        if a is not None and b is not None and a != b:
-            ar.setdefault((a, b), []).append(f)
-    k = len(zonas)
-    # por partes: (1) los pares con flechas en los dos sentidos (ida y vuelta) cuentan por su ida, la que lleva el flujo
-    # (si no se distingue, la que sale del bloque que va antes), y se dibujan vecinos con la ida y la vuelta separadas;
-    # (2) un ciclo de la ida, en anillo, abarque todos los bloques o solo algunos (el resto cuelga de él)
-    vuelta_ = lambda f: bool(f['clases'] & {'vuelta', 'claude'})
-    ini = next((zd.get(f['a']) for f in m['flechas'] if f['de'] == 'inicio' and zd.get(f['a']) is not None), None)
-    primero = {z: (z != ini, min((m['orden'].index(n) for n in ids if n in m['orden']), default=0)) for z, (_, ids) in enumerate(zonas)}
-    peso = lambda a, b: sum(not vuelta_(f) for f in ar[(a, b)])
-    dobles = sorted((a, b) for (a, b) in ar if (b, a) in ar and a < b)
-    red = dict(ar)
-    for a, b in dobles:
-        ida = (a, b) if (peso(a, b), primero[b]) > (peso(b, a), primero[a]) else (b, a)
-        del red[(ida[1], ida[0])]
-    suc = {z: sorted({b for (a, b) in red if a == z}) for z in range(k)}
-    pre = {z: sorted({a for (a, b) in red if b == z}) for z in range(k)}
-    fijo = m.get('forma_bloques')
-    ciclo = max((c for c in _fuertes(k, suc) if len(c) >= 2), key=len, default=None)
-    base = {'hermanos': [], 'aristas': ar, 'dobles': dobles}
-    if fijo:
-        forma, orden = fijo
-        return dict(base, forma=forma, orden=orden, ciclo=orden if forma == 'anillo' else None)
-    if ciclo:
-        # todos en el ciclo: empieza por el bloque al que vuelve una vuelta (lo que cierra el ciclo); si no, por el
-        # primero del ciclo. Solo algunos: por el del inicio o al que llega lo de fuera
-        dentro = set(ciclo)
-        entra = [b for (a, b) in red if b in dentro and a not in dentro]
-        vuelve = [b for (a, b), fs in red.items() if any(vuelta_(f) for f in fs)]
-        if len(dentro) == k:
-            inicio = vuelve[0] if vuelve else ciclo[0]
-        else:
-            inicio = ini if ini in dentro else (entra[0] if entra else min(dentro, key=primero.get))
-        anillo = [inicio]
-        while len(anillo) < len(dentro):
-            cand = [b for b in suc[anillo[-1]] if b in dentro and b not in anillo]
-            if not cand:
-                break
-            cand.sort(key=lambda b: (not any('flujo' in f['clases'] for f in red[(anillo[-1], b)]), b))
-            anillo.append(cand[0])
-        anillo += sorted((z for z in dentro if z not in anillo), key=primero.get)
-        # lo demás cuelga del anillo: en el orden de la ida (primero lo que sale de él, por cercanía)
-        resto, frontera = [], list(anillo)
-        while len(anillo) + len(resto) < k:
-            cand = [z for z in range(k) if z not in anillo and z not in resto and any(y in frontera for y in suc[z] + pre[z])]
-            if not cand:
-                cand = [z for z in range(k) if z not in anillo and z not in resto]
-            z = min(cand, key=primero.get)
-            resto.append(z)
-            frontera.append(z)
-        return dict(base, forma='anillo', orden=anillo + resto, ciclo=anillo, ida=red)
-    # jerarquía: orden topológico; hermanos, los que tienen los mismos de antes y no se unen entre sí
-    orden, grado = [], {z: len(pre[z]) for z in range(k)}
-    libres = [z for z in range(k) if not grado[z]]
-    while libres:
-        z = libres.pop(0)
-        orden.append(z)
-        for b in suc[z]:
-            grado[b] -= 1
-            if not grado[b]:
-                libres.append(b)
-                libres.sort()
-    grupos = {}
-    for z in range(k):
-        if pre[z]:
-            grupos.setdefault(tuple(pre[z]), []).append(z)
-    hermanos = [g for g in grupos.values() if len(g) > 1]
-    return dict(base, forma='columnas', orden=orden, ciclo=None, hermanos=hermanos)
-
-
-def _topo(ids, aristas):
-    grado = {n: 0 for n in ids}
-    for a, b in aristas:
-        grado[b] += 1
-    out, libres = [], [n for n in ids if not grado[n]]
-    while libres:
-        n = libres.pop(0)
-        out.append(n)
-        for a, b in aristas:
-            if a == n:
-                grado[b] -= 1
-                if not grado[b]:
-                    libres.append(b)
-                    libres.sort(key=ids.index)
-    return out + [n for n in ids if n not in out]
-
-
-def en_bloques(m, L, blq, marcos=None):
-    """Las zonas como bloques: en anillo (el primero, una fila arriba; los demás, columnas que alternan el sentido: una
-    baja y la siguiente sube, para que cada paso entre bloques sea un puente corto y la vuelta cierre arriba) o en
-    columnas por orden. En cada bloque, su camino en línea recta y lo de al lado a la altura de su ancla: lo de fuera
-    del anillo, por fuera; las acciones del primero, por dentro. Con marcos=False (el resumen de los bloques cerrados),
-    sin marcos ni cabeceras; con un conjunto, solo esas zonas llevan marco (por omisión, el de los datos o todas). Si
-    no cabe, Error."""
-    if marcos is None:
-        marcos = m.get('marcos_bloques', True)
-    L.pendientes, L.partir_nombres = [], True
-    nod, zonas, orden = m['nodos'], m['zonas'], blq['orden']
-    corch = m.get('corchetes', {})
-    fl = [f for f in m['flechas'] if f['de'] != 'inicio']
-    acc = {n for n in nod if 'accion' in nod[n]['clases']}
-    zd = {n: z for z, (_, ids) in enumerate(zonas) for n in ids}
-    vuelta = lambda f: bool(f['clases'] & {'vuelta', 'claude'})
-    anillo = blq['forma'] == 'anillo'
-    # el anillo puede abarcar solo algunos bloques (los primeros del orden): lo demás cuelga de él, en columnas a su lado
-    ciclo_ = [z for z in (blq.get('ciclo') or orden) if z in orden] if anillo else []
-    arriba = anillo and len(ciclo_) >= 3
-    fila_z = orden[0] if arriba else None
-    cols = orden[1:] if arriba else list(orden)
-    nc = len(ciclo_) - 1 if arriba else len(cols)          # las columnas del anillo, las primeras
-    ida = blq.get('ida') or blq.get('aristas') or {}
-    if anillo:
-        sig = {z: ciclo_[(i + 1) % len(ciclo_)] for i, z in enumerate(ciclo_)}
-        for z in orden:
-            if z not in sig:
-                sig[z] = next((b for (a, b) in ida if a == z and b not in ciclo_), None)
-    else:
-        sig = {z: (orden[i + 1] if i + 1 < len(orden) else None) for i, z in enumerate(orden)}
-    ant = {v: k for k, v in sig.items() if v is not None}
-    for z in orden:
-        if z not in ant and anillo and z not in ciclo_:
-            ant[z] = next((a for (a, b) in ida if b == z), None)
-    entradas = lambda z: [f['a'] for f in fl if zd.get(f['a']) == z and ant.get(z) is not None and zd.get(f['de']) == ant[z] and f['de'] not in acc]
-    salidas = lambda z: [f['de'] for f in fl if zd.get(f['de']) == z and sig.get(z) is not None and zd.get(f['a']) == sig[z] and f['a'] not in acc]
-    LAT = LATERALES | {'accion', 'salida'}
-    eje_de, lat_de = {}, {}
-    for z in orden:
-        ids = list(zonas[z][1])
-        en, sa = set(entradas(z)), set(salidas(z))
-        fuerza = (en if len(en) == 1 else set()) | (sa if len(sa) == 1 else set())
-        ax = [n for n in ids if not (nod[n]['clases'] & LAT) or n in fuerza]
-        dentro = [(f['de'], f['a']) for f in fl if f['de'] in ax and f['a'] in ax and not vuelta(f) and f['de'] != f['a']]
-        ax = _topo(ax, dentro)
-        # un flujo lineal va recto: la cadena del bloque (cada paso, una sola entrada y una sola salida dentro de él)
-        # sigue en el camino aunque sus pasos sean de al lado; el codo, solo si no cabe
-        de_z = [(f['de'], f['a']) for f in fl if f['de'] in ids and f['a'] in ids and not vuelta(f) and f['de'] != f['a']
-                and f['de'] not in acc and f['a'] not in acc]
-        sal = lambda n: [b for a, b in de_z if a == n]
-        ent = lambda n: [a for a, b in de_z if b == n]
-        if ax:
-            while len(ent(ax[0])) == 1 and len(sal(ent(ax[0])[0])) == 1 and ent(ax[0])[0] not in ax:
-                ax.insert(0, ent(ax[0])[0])
-            while len(sal(ax[-1])) == 1 and len(ent(sal(ax[-1])[0])) == 1 and sal(ax[-1])[0] not in ax:
-                ax.append(sal(ax[-1])[0])
-        eje_de[z] = ax
-        lat_de[z] = [n for n in ids if n not in ax]
-    for n in sorted(acc, key=m['orden'].index):           # cada acción, con el bloque de lo que cambia
-        dest = next((f['a'] for f in fl if f['de'] == n), None) or next((f['de'] for f in fl if f['a'] == n), None)
-        z = zd.get(corch[dest][1][0]) if dest in corch else zd.get(dest)
-        if z is None:
-            raise Error(f'la acción «{n}» no se une a ningún bloque')
-        lat_de[z].append(n)
-    vecinos = lambda n: [f['a'] if f['de'] == n else f['de'] for f in fl if n in (f['de'], f['a']) and f['de'] != f['a']]
-
-    def ancla(n, z):
-        for v in vecinos(n):
-            if v in eje_de[z] or (v in corch and corch[v][1][0] in eje_de[z]):
-                return v
-        return None
-    # el lado de cada nodo de al lado: en la primera columna, lo de fuera a la izquierda y las acciones a la derecha
-    # (por dentro); en las demás, todo a la derecha (por fuera en la última)
-    lado = {}
-    for c, z in enumerate(cols):
-        for n in lat_de[z]:
-            lado[n] = ('der' if n in acc else 'izq') if c == 0 and len(cols) > 1 else 'der'
-    # anchos
-    cab_txt = 16 + (12 if L.croqueta else 0)
-
-    def ancho(ns, lo, hi):
-        return max([lo] + [min(hi, L.medida_nodo(n)) for n in ns])
-    w_eje = {z: ancho(eje_de[z], 110, 180) for z in orden}
-    w_lat = {(z, s): ancho([n for n in lat_de[z] if lado.get(n) == s], 100, 160) for z in cols for s in ('izq', 'der')}
-    etq = lambda a, b: max([L.ancho_etq(f) + 24 for f in fl if {f['de'], f['a']} == {a, b} and f['etiqueta']] + [0])
-    G = 40
-    bus_izq = any(lado.get(n) == 'izq' for n in lat_de[cols[0]]) if cols else False
-    x = 16 + (20 if bus_izq else 0)
-    xs = {}
-    for c, z in enumerate(cols):
-        for s in ('izq', 'eje', 'der'):
-            if s == 'eje':
-                xs[(z, 'eje')] = x
-                x += w_eje[z]
-            else:
-                ns = [n for n in lat_de[z] if lado.get(n) == s]
-                if not ns:
-                    continue
-                g = max([G] + [etq(n, ancla(n, z) or '') for n in ns])
-                if s == 'izq':
-                    xs[(z, 'izq')] = x
-                    x += w_lat[(z, s)] + g
-                else:
-                    x += g
-                    xs[(z, 'der')] = x
-                    x += w_lat[(z, s)]
-        if c + 1 < len(cols):
-            puente = max([etq(a, b) for a in zonas[z][1] for b in zonas[cols[c + 1]][1]] + [56]) + (24 if marcos else 0)
-            x += puente
-    if x + 16 > L.W:
-        raise Error(f'los bloques no caben lado a lado ({x + 16:.0f} > {L.W})')
-    dx = (L.W - 16 - x) / 2
-    xs = {k: v + dx for k, v in xs.items()}
-    # altos: una fila de cajas del mismo alto (el ritmo); entre dos del camino, 28 o 60 con etiqueta
-    def alto(n, w):
-        nd = nod[n]
-        lineas = len(L.partir(nd['nombre'], w - cab_txt, L.fn, K_NEGRITA))
-        subs = len(L.partir(nd['sub'], w - L.pad + 8, L.fs, K_MONO)) if nd['sub'] else 1
-        return L.alto + L.pnn * (lineas - 1) + (0 if L.plegadas else L.ps * (subs - 1))
-    w_de = {}
-    for z in cols:
-        for n in eje_de[z]:
-            w_de[n] = w_eje[z]
-        for n in lat_de[z]:
-            w_de[n] = w_lat[(z, lado[n])]
-    w_fila = w_eje[fila_z] if arriba else 0
-    if arriba:
-        for n in eje_de[fila_z] + lat_de[fila_z]:
-            w_de[n] = w_fila
-    H = max(alto(n, w_de[n]) for n in w_de)
-    subz = m.get('subzonas', []) if marcos else []
-    cabecera = {}
-    for nombre, ids in subz:
-        primero = min((n for n in ids if n in w_de), key=lambda n: (m['orden'].index(n)), default=None)
-        if primero:
-            cabecera[primero] = nombre
-    hcab = L.fsz + 14
-    paso = lambda a, b: H + (60 if etq(a, b) else 28) + (hcab if b in cabecera else 0)
-    y = {}
-    y0 = 24
-    if arriba:
-        hay_encima = bool(lat_de[fila_z])
-        y_fila = y0 + (30 if marcos else 0) + ((H + 44) if hay_encima else 0)
-        y_cols = y_fila + H + (12 + 40 + 30 if marcos else 72)
-    else:
-        y_cols = y0 + (30 if marcos else 0)
-    extra_cab = hcab if any(n in cabecera for z in cols for n in eje_de[z][:1] + lat_de[z]) else 0
-    y_cols += extra_cab
-    # columnas: la primera baja desde arriba; la siguiente sube, con su entrada a la altura de la salida de la otra
-    fondo = y_cols
-    for c, z in enumerate(cols):
-        ax = eje_de[z]
-        if c % 2 == 0:
-            yy = y_cols
-            for i, n in enumerate(ax):
-                if i:
-                    yy += paso(ax[i - 1], n)
-                y[n] = yy
-            fondo = max(fondo, yy)
-    for c, z in enumerate(cols):
-        ax = eje_de[z]
-        if c % 2 == 1:
-            yy = fondo
-            for i, n in enumerate(ax):
-                if i:
-                    yy -= paso(ax[i - 1], n)
-                y[n] = yy
-            if yy < y_cols:                     # más alta que la de al lado: todo baja lo que falta
-                d = y_cols - yy
-                for n in y:
-                    y[n] += d
-    # lo de al lado, a la altura de su ancla (o del centro de su corchete); sin ancla, debajo del anterior
-    for z in cols:
-        ultimo = {}
-        for n in lat_de[z]:
-            a = ancla(n, z)
-            if a in corch:
-                ids = corch[a][1]
-                yy = (y[ids[0]] + y[ids[-1]] + H) / 2 - H / 2
-            elif a is not None and a in y:
-                yy = y[a]
-            else:
-                yy = ultimo.get(lado[n], y_cols - H - 28) + H + 28
-            while any(abs(yy - y[o]) < H + 8 for o in lat_de[z] if o in y and lado.get(o) == lado[n]):
-                yy += H + 16
-            y[n] = yy
-            ultimo[lado[n]] = yy
-    # la fila de arriba: de derecha a izquierda, con su entrada sobre la última columna y su salida sobre la primera
-    if arriba:
-        ax = eje_de[fila_z]
-        cx_ult = xs[(cols[nc - 1], 'eje')] + w_eje[cols[nc - 1]] / 2
-        cx_pri = xs[(cols[0], 'eje')] + w_eje[cols[0]] / 2
-        en, sa = entradas(fila_z), salidas(fila_z)
-        ie = ax.index(en[0]) if en and en[0] in ax else 0
-        isal = ax.index(sa[0]) if sa and sa[0] in ax else len(ax) - 1
-        if isal < ie:
-            ie, isal = 0, len(ax) - 1
-        # en una fila, de derecha a izquierda: la salida sobre la primera columna; la entrada, sobre la última si hay
-        # sitio para los pasos de antes; si no, todos al mismo paso. Lo que se salga, corrido hacia dentro.
-        s_min = w_fila + G
-        cabe_ent = isal > ie and (cx_ult - cx_pri) >= (isal - ie) * s_min and cx_ult + ie * s_min + w_fila / 2 <= L.W - 8
-        def borde_col(c):
-            z = cols[c]
-            ks = [k_ for k_ in xs if k_[0] == z]
-            return min(xs[k_] for k_ in ks), max(xs[k_] + (w_eje[z] if k_[1] == 'eje' else w_lat[(z, k_[1])]) for k_ in ks)
-        c0, c1 = borde_col(0)[0], borde_col(nc - 1)[1]
-        cx = {}
-        if len(ax) == 1 and not lat_de[fila_z]:      # un solo paso (un bloque cerrado): centrado sobre las columnas
-            cx[ax[0]] = (c0 + c1) / 2
-        for i, n in enumerate(ax if not cx else []):
-            if cabe_ent and ie <= i <= isal:
-                cx[n] = cx_ult + (cx_pri - cx_ult) * (i - ie) / (isal - ie)
-            elif cabe_ent and i < ie:
-                cx[n] = cx_ult + (ie - i) * s_min
-            else:
-                cx[n] = cx_pri + (isal - i) * s_min
-        der = max(cx.values()) + w_fila / 2 - (L.W - 8)
-        izq = 8 - (min(cx.values()) - w_fila / 2)
-        if der > 0 or izq > 0:
-            if der > 0 and izq > 0 or (der > 0 and der + 8 > min(cx.values()) - w_fila / 2):
-                raise Error('la fila de arriba no cabe a lo ancho')
-            d_ = -der if der > 0 else izq
-            cx = {n: v + d_ for n, v in cx.items()}
-        for n in ax:
-            y[n] = y_fila
-            xs[('n', n)] = cx[n] - w_fila / 2
-        for n in lat_de[fila_z]:
-            a = ancla(n, fila_z)
-            xs[('n', n)] = (cx[a] if a in cx else cx[ax[0]]) - w_fila / 2
-            y[n] = y_fila - H - 44
-        # simetría de pesos: si la fila es más ancha que las columnas, las columnas se reparten bajo ella (la primera,
-        # bajo la salida; las demás, más separadas, hasta su borde); si es más estrecha, va centrada sobre ellas
-        f0 = min(v for k_, v in xs.items() if k_[0] == 'n')
-        f1 = max(v for k_, v in xs.items() if k_[0] == 'n') + w_fila
-        if nc >= 2 and f1 - c1 > 24:
-            d_ = f1 - c1
-            for c in range(1, len(cols)):
-                for k_ in [k_ for k_ in xs if k_[0] == cols[c]]:
-                    xs[k_] += d_ * min(c, nc - 1) / (nc - 1)
-        elif (c1 - c0) - (f1 - f0) > 24 and len(ax) > 1:
-            d_ = (c0 + c1) / 2 - (f0 + f1) / 2
-            for k_ in [k_ for k_ in xs if k_[0] == 'n']:
-                xs[k_] += d_
-    # cajas
-    for n in m['orden']:
-        if n not in y:
-            continue
-        if ('n', n) in xs:
-            x_ = xs[('n', n)]
-        else:
-            z = zd.get(n)
-            if z is None:
-                z = next(zz for zz in cols if n in lat_de[zz])
-            x_ = xs[(z, 'eje')] if n in eje_de.get(z, []) else xs[(z, lado[n])]
-        tb = L.tab_bloque(nod[n]['nombre'])[1] if 'bloque' in nod[n]['clases'] else 0
-        L.nodo(n, R(x_, y[n] - tb, w_de[n], H + tb))
-    cs = {n: (R(c.x, c.y + L.pestanas[n][2], c.w, c.h - L.pestanas[n][2]) if n in L.pestanas else c) for n, c in L.cajas.items()}
-    # las zonas a las que llega una flecha (decisión 420): la de dentro, con su carpeta en el sitio de su cabecera; la
-    # flecha, a su borde (o al de la zona de primer nivel), del lado de su acción
-    caja_corch, carpeta_de, entra_x = {}, {}, {}
-    for cid, (nombre, ids) in corch.items():
-        if not all(n in cs for n in ids):
-            continue
-        acciones = [n for n in acc if cid in vecinos(n)]
-        dcha = not acciones or cs[acciones[0]].cx > cs[ids[0]].cx
-        x1, x2 = min(cs[n].x for n in ids), max(cs[n].r for n in ids)
-        y1, y2 = cs[ids[0]].y, cs[ids[-1]].b
-        if cid in m.get('zona_dentro', ()):
-            hc = hcab if ids[0] in cabecera else 18
-            carpeta_de[ids[0]] = (R(x1 - 6, y1 - hc, x2 - x1 + 12, y2 + 6 - y1 + hc), nombre, max(hc - 6, 16), None)
-            x0 = x2 + 6 if dcha else x1 - 6
-        else:
-            x0 = x2 + 12 if dcha else x1 - 12          # el borde de su zona de primer nivel (12 a cada lado)
-        caja_corch[cid] = R(x0 - 1, y1, 2, y2 - y1)
-    # marcos de las zonas (sin las acciones) y cabeceras de las de dentro
-    bordes = []
-    con_marco = set(range(len(zonas))) if marcos is True else set(marcos or ())
-    if con_marco:
-        for z, (nombre, ids) in enumerate(zonas):
-            if z not in con_marco:
-                continue
-            ns = [n for n in ids if n in cs]
-            if not ns:
-                continue
-            arriba_z = min(cs[n].y - (hcab if n in cabecera else 0) for n in ns) - 30
-            r = R(min(cs[n].x for n in ns) - 12, arriba_z, max(cs[n].r for n in ns) - min(cs[n].x for n in ns) + 24,
-                  max(cs[n].b for n in ns) + 12 - arriba_z)
-            L.zona(r, nombre)
-            bordes.append(r)
-        hechas_c = {v[1] for v in carpeta_de.values()}
-        for nombre, ids in subz:
-            n = next((k for k, v in cabecera.items() if v == nombre), None)
-            if n is None or nombre in hechas_c or n in carpeta_de:
-                continue
-            r = carpeta_sub(cs, ids, hcab)
-            if r:
-                carpeta_de[n] = (r, nombre, max(hcab - 6, 16), cs[n])
-        for n, nombre in cabecera.items():
-            if n not in carpeta_de:
-                L.cabecera(cs[n], nombre)
-        for n, (r, nombre, T_, alt) in carpeta_de.items():
-            L.carpeta_dentro(r, nombre, T_, alt=alt)
-            entra_x[n] = L.tab_fin
-    # flechas
-    usados, hechas = [], set()
-    pares = {(f['de'], f['a']) for f in fl}
-
-    def pon(f, pts):
-        L.flecha(f, pts)
-        usados.extend(zip(pts, pts[1:]))
-        hechas.add(id(f))
-    caja = lambda n: caja_corch.get(n) or cs[n]
-    for f in fl:
-        a, b = f['de'], f['a']
-        if a not in cs and a not in caja_corch or b not in cs and b not in caja_corch:
-            continue
-        ca, cb = caja(a), caja(b)
-        doble = (b, a) in pares
-        if abs(ca.cy - cb.cy) < 1 and (cb.x > ca.r or cb.r < ca.x):              # a la misma altura: recta
-            yy = ca.cy + ((-8 if a < b else 8) if doble else 0)
-            pon(f, [(ca.r, yy), (cb.x - 2, yy)] if cb.x > ca.r else [(ca.x, yy), (cb.r + 2, yy)])
-        elif abs(ca.cx - cb.cx) < 1 and (cb.y > ca.b or cb.b < ca.y):            # en la misma columna: recta
-            sobre = [c for n, c in cs.items() if n not in (a, b) and c.x < ca.cx < c.r and min(ca.b, cb.b) < c.cy < max(ca.y, cb.y)]
-            if sobre:
-                continue
-            xx = ca.cx + ((-12 if a < b else 12) if doble else 0)
-            if b in entra_x and cb.y > ca.b:     # a la carpeta de dentro: junto a su pestaña, sin cruzarla
-                xx = min(max(xx, entra_x[b]), cb.r - 10)
-            pon(f, [(xx, ca.b), (xx, cb.y - 2)] if cb.y > ca.b else [(xx, ca.y), (xx, cb.b + 2)])
-        elif a in caja_corch or b in caja_corch:
-            yy = (cs[a] if a in cs else cs[b]).cy
-            pon(f, [(ca.r, yy), (cb.x - 2, yy)] if cb.x > ca.r else [(ca.x, yy), (cb.r + 2, yy)])
-    # reparto en bus: un origen con tres o más destinos de al lado, por fuera de ellos
-    por_origen = {}
-    for f in fl:
-        if id(f) not in hechas and f['a'] in lado and f['de'] in cs:
-            por_origen.setdefault((f['de'], lado[f['a']]), []).append(f)
-    for (o, s), fs in por_origen.items():
-        if len(fs) < 3:
-            continue
-        co = cs[o]
-        dest = [cs[f['a']] for f in fs]
-        if s == 'izq':
-            xt = min([c.x for c in dest] + [r.x for r in bordes if any(r.x <= c.x and c.r <= r.r and r.y <= c.y for c in dest)]) - 8
-            for f in fs:
-                cb = cs[f['a']]
-                pon(f, [(co.x, co.cy), (xt, co.cy), (xt, cb.cy), (cb.x - 2, cb.cy)])
-        else:
-            xt = max([c.r for c in dest] + [r.r for r in bordes if any(r.x <= c.x and c.r <= r.r and r.y <= c.y for c in dest)]) + 8
-            for f in fs:
-                cb = cs[f['a']]
-                pon(f, [(co.r, co.cy), (xt, co.cy), (xt, cb.cy), (cb.r + 2, cb.cy)])
-    # entre la fila de arriba y una columna: por el pasillo de entre las dos, en ángulo recto (si nada se cruza)
-    if arriba:
-        en_fila = set(eje_de[fila_z]) | set(lat_de[fila_z])
-        fila_b = max(cs[n].b for n in en_fila if n in cs)
-        ymid = fila_b + (32 if marcos else 36)
-        for f in fl:
-            a, b = f['de'], f['a']
-            if id(f) in hechas or a not in cs or b not in cs or (a in en_fila) == (b in en_fila):
-                continue
-            ca, cb = cs[a], cs[b]
-            col, fil = (cb, ca) if a in en_fila else (ca, cb)
-            # si una caja queda encima de la otra, recta: en el centro de la de la columna o lo más cerca, sin repetir
-            # una x ya usada en la caja de la fila
-            ocupadas = [p_[0] for p_, q_ in usados if p_[0] == q_[0] and (abs(p_[1] - fil.b) < 3 or abs(q_[1] - fil.b) < 3)]
-            # una decisión, por su borde recto (sus esquinas van en diagonal)
-            mg = 24 if 'dec' in m['nodos'].get(a, {}).get('clases', ()) | m['nodos'].get(b, {}).get('clases', ()) else 14
-            lo, hi = max(ca.x, cb.x) + mg, min(ca.r, cb.r) - mg
-            xr = None
-            if lo <= hi:
-                cands = sorted({min(max(col.cx, lo), hi)} | set(range(int(lo), int(hi) + 1, 4)), key=lambda x_: abs(x_ - col.cx))
-                ncol = b if a in en_fila else a          # por arriba de la caja de la columna: no por su pestaña
-                p0, p1 = L.pestanas.get(ncol, (0, -1, 0))[:2]
-                p0, p1 = p0 - 6, p1 + 6
-                xr = next((x_ for x_ in cands if all(abs(x_ - o_) >= 16 for o_ in ocupadas) and not p0 <= x_ <= p1), None)
-            if xr is not None:
-                pts = [(xr, ca.b), (xr, cb.y - 2)] if a in en_fila else [(xr, ca.y), (xr, cb.b + 2)]
-            else:
-                xf = fil.cx
-                if any(abs(xf - o_) < 16 for o_ in ocupadas):
-                    xf += 24 if col.cx > fil.cx else -24
-                if a in en_fila:
-                    pts = [(xf, ca.b), (xf, ymid), (cb.cx, ymid), (cb.cx, cb.y - 2)]
-                else:
-                    pts = [(ca.cx, ca.y), (ca.cx, ymid), (xf, ymid), (xf, cb.b + 2)]
-            corta_ = lambda pts: any(seg_rect(p_, q_, 1).corta(R(c.x + 1, c.y + 1, c.w - 2, c.h - 2))
-                                     for p_, q_ in zip(pts, pts[1:]) for k_, c in cs.items() if k_ not in (a, b))
-            if corta_(pts):
-                # por fuera de la columna (de su carpeta), por el lado con sitio: rodea sus cajas sin cruzarlas (una
-                # vuelta que sube desde el fondo de un bloque, o lo que baja a él, en sentido contrario a la ida)
-                marco = next((r_ for r_ in bordes if r_.x <= col.x and col.r <= r_.r and r_.y <= col.y <= r_.b), col)
-                ocup_x = [p_[0] for p_, q_ in usados if p_[0] == q_[0]]
-                for xl in (marco.x - 16, marco.r + 16, marco.x - 28, marco.r + 28):
-                    if not 8 <= xl <= L.W - 8 or any(abs(xl - o_) < 10 for o_ in ocup_x):
-                        continue
-                    xf_ = min(max(col.cx, fil.x + mg), fil.r - mg)
-                    xf_ = min((x_ for x_ in range(int(fil.x + mg), int(fil.r - mg) + 1, 4) if all(abs(x_ - o_) >= 16 for o_ in ocupadas)),
-                              key=lambda x_: abs(x_ - xl), default=xf_)
-                    ent = col.x if xl < col.x else col.r
-                    if a in en_fila:
-                        alt = [(xf_, ca.b), (xf_, ymid), (xl, ymid), (xl, cb.cy), (ent + (-2 if xl < col.x else 2), cb.cy)]
-                    else:
-                        alt = [(ent, ca.cy), (xl, ca.cy), (xl, ymid), (xf_, ymid), (xf_, cb.b + 2)]
-                    if not corta_(alt):
-                        pts = alt
-                        break
-            if not corta_(pts):
-                pon(f, pts)
-    # entre dos columnas vecinas (la ida y la vuelta de un par de bloques, cada una por su sitio): por el pasillo de
-    # entre las dos, con dos codos, sin cruzar cajas ni otra flecha
-    pos_col = {z: i for i, z in enumerate(cols)}
-    def marco_z(z):
-        ns = [n for n in zonas[z][1] if n in cs]
-        return (min(cs[n].x for n in ns) - 12, max(cs[n].r for n in ns) + 12) if ns else None
-
-    def cruza(pts):
-        for p_, q_ in zip(pts, pts[1:]):
-            for u_, v_ in usados:
-                h1, h2 = p_[1] == q_[1], u_[1] == v_[1]
-                if h1 == h2:
-                    if ((h1 and abs(p_[1] - u_[1]) < 8 and min(max(p_[0], q_[0]), max(u_[0], v_[0])) > max(min(p_[0], q_[0]), min(u_[0], v_[0])))
-                            or (not h1 and abs(p_[0] - u_[0]) < 8 and min(max(p_[1], q_[1]), max(u_[1], v_[1])) > max(min(p_[1], q_[1]), min(u_[1], v_[1])))):
-                        return True
-                    continue
-                (hx0, hx1, hy), (vx, vy0, vy1) = ((min(p_[0], q_[0]), max(p_[0], q_[0]), p_[1]), (u_[0], min(u_[1], v_[1]), max(u_[1], v_[1]))) if h1                     else ((min(u_[0], v_[0]), max(u_[0], v_[0]), u_[1]), (p_[0], min(p_[1], q_[1]), max(p_[1], q_[1])))
-                if hx0 + 1 < vx < hx1 - 1 and vy0 + 1 < hy < vy1 - 1:
-                    return True
-        return any(seg_rect(p_, q_, 1).corta(R(c.x + 1, c.y + 1, c.w - 2, c.h - 2))
-                   for p_, q_ in zip(pts, pts[1:]) for c in cs.values() if not (c.x <= p_[0] <= c.r and c.y <= p_[1] <= c.b)
-                   and not (c.x - 3 <= q_[0] <= c.r + 3 and c.y - 3 <= q_[1] <= c.b + 3))
-    for f in fl:
-        a, b = f['de'], f['a']
-        if id(f) in hechas or a not in cs or b not in cs:
-            continue
-        za, zb = zd.get(a), zd.get(b)
-        if za not in pos_col or zb not in pos_col or abs(pos_col[za] - pos_col[zb]) != 1:
-            continue
-        ca, cb = cs[a], cs[b]
-        der_ = pos_col[za] < pos_col[zb]                      # el destino, a la derecha
-        mi, md = (marco_z(za), marco_z(zb)) if der_ else (marco_z(zb), marco_z(za))
-        x0_, x1_ = mi[1] + 4, md[0] - 4
-        if x1_ - x0_ < 16:
-            continue
-        xm0 = (x0_ + x1_) / 2
-        hecho = False
-        for dx in (0, -10, 10, -20, 20):
-            for dya in (0, -12, 12):
-                for dyb in (0, 12, -12):
-                    xm = xm0 + dx
-                    ya, yb = ca.cy + dya, cb.cy + dyb
-                    if not (x0_ < xm < x1_):
-                        continue
-                    pts = [(ca.r if der_ else ca.x, ya), (xm, ya), (xm, yb), ((cb.x - 2) if der_ else (cb.r + 2), yb)]
-                    if abs(ya - yb) < 1:
-                        pts = [pts[0], pts[3]]
-                    if not cruza(pts):
-                        pon(f, pts)
-                        hecho = True
-                        break
-                if hecho:
-                    break
-            if hecho:
-                break
-    resto = [f for f in fl if id(f) not in hechas and f['de'] in cs and f['a'] in cs]
-    if resto:
-        etq_ = lambda f: (L.ancho_etq(f), L.fe + 8)
-        for f, pts in zip(resto, enrutar_v(resto, cs, L.W, etq_, usados, bordes, vuelta)[0]):
-            L.flecha(f, pts)
-    L.H = max([c.b for c in cs.values()] + [r.b for r in bordes]) + 24
-    L.acabar()
-    return L
-
-
-def estado_bloques(m, blq, abierto=None):
-    """El modelo de un estado de los bloques: todos cerrados (abierto=None) o uno abierto en su sitio. Cada bloque
-    cerrado, una caja con su nombre y cuántos pasos tiene (id «_b<k>»), en su propia zona sin marco; entre dos cajas,
-    una flecha por sentido, la principal (la del flujo o la que tiene etiqueta). Las acciones de un bloque cerrado no
-    salen. Devuelve (modelo, zonas con marco)."""
-    nod, zonas = m['nodos'], m['zonas']
-    acc = {n for n, d in nod.items() if 'accion' in d['clases']}
-    zd = {n: z for z, (_, ids) in enumerate(zonas) for n in ids}
-    corch = m.get('corchetes', {})
-    for cid, (_, ids) in corch.items():
-        zd[cid] = zd.get(ids[0])
-
-    def dueno(n):   # la acción va con el bloque de lo que cambia
-        if n not in acc:
-            return zd.get(n)
-        dest = next((f['a'] for f in m['flechas'] if f['de'] == n), None) or next((f['de'] for f in m['flechas'] if f['a'] == n), None)
-        return zd.get(dest)
-    cerrada = lambda z: z != abierto
-    nodos, orden, zs = {}, [], []
-    for z, (nombre, ids) in enumerate(zonas):
-        if cerrada(z):
-            pasos = [i for i in ids if i not in acc]
-            nid = f'_b{z}'
-            nodos[nid] = {'id': nid, 'nombre': nombre.split(' · ')[0].upper(), 'sub': f'{len(pasos)} paso{"" if len(pasos) == 1 else "s"} ▸',
-                          'clases': {'bloque'}, 'chip': '', 'bloque': z, 'linea': linea_de_zona(m, ids)}
-            orden.append(nid)
-            zs.append((nombre, [nid]))
-        else:
-            zs.append((nombre, list(ids)))
-    for n in m['orden']:
-        z = dueno(n)
-        if z is not None and not cerrada(z):
-            nodos[n] = nod[n]
-            orden.insert(len(orden), n)
-    orden.sort(key=lambda n: (nodos[n].get('bloque', dueno(n) or 0), m['orden'].index(n) if n in m['orden'] else -1))
-    ext = lambda n: f'_b{dueno(n)}' if dueno(n) is not None and cerrada(dueno(n)) else n
-    flechas, vistas = [], {}
-    for f in m['flechas']:
-        if f['de'] == 'inicio':
-            continue
-        if (f['de'] in acc and cerrada(dueno(f['de']))) or (f['a'] in acc and cerrada(dueno(f['a']))):
-            continue
-        a, b = ext(f['de']), ext(f['a'])
-        if a == b and a.startswith('_b'):
-            continue
-        if a.startswith('_b') or b.startswith('_b'):
-            k = (a, b)
-            peso = ('flujo' in f['clases']) * 2 + bool(f['etiqueta'])
-            if k in vistas:
-                if peso <= vistas[k][0]:
-                    continue
-                flechas[vistas[k][1]] = dict(f, de=a, a=b)
-                vistas[k] = (peso, vistas[k][1])
-                continue
-            vistas[k] = (peso, len(flechas))
-        flechas.append(dict(f, de=a, a=b))
-    # las de dentro del bloque abierto, antes: así cada paso de al lado se ancla a uno de su bloque, no a una caja cerrada
-    flechas.sort(key=lambda f: f['de'].startswith('_b') or f['a'].startswith('_b'))
-    abiertos_c = {cid: v for cid, v in corch.items() if not cerrada(zd.get(cid))}
-    subz = [(nombre, ids) for nombre, ids in m.get('subzonas', []) if all(i in nodos for i in ids)]
-    fichas = {n: v for n, v in m['fichas'].items() if n in nodos}
-    for z, (nombre, ids) in enumerate(zonas):
-        if cerrada(z):
-            pasos = [nod[i]['nombre'] for i in ids if i not in acc]
-            fichas[f'_b{z}'] = (', '.join(pasos[:-1]) + (' y ' if len(pasos) > 1 else '') + pasos[-1] + '. Pulsa para abrir el bloque.', [])
-    marcos = set() if abierto is None else {abierto}
-    mm = dict(m, nodos=nodos, orden=orden, zonas=zs, flechas=flechas, subzonas=subz, corchetes=abiertos_c, fichas=fichas,
-              notas=[], recorrido=[], forma_bloques=('anillo' if blq['forma'] == 'anillo' else 'columnas', blq['orden']))
-    return mm, marcos
+def fuera_del_camino(m):
+    """Lo que sale del camino (sin las acciones, que tienen su sitio): con el camino en el eje, va al lado."""
+    c = set(camino(m))
+    return [n for n in m['orden'] if c and n not in c and not m['nodos'][n]['clases'] & {'accion', 'bloque'}]
 
 
 def ramas_laterales(m):
@@ -2887,36 +2737,1801 @@ def puntuar(L, m):
             + 20 * r['codos'] + r['largo'] / 20)
 
 
+# ── Primero las carpetas (decisión 435): el grafo de carpetas, sus capas y sus carriles ──
+
+def grafo_carpetas(m):
+    """Decisión 435, paso 1: cada carpeta de primer nivel es un nodo (y lo que no va en ninguna, el suyo); los flujos
+    entre cajas de carpetas distintas se agregan en carriles, uno por par de carpetas y sentido (decisión 437).
+    Devuelve (nodos, orden, carriles): los nodos cerrados («_b<k>»), su orden por los flujos y {(a, b): [flujos]}."""
+    zd = {n: z for z, (_, ids) in enumerate(m['zonas']) for n in ids}
+    pre = m.get('_pre', '_b')         # dentro de una carpeta abierta, las suyas: «_c<k>_<j>»
+    corch = m.get('corchetes', {})   # una flecha a una zona (decisión 420), a la carpeta que la lleva
+    de = lambda n: f'{pre}{zd[n]}' if n in zd else de(corch[n][1][0]) if n in corch else n
+    proceso = m['tipo'] in ('estados', 'proceso')
+    nodos = {}
+    for n in m['orden']:
+        k = de(n)
+        if k in nodos:
+            continue
+        if n in zd:
+            nombre, ids = m['zonas'][zd[n]]
+            que = ('paso', 'pasos') if proceso else ('caja', 'cajas')
+            cuantas = f'{len(ids)} {que[len(ids) != 1]}'
+            nodos[k] = {'id': k, 'nombre': nombre.upper(), 'sub': cuantas + ' ▸', 'clases': {'bloque'}, 'chip': '',
+                        'bloque': zd[n], 'linea': linea_de_zona(m, ids), 'detalle': '',
+                        'desc': m.get('zona_desc', {}).get(nombre, ''), 'cuantas': cuantas}
+        else:
+            nodos[k] = m['nodos'][n]
+    carriles = {}
+    for f in m['flechas']:
+        if f['de'] == 'inicio':
+            continue
+        a, b = de(f['de']), de(f['a'])
+        if a != b:
+            carriles.setdefault((a, b), []).append(f)
+    # lo de fuera (decisión 447), solo en el primer nivel: cada punto, un nodo (su bolita), con su carril a la carpeta de
+    # su caja (o a la caja suelta); las entradas, en su fila o columna al principio; las salidas, al final
+    fuera = [e for e in m.get('exterior', []) if proceso and '_pre' not in m]
+    for e in fuera:
+        nodos[e['id']] = {'id': e['id'], 'nombre': e['quien'], 'sub': '', 'clases': {'fuera', e['es']}, 'chip': '',
+                          'sentido': e['sentido']}
+        k = (e['id'], de(e['caja'])) if e['sentido'] == 'entrada' else (de(e['caja']), e['id'])
+        carriles.setdefault(k, []).append(e['flecha'])
+    ids_f = {e['id'] for e in fuera}
+    orden = orden_carpetas([n for n in nodos if n not in ids_f], {k: v for k, v in carriles.items() if not set(k) & ids_f})
+    # anidadas, sin cruzarse: la entrada a lo de más arriba, la más cercana; la salida de lo de más abajo, la primera
+    lejos = lambda e: -orden.index(de(e['caja']))
+    return nodos, ([e['id'] for e in sorted(fuera, key=lejos) if e['sentido'] == 'entrada'] + orden
+                   + [e['id'] for e in sorted(fuera, key=lejos) if e['sentido'] == 'salida']), carriles
+
+
+def orden_carpetas(ids, carriles):
+    """El orden de las carpetas por los flujos (decisión 428): primero la que no recibe de otra que falte (y, de esas,
+    la que sigue el flujo principal desde las ya puestas: la columna vertebral, seguida; 483); en un ciclo, la que más
+    flujos recibe de las ya puestas; el orden de los datos solo desempata. Las vueltas no ordenan."""
+    ida = {k: v for k, v in carriles.items() if not all(f['clases'] & {'vuelta', 'claude'} for f in v)}
+    resto, orden = list(ids), []
+    sigue = lambda n: any(b == n and a in orden and any('flujo' in f['clases'] for f in v) for (a, b), v in ida.items())
+    while resto:
+        libres = [n for n in resto if not any(b == n and a in resto and a != n for a, b in ida)]
+        libres = [n for n in libres if sigue(n)] or libres
+        n = libres[0] if libres else max(resto, key=lambda n: (sum(len(v) for (a, b), v in ida.items() if b == n and a in orden),
+                                                                -resto.index(n)))
+        orden.append(n)
+        resto.remove(n)
+    return orden
+
+
+def capas_carpetas(orden, carriles):
+    """La capa de cada carpeta: 0 si no le llega nada de una de antes; si no, una más que la más alta de las de antes que
+    le llegan."""
+    pos, capa = {n: i for i, n in enumerate(orden)}, {}
+    for n in orden:
+        capa[n] = max([capa[a] + 1 for a, b in carriles if b == n and pos[a] < pos[n]] + [0])
+    return capa
+
+
+class Desdoblado(tuple):
+    """Un flujo de un carril desdoblado entre dos carpetas abiertas (decisión 445): se usa como un carril, el par de
+    carpetas, pero cada flujo es el suyo."""
+    def __new__(cls, a, b, f):
+        t = super().__new__(cls, (a, b))
+        t.f = f
+        return t
+
+    def __eq__(self, o):
+        return isinstance(o, Desdoblado) and tuple.__eq__(self, o) and self.f is o.f
+
+    def __ne__(self, o):
+        return not self.__eq__(o)
+
+    def __hash__(self):
+        return hash((tuple(self), id(self.f)))
+
+
+def carril_de(m, a, b, fs, W, fe):
+    """El carril que agrega los flujos de a a b (decisiones 437 y 439): su etiqueta describe lo que pasa, con la
+    descripción de los datos («carriles:») o, sin ella, con las etiquetas de sus flujos (sin inventar nada); con varios
+    flujos, también cuántos si cabe, o solo cuántos si no hay descripción ni etiquetas. El detalle, dentro de las
+    carpetas. Discontinuo o vuelta si lo son todos; principal si lo es alguno; su color, el de todos si es el mismo."""
+    ets = list(dict.fromkeys(f['etiqueta'] for f in fs if f['etiqueta']))
+    desc = m.get('carriles', {}).get((a, b)) or ' · '.join(ets)
+    t = desc
+    if len(fs) > 1:
+        cuantos = f'{len(fs)} flujos'
+        t = f'{desc} · {cuantos}' if desc and ancho_texto(f'{desc} · {cuantos}', fe, K_MONO) <= W * .4 else (desc or cuantos)
+    todas = lambda c: all(f['clases'] & c for f in fs)
+    clases = set()
+    if todas({'discontinua', 'previsto', 'vuelta'}):
+        clases.add('discontinua')
+    if todas({'vuelta', 'claude'}):
+        clases.add('vuelta')
+    if any(f['clases'] & {'principal', 'flujo'} for f in fs):
+        clases.add('principal')
+    lineas = {f.get('linea') or '' for f in fs}
+    return {'de': a, 'a': b, 'etiqueta': t, 'clases': clases, 'estado': '', 'cauce': '', 'color': '',
+            'linea': lineas.pop() if len(lineas) == 1 else '', 'flujos': fs, 'sin_cuantos': desc if t != desc else ''}
+
+
+def lineas_bloque(t, w, fs):
+    """El texto de un bloque cerrado en las menos líneas en que quepa en w, las que pida (decisión 440); cada «\n»
+    empieza una fila aparte (la de cuántas cajas)."""
+    out = []
+    for parte in t.split('\n'):
+        for n in range(1, len(parte.split()) + 1):
+            lin = en_lineas(parte, n, fs, K_SANS)
+            if lin and all(ancho_texto(x, fs, K_SANS) <= w for x in lin):
+                out += lin
+                break
+        else:
+            raise Error(f'«{parte}» no cabe en {w:.0f} de ancho: una palabra más corta')
+    return out
+
+
+def en_lineas(t, n, fs, k=K_MONO):
+    """t en n líneas por sus espacios, con el corte más equilibrado (la línea más ancha, la más estrecha posible);
+    None si no tiene palabras para tantas."""
+    pal = t.split()
+    if n == 1 or len(pal) < n:
+        return [t] if n == 1 else None
+    mejor = None
+    for cortes in combinations(range(1, len(pal)), n - 1):
+        # un corte en «·» se lo come: «O FONENDO / 2 flujos»
+        lin = [re.sub(r'\s*·$', '', ' '.join(pal[a:b])) for a, b in zip((0,) + cortes, cortes + (len(pal),))]
+        if lin[-1][:1] in '·/→|-' or any(x[:1] in '·/→|-' for x in lin[1:]):
+            continue
+        # a igual ancho (o casi), mejor el corte tras una coma: «EL ESTADO, / AL PREGUNTAR»
+        ancho = max(ancho_texto(x, fs, k) for x in lin) - 2 * fs * sum(x.endswith(',') for x in lin[:-1])
+        if mejor is None or ancho < mejor[0]:
+            mejor = (ancho, lin)
+    return mejor[1] if mejor else None
+
+
+def niveles(tramos):
+    """El nivel de cada carril de un pasillo: el más corto, el más cerca de las carpetas; dos que no se solapan (o solo
+    se tocan en una carpeta) comparten nivel. tramos: {clave: (desde, hasta)}."""
+    nivel, ocupado = {}, []
+    for k, (a, b) in sorted(tramos.items(), key=lambda x: (abs(x[1][1] - x[1][0]), min(x[1]))):
+        lo, hi = min(a, b), max(a, b)
+        n = next((i for i, ts in enumerate(ocupado) if all(hi <= t0 or t1 <= lo for t0, t1 in ts)), len(ocupado))
+        if n == len(ocupado):
+            ocupado.append([])
+        ocupado[n].append((lo, hi))
+        nivel[k] = n
+    return nivel
+
+
+def puertos(lados):
+    """Dónde sale o entra cada carril en el lado de una carpeta, sin cruzarse: los que van hacia el principio del lado,
+    en su primera mitad (el de más lejos, el último); los que van hacia el final, en la segunda (el de más lejos, el
+    primero). lados: {(carpeta, lado): [(clave, hacia, lejos)]}, hacia -1 o 1. Devuelve {(carpeta, lado, clave): 0..1}."""
+    out = {}
+    for (n, sd), ks in lados.items():
+        orden = (sorted([k for k in ks if k[1] < 0], key=lambda k: k[2]) + sorted([k for k in ks if k[1] > 0], key=lambda k: -k[2]))
+        for i, (k, _, _) in enumerate(orden):
+            out[(n, sd, k)] = (i + 1) / (len(orden) + 1)
+    return out
+
+
+# ───────────────────────── de arriba abajo, por niveles (decisión 442) ─────────────────────────
+# 1, el esqueleto: las carpetas cerradas y sus carriles (esqueleto, _colocar sin abiertas); 2, el contenido: cada
+# carpeta abierta en su sitio con sus cajas y sus flujos internos (contenido, _colocar con abiertas); 3, las uniones:
+# los flujos de cada carril, hasta sus cajas (uniones). Cada nivel parte del anterior y no lo deshace.
+
+def esqueleto(m, o, cajas='plegadas', forma='redondeada', abiertas=(), uniones=False):
+    """El esqueleto (ver _esqueleto), con las carpetas de «abiertas» (sus índices en m['zonas']) desplegadas en su sitio
+    (decisión 441). Si una etiqueta no cabe junto a su carril, los huecos crecen lo justo para ella, y solo entonces
+    (decisión 440). Con uniones, cada carpeta abierta une sus cajas con lo de fuera, par a par: con una cerrada, hasta el
+    carril (decisión 444); con otra abierta, el carril se desdobla en sus flujos, caja a caja (decisión 445). Los carriles rectos de una abierta prueban su
+    canal a uno y otro lado, y se queda lo que menos se cruza y menos crece."""
+    mejor, error = None, None
+    variante, n_var = 0, 1
+    while variante < n_var:
+        extra = m.get('_extra_h', 0) if o == 'h' else 0     # en horizontal, los huecos de la cerrada (483)
+        while True:
+            try:
+                L = _esqueleto(m, o, cajas, forma, extra, abiertas, uniones, variante)
+            except Error as e:
+                if 'no hay sitio para la etiqueta' not in str(e) or extra > 120:
+                    error, L = e, None
+                    break
+                extra += 12
+                continue
+            break
+        if L is not None:
+            L.extra = extra
+            if variante == 0 and uniones and o == 'v':
+                n_var = getattr(L, 'n_variantes', 1)
+            # sin pisar una pestaña, lo que menos se cruza y lo mejor repartido (449)
+            md_ = medidas(L, L.m) if uniones else {'cruces': 0, 'compartido': 0}
+            zona_ = {x: z for z, (_, ids) in enumerate(m['zonas']) for x in ids}
+            L.abiertas = tuple(abiertas)
+            nota = (pisa_pestanas(L) + (recorren_dentro(L, m, zona_) if uniones else 0), md_['cruces'] + (toques(L) if uniones else 0), md_['compartido'] > 40, getattr(L, 'desreparto', 0), md_['compartido'], extra, L.H, L.W)
+            if mejor is None or nota < mejor[0]:
+                mejor = (nota, L)
+        variante += 1
+    if mejor is None:
+        raise error
+    L = mejor[1]
+    L.m0, L.abiertas = m, tuple(abiertas)     # lo concretado y lo que se ve de ello (para verificar)
+    return L
+
+
+def toques(L):
+    """Cuántas veces un codo de una flecha cae sobre otra de otro origen y otro destino: se leen como una sola (449)."""
+    cam = [(f, p) for f, p in L.caminos if f['de'] != 'inicio']
+    n = 0
+    for f, p in cam:
+        for g, q in cam:
+            if g is f or f['de'] == g['de'] or f['a'] == g['a']:
+                continue
+            n += sum(1 for x, y in p[1:-1] for a, b in zip(q, q[1:])
+                     if min(a[0], b[0]) - 2 <= x <= max(a[0], b[0]) + 2 and min(a[1], b[1]) - 2 <= y <= max(a[1], b[1]) + 2)
+    return n
+
+
+def entra_de_fuera(m, caja):
+    """¿Llega a la caja una entrada de fuera? Si es donde empieza el proceso, esa entrada es el inicio: el punto de
+    inicio no se dibuja además (483)."""
+    return any(e['sentido'] == 'entrada' and e['caja'] == caja for e in m.get('exterior', []))
+
+
+def pisa_pestanas(L):
+    """Cuántos tramos de flecha pisan la pestaña de una carpeta abierta (que no se mueve: 483)."""
+    tramos = [seg_rect(a, b, 3) for _, p in L.caminos for a, b in zip(p, p[1:])]
+    n = 0
+    for zid in getattr(L, 'fijas', ()):
+        rc, nombre = L.marcos[zid], L.m.get('zona_nombre', {}).get(zid, zid)
+        wt = ancho_texto(nombre, L.fz, K_MONO) + len(nombre) * L.fz * .06 + 26
+        pest = R(rc.x - 2, rc.y, wt, 24)
+        n += sum(t.corta(pest) for t in tramos)
+    return n
+
+
+def contenido(m, z):
+    """Lo de dentro de la carpeta z (decisión 441): sus cajas y solo sus flujos internos; ninguno que entre o salga.
+    Sus carpetas de dentro, como las de primer nivel de un diagrama (recursivo, decisión 438)."""
+    nombre, ids = m['zonas'][z]
+    s = set(ids)
+    hijas = [(n, xs) for n, xs in m.get('subzonas', []) if set(xs) <= s]
+    primeras = [h for h in hijas if not any(set(h[1]) < set(o_[1]) for o_ in hijas)]
+    # una flecha a una zona de dentro, también (a la suya, la que llega a la carpeta, no es de dentro)
+    a_zona = {c for c, (nz, xs) in m.get('corchetes', {}).items() if nz != nombre and set(xs) <= s}
+    return dict(m, nodos={n: m['nodos'][n] for n in ids}, orden=[n for n in m['orden'] if n in s],
+                flechas=[f for f in m['flechas'] if f['de'] in s and (f['a'] in s or f['a'] in a_zona)], zonas=primeras,
+                subzonas=[h for h in hijas if h not in primeras], carriles={}, _pre=f'_c{z}_')
+
+
+def _esqueleto(m, o, cajas='plegadas', forma='redondeada', extra=0, abiertas=(), uniones=False, variante=0):
+    """Decisión 435, paso 1 (lo que el propietario ve antes del detalle): las carpetas cerradas, cada una con lo que hace
+    y cuántas cajas lleva, colocadas por capas en el orden de los flujos, y entre ellas los carriles con su etiqueta
+    (decisiones 437, 439 y 440). Paso 2 (decisión 441): una carpeta abierta, en su sitio, con sus cajas y sus flujos
+    internos, colocados con el mismo método (_colocar); los carriles siguen saliendo de su borde."""
+    nodos, orden, _ = grafo_carpetas(m)
+    mm = dict(m, nodos={n: nodos[n] for n in orden}, orden=orden, zonas=[], subzonas=[], flechas=[], notas=[], recorrido=[],
+              corchetes={}, vuelven=[])
+    L = Lienzo(mm, o, cajas, forma)
+    # las cajas de dentro, con su chip y lo nuevo, como en el diagrama entero; las carpetas cerradas, sin chip
+    Lc = Lienzo(dict(mm, nodos=m['nodos']), o, cajas, forma)
+    L.alto_b = L.alto
+    L.chips, L.alto0, L.alto1, L.alto, L.nuevos = Lc.chips, Lc.alto0, Lc.alto1, Lc.alto, Lc.nuevos
+    L.pendientes, L.partir_nombres = [], True
+    L.subzonas = {nombre for nombre, _ in m.get('subzonas', [])}
+    L.color_zona = {nombre: linea_de_zona(m, ids) for nombre, ids in m['zonas'] + m.get('subzonas', [])}
+    L.fz = L.ft                       # la pestaña de una carpeta abierta, como la de la cerrada: solo se abre
+    sitios = []
+    # el punto de inicio (lo concretado, todo: 428), junto a lo primero: en vertical, encima, con su franja arriba;
+    # en horizontal, a la izquierda, con la suya (483)
+    zd = {n: z for z, (_, ids) in enumerate(m['zonas']) for n in ids}
+    ini = next((f for f in m['flechas'] if f['de'] == 'inicio' and f['a'] in m['nodos'] and not entra_de_fuera(m, f['a'])), None)
+    n_ini = None if ini is None else f'_b{zd[ini["a"]]}' if ini['a'] in zd else ini['a']
+    # lo de fuera va junto a su caja (451): el inicio, junto a lo primero que no es de fuera
+    orden_c = [n for n in orden if n not in {e['id'] for e in m.get('exterior', [])}]
+    al_lado = False
+    if n_ini is not None and (not orden_c or n_ini != orden_c[0]):
+        n_ini = None
+    Y = 24 + (40 if n_ini and (o == 'v' and not al_lado or o == 'h' and al_lado) else 0)
+    X = 16 + (36 if n_ini and o == 'h' and not al_lado else 0)
+    if o == 'h':                      # la horizontal más estrecha que la figura: centrada en ella con las carpetas
+        # cerradas, y abrir una no mueve las de antes: lo que crece, a la derecha (483)
+        X = m.get('_x_h') or max(X, (L.W - _colocar(L, m, o, 0, Y, None, extra, set(), [], False, uniones, variante)[0]) / 2)
+        L.X0 = X
+    w, h, _ = _colocar(L, m, o, X, Y, L.W - 32 if o == 'v' else None, extra, set(abiertas), sitios, True, uniones, variante)
+    if o == 'h':
+        L.W = max(L.W, X + w + 16)
+        L.scroll = L.W > ANCHO['h']
+    L.H = Y + h + (24 if o == 'v' else 16)
+    if n_ini is not None:
+        # con entradas delante: encima, apartado de la de en medio (vertical) o encima de su columna (horizontal)
+        _poner_inicio(L, m, 'v' if al_lado else o, ini, n_ini, 36 if al_lado and o == 'v' else 0)
+    for f, pts, cands in sitios:      # cada etiqueta, junto a su carril, en una línea o en las que pida (440), lo más
+        # cerca de su salida: junto al primer tramo tras su origen y, si ahí no cabe o pisa algo, más adelante (446)
+        todos = []
+        for i, (med, cs_) in enumerate(cands):
+            for j, c in enumerate(list(cs_) + list(sitios_etiqueta(pts, med[1], med[2]))):
+                # (la de lo de fuera, antes en los sitios que se le guardan, junto a su bolita: 451)
+                todos.append((-1 if f.get('de_fuera') and j < len(cs_) else int(_a_lo_largo(pts, c) // 40), i, j, med, c))
+        todos.sort(key=lambda t: t[:3])
+        sitio = next(((med, c) for *_, med, c in todos if L.libre(c)), None)
+        if sitio is None:             # el esqueleto crece lo justo para ella (esqueleto)
+            raise Error(f'fallo de la skill: no hay sitio para la etiqueta «{f["etiqueta"]}» junto a su carril')
+        _poner_etiqueta(L, f, sitio[0][0], sitio[1])
+    L.acabar()
+    return L
+
+
+def _poner_inicio(L, m, o, ini, n, dx=0):
+    """El punto de inicio y su flecha hasta su caja: si su carpeta está cerrada, hasta ella, pasada su pestaña; si está
+    abierta, hasta la caja, entrando por su borde. En vertical, desde arriba; en horizontal, desde la izquierda."""
+    t = ini['a']
+    if t in L.cajas:                  # la caja, a la vista (suelta o en su carpeta abierta)
+        c = L.cajas[t]
+        zid = next((L.zid(nombre) for nombre, ids in m['zonas'] if t in ids), None)
+        rc = L.marcos.get(zid) if zid else None
+        if rc is not None:
+            nombre = m.get('zona_nombre', {}).get(zid, zid)
+            fin_pest = rc.x - 2 + ancho_texto(nombre, L.fz, K_MONO) + len(nombre) * L.fz * .06 + 26
+            borde = rc
+        else:
+            fin_pest, borde = c.x, c
+        x = min(max(c.cx + dx, fin_pest + 12), c.r - 12)
+        y_fin = c.y
+    else:                             # su carpeta, cerrada
+        c = borde = L.cajas[n]
+        x0, x1, T = L.pestanas[n]
+        x = min(max(c.cx + dx, x1 + 12), c.r - 12)
+        y_fin = c.y + T
+    if o == 'v':
+        y0 = borde.y - 28
+        L.fondo.append(f'<circle class="d-ini" cx="{x:g}" cy="{y0:g}" r="6"/>')
+        L.flecha(ini, [(x, y0 + 6), (x, y_fin - 2)])
+    else:
+        y, x0 = c.cy, borde.x - 28
+        L.fondo.append(f'<circle class="d-ini" cx="{x0:g}" cy="{y:g}" r="6"/>')
+        L.flecha(ini, [(x0 + 6, y), (c.x - 2, y)])
+
+
+def _a_lo_largo(pts, c):
+    """Por dónde de la flecha (pts) queda el sitio c: lo que se ha andado desde su origen hasta el punto de la flecha
+    más cercano a c (decisión 446: la etiqueta, cerca de la salida)."""
+    mejor, andado = None, 0
+    for a, b in zip(pts, pts[1:]):
+        lg = abs(b[0] - a[0]) + abs(b[1] - a[1])
+        t_ = 0 if not lg else max(0, min(1, ((c.cx - a[0]) * (b[0] - a[0]) + (c.cy - a[1]) * (b[1] - a[1])) / lg ** 2))
+        px, py = a[0] + (b[0] - a[0]) * t_, a[1] + (b[1] - a[1]) * t_
+        d = max(c.x - px, 0, px - c.r) + max(c.y - py, 0, py - c.b)
+        if mejor is None or d < mejor[0] - .5:
+            mejor = (d, andado + lg * t_)
+        andado += lg
+    return mejor[1] if mejor else 0
+
+
+def _medida_etiqueta(L, t, n):
+    """Una etiqueta en n líneas: sus líneas, su ancho y su alto (None si no tiene palabras para tantas)."""
+    lin = en_lineas(t, n, L.fe)
+    if not lin:
+        return None
+    return lin, max(ancho_texto(x, L.fe, K_MONO) for x in lin) + 8, n * (L.fe + 3) + 5
+
+
+def _poner_etiqueta(L, f, lin, c):
+    """Una etiqueta en varias líneas: su máscara y una línea debajo de otra."""
+    L.obst.append(c.mas(6))
+    L.rotulos.append((f, c))
+    color = color_boton(L.m, f, f['etiqueta'])
+    cl = 'd-etiqueta' + (f' d-b-{color}' if color else '')
+    txt = ''.join(f'<text class="{cl}" x="{c.x + 4:g}" y="{c.y + 4 + L.fe * .86 + i * (L.fe + 3):.1f}" font-size="{L.fe}">{escape(t)}</text>'
+                  for i, t in enumerate(lin))
+    L.etiquetas.append(f'<g class="d-et" data-de="{f["de"]}" data-a="{f["a"]}"><rect class="d-mascara" x="{c.x:g}" '
+                       f'y="{c.y:g}" width="{c.w:g}" height="{c.h:g}" rx="2"/>{txt}</g>')
+
+
+def _colocar(L, m, o, X, Y, W, extra, abiertas, sitios, dibuja=True, uniones=False, variante=0):
+    """Coloca en L, desde (X, Y), las carpetas de m (y lo que no va en ninguna) y sus carriles; en vertical, en el ancho
+    W. En vertical, una por fila; en horizontal, una columna por capa. Lo que va a la siguiente, recto (o con un escalón
+    entre columnas); lo que se salta filas o columnas, por un pasillo: en vertical, a la izquierda; en horizontal, por
+    encima; las vueltas, a la derecha o por debajo. En cada pasillo, el carril más corto, el de dentro; los puertos,
+    ordenados para que no se crucen. Las cajas, a la medida de lo que dicen (decisión 436); los huecos, los justos: con
+    etiqueta, su sitio; sin ella, el de la flecha. Una carpeta abierta (en «abiertas»), con lo de dentro colocado igual
+    (decisión 441). Con uniones, par a par: entre una abierta y una cerrada (decisión 444), cada flujo del carril, desde
+    su caja (o hasta ella) por un canal junto a su borde, hasta el puerto del carril; entre dos abiertas (decisión 445),
+    el carril se desdobla en sus flujos: cada uno, su línea de caja a caja, con su canal en cada una, su camino y su
+    etiqueta; entre dos cerradas, el carril. El dibujo, completo con las carpetas que se abran. Sin dibuja, solo mide. Devuelve el ancho y el alto que ocupa, y dónde quedó cada cosa."""
+    nodos, orden, carriles = grafo_carpetas(m)
+    L.m['nodos'].update(nodos)
+    capa, pos = capas_carpetas(orden, carriles), {n: i for i, n in enumerate(orden)}
+    es_fuera = lambda n: 'fuera' in nodos[n]['clases']
+    BOLA = 14                         # lo de fuera (447): su bolita (o su icono, 450), junto a la caja o la carpeta con
+    # que se une, por su lado libre, con una flecha corta y directa (451): en vertical, las entradas a la izquierda y las
+    # salidas a la derecha; en horizontal, las entradas encima y las salidas debajo. No ocupan fila ni columna
+    G = 24 if o == 'v' else 40        # lo que mide su flecha (en horizontal, con su etiqueta al lado)
+    fuera_ids = [n for n in orden if es_fuera(n)]
+    k_f = {n: next(k for k in carriles if n in k) for n in fuera_ids}
+    u_f = {n: (k[1] if k[0] == n else k[0]) for n, k in k_f.items()}      # la caja o la carpeta con que se une
+    carr_f = set(k_f.values())
+    capa = capas_carpetas([n for n in orden if n not in k_f], {k: v for k, v in carriles.items() if k not in carr_f})
+    capa.update({n: capa[u] for n, u in u_f.items()})
+    ent_f = [n for n in fuera_ids if nodos[n]['sentido'] == 'entrada']
+    sal_f = [n for n in fuera_ids if nodos[n]['sentido'] == 'salida']
+    for n in fuera_ids:
+        nodos[n]['lado_nombre'] = 'a' if o == 'v' else 'd'
+    ancho_f = lambda n: L.nombre_fuera(nodos[n])[1] + 8 if nodos[n]['nombre'] else 0
+
+    def etq_f(n):                     # la etiqueta de su flecha, en dos líneas si puede: (ancho, alto)
+        t = carriles[k_f[n]][0]['etiqueta'] or ''
+        med = (_medida_etiqueta(L, t, 2) or _medida_etiqueta(L, t, 1)) if t else None
+        return (med[1], med[2]) if med else (0, 0)
+    alto_f = lambda n: (len(L.nombre_fuera(nodos[n])[0]) * round((L.fe + 1) * 1.3)) if nodos[n]['nombre'] else 0
+    fls = {k: carril_de(m, k[0], k[1], v, ANCHO[o], L.fe) for k, v in carriles.items()}
+    blq = lambda n: 'bloque' in nodos[n]['clases']
+    dentro = {n: contenido(m, nodos[n]['bloque']) for n in orden if blq(n) and nodos[n]['bloque'] in abiertas}
+    # una carpeta abierta, con las suyas de dentro abiertas: todo lo concretado se ve al abrirla (428, 483)
+    sub = lambda n: set(range(len(dentro[n]['zonas'])))
+    es_dec = lambda n: 'dec' in nodos[n]['clases']
+    # los canales de fuera que podría pedir cada carpeta al abrirse (449): su sitio, ya con todas cerradas, para que
+    # abrir una no mueva nada
+    pot = lambda n, pred=lambda k: True: (sum(len(v) for k, v in carriles.items() if n in k and pred(k) and k not in carr_f)
+                                          if uniones and blq(n) and nodos[n].get('bloque') is not None else 0)
+
+    def objetivo_caja(n):             # la caja con la que se une el punto de fuera n
+        f = carriles[k_f[n]][0]
+        return f['a'] if k_f[n][0] == n else f['de']
+
+    # (469) la entrada de fuera que arranca la figura (a la primera caja, sin nada antes): lo primero, encima de ella
+    # (en horizontal, a su izquierda), y entra por arriba (por su izquierda), recta y corta
+    primeras = [n for n in orden if not es_fuera(n)][:1]
+    arranque = [n for n in ent_f if primeras and u_f[n] == primeras[0] and objetivo_caja(n) == u_f[n]
+                and not blq(u_f[n]) and not any(k[1] == u_f[n] and not es_fuera(k[0]) for k in carriles)][:1]
+    for n in arranque:
+        nodos[n]['lado_nombre'] = 'a'
+    # (en horizontal, su flecha, del largo de su etiqueta, que va encima)
+    g_ini = (G if o == 'v' else max(G, etq_f(arranque[0])[0] + 16)) if arranque else G
+    ini_d = (alto_f(arranque[0]) + BOLA + G if o == 'v' else
+             max(BOLA, ancho_f(arranque[0])) + g_ini + 8) if arranque else 0
+
+    def laterales():
+        """Las salidas laterales de las decisiones (un final, una espera, un error: 452): la caja a la que solo llegan
+        decisiones, fuera del camino principal, y de la que no sale nada. {caja: la primera decisión que llega a ella}."""
+        out = {}
+        for n in orden:
+            if blq(n) or es_fuera(n) or es_dec(n):
+                continue
+            ent = [k for k in carriles if k[1] == n]
+            if not ent or any(k[0] == n and not es_fuera(k[1]) for k in carriles):
+                continue
+            if all(not blq(k[0]) and not es_fuera(k[0]) and es_dec(k[0]) and not any('flujo' in f['clases'] for f in carriles[k])
+                   for k in ent):
+                out[n] = min((k[0] for k in ent), key=orden.index)
+        return out
+
+    def ramas_laterales():
+        """En la vertical ancha (454): con flujo, lo que no está en él y cuelga de una de sus decisiones (una rama, con
+        sus cajas seguidas) va a su lado, cada caja en el orden de la rama. {caja: la decisión del flujo de la que cuelga}."""
+        con_flujo = [k for k in carriles if any('flujo' in f['clases'] for f in carriles[k])]
+        if not con_flujo:
+            return laterales()
+        principal = {n for k in con_flujo for n in k}
+        out = {}
+        for n in orden:
+            if n in principal or blq(n) or es_fuera(n):
+                continue
+            vistos, pila, ancla = {n}, [n], None
+            while pila and ancla is None:      # hacia atrás, por la rama, hasta el flujo
+                x = pila.pop(0)
+                for k in carriles:
+                    if k[1] == x and not es_fuera(k[0]) and not blq(k[0]) and k[0] not in vistos:
+                        if k[0] in principal:
+                            ancla = k[0] if es_dec(k[0]) else None
+                            break
+                        vistos.add(k[0])
+                        pila.append(k[0])
+            if ancla is not None:
+                out[n] = ancla
+        return out
+    wdec = [0]                        # (470) en la vertical ancha, el ancho de todas las decisiones
+    centro_ = set()                   # en la vertical ancha, las decisiones centradas entre sus dos consecuencias (464)
+    TAB, PAD, PAS = 22, 16, 22        # la carpeta abierta: su pestaña y su margen; entre dos carriles de un pasillo
+    T = lambda n: TAB if n in dentro else (L.tab_bloque(nodos[n]['nombre'])[1] if blq(n) else 0)
+    paso_b = round(L.fn * 1.35)
+    medido = {}
+    U = set(dentro) if uniones else set()   # las abiertas, con sus uniones (decisiones 444 y 445)
+    CH = 10                           # entre dos canales de las uniones
+    MBC = 16                          # de un borde de carpeta a la línea que corre a su lado, por fuera (483)
+    canales, nlado, puerto, ruta, sitio_de = {}, {}, {}, {}, {}
+    nfuera, por_fuera = {}, set()     # los canales de fuera de cada abierta, por lado, y sus carriles (decisión 449)
+    nf = lambda n, sd: nfuera.get(n, {}).get(sd, 0)
+    frente = {}                       # (n, k): la caja de dentro de frente a su carril recto, que entra recto (483)
+    ambas = lambda k: isinstance(k, Desdoblado)   # entre dos abiertas: sin carril; cada flujo, de caja a caja (445)
+
+    def fin_pestana(n):               # dónde acaba la pestaña de la abierta n, desde su borde izquierdo
+        nom = m['zonas'][nodos[n]['bloque']][0]
+        return 10 + ancho_texto(nom, L.fz, K_MONO) + len(nom) * L.fz * .06 + 40
+
+    def de_frente(n, b, lado, w=None, medio=False):
+        """¿La caja b de la abierta n ve de frente, sin otra caja delante, el borde de «lado» (a: arriba, b: abajo,
+        i: izquierda, d: derecha)? Por arriba y por abajo, en el medio de lo de dentro (medio) o en el de la caja; por
+        arriba, pasada la pestaña. Su flujo entra o sale recto, sin canal: va por donde iba su carril (483)."""
+        rel = {c: r for c, r in _colocar(L, dentro[n], o, 0, 0, w, extra, sub(n), [], False, uniones)[2].items() if c != '_ext'}
+        B = rel.get(b)
+        if B is None:
+            return False
+        otras = [r for c, r in rel.items() if c != b]
+        if lado in 'id':
+            return not any(r.y < B.cy < r.b and (r.r <= B.x + 1 if lado == 'i' else r.x >= B.r - 1) for r in otras)
+        c = (min(r.x for r in rel.values()) + max(r.r for r in rel.values())) / 2 if medio else B.cx
+        if lado == 'a':
+            c = max(c, fin_pestana(n) - PAD)
+        return B.x + 12 <= c <= B.r - 12 and not any(
+            r.x < c < r.r and (r.b <= B.y + 1 if lado == 'a' else r.y >= B.b - 1) for r in otras)
+
+    def poner_canales(n, lados_n, prio):   # cada carril de la abierta n, su canal: el 0, junto al borde
+        lados_n = {k: v for k, v in lados_n.items() if not a_ella(n, k)}
+        nlado[n], nfuera[n] = {}, {}
+        for sd in 'id':
+            # por fuera: lo que sale deja la carpeta nada más dejar su caja y sigue junto a su borde, por fuera
+            # (decisión 449); lo que entra, igual: llega por fuera y entra junto a su caja, sin cruzar la pestaña
+            for fuera_ in (True,):
+                ks = sorted((k for k, v in lados_n.items() if v == sd), key=prio)
+                for j, k in enumerate(ks):
+                    canales[(n, k)] = (sd, j)
+                    if fuera_:
+                        por_fuera.add((n, k))
+                (nfuera if fuera_ else nlado)[n][sd] = len(ks)
+        for k in lados_n:
+            if k[1] == n:             # el carril acaba en su borde; la punta, en la caja de dentro
+                fls[k] = dict(fls[k], clases=fls[k]['clases'] | {'sin-punta'})
+    nl = lambda n, sd: nlado.get(n, {}).get(sd, 0)
+    canal_i = lambda n: CH * nl(n, 'i') + (8 if nl(n, 'i') else 0)
+    canal_w = lambda n: canal_i(n) + CH * nl(n, 'd') + (8 if nl(n, 'd') else 0)
+    org = {}                          # dónde empieza lo de dentro de cada abierta
+
+    corch = m.get('corchetes', {})
+
+    def de_dentro(n, b):              # la caja de dentro de n (sus carpetas de dentro van abiertas); una flecha a la
+        # zona de n, n: llega a su carpeta; a una zona de dentro, a la suya (decisión 420)
+        if b in corch:
+            if corch[b][0] == m['zonas'][nodos[n]['bloque']][0]:
+                return n
+            return next(f'{dentro[n]["_pre"]}{z2}' for z2, (nz, _) in enumerate(dentro[n]['zonas']) if nz == corch[b][0])
+        return b
+
+    def suya(n, b):                   # en lo de dentro de n, medido sin abrir: b o la carpeta de dentro que la lleva
+        return next((f'{dentro[n]["_pre"]}{z2}' for z2, (_, ids) in enumerate(dentro[n]['zonas']) if b in ids), b)
+
+    def caja_de(n, b):                # su rectángulo: una caja o, si es una carpeta de dentro, su marco
+        if b in L.cajas:
+            return L.cajas[b]
+        return L.marcos[L.zid(dentro[n]['zonas'][int(b[len(dentro[n]['_pre']):])][0])]
+
+    if len(U) > 1:                    # entre dos abiertas, el carril se desdobla en sus flujos: cada uno, de caja a caja,
+        # con su canal en cada una, su camino y su etiqueta, con el trazo de un flujo (decisión 445)
+        nuevos = {}
+        for k, v in carriles.items():
+            if k[0] in U and k[1] in U:
+                del fls[k]
+                for f in v:
+                    kf = Desdoblado(k[0], k[1], f)
+                    nuevos[kf] = [f]
+                    fls[kf] = dict(f, de=de_dentro(k[0], f['de']), a=de_dentro(k[1], f['a']), etiqueta=f['etiqueta'] or '', sin_cuantos='')
+            else:
+                nuevos[k] = v
+        carriles = nuevos
+
+    def flujos_de(n):                 # (carril, flujo, caja de dentro, lado de su canal: «f», de frente, sin canal); sin
+        # los que llegan a la carpeta (una flecha a su zona)
+        return ([(k, f, b, sd) for (n2, k), (sd, _) in canales.items() if n2 == n for f in carriles[k]
+                 for b in [de_dentro(n, f['de'] if k[0] == n else f['a'])] if b != n]
+                + [(k, carriles[k][0], b, 'f') for (n2, k), b in frente.items() if n2 == n])
+    a_ella = lambda n, k: all(k[1] == n and de_dentro(n, f['a']) == n for f in carriles[k])   # todos, a la carpeta
+    lado_de = lambda n, k: 'f' if (n, k) in frente else canales[(n, k)][0]
+
+    def corridas(n, w, fuera=False):  # las cajas que no ven su canal de lado: por encima, cada una a su altura; en
+        # horizontal, lo que sale (fuera) deja la carpeta por arriba o por abajo, lo que quede más cerca, y sigue por
+        # fuera (449): {(caja, lado): (arriba o abajo, nivel)}
+        if n not in U:
+            return {}
+        rel = medir(n, w)[2]
+        tapadas = []
+        for k, f, b, sd in flujos_de(n):
+            if sd == 'f' or (o == 'h' and k[0] == n) != fuera:
+                continue
+            b = b if b in rel else suya(n, b)
+            B = rel[b]
+            otras = [r for c, r in rel.items() if c not in (b, '_ext') and r.y < B.b and r.b > B.y]
+            if any((r.x >= B.r) if sd == 'd' else (r.r <= B.x) for r in otras):
+                tapadas.append((b, sd, abs((max(r.r for c, r in rel.items() if c != '_ext') if sd == 'd' else 0) - B.cx)))
+        orden_t = sorted(set(tapadas), key=lambda t: t[2])
+        if fuera:
+            cajas_ = [r for c, r in rel.items() if c != '_ext']
+            medio_y = (min(r.y for r in cajas_) + max(r.b for r in cajas_)) / 2
+            pest = fin_pestana(n) - PAD - canal_i(n)    # bajo la pestaña no se sube: se cruzaría su nombre
+            lado = {b: 'b' if rel[b].cy > medio_y + 1 or rel[b].r - 12 < pest else 'a' for b, _, _ in orden_t}
+            out = {}
+            for ld in 'ab':
+                for i, (b, sd, _) in enumerate(t for t in orden_t if lado[t[0]] == ld):
+                    out[(b, sd)] = (ld, i)
+            return out
+        del rel
+        return {(b, sd): i for i, (b, sd, _) in enumerate(orden_t)}
+
+    def medir(n, w=None):             # lo de dentro de una carpeta abierta: su ancho, su alto y dónde va cada cosa
+        if n not in medido:
+            medido[n] = _colocar(L, dentro[n], o, 0, 0, None if w is None else w - canal_w(n), extra, sub(n), [], False, uniones)
+        return medido[n]
+
+    def a_medida1(n):                 # una caja, a la medida de lo que dice: su nombre en una línea, su detalle en dos
+        if es_fuera(n):
+            return BOLA
+        d = nodos[n]
+        w = ancho_texto(d['nombre'], L.fn, K_NEGRITA) + L.pad + (24 if 'fin' in d['clases'] else 0)
+        if d['sub']:
+            lin = en_lineas(d['sub'], 2, L.fs) or [d['sub']]
+            w = max(w, max(ancho_texto(x, L.fs, K_MONO) for x in lin) + L.pad)
+        return w + (36 if 'dec' in d['clases'] else 0)
+    ancho_cajas = max([a_medida1(n) for n in orden if not blq(n)], default=0)
+
+    def estrecha(n):                  # lo más estrecha que puede ir una caja: su nombre y su detalle, en dos líneas (452)
+        d, dec_ = nodos[n], 36 if 'dec' in nodos[n]['clases'] else 0
+        for w in range(int(a_medida1(n)), 60, -4):
+            try:
+                L.partir(d['nombre'], w - 28 - dec_, L.fn, K_NEGRITA)
+                if d['sub']:
+                    L.partir(d['sub'], w - 36 - dec_, L.fs, K_MONO)
+            except Error:
+                return w + 4
+        return 64
+    a_medida = lambda n: ancho_cajas   # todas las de la carpeta, del ancho de la más ancha (decisión 443)
+
+    def alto(n, w):
+        if n in dentro:
+            wi = w - 2 * PAD if o == 'v' else None
+            cor = corridas(n, wi)
+            return TAB + PAD + (CH * len(cor) + 4 if cor else 0) + medir(n, wi)[1] + PAD
+        if es_fuera(n):
+            return BOLA
+        if not blq(n):                # con el nombre y el detalle en dos líneas, lo que pidan (452)
+            d, mg = nodos[n], 16 + (12 if getattr(L, 'croqueta', False) else 0)
+            try:
+                nn = 1 if ancho_texto(d['nombre'], L.fn, K_NEGRITA) <= w - mg else len(L.partir(d['nombre'], w - mg, L.fn, K_NEGRITA))
+                ns = len(L.partir(d['sub'], w - mg - 8, L.fs, K_MONO)) if d['sub'] else 0
+            except Error:
+                return L.alto
+            return max(L.alto, round(L.fn + L.pnn * (nn - 1) + (L.pn + L.ps * (ns - 1) if ns else 0) + 22))
+        d = nodos[n]                  # lo que dice la carpeta cerrada: qué hace, en las líneas que pida, y cuántas cajas
+        d['sub'] = (d['desc'] + '\n' if d['desc'] else '') + d['cuantas'] + ' ▸'
+        return getattr(L, 'alto_b', L.alto) + (len(lineas_bloque(d['sub'], w - 24, L.fn)) - 1) * paso_b + T(n)
+    cs = {}
+
+    def poner_n(n, rc):
+        cs[n] = rc
+        if not dibuja:
+            return
+        if n in dentro:
+            L.zona(rc, m['zonas'][nodos[n]['bloque']][0])
+            if not hasattr(L, 'bloque_zona'):
+                L.bloque_zona, L.fijas = {}, set()
+            L.fijas.add(L.nombres_zona[-1][6])                       # su pestaña, a la izquierda, como cerrada (483)
+            if '_pre' not in m:       # una de primer nivel: su nombre la cierra sola (decisión 445)
+                L.bloque_zona[L.nombres_zona[-1][6]] = nodos[n]['bloque']
+            L.segs.append(((rc.x, rc.y + TAB), (rc.r, rc.y + TAB)))   # el techo de su cuerpo: ninguna etiqueta encima
+            wi = rc.w - 2 * PAD if o == 'v' else None
+            wd = medir(n, wi)[0]
+            cor = corridas(n, wi)
+            xi = rc.x + PAD + canal_i(n)
+            org[n] = (xi if o == 'v' else xi + (rc.w - 2 * PAD - canal_w(n) - wd) / 2, rc.y + TAB + PAD + (CH * len(cor) + 4 if cor else 0))
+            _colocar(L, dentro[n], o, *org[n], None if wi is None else wi - canal_w(n), extra, sub(n), sitios, True, uniones)
+        else:
+            L.nodo(n, rc)
+
+    def techo(n, x):                  # lo alto de una carpeta en x: su pestaña o, fuera de ella, su cuerpo
+        if n in dentro:
+            return cs[n].y + TAB
+        p_ = L.pestanas.get(n)
+        return cs[n].y + (0 if p_ is None or p_[0] <= x <= p_[1] else p_[2])
+
+    def chx(n, k):                    # la x del canal de un carril en la abierta n: junto a lo de dentro; el 0, el de fuera
+        sd, j = canales[(n, k)]
+        if (n, k) in por_fuera:       # fuera, junto a su borde; el 0, el de más fuera (como dentro, el de junto al borde)
+            encima = [u for u in U if u != n and pos.get(u, 0) < pos.get(n, 0)
+                      and abs((cs[u].x if sd == 'i' else cs[u].r) - (cs[n].x if sd == 'i' else cs[n].r)) < 1]
+            for u in encima:          # (el mismo carril, que baja por el canal de la de encima: sigue por su misma recta)
+                if (u, k) in por_fuera and canales.get((u, k), ('',))[0] == sd:
+                    return chx(u, k)
+            return cs[n].r + MBC + CH * (nf(n, 'd') - 1 - j) if sd == 'd' else cs[n].x - MBC - CH * (nf(n, 'i') - 1 - j)
+        e_i, e_d = medido[n][2]['_ext']
+        return org[n][0] + (e_d + 8 + CH * (nl(n, 'd') - 1 - j) if sd == 'd' else e_i - 8 - CH * (nl(n, 'i') - 1 - j))
+
+    def limpio(pts):                  # sin puntos repetidos ni de paso en una recta
+        pts = [q for i, q in enumerate(pts) if i == 0 or q != pts[i - 1]]
+        return [q for i, q in enumerate(pts) if i in (0, len(pts) - 1) or not
+                ((pts[i - 1][0] == q[0] == pts[i + 1][0]) or (pts[i - 1][1] == q[1] == pts[i + 1][1]))]
+
+    def unir():
+        """Las uniones: cada flujo de un carril de una abierta, de su caja al canal (de lado o, si otra caja se lo tapa,
+        por encima) y por el canal hasta el puerto del carril, en el borde (decisión 444); entre dos abiertas, cada
+        flujo desdoblado, de su caja por su canal, su camino y el canal de la otra, hasta su caja (decisión 445)."""
+        cor = {n: corridas(n, cs[n].w - 2 * PAD if o == 'v' else None) for n in U}
+        corf = {n: corridas(n, None, True) if o == 'h' else {} for n in U}
+        y_d = {n: min(caja_de(n, b).y for _, _, b, sd in flujos_de(n) if sd != 'f') if cor[n] else 0 for n in U}
+
+        def tramo(n, k, b, sd):       # de la caja b de n al puerto del carril k
+            (qx, qy), B = puerto[(n, k)], caja_de(n, b)
+            if sd == 'f':             # de frente: recto, de su borde al del carril
+                if qx < B.x or qx > B.r:
+                    return [(B.x if qx < B.x else B.r, qy), (qx, qy)]
+                return [(qx, B.y if qy < B.y else B.b), (qx, qy)]
+            x = chx(n, k)
+            if (b, sd) in corf[n]:    # por fuera, arriba o abajo, nada más dejar su caja (449)
+                ld, i = corf[n][(b, sd)]
+                yl = cs[n].y + TAB - MBC - CH * i if ld == 'a' else cs[n].b + MBC + CH * i   # arriba, junto a la pestaña
+                xb = max(B.cx, cs[n].x + fin_pestana(n) + 6) if ld == 'a' and B.cx < cs[n].x + fin_pestana(n) + 6 else B.cx
+                pts = [(xb, B.y if ld == 'a' else B.b), (xb, yl), (x, yl)]
+            elif (b, sd) in cor[n]:   # (por encima, hacia su lado: lejos de lo que le entra por el medio)
+                yr = y_d[n] - 6 - CH * cor[n][(b, sd)]
+                xb = min(B.cx, B.x + 30) if sd == 'i' else max(B.cx, B.r - 30)
+                pts = [(xb, B.y), (xb, yr), (x, yr)]
+                if o == 'v' and (n, k) in por_fuera and B.b >= max(caja_de(n, c).b for c in medir(n, cs[n].w - 2 * PAD)[2]
+                                                                   if c != '_ext') - 1:
+                    # (la de abajo del todo: sale por debajo, deja la carpeta y sigue por fuera, junto a su borde: 449)
+                    yl = cs[n].b + MBC + CH * cor[n][(b, sd)]
+                    pts = [(xb, B.b), (xb, yl), (x, yl)]
+            else:
+                pts = [(B.r if sd == 'd' else B.x, B.cy), (x, B.cy)]
+            if (n, k) in por_fuera:   # ya fuera: junto a su borde hasta la altura del carril, que pasa por ahí (449)
+                return pts + [(x, qy)]
+            return pts + ([(x, qy)] if abs(qx - x) < 1 else [(x, qy), (qx, qy)])
+        def separar_de_otros(pts, B):   # su llegada de frente, en la misma recta que otra flecha (que sale de la caja de
+            # encima, por ejemplo): se leerían como una sola. Entra un poco a un lado, sin tocarla
+            if B is None or len(pts) < 3 or abs(pts[-1][0] - pts[-2][0]) > 1 or abs(pts[-2][1] - pts[-3][1]) > 1:
+                return pts
+            x = pts[-1][0]
+            def roza(x_):
+                return any(abs(a[0] - x_) < 8 and abs(a[0] - b_[0]) < 1 and min(a[1], b_[1]) < max(pts[-1][1], pts[-2][1]) + 24
+                           and max(a[1], b_[1]) > min(pts[-1][1], pts[-2][1]) - 24
+                           for _, q in L.caminos for a, b_ in zip(q, q[1:]))
+            if not roza(x):
+                return pts
+            for dx in (-24, 24, -40, 40):
+                if B.x + 16 <= x + dx <= B.r - 16 and not roza(x + dx):
+                    return pts[:-2] + [(x + dx, pts[-2][1]), (x + dx, pts[-1][1])]
+            return pts
+        for n in sorted(U):
+            vistos_ = set()
+            # (varios flujos de un carril a la misma caja: una sola unión, la del flujo principal; si no, dos trazos
+            # iguales, uno encima de otro)
+            for k, f, b, sd in sorted(flujos_de(n), key=lambda t: 'flujo' not in t[1]['clases']):
+                if not ambas(k):
+                    if (k, b) in vistos_:
+                        continue
+                    vistos_.add((k, b))
+                pts = tramo(n, k, b, sd)
+                if ambas(k):
+                    if k[0] == n:     # lo dibuja su salida, hasta la caja de llegada
+                        b2 = de_dentro(k[1], f['a'])
+                        llega = [puerto[(k[1], k)]] if b2 == k[1] else tramo(k[1], k, b2, lado_de(k[1], k))
+                        camino_ = separar_de_otros(limpio(pts + ruta[k][1:-1] + llega[::-1]), caja_de(k[1], b2) if b2 != k[1] else None)
+                        L.flecha(dict(f, de=b, a=b2), camino_, etiqueta=False)
+                        if k in sitio_de:     # su etiqueta, a lo largo de todo el flujo, desde su caja (446)
+                            i_ = sitio_de[k]
+                            sitios[i_] = (sitios[i_][0], L.caminos[-1][1], sitios[i_][2])
+                elif k[0] == n:
+                    L.flecha(dict(f, de=b, a=n, clases=f['clases'] | {'sin-punta'}), limpio(pts), etiqueta=False)
+                else:
+                    L.flecha(dict(f, de=n, a=b), limpio(pts)[::-1], etiqueta=False)
+
+    def carril(k, pts, cands):
+        # el carril que sale de lado de una abierta con su canal por fuera empieza en el canal, no en el borde: así no
+        # lo cruza el canal de otro carril, más pegado a la carpeta (449)
+        pts = list(pts)
+        for n, i_, j_ in ((k[0], 0, 1), (k[1], -1, -2)):
+            if n in U and k not in carr_f and (n, k) in por_fuera and len(pts) > 1 and abs(pts[i_][1] - pts[j_][1]) < 1:
+                x_ = chx(n, k)
+                if min(pts[i_][0], pts[j_][0]) < x_ < max(pts[i_][0], pts[j_][0]):
+                    pts[i_] = (x_, pts[i_][1])
+        if ambas(k):                  # un flujo entre dos abiertas: su camino (lo dibuja unir) y su etiqueta
+            camino, f = pts, fls[k]
+        else:
+            L.flecha(fls[k], pts, etiqueta=False)
+            camino, f = L.caminos[-1][1], fls[k]
+        ruta[k] = camino
+        for n in k:                   # su puerto en cada abierta
+            if n in U:
+                puerto[(n, k)] = camino[0] if k[0] == n else camino[-1]
+        if f['etiqueta']:             # sus sitios, ya: en una, dos o tres líneas; con cuántos flujos, solo si cabe
+            if ambas(k):
+                sitio_de[k] = len(sitios)
+            sitios.append((f, camino, [(med, cands(med[1], med[2])) for med in
+                                                 (_medida_etiqueta(L, t, n) for n in (1, 2, 3)
+                                                  for t in (f['etiqueta'], f['sin_cuantos']) if t) if med]))
+
+    def objetivo(n):                  # a qué se une el punto de fuera n: (su rectángulo, la caja o carpeta, dibujada dentro)
+        u = u_f[n]
+        f = carriles[k_f[n]][0]
+        caja = f['a'] if k_f[n][0] == n else f['de']
+        if u in U and dibuja:
+            b = de_dentro(u, caja)
+            if b != u:
+                return caja_de(u, b), b, True
+        return cs[u], u, False
+
+    paso_f = lambda n: BOLA + max(ancho_f(n), etq_f(n)[0] + 6) + 16    # en horizontal, de un punto al siguiente
+
+    def lado_fuera(n):                # en horizontal: la entrada, encima; la salida, debajo; si otra caja de su carpeta
+        # le tapa ese lado, el otro (el libre más cercano)
+        r_, b, abierta = objetivo(n)
+        u = u_f[n]
+        # por orden: la entrada, encima, a la izquierda (si es lo primero) o debajo; la salida, debajo, a la derecha (si
+        # es lo último) o encima
+        prue = ['a', 'i', 'b'] if n in ent_f else ['b', 'd', 'a']
+        if capa[u] != 0:
+            prue.remove('i') if 'i' in prue else None
+        if capa[u] != max(capa[x] for x in orden if not es_fuera(x)):
+            prue.remove('d') if 'd' in prue else None
+        if not abierta:
+            return prue[0]
+        U_ = cs[u]
+        otras = [q for c, q in L.cajas.items() if c != b and q is not r_ and U_.x <= q.x and q.r <= U_.r and U_.y <= q.y and q.b <= U_.b]
+        tapa = {'a': any(q.x < r_.r and q.r > r_.x and q.b <= r_.y for q in otras),
+                'b': any(q.x < r_.r and q.r > r_.x and q.y >= r_.b for q in otras),
+                'd': any(q.y < r_.b and q.b > r_.y and q.x >= r_.r for q in otras),
+                'i': any(q.y < r_.b and q.b > r_.y and q.r <= r_.x for q in otras)}
+        return next((x for x in prue if not tapa[x]), prue[0])
+
+    def poner_fuera(lado, cerca, centrar=False, solo=lambda n: True):     # cada punto, frente a lo suyo y, si choca con el de antes, lo justo más allá (451)
+        ns = sorted((n for n in fuera_ids if (lado == '*' or lado_fuera(n) == lado) and solo(n)), key=lambda n: (cerca(n)[0], n not in ent_f))
+        hasta = None
+        for i, n in enumerate(ns):
+            c, paso, rc_ = cerca(n)
+            # los que van a lo mismo, repartidos a uno y otro lado de su centro, sin que ninguna entrada suba ni ninguna
+            # salida baje de más: las entradas, de su centro hacia arriba; las salidas, hacia abajo
+            mismos = [x for x in ns[i:] if cerca(x)[0] == c]
+            if centrar and (i == 0 or cerca(ns[i - 1])[0] != c) and len(mismos) > 1:
+                ents = [x for x in mismos if x in ent_f]
+                c -= sum(cerca(x)[1] for x in ents[:-1]) if len(ents) > 1 else 0
+                c = max(c, Y + alto_f(n) + BOLA)    # sin salirse del dibujo por arriba
+            # (en vertical, el siguiente, con su nombre encima, bajo la etiqueta del de antes, que va a su lado)
+            sig = None if hasta is None else hasta + (10 + alto_f(n) + BOLA / 2 if o == 'v' else 0)
+            if centrar and i and cerca(ns[i - 1])[0] == c:
+                c = sig                   # el siguiente del grupo, justo tras el de antes
+            c = c if sig is None else max(c, sig)
+            poner_n(n, rc_(c))
+            hasta = c - BOLA / 2 + max(BOLA, 4 + etq_f(n)[1]) if o == 'v' else c + paso
+
+    def tapan_lado(u, r_):            # las cajas que tiene a su derecha, a su altura (la rama de la izquierda: 454)
+        return [r for c, r in cs.items() if c != u and c != '_ext' and not es_fuera(c) and r.x >= r_.r - 1
+                and r.y < r_.b - 6 and r.b > r_.y + 6]
+
+    def sin_comun(h, c, a1, a2, tol=6):   # ¿ningún tramo de otra flecha en esa recta (o a menos de tol), entre a1 y a2?
+        a1, a2 = min(a1, a2), max(a1, a2)
+        for f_, q in L.caminos:
+            for u, v in zip(q, q[1:]):
+                i_ = 1 if h else 0    # (h: horizontal, a la altura c; si no, vertical, en la x c)
+                if abs(u[i_] - v[i_]) < 1 and abs(u[i_] - c) < tol and \
+                        min(a2, max(u[1 - i_], v[1 - i_])) - max(a1, min(u[1 - i_], v[1 - i_])) > 2:
+                    return False
+        return True
+
+    def dibujar_fuera(k):             # la flecha corta y directa de un punto de fuera a lo suyo, o de lo suyo a él (451)
+        n = k[0] if es_fuera(k[0]) else k[1]
+        r_, b, _ = objetivo(n)
+        P, ent = cs[n], n in ent_f
+        if n in arranque:             # (469) recta, a su techo (en horizontal, a su lado izquierdo)
+            if o == 'v':
+                pts = [(P.cx, P.b), (P.cx, r_.y)]
+                cands = lambda w, eh: [R(P.r + 6, P.cy - eh / 2, w, eh), R(P.r + 6, P.y + 4, w, eh),
+                                       R(P.cx + 8, (P.b + r_.y - eh) / 2, w, eh), R(P.x - 6 - w, P.cy - eh / 2, w, eh)]
+            else:
+                pts = [(P.r, P.cy), (r_.x, P.cy)]
+                cands = lambda w, eh: [R((P.r + r_.x - w) / 2, P.cy - 6 - eh, w, eh), R((P.r + r_.x - w) / 2, P.cy + 6, w, eh)]
+        elif o == 'v':
+            arriba_c = r_.y + 6 + (T(b) if b in nodos and blq(b) else 0)
+            yt = P.cy if arriba_c <= P.cy <= r_.b - 6 else r_.cy
+            xm = P.x - G / 2          # todo a la derecha de lo suyo
+            grupo = sorted((x for x in fuera_ids if x in cs and objetivo(x)[1] == b
+                            and (r_ is cs.get(b) or objetivo_caja(x) == objetivo_caja(n))), key=lambda x: cs[x].cy)
+            if len(grupo) > 1:        # varias a lo mismo: cada una con su punta, repartidas por su lado, en el orden de
+                # sus puntos, y sin tramos comunes: la más cercana a su altura, por fuera (no se cruzan)
+                i_, n_ = grupo.index(n), len(grupo)
+                abajo_c = r_.cy - 8 if objetivo_caja(n) in getattr(L, 'centradas', ()) else r_.b - 6
+                paso_ = min(14, (abajo_c - arriba_c) / max(1, n_ - 1))
+                yt = (arriba_c + abajo_c) / 2 + (i_ - (n_ - 1) / 2) * paso_
+                ys_ = {x: (arriba_c + abajo_c) / 2 + (j - (n_ - 1) / 2) * paso_ for j, x in enumerate(grupo)}
+                mismo_lado = [x for x in grupo if (cs[x].cy < ys_[x]) == (P.cy < yt) and abs(cs[x].cy - ys_[x]) >= 1]
+                cerca_ = sorted(mismo_lado, key=lambda x: abs(cs[x].cy - ys_[x]))
+                xm = P.x - G / 2 - 7 * (cerca_.index(n) if n in cerca_ else 0)
+            # (nunca por el mismo tramo que un flujo o un carril: su punta, a otra altura de su lado)
+            x_lejos = P.x if P.cx > r_.cx else P.r
+            # (ni pegada a otra: que se lean separadas)
+            if not sin_comun(True, yt, r_.cx, x_lejos, 14) or not sin_comun(True, P.cy, xm, x_lejos):
+                for d_ in (12, -12, 18, -18, 24, -24, 36, -36, 48, -48):
+                    y_ = yt + d_
+                    if arriba_c <= y_ <= r_.b - 6 and sin_comun(True, y_, r_.cx, xm, 16) and sin_comun(True, P.cy, xm, x_lejos) \
+                            and sin_comun(False, xm, y_, P.cy):
+                        yt = y_
+                        break
+            # (a una decisión, fuera de su punta, hasta su lado inclinado)
+            dec_ = 'dec' in L.m['nodos'].get(objetivo_caja(n), {}).get('clases', ()) and not (b in nodos and blq(b) and r_ is cs.get(b))   # (no su carpeta cerrada)
+            xb = r_.r - (18 * min(1, abs(yt - r_.cy) / (r_.h / 2)) if dec_ else 0)
+            ida = [(xb, yt), (xm, yt), (xm, P.cy), (P.x, P.cy)] if abs(yt - P.cy) >= 1 else [(xb, P.cy), (P.x, P.cy)]
+            izq_ = P.cx < r_.x                       # a su izquierda (463): igual, al otro lado
+            if izq_:
+                xm = 2 * P.cx - xm
+                xb = r_.x + (xb - r_.r) * -1 if dec_ else r_.x
+                ida = [(xb, yt), (xm, yt), (xm, P.cy), (P.r, P.cy)] if abs(yt - P.cy) >= 1 else [(xb, P.cy), (P.r, P.cy)]
+            pts = ida[::-1] if ent else ida
+            # encima de su bolita y su nombre, hacia fuera (en el sitio que se guarda para ella)
+            hn = max(BOLA, alto_f(n))
+            # a la derecha de su punto, a su altura (todas igual); si no cabe, bajo su nombre
+            cands = lambda w, eh: [R(P.r + 6, P.y + 4, w, eh), R(P.r + 6, P.cy - 1, w, eh), R(P.r + 6, P.cy + 4, w, eh)]
+            if izq_:                  # (a la izquierda de su punto)
+                cands = lambda w, eh: [R(P.x - 6 - w, P.y + 4, w, eh), R(P.x - 6 - w, P.cy + 4, w, eh)]
+        elif lado_fuera(n) in 'id':   # a su lado, recto
+            yt = P.cy if r_.y + 6 <= P.cy <= r_.b - 6 else r_.cy
+            der = lado_fuera(n) == 'd'
+            xs, xe = (r_.r, P.x) if der else (r_.x, P.r)
+            xm = (xs + xe) / 2
+            ida = [(P.x if der else P.r, P.cy), (xs, P.cy)] if abs(yt - P.cy) < 1 else [(P.x if der else P.r, P.cy), (xm, P.cy), (xm, yt), (xs, yt)]
+            pts = ida if ent else ida[::-1]
+            cands = lambda w, eh: [R((xs + xe - w) / 2, P.cy - 5 - eh, w, eh), R((xs + xe - w) / 2, P.cy + 5, w, eh)]
+        else:
+            xt = P.cx if r_.x + 12 <= P.cx <= r_.r - 12 else r_.cx
+            arriba_ = lado_fuera(n) == 'a'
+            borde = (techo(b, xt) if b in cs else r_.y) if arriba_ else r_.b
+            yp = P.b if arriba_ else P.y
+            ym = (yp + borde) / 2
+            if not sin_comun(False, xt, yp, borde):     # (nunca por el mismo tramo que otra flecha)
+                hecho_ = False
+                for d_ in (16, -16, 32, -32, 48, -48):
+                    x_ = xt + d_
+                    b_ = (techo(b, x_) if b in cs else r_.y) if arriba_ else r_.b
+                    for ym_ in ((yp + b_) / 2, yp + (12 if arriba_ else -12), (yp + b_) / 2 + (8 if arriba_ else -8)):
+                        if r_.x + 12 <= x_ <= r_.r - 12 and sin_comun(False, x_, ym_, b_) and sin_comun(True, ym_, P.cx, x_) \
+                                and sin_comun(False, P.cx, yp, ym_):
+                            xt, borde, ym, hecho_ = x_, b_, ym_, True
+                            break
+                    if hecho_:
+                        break
+            ida = [(P.cx, yp), (P.cx, borde)] if abs(xt - P.cx) < 1 else [(P.cx, yp), (P.cx, ym), (xt, ym), (xt, borde)]
+            pts = ida if ent else ida[::-1]
+            y1, y2 = sorted((yp, min(borde, cs[u_f[n]].y) if arriba_ else max(borde, cs[u_f[n]].b)))   # fuera de su carpeta
+            cands = lambda w, eh: [R(P.cx + 6, (y1 + y2 - eh) / 2, w, eh), R(P.cx - 6 - w, (y1 + y2 - eh) / 2, w, eh)]
+        fls[k] = dict(fls[k], de=n if ent else b, a=b if ent else n, clases=fls[k]['clases'] - {'sin-punta'}, de_fuera=True)
+        carril(k, pts, cands)
+
+    def ancho_min(f):                 # lo más estrecha que puede ir una etiqueta (en tres líneas como mucho)
+        return min(md[1] for n in (1, 2, 3) for t in (f['etiqueta'], f['sin_cuantos']) if t
+                   for md in [_medida_etiqueta(L, t, n)] if md)
+    if o == 'v':
+        # las salidas laterales, en una segunda columna, cada una a la altura de su decisión (452); si no caben las dos
+        # columnas, ni con las cajas estrechadas a su texto, una sola, como siempre
+        ancha = L.W > ANCHO['v']
+        lat, dos = (ramas_laterales() if ancha else laterales()), None
+        # en la ancha, si una decisión de las que tienen rama lleva lo de fuera a su lado (que es suyo, 451), las ramas,
+        # a la izquierda
+        con_fuera = {objetivo_caja(n) for n in fuera_ids} | {e['caja'] for e in L.m.get('exterior', [])}   # (también dentro)
+        lado_l = 'i' if ancha else 'd'   # en la ancha, las ramas a la izquierda (465)
+        carr_l = {k for k in carriles if k[0] in lat or k[1] in lat}
+        if lat and W and ancha and not any(blq(n) for n in orden):
+            # (el hueco, para las etiquetas que lo cruzan de lado: las de vuelta de la rama, bajo ella, no cuentan)
+            cruzan = [k for k in carr_l if (k[0] in lat) != (k[1] in lat) and not es_fuera(k[0]) and not es_fuera(k[1])]
+            gl = max([ancho_min(fls[k]) + 20 for k in cruzan if fls[k]['etiqueta']] + [44 if not ancha else 36])
+            # cada columna, de su ancho: la del flujo, lo que pide la más ancha de las suyas; la de las ramas, igual; lo
+            # que sobre, a las dos, hasta su ancho de siempre (sin contar lo de fuera, que va a la derecha: 451)
+            izq_c = [n for n in fuera_ids if u_f[n] in lat] if lado_l == 'i' else []   # (463)
+            ancho_lf = lambda n: max(ancho_f(n), etq_f(n)[0] + BOLA + 8) + G
+            mr_ = max([ancho_lf(n) for n in fuera_ids if n not in izq_c], default=0)
+            ml_ = max([ancho_lf(n) for n in izq_c], default=0)
+            libre = W - 40 - gl - mr_ - ml_
+            # (470) las cajas de un tipo, del mismo ancho: las acciones, las dos columnas; las decisiones, el suyo
+            cajas_ = [n for n in orden if not blq(n) and not es_fuera(n)]
+            acc_ = [n for n in cajas_ if not es_dec(n)]
+            dec_ = [n for n in cajas_ if es_dec(n)]
+            c_min = max([estrecha(n) for n in acc_], default=0)
+            if acc_ and 2 * c_min <= libre:
+                c_ = min(max(a_medida1(n) for n in acc_), libre / 2)
+                wf = ws = c_
+                d_min = max([estrecha(n) for n in dec_], default=0)
+                wdec[0] = max(d_min, min(max([a_medida1(n) for n in dec_], default=0), c_ + gl - 24))
+                dos = (wf, ws, gl)
+        bajo = {}
+        if not dos:                   # si no caben, justo debajo de la primera decisión que llega a ella, no al final (453)
+            bajo = {a_: [l for l, x in lat.items() if x == a_] for a_ in set(lat.values())}
+            lat, carr_l = {}, set()
+        capas = None
+        if dos:                       # (464) por capas: cada caja, en el nivel más bajo de los que le tocan, bajo todas sus
+            # condiciones; la decisión con una consecuencia en cada columna, centrada entre ellas, sola en su fila
+            nv = [n for n in orden if not es_fuera(n)]
+            antes_ = lambda a, b: nv.index(a) < nv.index(b)
+            ida = [k for k in carriles if k[0] in nv and k[1] in nv and antes_(*k)]
+            col = lambda n: 'r' if n in lat else 'f'
+            for n in nv:
+                hijos_ = {col(k[1]) for k in ida if k[0] == n}
+                if es_dec(n) and hijos_ == {'r', 'f'}:
+                    centro_.add(n)
+            minimo, capa_ = {}, {}
+            for _ in range(60):
+                capa_ = {}
+                for n in nv:
+                    capa_[n] = max([capa_[k[0]] + 1 for k in ida if k[1] == n] + [minimo.get(n, 0)])
+                choque = None
+                for c_ in sorted(set(capa_.values())):
+                    en = [n for n in nv if capa_[n] == c_]
+                    if len(en) > 1 and (any(n in centro_ for n in en) or len({col(n) for n in en}) < len(en)):
+                        choque = next(n for n in en[1:] if n in centro_ or en[0] in centro_ or col(n) in {col(x) for x in en[:en.index(n)]})
+                        break
+                if choque is None:
+                    break
+                minimo[choque] = capa_[choque] + 1
+            capas = [[n for n in nv if capa_[n] == c_] for c_ in range(max(capa_.values()) + 1)]
+            capas = [c_ for c_ in capas if c_]
+            filas = [c_[0] for c_ in capas]
+            pos = {n: i for i, c_ in enumerate(capas) for n in c_}
+            carr_l = {k for k in carriles if k[0] in nv and k[1] in nv and pos[k[1]] >= pos[k[0]]}
+        else:
+            filas = [n for n in orden if n not in lat and not es_fuera(n) and not any(n in v for v in bajo.values())]
+            for a_, ls in bajo.items():
+                i_ = filas.index(a_) + 1
+                filas[i_:i_] = ls
+            pos = {n: i for i, n in enumerate(filas)}
+            pos.update({n: pos[a] for n, a in lat.items()})
+        pos.update({n: pos[u] for n, u in u_f.items()})
+        carr_l |= carr_f              # lo de fuera, aparte: junto a su caja (451)
+        pares = {tuple(k) for k in carriles}
+        recta = lambda a, b: pos[b] == pos[a] + 1 or (pos[b] == pos[a] - 1 and (b, a) not in pares)
+        izq = {k: (pos[k[0]], pos[k[1]]) for k in carriles if pos[k[0]] < pos[k[1]] and not recta(*k) and k not in carr_l}
+        der = {k: (pos[k[0]], pos[k[1]]) for k in carriles if pos[k[0]] > pos[k[1]] and not recta(*k) and k not in carr_l}
+        ni, nd = niveles(izq), niveles(der)
+        # en cada abierta, los de los pasillos, a su lado; los rectos con la de arriba entran por su techo: a la derecha,
+        # lejos de su pestaña, que no se mueve (483); con la de abajo, a la izquierda. La variante cambia de lado alguno, y
+        # esqueleto se queda con la que menos se cruza y no pisa una pestaña
+        rectos = sorted((n, k) for n in U for k in carriles if n in k and k not in izq and k not in der and k not in carr_f)
+        gira = {nk: bool(variante >> i & 1) for i, nk in enumerate(rectos)}      # la variante cambia de lado alguno
+        if dibuja and '_pre' not in m:
+            L.n_variantes = 2 ** min(len(rectos), 6)
+        # a cada lado, el sitio de lo de fuera: su nombre, su bolita y su flecha corta (451)
+        # (en vertical, todo a la derecha: a la izquierda no queda sitio en un móvil)
+        MR = max([max(ancho_f(n), etq_f(n)[0] + BOLA + 8) for n in fuera_ids], default=0) + G if fuera_ids else 0
+        wni = PAS * (max(ni.values()) + 1) + 8 if ni else 0
+        wnd = PAS * (max(nd.values()) + 1) + 8 if nd else 0
+        ML = 0
+        x0 = X + ML + wni
+        wc = W - (x0 - X) - wnd - MR
+
+        rels = {n: _colocar(L, dentro[n], o, 0, 0, wc - 2 * PAD - 2 * CH - 16, extra, sub(n), [], False, uniones)[2] for n in U}
+        for n in U:
+            arriba_de = lambda k, n=n: pos[k[1] if k[0] == n else k[0]] < pos[n]
+            lados_n = {k: 'i' if k in izq else 'd' if k in der else 'di'[(not arriba_de(k)) != gira.get((n, k), False)]
+                       for k in carriles if n in k and k not in carr_f}
+            # el carril recto de un solo flujo cuya caja le queda de frente: entra o sale recto, sin canal; así cada
+            # flujo va por donde iba su carril, por su mismo lado (483)
+            for k in [k for k in lados_n if k not in izq and k not in der and len(carriles[k]) == 1]:
+                b = de_dentro(n, carriles[k][0]['de'] if k[0] == n else carriles[k][0]['a'])
+                if de_frente(n, b, 'a' if arriba_de(k) else 'b', wc - 2 * PAD - 2 * CH - 16, True):
+                    frente[(n, k)] = b
+                    del lados_n[k]
+                    if k[1] == n:
+                        fls[k] = dict(fls[k], clases=fls[k]['clases'] | {'sin-punta'})
+            # los de un mismo par, sin cruzarse: junto al borde, el que llega más lejos (por arriba, el de la caja de más
+            # abajo; por abajo, el de la de más arriba); con la misma caja, el que más lejos va en la otra
+            def y_en(n2, k):
+                if n2 not in rels:
+                    return 0
+                return min((rels[n2][b].cy for f in carriles[k] for b in [de_dentro(n2, f['de'] if k[0] == n2 else f['a'])]
+                            if b in rels[n2]), default=0)
+            clave = lambda k, n=n: (k not in der and k not in izq, pos[k[0]] + pos[k[1]],
+                                    -y_en(n, k) if arriba_de(k) else y_en(n, k),
+                                    -y_en(k[1] if k[0] == n else k[0], k))
+            # los que salen, repartidos entre los dos lados (449): cada uno, hacia donde quede su destino; si queda
+            # enfrente, al lado que lleve menos (los de los pasillos cuentan); de arriba abajo, sin cruzarse
+            cuenta = {sd: sum(1 for k, v in lados_n.items() if k[0] == n and v == sd and (k in izq or k in der)) for sd in 'id'}
+            medio = lambda r: (min(q.x for c, q in r.items() if c != '_ext') + max(q.r for c, q in r.items() if c != '_ext')) / 2
+
+            def x_en(n2, k):          # la x de la caja de k en la abierta n2 (en la cerrada, su medio)
+                if n2 not in rels:
+                    return medio(rels[n])
+                return next((rels[n2][b].cx for f in carriles[k] for b in [de_dentro(n2, f['de'] if k[0] == n2 else f['a'])]
+                             if b in rels[n2]), medio(rels[n2]))
+            for k in sorted((k for k in lados_n if k[0] == n and k not in izq and k not in der), key=lambda k: y_en(n, k)):
+                dx = x_en(k[1], k) - x_en(n, k)
+                sd = ('d' if dx > 0 else 'i') if abs(dx) > 20 else min('id', key=lambda s_: cuenta[s_])
+                if abs(dx) <= 20 and gira.get((n, k)):    # enfrente: la variante prueba el otro lado
+                    sd = 'di'[sd == 'd']
+                lados_n[k] = sd
+                cuenta[sd] += 1
+            poner_canales(n, lados_n, clave)
+        # sitio fuera de cada lado para los canales de fuera (449): la columna se estrecha lo justo
+        # (repartidos entre los dos lados: la mitad de los flujos de la que más tiene; el primero cabe en el margen)
+        md = max([CH * (-(-pot(n) // 2) - 1) + MBC - 8 for n in orden if pot(n)], default=0)
+        mi = max(md - (MBC - 8), 0)   # a la izquierda, el aire de su borde cabe en el margen del dibujo
+        x0, wc = x0 + mi, wc - mi - md
+        if dibuja:                    # lo que no se reparte: los que salen de más por un lado (449; esqueleto elige)
+            L.desreparto = getattr(L, 'desreparto', 0) + sum(max(abs(nf(n, 'i') - nf(n, 'd')) - 1, 0) for n in U)
+
+        def hueco(i):                 # entre las filas i e i + 1: con etiqueta, 72; sin ella, el de la flecha; sin nada, 20
+            cruzan = [k for k in carriles if min(pos[k[0]], pos[k[1]]) <= i < max(pos[k[0]], pos[k[1]]) and (k not in carr_l or capas and k not in carr_f)]
+            return 72 + extra if any(fls[k]['etiqueta'] for k in cruzan) else 32 if cruzan else 20     # crece solo el que lleva etiqueta o flecha
+
+        def hueco_capa(i):            # (470) entre dos filas, el mismo en toda la figura; crece solo donde lo pide una
+            # etiqueta que va en él, al lado de una flecha que baja recta (las de las puntas, no), y lo justo para ella
+            base = 40 + extra
+            col_ = lambda n: 'c' if n in centro_ else 'r' if n in lat else 'f'
+            pide = [base]
+            for k in carriles:
+                a_, b_ = k
+                if k in carr_f or pos[a_] != i or pos[b_] != i + 1 or not fls[k]['etiqueta']:
+                    continue
+                if col_(a_) == col_(b_) or (col_(a_) == 'c') is False and not es_dec(a_):
+                    med = _medida_etiqueta(L, fls[k]['etiqueta'], 1) or _medida_etiqueta(L, fls[k]['etiqueta'], 2)
+                    if med:
+                        pide.append(med[2] + 28 + extra)
+            return max(pide)
+        y = Y + ini_d                 # (469: encima, la entrada que la arranca)
+        if dos:                       # las dos columnas, juntas y centradas: la del flujo y la de las ramas
+            wf, ws, gl = dos
+            if wf + ws + gl > wc:     # (sin pasar de lo que hay)
+                q = (wc - gl) / (wf + ws)
+                wf, ws = wf * q, ws * q
+            xm = x0 + (wc - wf - ws - gl) / 2
+            if lado_l == 'i':         # (con sitio, a su izquierda, para lo de fuera de la rama: 463)
+                xm = max(xm, x0 + ml_)
+            x_flujo, x_rama = (xm, xm + wf + gl) if lado_l == 'd' else (xm + ws + gl, xm)
+        pend = []                     # la rama de la decisión de antes: en la fila siguiente, junto a lo que sigue (464)
+
+        def poner_rama(ls, y_):       # sus cajas, una bajo otra, en su orden, desde y_; devuelve dónde acaban
+            fin, antes = y_, None
+            for l in ls:
+                # (entre dos de la rama, sitio para la etiqueta de su flecha)
+                con_et = antes and any(fls[k]['etiqueta'] for k in carriles if set(k) == {antes, l})
+                yl = y_ if antes is None else fin + (40 + extra if con_et else 24)
+                poner_n(l, R(x_rama, yl, ws, alto(l, ws)))
+                fin, antes = cs[l].b, l
+            return fin
+        if capas:                     # (464) cada capa, una fila: la rama a un lado, el flujo al otro, la decisión centrada
+            # (centrada en el hueco entre las dos columnas: lo que sale recto por debajo pasa por en medio)
+            xc_ = (x_flujo + wf / 2 + x_rama + ws / 2) / 2
+            L.centradas = getattr(L, 'centradas', set()) | centro_
+            for i, c_ in enumerate(capas):
+                # (470) las de una misma fila, del mismo alto; todas, del mismo ancho (también las decisiones)
+                anch = lambda n: wdec[0] if es_dec(n) and wdec[0] else ws if n in lat else wf
+                h_ = max(alto(n, anch(n)) for n in c_)
+                for n in c_:
+                    w_ = anch(n)
+                    cx_ = xc_ if n in centro_ else x_rama + ws / 2 if n in lat else x_flujo + wf / 2
+                    poner_n(n, R(cx_ - w_ / 2, y, w_, h_))
+                y = max(cs[n].b for n in c_) + (hueco_capa(i) if i < len(capas) - 1 else 0)
+        for i, n in enumerate(filas):
+            if capas:
+                break
+            w = wc if blq(n) else BOLA if es_fuera(n) else min(wc, a_medida(n))
+            poner_n(n, R(x0 + (wc - w) / 2, y, w, alto(n, w)))
+            y += cs[n].h + (hueco(i) if i < len(filas) - 1 else 0)
+        # lo de fuera, a la altura de lo suyo: las entradas, a la izquierda; las salidas, a la derecha (451)
+        x_d = x0 + wc + md + (PAS * (max(nd.values()) + 1) + 8 if nd else 0)
+        x_lado = md + (PAS * (max(nd.values()) + 1) + 8 if nd else 0)
+
+        def cerca_v(n):
+            r_, _, _ = objetivo(n)
+            u = u_f[n]
+            yc = r_.cy if not blq(u) or u in U and r_ is not cs[u] else cs[u].y + T(u) + (cs[u].h - T(u)) / 2
+            # junto a lo suyo (en la vertical ancha, las cajas no llegan al borde: 454), si a su lado no hay otra caja;
+            # si no, en la columna de lo de fuera
+            px = min(x_d, cs[u].r + x_lado) + G
+            if u in U and any(b2 == objetivo_caja(n) and sd != 'f' for _, _, b2, sd in flujos_de(u)):
+                # (a una caja de una abierta a la que llega por su lado un carril, a su altura: lo de fuera, más abajo,
+                # que no se lea como parte de él)
+                yc = r_.cy + r_.h / 4
+            if objetivo_caja(n) in getattr(L, 'centradas', ()):   # (sus puntas, para sus consecuencias: lo de fuera, por encima)
+                yc = r_.cy - r_.h / 4
+                px = x_d + G
+            elif dos and u in lat and u not in centro_ and lado_l == 'i':   # una de la rama de la izquierda: a su izquierda (463)
+                nodos[n]['lado_nombre'] = 'ai'
+                px = cs[u].x - G - BOLA
+            elif any(c != u and not es_fuera(c) and c != '_ext' and r.x >= cs[u].r - 1 and r.y < yc + 40 and r.b > yc - 40
+                   for c, r in cs.items()):
+                px = x_d + G
+            return yc, alto_f(n) + BOLA / 2 + etq_f(n)[1] + 18, lambda c, px=px: R(px, c - BOLA / 2, BOLA, BOLA)
+        a_izq = lambda n: dos and u_f[n] in lat and u_f[n] not in centro_ and lado_l == 'i'
+        poner_fuera('*', cerca_v, True, lambda n: not a_izq(n) and n not in arranque)   # (en horizontal, no: la pestaña manda dónde empiezan)
+        poner_fuera('*', cerca_v, True, lambda n: a_izq(n) and n not in arranque)
+        for n in arranque:            # (469) encima de su caja, en su centro
+            poner_n(n, R(cs[u_f[n]].cx - BOLA / 2, cs[u_f[n]].y - G - BOLA, BOLA, BOLA))
+        if fuera_ids:
+            y = max([y] + [cs[n].b + alto_f(n) / 2 for n in fuera_ids])
+        cajas_d = [r for c, r in cs.items() if c not in fuera_ids]   # lo que ocupa a lo ancho, con sus pasillos
+        cs['_ext'] = (x0 - mi - 8 - PAS * (max(ni.values()) + 1) - X if ni else min(r.x for r in cajas_d) - mi - X,
+                      x0 + wc + md + 8 + PAS * (max(nd.values()) + 1) - X if nd else max(r.r for r in cajas_d) + md - X)
+        if not dibuja:
+            return W, y - Y, cs
+        huecos_v = [(cs[filas[i]].b, cs[filas[i + 1]].y) for i in range(len(filas) - 1)]
+        franjas = lambda g, de_abajo, eh: ([g[1] - 6 - eh, (g[0] + g[1] - eh) / 2, g[0] + 6] if de_abajo
+                                           else [g[0] + 6, (g[0] + g[1] - eh) / 2, g[1] - 6 - eh])
+        lados, escalones = {}, {}
+        for sd, grupo in (('i', izq), ('d', der)):
+            for k in grupo:
+                a, b = k
+                lados.setdefault((a, sd), []).append((k, 1 if pos[b] > pos[a] else -1, abs(pos[b] - pos[a])))
+                lados.setdefault((b, sd), []).append((k, 1 if pos[a] > pos[b] else -1, abs(pos[b] - pos[a])))
+        pt = puertos(lados)
+        py0 = lambda n, sd, k: cs[n].y + T(n) + (cs[n].h - T(n)) * pt[(n, sd, k)]
+
+        def py(n, sd, k):             # en una abierta, el de un solo flujo, a la altura de su caja: sale o entra recto (449)
+            if n in U and len(carriles[k]) == 1 and (n, k) in canales and not a_ella(n, k):
+                b = de_dentro(n, carriles[k][0]['de'] if k[0] == n else carriles[k][0]['a'])
+                if b != n and (b, canales[(n, k)][0]) not in corridas(n, cs[n].w - 2 * PAD):
+                    return caja_de(n, b).cy
+            return py0(n, sd, k)
+        llegadas = {}
+        for k in fls:
+            a, b = k
+            entre = range(min(pos[a], pos[b]), max(pos[a], pos[b]))       # los huecos entre filas que cruza
+            if k in carr_f:           # (lo de fuera, al final: sin tramos con lo demás)
+                continue
+            if k in carr_l and capas:  # (464) por capas: de su punta, de lado hasta su columna y abajo; o recta; o con codo
+                A, B = cs[a], cs[b]
+
+                def x_llega(x, A=A, B=B, b=b, paso=None):   # (dos que llegan a la misma caja desde arriba, cada una por su sitio)
+                    usadas = llegadas.setdefault(b, [])
+                    if paso:                  # (de la punta: la de la decisión más baja, por dentro; las de más arriba,
+                        # más allá, sin cruzar lo que sale de aquella)
+                        x += paso * sum(1 for d in nodos if (d, b) in carriles and d != a and es_dec(d)
+                                        and pos.get(d, -1) > pos[a] and (cs[d].cx < cs[b].cx) == (A.cx < B.cx))
+                    paso = paso or (-24 if A.cx < B.cx else 24)
+                    while any(abs(x - u_) < 12 for u_ in usadas) and B.x + 16 <= x + paso <= B.r - 16:
+                        x += paso
+                    usadas.append(x)
+                    return x
+                if pos[a] == pos[b]:                         # en la misma fila: de lado
+                    der_ = B.cx > A.cx
+                    pts = [(A.r if der_ else A.x, A.cy), (B.x if der_ else B.r, A.cy)]
+                    xa = pts[0][0]
+                    carril(k, pts, lambda w, eh, xa=xa, A=A, der_=der_: [R(xa + 8 if der_ else xa - 8 - w, A.cy - 6 - eh, w, eh),
+                                                                         R(xa + 8 if der_ else xa - 8 - w, A.cy + 6, w, eh)])
+                    continue
+                if abs(A.cx - B.cx) < 1:
+                    pts = [(A.cx, A.b), (A.cx, B.y)]
+                    xs_, ys_ = A.cx, A.b
+                elif es_dec(a) and (A.x < B.cx < A.x + 24 or A.r - 24 < B.cx < A.r):
+                    # (bajo su lado inclinado: sale de él, recta hacia abajo)
+                    xl = x_llega(B.cx)
+                    d_ = min(xl - A.x, A.r - xl)
+                    y0_ = A.cy + (A.h / 2) * min(1, d_ / 18)
+                    pts = [(xl, y0_), (xl, B.y)]
+                    xs_, ys_ = xl, y0_
+                elif es_dec(a) and not (A.x + 24 <= B.cx <= A.r - 24):
+                    der_ = B.cx > A.cx
+                    xa = A.r if der_ else A.x
+                    xl = x_llega(B.cx, paso=24 if der_ else -24)     # (lejos de la decisión)
+                    pts = [(xa, A.cy), (xl, A.cy), (xl, B.y)]
+                    carril(k, pts, lambda w, eh, xa=xa, A=A, xl=xl, der_=der_: [
+                        R(xa + 8 if der_ else xa - 8 - w, A.cy - 6 - eh, w, eh),
+                        R(xl + 8 if der_ else xl - 8 - w, A.cy + 6, w, eh), R(xl - 8 - w if der_ else xl + 8, A.cy + 6, w, eh)])
+                    continue
+                elif A.x + 16 <= B.cx <= A.r - 16:
+                    pts = [(B.cx, A.b), (B.cx, B.y)]
+                    xs_, ys_ = B.cx, A.b
+                elif B.x + 24 <= A.cx <= B.r - 24:
+                    pts = [(A.cx, A.b), (A.cx, B.y)]
+                    xs_, ys_ = A.cx, A.b
+                else:
+                    ym = (A.b + B.y) / 2 if pos[b] == pos[a] + 1 else B.y - 20
+                    pts = [(A.cx, A.b), (A.cx, ym), (B.cx, ym), (B.cx, B.y)]
+                    xs_, ys_ = A.cx, A.b
+                carril(k, pts, lambda w, eh, xs_=xs_, ys_=ys_: [R(xs_ + 8, ys_ + 6, w, eh), R(xs_ - 8 - w, ys_ + 6, w, eh),
+                                                                R(xs_ + 8, ys_ + 24, w, eh)])
+                continue
+            if k in carr_l:           # a su rama (452): de lado y, si está más arriba o más abajo, el codo
+                A, B = cs[a], cs[b]
+                if abs(A.cx - B.cx) < 1:                     # dos de la rama, una bajo otra: recta
+                    pts = [(A.cx, A.b), (A.cx, B.y)] if B.y >= A.b else [(A.cx, A.y), (A.cx, B.b)]
+                    y1_, y2_ = sorted((pts[0][1], pts[1][1]))
+                    carril(k, pts, lambda w, eh, A=A, y1_=y1_, y2_=y2_: [R(A.cx + 8, (y1_ + y2_ - eh) / 2, w, eh),
+                                                                         R(A.cx - 8 - w, (y1_ + y2_ - eh) / 2, w, eh)])
+                    continue
+                der_ = B.cx > A.cx                           # hacia la derecha o hacia la izquierda
+                xa = A.r if der_ else A.x
+                if B.y + 6 <= A.cy <= B.b - 6:               # a su altura: recta, de lado
+                    pts = [(xa, A.cy), (B.x if der_ else B.r, A.cy)]
+                elif a in lat and b not in lat:              # de la rama al flujo: baja (o sube) y entra de lado
+                    pts = [(A.cx, A.b if B.cy > A.b else A.y), (A.cx, B.cy), (B.x if der_ else B.r, B.cy)]
+                    otra = [cs[l] for l in lat if l != a and abs(cs[l].cx - A.cx) < 1 and min(A.b, B.cy) < cs[l].cy < max(A.y, B.cy)]
+                    if otra:                                 # (otra de la rama en medio: sale hacia el hueco y baja por él)
+                        sig = min(otra, key=lambda r: abs(r.y - A.b)) if B.cy > A.b else max(otra, key=lambda r: r.b)
+                        yh = (A.b + sig.y) / 2 if B.cy > A.b else (sig.b + A.y) / 2
+                        xg = (A.r + B.x) / 2 if der_ else (A.x + B.r) / 2
+                        xs_ = A.cx + (A.w / 4 if der_ else -A.w / 4)
+                        pts = [(xs_, A.b if B.cy > A.b else A.y), (xs_, yh), (xg, yh), (xg, B.cy), (B.x if der_ else B.r, B.cy)]
+                        carril(k, pts, lambda w, eh, xg=xg, B=B, yh=yh, der_=der_: [
+                            R(xg + 8 if der_ else xg - 8 - w, (yh + B.cy - eh) / 2, w, eh),
+                            R(xg + 8 if der_ else xg - 8 - w, B.cy - 8 - eh, w, eh)])
+                        continue
+                else:                                        # del flujo a la rama: de lado y el codo
+                    pts = [(xa, A.cy), (B.cx, A.cy), (B.cx, B.b if A.cy > B.b else B.y)]
+                carril(k, pts, lambda w, eh, A=A, B=B, xa=xa, der_=der_: [
+                    R(xa + 8 if der_ else xa - 8 - w, A.cy - 6 - eh, w, eh), R(xa + 8 if der_ else xa - 8 - w, A.cy + 6, w, eh),
+                    R(B.cx + 8, (A.cy + B.cy - eh) / 2, w, eh), R(A.cx + 8, (A.b + B.cy - eh) / 2, w, eh)])
+                continue
+            if dos and k not in carr_l and abs(cs[a].cx - cs[b].cx) >= 1 and not blq(a) and not blq(b) and not es_fuera(a) \
+                    and not es_fuera(b) and pos[b] == pos[a] + 1:
+                A, B = cs[a], cs[b]
+                if es_dec(a) and (B.cx > A.r - 18 or B.cx < A.x + 18):   # de la decisión centrada a lo que sigue (464)
+                    der_ = B.cx > A.cx
+                    xa = A.r if der_ else A.x
+                    pts = [(xa, A.cy), (B.cx, A.cy), (B.cx, B.y)]
+                    carril(k, pts, lambda w, eh, A=A, B=B, xa=xa, der_=der_: [
+                        R(xa + 8 if der_ else xa - 8 - w, A.cy - 6 - eh, w, eh), R(B.cx + 8, A.cy + 6, w, eh),
+                        R(B.cx - 8 - w, A.cy + 6, w, eh)])
+                    continue
+                ym = (A.b + B.y) / 2                         # a la decisión centrada: baja, se acerca y entra por arriba
+                pts = [(A.cx, A.b), (A.cx, ym), (B.cx, ym), (B.cx, B.y)]
+                carril(k, pts, lambda w, eh, A=A, B=B, ym=ym: [R(A.cx + 8, (A.b + ym - eh) / 2, w, eh), R(B.cx + 8, (ym + B.y - eh) / 2, w, eh)])
+                continue
+            if k in izq:
+                x = x0 - mi - 8 - PAS * ni[k] - PAS / 2
+                carril(k, [(cs[a].x, py(a, 'i', k)), (x, py(a, 'i', k)), (x, py(b, 'i', k)), (cs[b].x, py(b, 'i', k))],
+                       lambda w, eh, x=x, entre=entre: [R(x + 10, yy, w, eh) for i in entre for yy in franjas(huecos_v[i], True, eh)])
+            elif k in der:
+                x = x0 + wc + md + 8 + PAS * nd[k] + PAS / 2
+                carril(k, [(cs[a].r, py(a, 'd', k)), (x, py(a, 'd', k)), (x, py(b, 'd', k)), (cs[b].r, py(b, 'd', k))],
+                       lambda w, eh, x=x, entre=entre: [R(x - 10 - w, yy, w, eh) for i in entre for yy in franjas(huecos_v[i], True, eh)])
+            else:
+                xr = cs[a].cx if dos and not blq(a) and not blq(b) and not es_fuera(a) and not es_fuera(b) else x0 + wc / 2
+                arr = b if pos[a] < pos[b] else a          # la de abajo: si está abierta, se entra junto a su pestaña
+                g = huecos_v[min(pos[a], pos[b])]
+                if a in U or b in U:      # por el canal de cada abierta; la cerrada, al del otro extremo (o, si da en su
+                    # pestaña, al medio); si no casan, con un escalón
+                    def x_de(n):  # por su canal; de frente, por el medio, pasada su pestaña si entra por arriba
+                        if a_ella(n, k):
+                            return xr if n != arr else max(xr, cs[n].x + fin_pestana(n))
+                        if (n, k) not in frente:
+                            return chx(n, k)
+                        B = caja_de(n, frente[(n, k)])
+                        x_ = max(xr, cs[n].x + fin_pestana(n)) if n == arr else xr
+                        return x_ if B.x + 12 <= x_ <= B.r - 12 else B.cx
+                    xe = {n: x_de(n) for n in k if n in U}
+                    if len(xe) == 2 and all((n, k) in frente for n in k):     # las dos de frente: a la vez, si cabe
+                        x_ = max(xe.values())
+                        if all(caja_de(n, frente[(n, k)]).x + 12 <= x_ <= caja_de(n, frente[(n, k)]).r - 12 for n in k):
+                            xe = {n: x_ for n in k}
+                    for n, otra in ((a, b), (b, a)):
+                        if n not in xe:   # la cerrada: su pestaña solo estorba si se entra por arriba
+                            p_ = L.pestanas.get(n)
+                            xe[n] = xe[otra] if p_ is None or n != arr or not p_[0] - 6 <= xe[otra] <= p_[1] + 6 else xr
+                            if not cs[n].x + 12 <= xe[n] <= cs[n].r - 12:     # una caja suelta, más estrecha: su medio
+                                xe[n] = cs[n].cx
+                    if abs(xe[a] - xe[b]) < 1:
+                        xr = xe[a]
+                    else:
+                        # su escalón, a media altura del hueco o, si otro ya va por ahí, junto a él (449)
+                        x1_, x2_ = sorted((xe[a], xe[b]))
+                        ym = next(y_ for d_ in (0, -CH, CH, -2 * CH, 2 * CH) for y_ in [(g[0] + g[1]) / 2 + d_]
+                                  if not any(abs(y_ - y2) < 6 and x1_ < q2 and q1 < x2_ for y2, q1, q2 in escalones.get(g, ())))
+                        escalones.setdefault(g, []).append((ym, x1_, x2_))
+                        xs_ = (xe[a], xe[b])
+                        pts = ([(xs_[0], cs[a].b), (xs_[0], ym), (xs_[1], ym), (xs_[1], techo(b, xs_[1]))] if pos[a] < pos[b] else
+                               [(xs_[0], techo(a, xs_[0])), (xs_[0], ym), (xs_[1], ym), (xs_[1], cs[b].b)])
+                        # junto al tramo de su altura: arriba, el del canal (o el de la otra); abajo, el otro
+                        x_arr, x_abj = pts[0][0], pts[-1][0]
+                        carril(k, pts, lambda w, eh, g=g, ym=ym, x_arr=x_arr, x_abj=x_abj: [
+                            R(xx, yy, w, eh) for yy in franjas(g, False, eh)
+                            for xv in [x_arr if yy + eh / 2 < ym else x_abj] for xx in (xv + 10, xv - 10 - w)
+                            if yy + eh <= ym - 2 or yy >= ym + 2] + [R((x_arr + x_abj - w) / 2, yy, w, eh) for yy in (ym - 8 - eh, ym + 8)])
+                        continue
+                elif arr in dentro:
+                    nom = m['zonas'][nodos[arr]['bloque']][0]
+                    xr = max(xr, cs[arr].x + 10 + ancho_texto(nom, L.fz, K_MONO) + len(nom) * L.fz * .06 + 26 + 14)
+                pts = [(xr, cs[a].b), (xr, techo(b, xr))] if pos[a] < pos[b] else [(xr, techo(a, xr)), (xr, cs[b].b)]
+                g = huecos_v[min(pos[a], pos[b])]
+                carril(k, pts, lambda w, eh, g=g: [R(xx, yy, w, eh) for yy in franjas(g, False, eh) for xx in (xr + 10, xr - 10 - w)])
+        if U:
+            unir()
+        for k in fls:
+            if k in carr_f:
+                dibujar_fuera(k)
+        return W, y - Y, cs
+    # en horizontal, la salida lateral de una decisión, debajo de ella, en su columna (452)
+    lat_h = laterales()
+    # (una sola por decisión y en una columna sin más: si no, su flecha cruzaría la de en medio)
+    lat_h = {n_: a_ for n_, a_ in lat_h.items() if list(lat_h.values()).count(a_) == 1
+             and not any(capa[x] == capa[a_] and x not in (a_, n_) and not es_fuera(x) for x in orden)}
+    # (464) la de una decisión con otra salida a la columna siguiente: en esa columna, bajo aquella, y la decisión,
+    # centrada en vertical entre las dos
+    cen_h = {}
+    for n_, a_ in lat_h.items():
+        sig = [b for a, b in carriles if a == a_ and b != n_ and capa[b] == capa[a_] + 1 and not es_fuera(b)]
+        if es_dec(a_) and len(sig) == 1 and not blq(a_) and not blq(sig[0]) and not blq(n_):
+            cen_h[a_] = (sig[0], n_)
+        capa[n_] = capa[a_] + 1 if a_ in cen_h else capa[a_]
+    ncap = max(capa.values()) + 1
+    # en su columna, arriba lo que llega por el pasillo de encima: su carril no cruza las de encima (483)
+    por_encima = lambda n: any(b == n and capa[b] > capa[a] + 1 for a, b in carriles)
+    col = [sorted((n for n in orden if capa[n] == c and not es_fuera(n)), key=lambda n: (not por_encima(n), n in lat_h))
+           for c in range(ncap)]
+    junto = lambda a, b: capa[b] == capa[a] + 1 and (a, b) not in carr_f   # a la columna siguiente: recto o escalón
+    fila = {n: c.index(n) for c in col for n in c}
+    fila.update({n: -1 for n in fuera_ids})
+    abajo1 = lambda a, b: capa[b] == capa[a] and fila[b] == fila[a] + 1      # a la de debajo, en su columna
+    arriba = {k: (capa[k[0]], capa[k[1]]) for k in carriles if capa[k[1]] > capa[k[0]] and not junto(*k) and k not in carr_f}
+    abajo = {k: (capa[k[0]], capa[k[1]]) for k in carriles if capa[k[1]] <= capa[k[0]] and not abajo1(*k) and k not in carr_f}
+    for n in U:                       # a la derecha, los que van hacia la derecha (o a su columna); a la izquierda, los demás
+        otro = lambda k, n=n: k[1] if k[0] == n else k[0]
+        # (lo que va por arriba entra por su techo: a la derecha, lejos de su pestaña, que no se mueve: 483)
+        lados_n = {k: 'd' if capa[otro(k)] >= capa[n] or k in arriba else 'i' for k in carriles if n in k and k not in carr_f}
+        # el flujo solo de su carril cuya caja ve de frente el lado por donde va: recto, sin canal (483)
+        for k in [k for k in lados_n if len(carriles[k]) == 1 and not abajo1(*k)]:
+            b = de_dentro(n, carriles[k][0]['de'] if k[0] == n else carriles[k][0]['a'])
+            lado = 'a' if k in arriba else 'b' if k in abajo else 'd' if k[0] == n else 'i'
+            if de_frente(n, b, lado):
+                frente[(n, k)] = b
+                del lados_n[k]
+                if k[1] == n:
+                    fls[k] = dict(fls[k], clases=fls[k]['clases'] | {'sin-punta'})
+        poner_canales(n, lados_n, lambda k, otro=otro: (not junto(*k) and not junto(k[1], k[0]), capa[otro(k)]))
+
+    def ancho_h(n):
+        if es_fuera(n):
+            return BOLA
+        if n in dentro:
+            return max(170, 2 * PAD + canal_w(n) + medir(n)[0])
+        if blq(n):                    # cerrada, con sitio encima (y debajo) para sus puntos de fuera, pasada su pestaña (451)
+            sus = [x for x in fuera_ids if u_f[x] == n]
+            puntos = max([sum(paso_f(x) for x in sus if (x in ent_f) == arr) for arr in (True, False)], default=0)
+            return max(ancho_texto(nodos[n]['nombre'], L.ft, K_MONO) + 40, 170,
+                       (L.tab_bloque(nodos[n]['nombre'])[0] + 16 + puntos) if sus else 0)
+        return a_medida(n)
+    wcol = [max(ancho_h(n) for n in c) for c in col]
+    na, nb = niveles(arriba), niveles(abajo)
+    # entre dos columnas: con etiqueta, 80 o lo justo para ella en tres líneas; sin ella, el de la flecha; sin nada, 24
+    hueco_c = []
+    for c in range(ncap - 1):
+        ks = [k for k in carriles if junto(*k) and capa[k[0]] == c]
+        con = [ancho_min(fls[k]) + 10 for k in ks if fls[k]['etiqueta']]
+        # y lo que ocupan fuera los canales de las abiertas de una y otra columna (449)
+        lado_h = lambda n, k: 'd' if capa[k[1] if k[0] == n else k[0]] >= capa[n] or k in arriba else 'i'
+        fuera_c = max([CH * pot(n, lambda k, n=n: lado_h(n, k) == 'd') + MBC - 2 for n in col[c] if pot(n)], default=0) + max(
+            [CH * pot(n, lambda k, n=n: lado_h(n, k) == 'i') + MBC - 2 for n in col[c + 1] if pot(n)], default=0)
+        # (470) el mismo en toda la figura; crece solo donde lo pide una etiqueta, y lo justo
+        hueco_c.append((max([40] + con) + extra if con else 40) + fuera_c)
+
+    def hueco_f(c, i):                # en una columna, entre las filas i e i + 1
+        a, b = col[c][i], col[c][i + 1]
+        ks = [k for k in carriles if set(k) == {a, b}]
+        # y lo que baja por este hueco con su etiqueta: de una de arriba a una de más abajo en la columna (452)
+        cruzan = [k for k in carriles if k not in carr_f and capa[k[0]] == capa[k[1]] == c
+                  and min(fila[k[0]], fila[k[1]]) <= i < max(fila[k[0]], fila[k[1]])]
+        return 72 + extra if any(fls[k]['etiqueta'] for k in ks + cruzan) else 32 if ks or cruzan else 20
+    # por encima y por debajo, lo que sale por fuera (449)
+    n_ab = {'b': max([pot(n, lambda k, n=n: k[0] == n) for n in orden], default=0)}
+    # encima, las entradas de fuera; debajo, las salidas (451)
+    MT = BOLA + G + max([alto_f(n) - BOLA for n in ent_f if n not in arranque] + [0]) / 2 if set(ent_f) - set(arranque) else 0
+    MB = BOLA + G + 4 if sal_f else 0
+    y0 = Y + (PAS * (max(na.values()) + 1) + 16 if na else 0) + MT
+    cerradas0 = [alto(n, wcol[capa[n]]) for n in orden if fila[n] == 0 and blq(n) and n not in dentro]
+    h0 = max(cerradas0, default=0)    # las carpetas cerradas de la primera fila, del mismo alto
+    x = X + ini_d                     # (469: a la izquierda, la entrada que la arranca)
+    x_cen = {}
+    for c, ns in enumerate(col):
+        y = y0
+        for i, n in enumerate(ns):
+            w = wcol[c] if blq(n) else ancho_h(n)
+            h = h0 if fila[n] == 0 and blq(n) and n not in dentro else alto(n, w)
+            if n in cen_h:            # (464: luego, cuando estén sus consecuencias)
+                x_cen[n] = (x + (wcol[c] - w) / 2, w, h)
+                continue
+            poner_n(n, R(x + (wcol[c] - w) / 2, y, w, h))
+            y += h + (hueco_f(c, i) if i < len(ns) - 1 else 0)
+        x += wcol[c] + (hueco_c[c] if c < ncap - 1 else 0)
+    for a_, (s_, r_) in cen_h.items():    # (464) la decisión, centrada en vertical entre sus dos consecuencias
+        xa_, wa_, ha_ = x_cen[a_]
+        poner_n(a_, R(xa_, (cs[s_].cy + cs[r_].cy) / 2 - ha_ / 2, wa_, ha_))
+    fondo = max(r.b for r in cs.values())
+    alto_total = fondo + (16 + PAS * (max(nb.values()) + 1) if nb else 0) + (CH * n_ab['b'] + MBC - 2 if n_ab['b'] else 0) - Y
+
+    def cerca_h(n):                   # encima o debajo de lo suyo (o a su lado); su nombre, a su derecha
+        r_, b, _ = objetivo(n)
+        u = u_f[n]
+        if lado_fuera(n) in 'id':
+            px = cs[u].r + G if lado_fuera(n) == 'd' else cs[u].x - G - BOLA
+            return r_.cy, max(BOLA, alto_f(n)) + 14, lambda c, px=px: R(px, c - BOLA / 2, BOLA, BOLA)
+        xc = r_.cx
+        if lado_fuera(n) == 'a' and blq(u):     # por arriba, sin cruzar la pestaña de su carpeta
+            pest = (cs[u].x, cs[u].x + fin_pestana(u)) if u in dentro else L.pestanas.get(u, (0, 0))[:2]
+            if pest[0] - 8 <= xc <= pest[1] + 8 and pest[1] + 16 <= r_.r - 12:
+                xc = pest[1] + 16
+        py = cs[u].y - G - BOLA if lado_fuera(n) == 'a' else max(cs[u].b, r_.b) + G
+        return xc, paso_f(n), lambda c, py=py: R(c - BOLA / 2, py, BOLA, BOLA)
+    for lado_ in 'abid':
+        poner_fuera(lado_, cerca_h, solo=lambda n: n not in arranque)
+    for n in arranque:                # (469) a la izquierda de su caja, a su altura
+        poner_n(n, R(cs[u_f[n]].x - g_ini - BOLA, cs[u_f[n]].cy - BOLA / 2, BOLA, BOLA))
+    if fuera_ids:
+        alto_total = max(alto_total, max(cs[n].b for n in fuera_ids) + 4 - Y)
+        x = max([x] + [cs[n].r + ancho_f(n) + 6 for n in fuera_ids])
+    cs['_ext'] = (min(r.x for r in cs.values()) - X, max(r.r for r in cs.values()) - X)
+    if not dibuja:
+        return x - X, alto_total, cs
+    lados = {}
+    for sd, grupo in (('a', arriba), ('b', abajo)):
+        for k in grupo:
+            a, b = k
+            lados.setdefault((a, sd), []).append((k, 1 if cs[b].cx > cs[a].cx else -1, abs(cs[b].cx - cs[a].cx)))
+            lados.setdefault((b, sd), []).append((k, 1 if cs[a].cx > cs[b].cx else -1, abs(cs[b].cx - cs[a].cx)))
+    pt = puertos(lados)
+    px = lambda n, sd, k: cs[n].x + cs[n].w * pt[(n, sd, k)]
+    cuerpo = lambda n: (cs[n].y + T(n), cs[n].b)
+    # los que van a la columna siguiente: sus puertos, repartidos por el lado de cada caja, en el orden de su otro extremo
+    sale, llega = {}, {}
+    for k in carriles:
+        if junto(*k):
+            sale.setdefault(k[0], []).append(k)
+            llega.setdefault(k[1], []).append(k)
+    yp = {}
+    for d, extremo, otro in ((sale, 0, 1), (llega, 1, 0)):
+        for n, ks in d.items():
+            ks.sort(key=lambda k: cs[k[otro]].cy)
+            y_a, y_b = cuerpo(n)
+            for j, k in enumerate(ks):
+                yp[(k, extremo)] = y_a + (y_b - y_a) * (j + 1) / (len(ks) + 1)
+    por_hueco = {}
+    for k in carriles:
+        if junto(*k):
+            por_hueco.setdefault(capa[k[0]], []).append(k)
+    corf_ = {n: corridas(n, None, True) for n in U}
+
+    def altura(k):                    # a qué altura sale y llega un carril a la columna siguiente
+        a, b = k
+        ya, yb = yp[(k, 0)], yp[(k, 1)]
+        fa, fb = (a, k) in frente, (b, k) in frente     # de frente: a la altura de su caja (483)
+        ya, yb = (caja_de(a, frente[(a, k)]).cy if fa else ya), (caja_de(b, frente[(b, k)]).cy if fb else yb)
+        if a in U and (a, k) in canales and len(carriles[k]) == 1:   # lo que sale por arriba o por abajo, a la altura
+            # de su paso por fuera, hasta el escalón (449)
+            c_ = corf_[a].get((de_dentro(a, carriles[k][0]['de']), canales[(a, k)][0]))
+            if c_:
+                return (cs[a].y + TAB - MBC - CH * c_[1] if c_[0] == 'a' else cs[a].b + MBC + CH * c_[1]), yb
+        (ba, bb), (ca, cb) = cuerpo(a), cuerpo(b)
+        if not fb and ca + 6 <= ya <= cb - 6 and (len(llega[b]) == 1 or fa):     # recto, a la altura de quien sale
+            yb = ya
+        elif not fa and ba + 6 <= yb <= bb - 6 and (len(sale[a]) == 1 or fb):   # o a la de quien llega
+            ya = yb
+        return ya, yb
+    alturas = {k: altura(k) for k in carriles if junto(*k) and not abajo1(*k)}
+    for k in fls:
+        a, b = k
+        if k in carr_f:               # (lo de fuera, al final: sin tramos con lo demás)
+            continue
+        if k in arriba or k in abajo:
+            yl = (y0 - 16 - PAS * na[k] - PAS / 2) if k in arriba else fondo + 16 + PAS * nb[k] + PAS / 2
+            sd = 'a' if k in arriba else 'b'
+            xa, xb = px(a, sd, k), px(b, sd, k)
+            def x_de(n, x_):          # por el canal de cada abierta; de frente, por el medio de su caja
+                if n not in U or a_ella(n, k):
+                    return x_
+                if (n, k) not in frente:
+                    return chx(n, k)
+                B = caja_de(n, frente[(n, k)])
+                x_ = max(B.cx, cs[n].x + fin_pestana(n)) if sd == 'a' else B.cx
+                return x_ if x_ <= B.r - 12 else B.cx
+            xa, xb = x_de(a, xa), x_de(b, xb)
+            ys, ye = (techo(a, xa), techo(b, xb)) if k in arriba else (cs[a].b, cs[b].b)
+            # a lo largo de su tramo, del medio hacia fuera, encima o debajo de él
+            x1, x2 = min(xa, xb), max(xa, xb)
+            carril(k, [(xa, ys), (xa, yl), (xb, yl), (xb, ye)],
+                   lambda w, eh, x1=x1, x2=x2, yl=yl: [R(xx - w / 2, yy, w, eh) for xx in sorted(
+                       range(int(x1 + w / 2 + 6), int(x2 - w / 2 - 6) + 1, 12), key=lambda v: abs(v - (x1 + x2) / 2)) or [(x1 + x2) / 2]
+                       for yy in (yl + 10, yl - 10 - eh)])
+        elif a in cen_h and b in cen_h[a]:    # (464) de su lado de arriba o de abajo, junto a la punta, a cada una
+            A, B = cs[a], cs[b]
+            xs_ = A.r - 18 - 12
+            arr_ = B.cy < A.cy
+            yb = B.cy if len(llega.get(b, [])) <= 1 else yp[(k, 1)]
+            carril(k, [(xs_, A.y if arr_ else A.b), (xs_, yb), (B.x, yb)],
+                   lambda w, eh, xs_=xs_, yb=yb, arr_=arr_, A=A: [
+                       R(xs_ + 8, (A.y + yb - eh) / 2 if arr_ else (A.b + yb - eh) / 2, w, eh),
+                       R(xs_ + 8, yb - 8 - eh if arr_ else yb + 8, w, eh), R(xs_ - 8 - w, (A.y + yb - eh) / 2 if arr_ else (A.b + yb - eh) / 2, w, eh)])
+        elif abajo1(a, b):
+            carril(k, [(cs[a].cx, cs[a].b), (cs[b].cx, techo(b, cs[b].cx))],
+                   lambda w, eh: [R(cs[a].cx + 10, (cs[a].b + cs[b].y - eh) / 2, w, eh), R(cs[a].cx - 10 - w, (cs[a].b + cs[b].y - eh) / 2, w, eh)])
+        else:
+            ya, yb = alturas[k]
+            xa, xb = cs[a].r, cs[b].x
+            if abs(ya - yb) < 1:
+                xm = (xa + xb) / 2
+                carril(k, [(xa, ya), (xb, ya)], lambda w, eh, xm=xm, ya=ya: [R(xm - w / 2, ya - 8 - eh, w, eh), R(xm - w / 2, ya + 8, w, eh)])
+            else:                     # un escalón en el hueco: los de un mismo hueco, cada uno por su sitio, sin cruzarse:
+                # los que bajan, antes el que sale más abajo; los que suben, antes el que sale más arriba
+                hs = sorted(por_hueco[capa[a]], key=lambda q: (alturas[q][0] < alturas[q][1],
+                                                               -alturas[q][0] if alturas[q][0] < alturas[q][1] else alturas[q][0]))
+                xm = xa + (xb - xa) * (hs.index(k) + 1) / (len(hs) + 1)
+                carril(k, [(xa, ya), (xm, ya), (xm, yb), (xb, yb)],
+                       lambda w, eh, xm=xm, ya=ya, yb=yb, xa=xa, xb=xb: [R(xm + 8, (ya + yb - eh) / 2, w, eh), R(xm - 8 - w, (ya + yb - eh) / 2, w, eh),
+                                                                         R((xa + xm - w) / 2, ya - 8 - eh, w, eh), R((xm + xb - w) / 2, yb - 8 - eh, w, eh)])
+    if U:
+        unir()
+    for k in fls:
+        if k in carr_f:
+            dibujar_fuera(k)
+    return x - X, alto_total, cs
+
+
+def sin_fallo(e):
+    """El motivo de un error, sin «fallo de la skill: » delante (para citarlo dentro de otro)."""
+    return str(e).removeprefix('fallo de la skill: ')
+
+
+def verificar(L):
+    """Después de dibujar (decisión 428), lo dibujado frente a lo concretado: cada nodo y cada flecha, dibujados (una
+    vez, ya lo asegura el plano); cada caja, dentro de la carpeta de su zona y de ninguna otra. Si no, fallo de la skill."""
+    m = getattr(L, 'm0', L.m)
+    nodos = {k for c, k in L.plano if c == 'nodo'}
+    if not nodos:                   # un tipo que no dibuja cajas (la secuencia, sus actores; el cuadrante...): nada que ver
+        return
+    # por niveles (483): lo de una carpeta cerrada no se ve; lo demás, todo (una flecha entre dos cerradas, su carril)
+    zona = {n: z for z, (_, ids) in enumerate(m['zonas']) for n in ids} if hasattr(L, 'm0') else {}
+    se_ve = lambda n: n not in zona or zona[n] in L.abiertas
+    falta = [n for n in m['nodos'] if n not in nodos and se_ve(n)]
+    if falta:
+        raise Error(f'fallo de la skill: «{m["nodos"][falta[0]]["nombre"]}» no se dibuja (lo concretado, todo y una vez: decisión 428)')
+    if m['tipo'] in ('estados', 'proceso'):
+        flechas = {k for c, k in L.plano if c == 'flecha'}
+        # por niveles, sus copias; la de una caja suelta a una carpeta abierta, el carril hasta su borde y su unión
+        pares = {(v['de'], v['a']) for (c, _), v in L.plano.items() if c == 'flecha'}
+        # (la de una zona, a su carpeta: la cerrada o la de dentro, «_…»)
+        es = lambda x, a: x == a or a in m.get('corchetes', {}) and x.startswith('_')
+        hecha = lambda f: any(d == f['de'] and es(a, f['a']) for d, a in pares) or any(
+            (f['de'], k) in pares and any(d == k and es(a, f['a']) for d, a in pares) for _, k in pares)
+        sin = [f for f in m['flechas'] if id(f) not in flechas and not hecha(f) and se_ve(f['de']) and se_ve(f['a'])
+               and not (f['de'] == 'inicio' and entra_de_fuera(m, f['a']))]
+        if sin:
+            raise Error(f'fallo de la skill: la flecha «{sin[0]["de"]} > {sin[0]["a"]}» no se dibuja (lo concretado, todo y una vez: decisión 428)')
+        # lo de fuera (447): cada bolita y su flecha, hasta su caja o, con su carpeta cerrada, hasta ella
+        for e in m.get('exterior', []) if hasattr(L, 'm0') else []:
+            f = e['flecha']
+            if ('nodo', e['id']) not in L.plano:
+                raise Error(f'fallo de la skill: el punto de fuera «{e["id"]}» no se dibuja (decisión 447)')
+            if not (id(f) in flechas or hecha(f) if se_ve(e['caja']) else any(e['id'] in p for p in pares)):
+                raise Error(f'fallo de la skill: la flecha «{f["de"]} > {f["a"]}» de fuera no se dibuja (decisión 447)')
+    sale_cuanto_antes(L, m, zona)
+    ids = {L.zid(nombre): set(xs) for nombre, xs in m['zonas'] + m.get('subzonas', [])}
+    for z, r in L.marcos.items():
+        if z not in ids:
+            continue
+        nombre = m.get('zona_nombre', {}).get(z, z)
+        for n, c in L.cajas.items():
+            dentro = r.x - 1 <= c.x and c.r <= r.r + 1 and r.y - 1 <= c.y and c.b <= r.b + 1
+            if n in ids[z] and not dentro:
+                raise Error(f'fallo de la skill: «{m["nodos"][n]["nombre"]}» queda fuera de su carpeta «{nombre}» (decisión 428)')
+            if n not in ids[z] and n in m['nodos'] and r.corta(c):
+                raise Error(f'fallo de la skill: «{m["nodos"][n]["nombre"]}» queda en la carpeta «{nombre}», que no es la suya (decisión 428)')
+
+
+def tramo_dentro(p, r):
+    """De un camino que empieza dentro de r: los tramos que recorre dentro hasta salir (el último, hasta el borde)."""
+    dentro_ = lambda q: r.x + 1 < q[0] < r.r - 1 and r.y + 1 < q[1] < r.b - 1
+    out = []
+    for a, b in zip(p, p[1:]):
+        out.append((a, b))
+        if not dentro_(b):
+            return out
+    return out
+
+
+def recorren_dentro(L, m, zona):
+    """Cuántas flechas recorren por dentro su carpeta más de lo justo para salir (449): para elegir la variante."""
+    n = 0
+    for f, p in getattr(L, 'caminos', []):
+        z = zona.get(f['de'])
+        if z is None or z not in getattr(L, 'abiertas', ()) or f['a'] in m['zonas'][z][1] or f['a'].startswith('_c'):
+            continue
+        r = L.marcos.get(L.zid(m['zonas'][z][0]))
+        if r is not None and len(p) > 1 and len(tramo_dentro(p, R(r.x, r.y + 22, r.w, r.h - 22))) > 1:
+            n += 1
+    return n
+
+
+def sale_cuanto_antes(L, m, zona):
+    """Decisión 449: con su carpeta abierta, lo que sale de una caja hacia fuera de la carpeta la deja nada más salir
+    de su caja: dentro, un solo tramo recto, hasta el borde. Si no, fallo de la skill."""
+    if not hasattr(L, 'm0'):
+        return
+    for f, p in L.caminos:
+        z = zona.get(f['de'])
+        if z is None or z not in L.abiertas or f['a'] in m['zonas'][z][1] or f['a'].startswith('_c'):
+            continue
+        r = L.marcos.get(L.zid(m['zonas'][z][0]))
+        if r is None or len(p) < 2:
+            continue
+        td = tramo_dentro(p, R(r.x, r.y + 22, r.w, r.h - 22))     # su cuerpo, bajo la pestaña
+        # (con su lado tapado, sube o baja lo justo al hueco de encima o de debajo y sale recto por él)
+        if len(td) == 2 and abs(td[0][0][0] - td[0][1][0]) < 1 and abs(td[0][0][1] - td[0][1][1]) <= 24 + 1 and not any(
+                seg_rect(*td[1], 1).corta(R(c.x + 2, c.y + 2, c.w - 4, c.h - 4)) for c in L.cajas.values()):
+            continue
+        if len(td) > 1:
+            t = f.get('etiqueta') or f'{f["de"]} > {f["a"]}'
+            raise Error(f'fallo de la skill: la flecha «{t}» recorre por dentro su carpeta «{m["zonas"][z][0]}» más de lo '
+                        'justo para salir (decisión 449)')
+
+
+ANCHO_MAX_H = 4000      # la horizontal con scroll, hasta este ancho; más, no se ofrece (decisión 431)
+
+
+def por_niveles(m):
+    """Un proceso o unos estados con carpetas se dibujan por niveles (decisiones 435 a 446, tarea 483): el esqueleto
+    con las carpetas cerradas, cada una que se abre en su sitio sin mover las demás y sus uniones, par a par."""
+    return m['tipo'] in ('estados', 'proceso') and bool(m['zonas'] or m.get('exterior'))
+
+
+MAX_TODAS = 5           # hasta 5 carpetas, una vista por cada combinación de abiertas; con más, cada una sola y todas
+
+
+def vistas_niveles(m):
+    """Las vistas de una figura por niveles, [(nombre, abiertas)]: «cerrado»; cada combinación de carpetas abiertas,
+    «b0-2» (con más de MAX_TODAS carpetas, cada una sola), y «todo», todas abiertas."""
+    nz = len(m['zonas'])
+    if not nz:                        # sin carpetas (solo lo de fuera): una vista
+        return [('todo', ())]
+    cs = [c for r in range(1, nz) for c in combinations(range(nz), r)] if nz <= MAX_TODAS else [(z,) for z in range(nz)]
+    return [('cerrado', ())] + [('b' + '-'.join(map(str, c)), c) for c in cs] + [('todo', tuple(range(nz)))]
+
+
 def dibujar(m, o, cajas='desplegadas', forma='redondeada', hueco=True):
-    t = m['tipo']
-    blq = bloques(m) if t in ('estados', 'proceso') else None
-    if blq:
-        # los bloques en anillo o en columnas, contra la forma apilada: la que mejor se lee; fijada en los datos, esa
+    if por_niveles(m):      # con carpetas, por niveles: todas abiertas, en su sitio (483)
+        return esqueleto(m, o, 'desplegadas' if cajas == 'desplegadas' else 'plegadas', forma,
+                         abiertas=tuple(range(len(m['zonas']))), uniones=True)
+    if o == 'h' and m['tipo'] in ('estados', 'proceso'):
+        # decisión 431: si la horizontal no cabe en 960, se dibuja al ancho que pide (con scroll lateral en la figura)
+        for _ in range(6):
+            try:
+                L = _dibujar_mejor(m, o, cajas, forma, hueco)
+                break
+            except Error as e:
+                pide = re.search(r'\((\d+) > \d+\)', str(e))
+                if not pide or int(pide.group(1)) > ANCHO_MAX_H or int(pide.group(1)) <= (m.get('_ancho_h') or ANCHO['h']):
+                    raise
+                m = dict(m, _ancho_h=-(-int(pide.group(1)) // 8) * 8 + 8)
+        else:
+            raise Error('no cabe en horizontal')
+    elif o == 'h' and m['tipo'] in ('arquitectura', 'piezas'):
+        # decisión 474: si no cabe en 960, crece hasta ANCHO_H_SIN_SCROLL, entera y sin scroll
         try:
-            Lb = en_bloques(m, Lienzo(m, o, cajas, forma), blq)
-        except Error:
-            Lb = None
-        if Lb is not None and m.get('forma_bloques'):
-            Lb.bloques = blq['forma']
-            return Lb
-        ma = m
-        if m.get('marcos_bloques') is not None:     # un estado de los bloques, apilado: solo el bloque abierto, con marco
-            ma = dict(m, zonas=[m['zonas'][z] for z in sorted(m['marcos_bloques'])])
-        try:
-            La = _dibujar_ramas(ma, o, cajas, forma, hueco)
-        except Error:
-            if Lb is None:
+            L = _dibujar_mejor(m, o, cajas, forma, hueco)
+        except Error as e:
+            pide = re.search(r'\((\d+) > \d+\)', str(e))
+            if not pide or int(pide.group(1)) > ANCHO_H_SIN_SCROLL:
                 raise
-            Lb.bloques = blq['forma']
-            return Lb
-        if Lb is not None and puntuar(Lb, m) + Lb.H * Lb.W / 2000 <= puntuar(La, ma) + La.H * La.W / 2000:
-            Lb.bloques = blq['forma']
-            return Lb
-        # apilado: si cabía la forma deducida y se lee peor, el comprobador lo avisa (data-bloques)
-        La.bloques = ('apilado-' + blq['forma']) if Lb is not None else ''
-        La.hermanos = blq['hermanos']
-        return La
+            L = _dibujar_mejor(dict(m, _ancho_h=min(ANCHO_H_SIN_SCROLL, -(-int(pide.group(1)) // 8) * 8)), o, cajas, forma, hueco)
+    else:
+        L = _dibujar_mejor(m, o, cajas, forma, hueco)
+    if o == 'h' and m['tipo'] in ('estados', 'proceso', 'arquitectura', 'piezas'):
+        # la horizontal es opcional: si una línea cruza una caja ajena, a ese ancho se ve la vertical (decisión 429)
+        por_caja = medidas(L, L.m)['por_caja']
+        if por_caja:
+            raise Error(f'no cabe en horizontal sin cruzar una caja ({por_caja[0]})')
+    verificar(L)
+    return L
+
+
+def _dibujar_mejor(m, o, cajas='desplegadas', forma='redondeada', hueco=True):
     return _dibujar_ramas(m, o, cajas, forma, hueco)
+
+
+def repartir(m, ids):
+    """Lo de al lado, a los dos lados del eje: cada grupo (su zona o el nodo suelto) a la derecha, salvo que su ancla
+    (el nodo del eje al que se une) ya tenga algo a la derecha; entonces, a la izquierda. None si todo cae en un lado."""
+    sel = set(ids)
+    eje = [n for n in m['orden'] if n not in sel]
+    zona = {n: z for z, (_, xs) in enumerate(m['zonas']) for n in xs}
+    grupos = list(dict.fromkeys(zona.get(n, n) for n in ids))
+    ocupado, izq = {'d': set(), 'i': set()}, set()
+    for g in grupos:
+        xs = [n for n in ids if zona.get(n, n) == g]
+        anc = {e for n in xs for f in m['flechas'] for e in eje if {f['de'], f['a']} == {n, e}}
+        lado = 'i' if anc & ocupado['d'] and not anc & ocupado['i'] else 'd'
+        ocupado[lado] |= anc
+        if lado == 'i':
+            izq |= set(xs)
+    if not izq or izq == sel:
+        return None
+    nodos = {k: (dict(v, clases=v['clases'] | {'izquierda' if k in izq else 'lado'}) if k in sel else v) for k, v in m['nodos'].items()}
+    return dict(m, nodos=nodos)
 
 
 def otro_lado(m):
@@ -2929,18 +4544,17 @@ def otro_lado(m):
 def _dibujar_ramas(m, o, cajas='desplegadas', forma='redondeada', hueco=True):
     t = m['tipo']
     finales = ramas_finales(m) if t in ('estados', 'proceso') and o == 'v' else []
-    if finales and m.get('una_columna'):
-        # quitar la marca es más fácil que acortar los rótulos: con --exigir (el dibujante), un error
-        texto = (f'«{", ".join(m["nodos"][n]["nombre"] for n in finales)}» sale del camino y acaba fuera de él: al lado, no '
-                 'en el eje (sin «una-columna»); si no cabe, acorta los rótulos')
-        if m.get('exigir'):
-            raise Error(texto)
-        if not m.get('_avisado_una_columna'):
-            print(f'Aviso: {texto}', file=sys.stderr)
-            m['_avisado_una_columna'] = True
     ramas = list(dict.fromkeys(ramas_laterales(m) + finales)) if t in ('estados', 'proceso') and not m.get('una_columna') else []
     cands = [m] + ([con_clase(m, ramas, 'lado' if o == 'v' else 'salida')] if ramas else [])
-    vuelven = [n for n in m.get('desplazados', []) if n in principales(m)] if t in ('estados', 'proceso') and o == 'v' else []
+    # lo que sale del camino (decisión 428: lo deducen las flechas), al lado: en la vertical, en su columna; en la
+    # horizontal, en la segunda fila
+    fuera = fuera_del_camino(m) if t in ('estados', 'proceso') and not any(n['clases'] & COLOCACION for n in m['nodos'].values()) else []
+    if fuera and set(fuera) != set(ramas):
+        cands.append(con_clase(m, fuera, 'lado' if o == 'v' else 'salida'))
+    if fuera and o == 'v':
+        cands += [repartir(m, fuera), con_clase(m, fuera, 'salida')]
+    cands = [x for x in cands if x]
+    vuelven = [n for n in m.get('vuelven', []) if n in principales(m)] if t in ('estados', 'proceso') and o == 'v' else []
     if vuelven:
         cands.append(con_clase(m, vuelven, 'lado'))
     if o == 'v' and t in ('estados', 'proceso'):
@@ -2960,13 +4574,6 @@ def _dibujar_ramas(m, o, cajas='desplegadas', forma='redondeada', hueco=True):
             k = puntuar(L, mm)
             if mejor is None or k < mejor[0]:
                 mejor = (k, L, mm)
-        al_lado = lambda mm: all(mm['nodos'][n]['clases'] & (LATERALES | {'salida'}) for n in finales)
-        if mejor and no_cabe and finales and not al_lado(mejor[2]):
-            raise Error(f'{no_cabe}; «{", ".join(m["nodos"][n]["nombre"] for n in finales)}» sale del camino: '
-                        'acorta los rótulos para que quepa al lado')
-        if mejor and no_cabe and o == 'v' and medidas(mejor[1], mejor[2])['aisladas']:
-            # en una columna, lo que cuelga de un solo paso queda lejos de él: al lado, con los rótulos más cortos
-            raise Error(f'{no_cabe}; en una columna, {medidas(mejor[1], mejor[2])["aisladas"][0]}: acorta los rótulos para que quepa al lado')
         if mejor:
             return mejor[1]
     return _dibujar(m, o, cajas, forma, hueco)
@@ -2980,8 +4587,6 @@ def _dibujar(m, o, cajas='desplegadas', forma='redondeada', hueco=True):
         medio = {cid: ids[len(ids) // 2] for cid, (_, ids) in m['corchetes'].items()}
         m = dict(m, corchetes={}, flechas=[dict(f, a=medio.get(f['a'], f['a'])) for f in m['flechas']])
     zonas_pk = {x for p in m.get('puntos_clave', []) for e in p['donde'] for x in e} & set(m.get('zona_ids_todas', []))
-    if o == 'h' and t in ('estados', 'proceso') and zonas_pk:
-        raise Error(f'la fila horizontal no dibuja las zonas, y «{", ".join(sorted(zonas_pk))}» es un punto clave')
     L = Lienzo(m, o, cajas, forma)
     L.hueco = hueco
     if t in ('estados', 'proceso'):
@@ -3074,7 +4679,7 @@ def medidas(L, m):
                             cruces += 1
     r['compartido'], r['cruces'] = round(comp), cruces
     r['por_caja'] = [f'{f["de"]} > {f["a"]}' for f, p in cam
-                     if any(seg_rect(a, b).corta(R(c.x + 2, c.y + 2, c.w - 4, c.h - 4)) for a, b in zip(p, p[1:])
+                     if any(seg_rect(a, b, 1).corta(R(c.x + 2, c.y + 2, c.w - 4, c.h - 4)) for a, b in zip(p, p[1:])
                             for n, c in L.cajas.items() if n not in (f['de'], f['a']))]
     r['suben'] = [f'{f["de"]} > {f["a"]}' for f, p in cam if L.o == 'v' and not vuelta(f) and p[-1][1] < p[0][1] - 8]
     def hueco(c, a, b):   # de la etiqueta a un tramo: lo que separa sus dos rectángulos
@@ -3154,8 +4759,83 @@ def linea_ficha(t, m):
 def figura(m, tema=''):
     """La <figure>: las dos formas, si caben, con todos los ajustes puestos como clases y atributos, para que la
     herramienta «diagramas» los cambie sin volver a generar. Con tema, data-d-tema (el documento trae sus colores)."""
+    def niveles(m):
+        """Con carpetas, por niveles (483): una vista por cada combinación de carpetas abiertas («cerrado», «b0-2»,
+        «todo»), todas del mismo esqueleto: abrir una la despliega en su sitio, sin mover las demás ni su pestaña, y
+        cada flujo va por el lado de su carril. Cada vista, en la variante elegida (cajas y forma valen para todas);
+        la horizontal, solo si cabe en todas. Al imprimir, todas abiertas."""
+        elegida = ('plegadas' if m['opciones']['cajas'] != 'desplegadas' else 'desplegadas', m['opciones']['forma'])
+        aria = m['descripcion'] or m['titulo']
+        hechas, errores, x_h, extra_h = [], [], None, 0
+        for nombre, ab in vistas_niveles(m):
+            # la horizontal, desde donde empieza la cerrada y con sus huecos: abrir una no mueve las de antes
+            mm = dict(m, id=f'{m["id"]}-{nombre}', _x_h=x_h, _extra_h=extra_h)
+            try:
+                Lv = esqueleto(mm, 'v', *elegida, abiertas=ab, uniones=True)
+            except Error as e:
+                que = 'las carpetas cerradas' if not ab else 'con ' + ', '.join(f'«{m["zonas"][z][0]}»' for z in ab) + ' abiertas,'
+                raise Error(f'fallo de la skill: {que} no cabe en la vertical ({sin_fallo(e)})')
+            verificar(Lv)                                       # lo dibujado, frente a lo concretado (decisión 428)
+            try:
+                Lh = esqueleto(mm, 'h', *elegida, abiertas=ab, uniones=True)
+                x_h, extra_h = x_h or Lh.X0, extra_h or Lh.extra
+                por_caja = medidas(Lh, Lh.m)['por_caja']
+                if por_caja:          # la horizontal es opcional: sin cruzar una caja ajena (decisión 429)
+                    raise Error(f'no cabe en horizontal sin cruzar una caja ({por_caja[0]})')
+            except Error as e:
+                Lh = None
+                errores.append(f'{nombre}: {sin_fallo(e)}')
+            if Lh is not None:
+                verificar(Lh)
+            # la vertical ancha, para el ordenador (454): caben varias columnas (452, 453); si no cabe, solo la de 400
+            try:
+                Lw = esqueleto(dict(mm, id=mm['id'] + '-va', _ancho_v=ANCHO_VA), 'v', *elegida, abiertas=ab, uniones=True)
+                verificar(Lw)
+                if medidas(Lw, Lw.m)['por_caja']:
+                    raise Error(f'cruza una caja ({medidas(Lw, Lw.m)["por_caja"][0]})')
+            except Error as e:
+                Lw = None
+                errores.append(f'{nombre}: sin vertical ancha: {sin_fallo(e)}')
+            hechas.append((nombre, Lv, Lh, Lw))
+        # (474) la horizontal, vista a vista: la que no cabe se ve en vertical (la ancha, si hay sitio); las demás, no
+        con_h = any(Lh is not None for _, _, Lh, _ in hechas)
+        con_va = all(Lw is not None for *_, Lw in hechas)
+        desliza = con_h and any(Lh.scroll for _, _, Lh, _ in hechas if Lh is not None)
+        if desliza:     # todas a su tamaño, con scroll: a la misma escala, ninguna carpeta se mueve al abrir otra
+            for _, _, Lh, _ in hechas:
+                if Lh is not None:
+                    Lh.scroll = True
+        inicial = 'todo' if m.get('abiertos') else 'cerrado'
+        vistas = []
+        for nombre, Lv, Lh, Lw in hechas:
+            par = []
+            if Lh is not None:
+                t = Lh.svg('ancho d-h-scroll' if desliza else 'ancho solo-ancho', aria)
+                par.append(f'<div class="d-desliza d-h-scroll">{t}</div>' if Lh.scroll else t)
+            elif con_h:       # esta vista no cabe en horizontal: si se elige «Horizontal», lo dice
+                par.append('<p class="d-aviso-h-vista">Con estas carpetas abiertas no cabe en horizontal: se ve en vertical.</p>')
+            cl = ('vertical d-v-scroll' if desliza else 'vertical solo-estrecho') if Lh is not None else 'vertical'
+            # con la ancha, la de 400 es la del móvil: la página enseña una u otra según su ancho (454)
+            par.append(Lv.svg(cl + (' d-vn' if con_va else ''), aria))
+            if con_va:
+                par.append(Lw.svg(cl + ' d-vw', aria))
+            vistas.append(f'<div class="d-vista" data-vista="{nombre}"{"" if nombre == inicial else " hidden"}>' + ''.join(par) + '</div>'
+                          if m['zonas'] else ''.join(par))
+        notas = ''
+        if m['notas']:
+            grupos, altos = notas_svg(m, 'v', ANCHO['v'] - 16)
+            pref = f'{m["id"]}-nv-debajo'
+            notas = ''.join(f'<svg class="d-notas-svg vertical" data-lugar="debajo" data-tam="{t}" viewBox="0 0 {ANCHO["v"]} {altos[t] + 16:g}" role="img" '
+                            f'aria-labelledby="{pref}-{t}"><title id="{pref}-{t}">Notas</title>{g}</svg>' for t, g in grupos.items())
+        todo = {o: L for o, L in (('v', hechas[-1][1]), ('h', hechas[-1][2])) if L is not None}
+        variantes = [(c, f) for c in VARIANTES['cajas'] for f in VARIANTES['forma']]
+        return dict(svgs=vistas + [notas], estados=vistas if m['zonas'] else [], dib={o: {elegida: L} for o, L in todo.items()},
+                    sin_h='' if con_h else ' '.join(f'{c}-{f}' for c, f in variantes), errores=errores, hueco=False, elegida=elegida)
+
     def dibujos(m):
-        """Todo lo que se dibuja de la figura (variantes, estados de los bloques): sus trozos y lo que hace falta luego."""
+        """Todo lo que se dibuja de la figura (variantes; con carpetas, sus vistas): sus trozos y lo que hace falta luego."""
+        if por_niveles(m):
+            return niveles(m)
         dib = {}
         errores = []
         variantes = [(c, f) for c in VARIANTES['cajas'] for f in VARIANTES['forma']]
@@ -3163,14 +4843,14 @@ def figura(m, tema=''):
         # (data-forma-dibujo lo dice) y se avisa; la redondeada tiene que caber.
         dib = {'v': {}, 'h': {}}
         sustituidas = set()
-        if m['tipo'] in ('estados', 'proceso') and not m.get('abiertos') and bloques(m):
-            m = dict(m, centrar=True)          # con bloques, cada vista centrada y ajustada a lo que dibuja
         for v in variantes:
             try:
                 dib['v'][v] = dibujar(m, 'v', *v)
             except Error as e:
                 if v[1] == 'redondeada':
-                    raise
+                    raise Error(f'fallo de la skill: no sabe dibujar la vertical ({sin_fallo(e)})')
+                if (v[0], 'redondeada') not in dib['v']:
+                    continue
                 dib['v'][v] = dib['v'][(v[0], 'redondeada')]
                 sustituidas.add(v)
                 print(f'Aviso: la croqueta no cabe en la vertical ({", ".join(v)}: {e}); con «Croqueta» se ve redondeada', file=sys.stderr)
@@ -3185,13 +4865,20 @@ def figura(m, tema=''):
             dib['h'] = {v: dibujar(m, 'h', *v, hueco=False) for v in dib['h']}
         aria = m['descripcion'] or m['titulo']
         hay_h = bool(dib['h'])
+        # una horizontal más ancha que la figura (decisión 431): solo si se elige «Horizontal», con scroll lateral; por
+        # defecto, la vertical
+        desliza = any(L.scroll for L in dib['h'].values())
+        cl_h = lambda L: 'ancho d-h-scroll' if L.scroll else 'ancho solo-ancho'
+        cl_v = lambda Lh: ('vertical d-v-scroll' if Lh.scroll else 'vertical solo-estrecho') if Lh is not None else 'vertical'
+        envuelve = lambda L, t: f'<div class="d-desliza d-h-scroll">{t}</div>' if L.scroll else t
 
         def svg_notas(o, lugar):
             if not m['notas']:
                 return ''
             w = ANCHO[o] if lugar == 'debajo' else ANCHO_LADO
             grupos, altos = notas_svg(m, o, w - 16)
-            clase = ('ancho solo-ancho' if lugar == 'debajo' else 'solo-ancho') if o == 'h' else ('vertical solo-estrecho' if hay_h else 'vertical')
+            clase = ((('ancho ' if lugar == 'debajo' else '') + ('d-h-scroll' if desliza else 'solo-ancho')) if o == 'h'
+                     else ('vertical ' + ('d-v-scroll' if desliza else 'solo-estrecho') if hay_h else 'vertical'))
             # (con la horizontal solo en algunas variantes, diagramas.css enseña estas notas con las que no la tienen)
             pref = f'{m["id"]}-n{o}-{lugar}'
             return ''.join(f'<svg class="d-notas-svg {clase}" data-lugar="{lugar}" data-tam="{t}" viewBox="0 0 {w} {altos[t] + 16:g}" role="img" '
@@ -3199,68 +4886,31 @@ def figura(m, tema=''):
 
         svgs = []
         if hay_h:
-            svgs.append('<div class="d-fila">' + ''.join(
-                dib['h'][v].svg('ancho solo-ancho', aria).replace('<svg ', f'<svg data-cajas="{v[0]}" data-forma="{v[1]}" ', 1) for v in variantes if v in dib['h'])
+            svgs.append('<div class="d-fila">' + ''.join(envuelve(dib['h'][v],
+                dib['h'][v].svg(cl_h(dib['h'][v]), aria).replace('<svg ', f'<svg data-cajas="{v[0]}" data-forma="{v[1]}" ', 1)) for v in variantes if v in dib['h'])
                 + svg_notas('h', 'lado') + '</div>' + svg_notas('h', 'debajo'))
         # Cada vertical, solo para lo estrecho si su variante tiene horizontal; si no (la croqueta, más ancha, puede no
         # caber), se ve siempre: nunca se queda la figura sin dibujo.
         def svg_v(v):
             L = dib['v'][v]
-            s = L.svg('vertical solo-estrecho' if v in dib['h'] else 'vertical', aria)
+            s = L.svg(cl_v(dib['h'].get(v)), aria)
             if v in sustituidas:     # el mismo dibujo dos veces: ids propios en la copia
                 s = s.replace(f'{L.pref}-', f'{L.pref}-cr-').replace('<svg ', '<svg data-forma-dibujo="redondeada" ', 1)
             return s.replace('<svg ', f'<svg data-cajas="{v[0]}" data-forma="{v[1]}" ', 1)
-        svgs += [svg_v(v) for v in variantes]
+        svgs += [svg_v(v) for v in variantes if v in dib['v']]
         sin_h = ' '.join(f'{c}-{f}' for c, f in variantes if (c, f) not in dib['h'])
         svgs.append(svg_notas('v', 'debajo'))
-        elegida = ('plegadas' if m['opciones']['cajas'] != 'desplegadas' else 'desplegadas', m['opciones']['forma'])
-        # Bloques cerrados al empezar (decisión 415), en todas las anchuras: un estado con todos cerrados, que deja ver el
-        # ciclo o la jerarquía entre ellos, y uno por bloque abierto en su sitio; «Abrir todos», el dibujo entero. Cada
-        # estado, en la variante elegida (los ajustes de cajas y forma valen para el dibujo entero). Al imprimir, abiertos.
-        blq = bloques(m) if m['tipo'] in ('estados', 'proceso') and not m.get('abiertos') else None
-        estados = []
-        for k, ab in enumerate([None] + list(range(len(m['zonas']))) if blq else []):
-            mm, mc = estado_bloques(m, blq, ab)
-            mm['id'], mm['marcos_bloques'] = f'{m["id"]}-e{k}', mc
-            par = []
-            try:
-                Lh = dibujar(mm, 'h', *elegida)
-            except Error:
-                Lh = None
-            try:
-                # en la vertical, con sus pasos de al lado o todos en una columna: la que mejor se lee (sin pasar por cajas)
-                una = dict(mm, nodos={k: dict(v, clases=v['clases'] - LATERALES) for k, v in mm['nodos'].items()})
-                cands = []
-                for mv in (mm, una):
-                    try:
-                        Lc = dibujar(mv, 'v', *elegida)
-                        cands.append((puntuar(Lc, mv) + Lc.H / 20, len(cands), Lc))
-                    except Error as e_:
-                        err = e_
-                if not cands:
-                    raise err
-                Lv = min(cands)[2]
-            except Error as e:
-                # sin vertical, la figura no puede empezar cerrada en el móvil: empieza abierta, como sin bloques
-                print(f'Aviso: {"los bloques cerrados" if ab is None else "el bloque «" + m["zonas"][ab][0] + "» abierto"} no cabe'
-                      f' en la vertical ({e}): la figura empieza abierta', file=sys.stderr)
-                estados = []
-                break
-            if Lh is not None:
-                par.append(Lh.svg('ancho solo-ancho', aria))
-            par.append(Lv.svg('vertical solo-estrecho' if Lh else 'vertical', aria))
-            nombre = 'cerrado' if ab is None else f'b{ab}'
-            estados.append(f'<div class="d-vista" data-vista="{nombre}"{"" if ab is None else " hidden"}>' + ''.join(par) + '</div>')
-        if estados:
-            svgs = estados + ['<div class="d-vista" data-vista="todo" hidden>'] + svgs + ['</div>']
-        return dict(svgs=svgs, estados=estados, blq=blq, dib=dib, sin_h=sin_h, errores=errores, hueco=hueco, elegida=elegida)
+        if desliza:     # una horizontal de la figura va con scroll: todas se ven solo si se elige «Horizontal» (431)
+            svgs = [t.replace('solo-ancho', 'd-h-scroll').replace('solo-estrecho', 'd-v-scroll') for t in svgs]
+        return dict(svgs=svgs, estados=[], dib=dib, sin_h=sin_h, errores=errores, hueco=hueco,
+                    elegida=('plegadas' if m['opciones']['cajas'] != 'desplegadas' else 'desplegadas', m['opciones']['forma']))
 
     # Chips (decisión del propietario): apagados, las cajas no les guardan sitio (la plegada, 40); encendidos, la figura
     # usa su otro dibujo (la plegada, 64). Con chips en los datos se dibujan los dos y la figura enseña el de su ajuste.
     con_chips = any(n['chip'] for n in m['nodos'].values())
     sin = dict(m, nodos={k: dict(v, chip='') for k, v in m['nodos'].items()})
     d = dibujos(m if m['opciones']['chips'] or not con_chips else sin)
-    svgs, estados, blq, dib, sin_h, errores, hueco, elegida = (d[k] for k in ('svgs', 'estados', 'blq', 'dib', 'sin_h', 'errores', 'hueco', 'elegida'))
+    svgs, estados, dib, sin_h, errores, hueco, elegida = (d[k] for k in ('svgs', 'estados', 'dib', 'sin_h', 'errores', 'hueco', 'elegida'))
     if con_chips:
         si = 'si' if m['opciones']['chips'] else 'no'
         otro = dibujos(dict(sin if si == 'si' else m, id=m['id'] + '-k'))['svgs']
@@ -3275,8 +4925,8 @@ def figura(m, tema=''):
         primera, _, resto = m['descripcion'].partition('. ')
         cab.append(f'<p class="d-desc"><span class="d-desc-1">{escape(primera + ("." if resto else ""))}</span>'
                    + (f'<span class="d-desc-resto"> {escape(resto)}</span>' if resto else '') + '</p>')
-    pasos = m['recorrido']
-    ayuda = ('<p class="d-ayuda">' + ('Pulsa un bloque para abrirlo en su sitio; su nombre lo vuelve a cerrar. ' if estados else '')
+    pasos = m['recorrido'] if dib.get('v') or not estados else []     # sin el dibujo entero, sin recorrido
+    ayuda = ('<p class="d-ayuda">' + ('Pulsa una carpeta para abrirla en su sitio; su nombre la vuelve a cerrar. ' if estados else '')
              + 'Pulsa un elemento para ver su ficha; pasa el ratón o llega con el tabulador para resaltar su recorrido. Escape la cierra.'
              + (' «Recorrer» lo cuenta paso a paso, con ← y →.' if pasos else '') + '</p>'
              if m['fichas'] or pasos or estados else '')
@@ -3313,8 +4963,8 @@ def figura(m, tema=''):
            f'<span{vacio}>{escape(der)}{" " if der else ""}{recuento}</span></div>')
     nuevo = any('nuevo' in n['clases'] for n in m['nodos'].values()) or any('nuevo' in f['clases'] for f in m['flechas'])
     attr = ' data-diagrama' if m['fichas'] or pasos or nuevo or estados else ''
-    if estados:
-        attr += f' data-bloques-forma="{blq["forma"]}"'
+    if estados:     # cuántas carpetas: todas abiertas es «todo»; y la vista con que empieza
+        attr += f' data-carpetas="{len(m["zonas"])}"' + (' data-vista-inicial="todo"' if m.get('abiertos') else '')
     if pasos:
         attr += ' data-modo="recorrer"'
     no = ' '.join(f'd-no-{k}' for k in CASILLAS if not op[k])
@@ -3336,6 +4986,9 @@ def figura(m, tema=''):
                'zonas': [m['zona_nombre'][x[0]] for x in p['donde'] if len(x) == 1 and x[0] in m.get('zona_nombre', {})],
                'flechas': [[a, b] for x in p['donde'] for a, b in zip(x, x[1:])]} for p in m['puntos_clave']]
         datos += f' data-puntos-clave="{escape(json.dumps(pk, ensure_ascii=False))}"'
+        if estados:     # de cada nodo, su bloque cerrado: una flecha entre bloques se ve en las vistas de los bloques
+            de = {n: f'_b{k}' for k, (_, ids) in enumerate(m['zonas']) for n in ids}
+            datos += f' data-bloque-de="{escape(json.dumps(de, ensure_ascii=False))}"'
     html = (f'<figure class="diagrama d-gen {no}" id="{m["id"]}"{attr}{datos} data-marca-on="auto">'
             f'<div class="d-cabecera">{"".join(cab)}</div>' + leyenda + ayuda + aviso_h + ''.join(svgs) + pie + fichas + pasos_html + '</figure>')
     return html, dib, errores
@@ -3448,7 +5101,8 @@ def rotulos(m, base=Path('.')):
     """Avisos de los rótulos (decisiones 422 y 423): en un proceso, cada paso, verbo y objeto («Decidir qué tests
     lanzar»), sin un modo en su lugar; con varios actores, cada paso dice cuál. El glosario inspira, no obliga (426):
     no se avisa de sus términos sin usar ni de las palabras de fuera."""
-    avisos = []
+    avisos = [f'{x}: marca de colocación obsoleta (decisión 428): el generador la ignora; la colocación es suya'
+              for x in m.get('obsoletas', [])] + m.get('avisos_concretado', [])
     if m['tipo'] == 'proceso':
         for nid, n in m['nodos'].items():
             nombre, sub = n['nombre'], n.get('sub', '')
@@ -3462,6 +5116,7 @@ def rotulos(m, base=Path('.')):
                 a = ADVERBIOS.search(t)
                 if a:
                     avisos.append(f'«{t}» dice cómo («{a.group(0)}»), no qué: el objeto o la consecuencia')
+    avisos += avisos_si_recto(m)
     pasos = [x for x in m['orden'] if not m['nodos'][x]['clases'] & {'final', 'bloque'}]
     if len(m['actores']) > 1 and m['tipo'] == 'proceso' and pasos:
         # quién: el primer paso lo dice y, después, solo donde cambia, mejor en el detalle que en cada título
@@ -3554,6 +5209,12 @@ def lectura(m):
     for f in m['flechas']:
         de = 'el inicio' if f['de'] == 'inicio' else nombre(f['de'])
         out.append(f'- {de} → {nombre(f["a"])}' + (f': {f["etiqueta"]}' if f['etiqueta'] else ''))
+    if m.get('exterior'):             # lo de fuera (447): quién o qué, y su flecha a su caja o desde ella
+        out.append('De fuera:')
+        for e in m['exterior']:
+            q, c = e['quien'] or 'fuera', nombre(e['caja'])
+            out.append((f'- {q} → {c}' if e['sentido'] == 'entrada' else f'- {c} → {q}')
+                       + (f': {e["etiqueta"]}' if e['etiqueta'] else ''))
     return chr(10).join(out)
 
 
@@ -3634,9 +5295,6 @@ def concepto(m, base=Path('.'), exigir=False):
             fijo = [x.strip() for x in sem['fijo'].split(',') if x.strip()] or FIJO
             errores += [f'respecto a {sem[clave]}: {x}' for x in comparar_grafos(otro, m, fijo)]
         else:
-            efectiva = lambda x: 'vertical' if x['opciones']['orientacion'] == 'auto' else x['opciones']['orientacion']
-            if efectiva(otro) != m['opciones']['orientacion']:
-                avisos.append(f'va en {m["opciones"]["orientacion"]} y {sem[clave]}, con el que se compara, en {efectiva(otro)}: la misma forma')
             if {t for t, _ in otro['glosario']} != {t for t, _ in m['glosario']}:
                 avisos.append(f'el glosario no es el mismo que el de {sem[clave]}, con el que se compara: los dos, el mismo (decisión 423)')
             for k in ('cajas', 'forma'):

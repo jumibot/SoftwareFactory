@@ -1,34 +1,34 @@
 tipo: proceso
-titulo: Publicar con RELEASE
-descripcion: Lo que hace el botón RELEASE del panel y dónde se para si algo falla.
-foco: ff
+titulo: Enviar un pedido
+descripcion: Lo que hace el botón ENVIAR del panel y dónde se para si algo falla.
+foco: carga
 nodos:
-  eleg: Elegir versión | patch, minor o major
-  dec: ¿En orden? | dec
-  ver: Subir versión | commit «sf X.Y.Z»
-  ff: develop → main | fast-forward y tag
-  push: Push | develop, main y tag
-  no: No publica | dice qué falta | salida
+  eleg: Elegir envío | normal, urgente o tienda
+  dec: ¿Hay stock? | dec
+  ver: Apartar | albarán «P-1234»
+  carga: almacén → furgoneta | etiqueta y precinto
+  aviso: Avisar | cliente, ruta y hora
+  no: No envía | dice qué falta | salida
 flechas:
   inicio > eleg
   eleg > dec
   dec > ver: SÍ
   dec > no: NO | rojo
-  ver > ff
-  ff > push
+  ver > carga
+  carga > aviso
 fichas:
-  eleg: Dos clics en RELEASE.
-    - RELEASE: el primero ofrece patch, minor y major
-    - RELEASE: el segundo confirma y avisa de lo que queda en observación
+  eleg: Dos clics en ENVIAR.
+    - ENVIAR: el primero ofrece normal, urgente y recogida en tienda
+    - ENVIAR: el segundo confirma y avisa de lo que queda pendiente
   dec: Lo comprueba antes de tocar nada.
-  ver: Los manifiestos de la configuración, en un commit en develop.
-  ff: main pasa a ser develop, sin merge, con el tag vX.Y.Z.
-  push: Las dos ramas y el tag, al remoto.
-  no: No sube la versión ni toca main; dice cómo arreglarlo.
+  ver: Las unidades del almacén, apartadas para este pedido.
+  carga: El paquete pasa a la furgoneta, precintado y con su etiqueta.
+  aviso: La ruta y la hora, al cliente.
+  no: No aparta nada ni toca el almacén; dice cómo arreglarlo.
 recorrido:
-  eleg: El propietario pulsa RELEASE y elige patch, minor o major.
-  eleg > dec: Antes de tocar nada, comprueba que todo está en orden.
-  dec > no: Si algo falla, se para aquí y dice qué falta: no se publica a medias.
-  dec > ver: Si está en orden, sube la versión de los manifiestos en develop.
-  ff: main pasa a ser develop sin merge, con su tag: lo publicado es exactamente lo probado.
-  push: Las dos ramas y el tag llegan al remoto; los proyectos ya pueden actualizar.
+  eleg: El encargado pulsa ENVIAR y elige normal, urgente o recogida en tienda.
+  eleg > dec: Antes de tocar nada, comprueba que hay existencias.
+  dec > no: Si algo falta, se para aquí y dice qué: no se envía a medias.
+  dec > ver: Si las hay, aparta las unidades en el almacén.
+  carga: El paquete sale precintado y con su etiqueta: lo enviado es exactamente lo apartado.
+  aviso: La ruta y la hora llegan al cliente; ya puede seguir su pedido.
