@@ -25,7 +25,7 @@ import { asegurarSesion, decidirSesion, forzarActiva, forzarInactiva, latirSesio
 // plugin y clave, son el mismo valor en todos los archivos.
 // Cambiar la etiqueta si cambian los campos de Estado.
 const estado = atom({ plugin: 'sf', key: 'estado' } as const, null, {
-  shape: 'estado-17',
+  shape: 'estado-20',
 })
 // Propuestas añadidas en esta sesión de la SF: títulos nuevos respecto a los del inicio.
 // Prompts enviados por el propietario en esta sesión.

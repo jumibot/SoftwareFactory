@@ -127,8 +127,10 @@ type Motor = Parameters<Parameters<typeof test>[1]>
 // claude plugin update; catalogoFalla: falla claude plugin marketplace update; alDia: los scopes en que claude plugin
 // update responde que ya está en la última versión, sin tocar el registro; installFalla: los plugins que
 // claude plugin install no puede instalar. revision: lo que responde tools/revision_publica.py (RELEASE, decisiones 252 y 259;
-// sin él, seguir; null, no responde).
-type Git = { status?: string; worktrees?: string; switchFalla?: boolean; mergeFalla?: boolean; pushFalla?: boolean; log?: string; revertFalla?: boolean; tags?: string; noAncestro?: boolean; remoto?: string | null; updateFalla?: string[]; catalogoFalla?: boolean; alDia?: string[]; installFalla?: string[]; html?: string[]; sinAbridor?: string[]; propuestasDevelop?: string; rutaDevelop?: string; revision?: object | null; porSubir?: number }
+// sin él, seguir; null, no responde). enRama: los archivos de la rama de la tarea, por su ruta, que Abrir saca con git
+// restore a la copia temporal (decisión 396). develop: los archivos de develop, por su ruta, que lista git ls-tree para
+// el árbol de Documentos y saca Abrir (decisión 468). temaFalla: tools/tema_proyecto.py responde que no ha podido.
+type Git = { status?: string; worktrees?: string; switchFalla?: boolean; mergeFalla?: boolean; pushFalla?: boolean; log?: string; revertFalla?: boolean; tags?: string; noAncestro?: boolean; remoto?: string | null; updateFalla?: string[]; catalogoFalla?: boolean; alDia?: string[]; installFalla?: string[]; html?: string[]; enRama?: Record<string, string>; develop?: Record<string, string>; temaFalla?: boolean; sinAbridor?: string[]; propuestasDevelop?: string; rutaDevelop?: string; revision?: object | null; porSubir?: number }
 // paneles: lo que responde $.ui.panes() en cada llamada (sin él, ningún panel abierto).
 // agentes: lo que responde $.agent.list(), que el caso puede cambiar (sin él, la llamada falla).
 type Agente = { description: string; status: string }
@@ -563,6 +565,15 @@ async function preparar([$, on]: Motor, { sinDecisiones = false, sinGenerador = 
       archivos[`${carpeta}/README.html`] = '<h1>Decisiones</h1>'
       return salida(`${carpeta}/README.html\n`)
     }
+    // El tema del proyecto en las copias que abre Abrir (decisión 468): se apunta como «tema <argumentos>» y marca
+    // cada archivo con «<!--tema-->» al final, salvo con temaFalla.
+    if (/^(python3?|py)$/.test(argv[0] ?? '') && argv.some(a => /tools\/tema_proyecto\.py$/.test(a.replace(/\\/g, '/')))) {
+      const i = argv.findIndex(a => /tema_proyecto\.py$/.test(a))
+      ordenes.push(`tema ${argv.slice(i + 1).join(' ')}`)
+      if (git.temaFalla) return salida(JSON.stringify({ ok: false, error: 'estilo.json roto' }) + '\n', 1)
+      for (const x of argv.slice(i + 5)) archivos[ruta(x)] = `${archivos[ruta(x)] ?? ''}<!--tema-->`
+      return salida(JSON.stringify({ ok: true, tema: 'estilo v1', archivos: argv.length - i - 5 }) + '\n')
+    }
     // La revisión de lo que sale (RELEASE, decisiones 252 y 259): se apunta como «revision <argumentos>».
     if (/^(python3?|py)$/.test(argv[0] ?? '') && argv.some(a => /tools\/revision_publica\.py$/.test(a.replace(/\\/g, '/')))) {
       const i = argv.findIndex(a => /revision_publica\.py$/.test(a))
@@ -589,6 +600,30 @@ async function preparar([$, on]: Motor, { sinDecisiones = false, sinGenerador = 
       if (git.sinAbridor?.includes(argv[0]!)) throw new Error(`no existe ${argv[0]!}`)
       ordenes.push(argv.join(' '))
       return salida('')
+    }
+    // Abrir (decisión 396): git --literal-pathspecs ls-tree … y git --literal-pathspecs --work-tree <copia> restore …,
+    // con los archivos de la rama (enRama); restore los escribe en la copia y falla, sin escribir nada, si falta uno.
+    if (argv[0] === 'git' && argv[1] === '--literal-pathspecs') {
+      ordenes.push(argv.join(' '))
+      const rutas = argv.slice(argv.indexOf('--') + 1)
+      const enRama = (argv.includes('develop') ? git.develop : git.enRama) ?? {}
+      if (argv[2] === 'ls-tree') return salida(rutas.filter(x => x in enRama).map(x => `${x}\0`).join(''))
+      const falta = rutas.find(x => !(x in enRama))
+      if (falta) return salida('', 1, `error: pathspec '${falta}' did not match any file(s) known to git`)
+      for (const x of rutas) archivos[`${ruta(argv[3]!)}/${x}`] = enRama[x]!
+      return salida('')
+    }
+    // Los títulos de los documentos de develop (decisión 468): git grep … develop, con los <title> y los <h1> de sus
+    // archivos, «develop:<ruta>:<coincidencia>»; sale con 1 si no hay ninguno.
+    if (argv[0] === 'git' && argv[1] === 'grep') {
+      ordenes.push(argv.join(' '))
+      const lineas = Object.entries(git.develop ?? {}).flatMap(([r, t]) => [...t.matchAll(/<title>[^<]*|<h1[^>]*>[^<]*/gi)].map(x => `develop:${r}:${x[0]}`))
+      return lineas.length ? salida(lineas.join('\n') + '\n') : salida('', 1)
+    }
+    // Los archivos de develop, para el árbol de Documentos (decisión 468): git ls-tree -r -z --name-only develop.
+    if (argv[0] === 'git' && argv[1] === 'ls-tree') {
+      ordenes.push(argv.join(' '))
+      return salida(Object.keys(git.develop ?? {}).map(x => `${x}\0`).join(''))
     }
     if (argv[0] === 'git' && argv[1] === 'ls-remote') {
       ordenes.push(argv.join(' '))
@@ -3496,8 +3531,8 @@ test('Probar: si cola.py no cambia de rama (cambios sin commit, otro worktree), 
   await ui.press({ key: 'probar-tarea:arriba:6' })
   expect(a.archivos['/sf/.git/HEAD']).toBe('ref: refs/heads/develop\n')
   expect(a.toasts).toContain(`Activar rama: ${mensaje}`)
-  // Sin rama activa, no busca documentos ni abre nada.
-  expect(a.ordenes.some(o => o.startsWith('git diff -z') || o.startsWith('xdg-open'))).toBe(false)
+  // Sin rama activa, no abre nada.
+  expect(a.ordenes.some(o => /^(xdg-open|open|rundll32) /.test(o))).toBe(false)
   await ui.unmount()
 })
 
@@ -3508,7 +3543,7 @@ test('Probar: con choques al integrar develop, no activa y se lo pasa a Claude p
   await ui.press({ key: 'probar-tarea:arriba:6' })
   expect(a.archivos['/sf/.git/HEAD']).toBe('ref: refs/heads/develop\n')
   expect(a.toasts).toContain('Choques al integrar develop en la 6: se lo paso a Claude.')
-  expect(a.ordenes.some(o => o.startsWith('git diff -z'))).toBe(false)
+  expect(a.ordenes.some(o => /^(xdg-open|open|rundll32) /.test(o))).toBe(false)
   // Sale desde el temporizador, no desde el hook que atiende el panel.
   expect(a.prompts).toHaveLength(0)
   await a.reloj!.advance(100)
@@ -3530,14 +3565,19 @@ test('Probar: con trabajo del subagente sin traer, no activa y se lo pasa a Clau
   await ui.unmount()
 })
 
-test('Probar: Activar rama abre en el navegador los .html que la rama cambia respecto a develop, todos', async (...m) => {
+test('Probar: Activar rama abre en el navegador los .html que la rama cambia respecto a develop, todos, con el tema del proyecto (468)', async (...m) => {
   const html = ['docs/vision.html', 'docs/specs/funcional/interfaz.html']
-  const a = await preparar(m, { desplegadas: true, cola: DESCARTABLES, extra: EXTRA_PROBAR, git: { html } })
+  const enRama = Object.fromEntries(html.map(x => [x, `<h1>${x}</h1>`]))
+  const a = await preparar(m, { desplegadas: true, cola: DESCARTABLES, extra: { ...EXTRA_PROBAR, [`${RAIZ}/docs/vision.html`]: '<h1>sin commit</h1>' }, git: { html, enRama } })
   const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
   await ui.press({ key: 'probar-tarea:arriba:6' })
   expect(a.ordenes).toContain("git diff -z --name-only --diff-filter=d develop...feature/6-algo -- *.html")
-  // Tras activar la rama, uno por documento, con la ruta en la raíz.
-  expect(a.ordenes.filter(o => o.startsWith('xdg-open'))).toEqual(html.map(x => `xdg-open ${RAIZ}/${x}`))
+  // Tras activar la rama, uno por documento, en la copia temporal: el de la copia de trabajo si lo hay, el de la rama si
+  // no; con el tema del proyecto, el de la copia de trabajo.
+  expect(a.ordenes.filter(o => o.startsWith('xdg-open'))).toEqual(html.map(x => `xdg-open ${COPIA_6}/${x}`))
+  expect(a.archivos[`${COPIA_6}/docs/vision.html`]).toBe('<h1>sin commit</h1><!--tema-->')
+  expect(a.archivos[`${COPIA_6}/docs/specs/funcional/interfaz.html`]).toBe('<h1>docs/specs/funcional/interfaz.html</h1><!--tema-->')
+  expect(a.ordenes).toContain(`tema --identidad ${RAIZ} --proyecto ${RAIZ} ${html.map(x => `${COPIA_6}/${x}`).join(' ')}`)
   expect(a.toasts.some(t => t.startsWith('La 6, en prueba: rama feature/6-algo activa') && t.endsWith(`Abiertos en el navegador: ${html.join(', ')}.`))).toBe(true)
   expect(a.prompts).toHaveLength(0)
   await ui.unmount()
@@ -3553,43 +3593,325 @@ test('Probar: sin .html en la rama, Activar rama hace lo de siempre', async (...
 })
 
 test('Abrir archivos: en Windows, Activar rama abre con rundll32 y la ruta con barras invertidas', async (...m) => {
-  const a = await preparar(m, { desplegadas: true, raiz: 'D:/sf', cola: DESCARTABLES, extra: EXTRA_PROBAR, git: { html: ['docs/a.html'] } })
+  const a = await preparar(m, { desplegadas: true, raiz: 'D:/sf', entorno: { TEMP: 'C:\\Temp' }, cola: DESCARTABLES, extra: EXTRA_PROBAR, git: { html: ['docs/a.html'], enRama: { 'docs/a.html': '<h1>a</h1>' } } })
   const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
   await ui.press({ key: 'probar-tarea:arriba:6' })
   expect(a.ordenes.filter(o => /^(xdg-open|open|rundll32) /.test(o))).toEqual([
-    'rundll32 url.dll,FileProtocolHandler D:\\sf\\docs\\a.html',
+    'rundll32 url.dll,FileProtocolHandler C:\\Temp\\sf-documentos\\d__sf\\feature_6-algo\\docs\\a.html',
   ])
   await ui.unmount()
 })
 
-// Una página conectada (con #sf-documento, la del kit de respuestas) solo se abre por sf_proxy (decisión 434): sin él
-// (aquí, el hijo no arranca), no se abre desde el disco y se dice; las demás se abren como siempre.
+// Una página conectada (con #sf-documento, la del kit de respuestas y comentarios) solo se abre por sf_proxy (decisión
+// 434): sin él (aquí, el hijo no arranca), no se abre desde el disco y se dice; las demás se abren como siempre, en la
+// copia con el tema del proyecto (468).
 test('Probar: Activar rama no abre desde el disco una página conectada', async (...m) => {
   const html = ['docs/vision.html', 'sf/informes/Un informe.html']
   const conectada = '<html><body><script type="application/json" id="sf-documento">{}</script></body></html>'
-  const extra = { ...EXTRA_PROBAR, [`${RAIZ}/sf/informes/Un informe.html`]: conectada, [`${RAIZ}/docs/vision.html`]: '<html></html>' }
+  const enRama = { 'sf/informes/Un informe.html': conectada, 'docs/vision.html': '<html></html>' }
   m[1]('process.spawn', async function* () {
     yield* []
     throw new Error('sin sf_proxy')
   })
-  const a = await preparar(m, { desplegadas: true, cola: DESCARTABLES, extra, git: { html } })
+  const a = await preparar(m, { desplegadas: true, cola: DESCARTABLES, extra: EXTRA_PROBAR, git: { html, enRama } })
   const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
   await ui.press({ key: 'probar-tarea:arriba:6' })
-  expect(a.ordenes.filter(o => /^(xdg-open|open|rundll32) /.test(o))).toEqual([`xdg-open ${RAIZ}/docs/vision.html`])
+  expect(a.ordenes.filter(o => /^(xdg-open|open|rundll32) /.test(o))).toEqual([`xdg-open ${COPIA_6}/docs/vision.html`])
   expect(a.toasts.some(t => t.endsWith('Abiertos en el navegador: docs/vision.html. No se ha podido abrir: sf/informes/Un informe.html.'))).toBe(true)
   await ui.unmount()
 })
 
-test('Probar: sin xdg-open, Activar rama los abre con open', async (...m) => {
-  const a = await preparar(m, { desplegadas: true, cola: DESCARTABLES, extra: EXTRA_PROBAR, git: { html: ['a.html'], sinAbridor: ['xdg-open'] } })
+test('Probar: si git no puede sacar la copia, Activar rama abre los de la copia de trabajo, sin el tema, y lo dice (468)', async (...m) => {
+  const a = await preparar(m, { desplegadas: true, cola: DESCARTABLES, extra: EXTRA_PROBAR, git: { html: ['docs/a.html'] } })
   const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
   await ui.press({ key: 'probar-tarea:arriba:6' })
-  expect(a.ordenes).toContain(`open ${RAIZ}/a.html`)
+  expect(a.ordenes.filter(o => o.startsWith('xdg-open'))).toEqual([`xdg-open ${RAIZ}/docs/a.html`])
+  expect(a.toasts.some(t => t.endsWith("Abiertos en el navegador: docs/a.html. Sin el tema del proyecto (error: pathspec 'docs/a.html' did not match any file(s) known to git): se ve con el suyo."))).toBe(true)
   await ui.unmount()
 })
 
+test('Probar: sin xdg-open, Activar rama los abre con open', async (...m) => {
+  const a = await preparar(m, { desplegadas: true, cola: DESCARTABLES, extra: EXTRA_PROBAR, git: { html: ['a.html'], enRama: { 'a.html': 'a' }, sinAbridor: ['xdg-open'] } })
+  const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
+  await ui.press({ key: 'probar-tarea:arriba:6' })
+  expect(a.ordenes).toContain(`open ${COPIA_6}/a.html`)
+  await ui.unmount()
+})
+
+// Abrir (decisión 396): en las tareas con documento, el mismo que abre Activar rama, lo abre en la versión de su rama
+// sin activarla, sacado con git a una copia temporal; con su rama activa, el de la copia de trabajo.
+const COPIA_6 = '/tmp/sf-documentos/_sf/feature_6-algo'
+const abridores = (ordenes: string[]) => ordenes.filter(o => /^(xdg-open|open|rundll32) /.test(o))
+
+test('Abrir: solo en las tareas con documento en su rama, tras Activar rama, arriba y en observación', async (...m) => {
+  const a = await preparar(m, { desplegadas: true, cola: DESCARTABLES, extra: EXTRA_PROBAR, git: { html: ['docs/a.html'] } })
+  const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
+  await ui.press({ key: 'sec:observacion' })
+  for (const k of ['arriba:6', 'observacion:9']) expect(await hay(ui, { type: 'Button', key: `abrir-tarea:${k}`, text: /^ Abrir $/ })).toBe(true)
+  // Sin rama (1, 7, 2) o con una rama que no existe (8), sin Abrir.
+  for (const k of ['cola:7', 'cola:8', 'arriba:1', 'observacion:2']) expect(await ui.find({ type: 'Button', key: `abrir-tarea:${k}` })).toBe(undefined)
+  // Tras Activar rama y antes del «?».
+  const claves = ((await ui.findAll({ type: 'Button' })) as { key?: string }[]).map(x => x.key)
+  const i = claves.indexOf('abrir-tarea:arriba:6')
+  expect(claves[i - 1]).toBe('probar-tarea:arriba:6')
+  expect(claves.indexOf('explicar-tarea:arriba:6')).toBeGreaterThan(i)
+  // Mirar los documentos no abre nada.
+  expect(abridores(a.ordenes)).toEqual([])
+  await ui.unmount()
+})
+
+test('Abrir: sin .html en la rama, la tarea no lo lleva', async (...m) => {
+  await preparar(m, { desplegadas: true, cola: DESCARTABLES, extra: EXTRA_PROBAR })
+  const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
+  await ui.press({ key: 'sec:observacion' })
+  expect(await hay(ui, { type: 'Button', key: 'probar-tarea:arriba:6' })).toBe(true)
+  for (const k of ['arriba:6', 'observacion:9']) expect(await ui.find({ type: 'Button', key: `abrir-tarea:${k}` })).toBe(undefined)
+  await ui.unmount()
+})
+
+test('Abrir: saca de la rama el documento y sus recursos a una copia temporal y la abre, sin activar la rama', async (...m) => {
+  const html = '<link rel="stylesheet" href="estilo.css"><img src="img/logo.png"><img src="https://x.org/y.png"><img src="data:image/png;base64,AA"><a href="b.html">b</a>'
+  const enRama = { 'docs/a.html': html, 'docs/img/logo.png': 'PNG' }
+  const a = await preparar(m, { desplegadas: true, cola: DESCARTABLES, extra: EXTRA_PROBAR, git: { html: ['docs/a.html'], enRama } })
+  const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
+  await ui.press({ key: 'abrir-tarea:arriba:6' })
+  // La rama activa no cambia ni pasa por cola.py.
+  expect(a.archivos['/sf/.git/HEAD']).toBe('ref: refs/heads/develop\n')
+  expect(a.colas).toEqual([])
+  expect(a.ordenes.filter(o => o.startsWith('git --literal-pathspecs'))).toEqual([
+    `git --literal-pathspecs --work-tree ${COPIA_6} restore --source feature/6-algo --worktree -- docs/a.html`,
+    // Los recursos que carga (no los enlaces, las URL ni los data:), solo los que están en la rama.
+    // Y la identidad del proyecto, para su tema (decisión 468).
+    'git --literal-pathspecs ls-tree -z --full-tree --name-only feature/6-algo -- docs/img/logo.png docs/estilo.css docs/identidad/estilo.json docs/identidad/identidad.json doc/identidad/estilo.json doc/identidad/identidad.json',
+    `git --literal-pathspecs --work-tree ${COPIA_6} restore --source feature/6-algo --worktree -- docs/img/logo.png`,
+  ])
+  expect(a.archivos[`${COPIA_6}/docs/a.html`]).toBe(`${html}<!--tema-->`)
+  expect(a.archivos[`${COPIA_6}/docs/img/logo.png`]).toBe('PNG')
+  expect(abridores(a.ordenes)).toEqual([`xdg-open ${COPIA_6}/docs/a.html`])
+  expect(a.toasts).toContain('Documento de la 6, en la versión de su rama feature/6-algo, sin activarla. Abiertos en el navegador: docs/a.html.')
+  await ui.unmount()
+})
+
+test('Abrir: con la rama de la tarea activa, abre una copia con el .html de la copia de trabajo y el tema del proyecto (468)', async (...m) => {
+  const extra = { ...RAMAS_PROBAR, '/sf/.git/HEAD': 'ref: refs/heads/feature/6-algo\n', [`${RAIZ}/docs/a.html`]: '<h1>sin commit</h1>' }
+  const a = await preparar(m, { desplegadas: true, cola: DESCARTABLES, extra, git: { html: ['docs/a.html'], enRama: { 'docs/a.html': '<h1>de la rama</h1>' } } })
+  const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
+  // Ya activa, sin Activar rama, pero con Abrir.
+  expect(await ui.find({ type: 'Button', key: 'probar-tarea:arriba:6' })).toBe(undefined)
+  await ui.press({ key: 'abrir-tarea:arriba:6' })
+  // Lo que aún no tiene commit se ve; la copia de trabajo no cambia; la identidad, la del proyecto.
+  expect(a.archivos[`${COPIA_6}/docs/a.html`]).toBe('<h1>sin commit</h1><!--tema-->')
+  expect(a.archivos[`${RAIZ}/docs/a.html`]).toBe('<h1>sin commit</h1>')
+  expect(a.ordenes).toContain(`tema --identidad ${RAIZ} --proyecto ${RAIZ} ${COPIA_6}/docs/a.html`)
+  expect(abridores(a.ordenes)).toEqual([`xdg-open ${COPIA_6}/docs/a.html`])
+  expect(a.toasts).toContain('Documento de la 6, de la copia de trabajo, con su rama feature/6-algo activa. Abiertos en el navegador: docs/a.html.')
+  await ui.unmount()
+})
+
+test('Abrir: el tema del proyecto, el de la identidad de la rama, en la copia; si no se puede poner, la abre con el suyo (468)', async (...m) => {
+  const enRama = { 'docs/a.html': '<h1>a</h1>', 'docs/identidad/estilo.json': '{}' }
+  const a = await preparar(m, { desplegadas: true, cola: DESCARTABLES, extra: EXTRA_PROBAR, git: { html: ['docs/a.html'], enRama } })
+  const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
+  await ui.press({ key: 'abrir-tarea:arriba:6' })
+  expect(a.archivos[`${COPIA_6}/docs/identidad/estilo.json`]).toBe('{}')
+  expect(a.ordenes).toContain(`tema --identidad ${COPIA_6} --proyecto ${RAIZ} ${COPIA_6}/docs/a.html`)
+  // Primero el tema, después el navegador.
+  expect(a.ordenes.findIndex(o => o.startsWith('tema '))).toBeLessThan(a.ordenes.findIndex(o => o.startsWith('xdg-open ')))
+  await ui.unmount()
+})
+
+test('Abrir: si no se puede poner el tema del proyecto, lo abre con el suyo y lo dice (468)', async (...m) => {
+  const b = await preparar(m, { desplegadas: true, cola: DESCARTABLES, extra: EXTRA_PROBAR, git: { html: ['docs/a.html'], enRama: { 'docs/a.html': '<h1>a</h1>' }, temaFalla: true } })
+  const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
+  await ui.press({ key: 'abrir-tarea:arriba:6' })
+  expect(abridores(b.ordenes)).toEqual([`xdg-open ${COPIA_6}/docs/a.html`])
+  expect(b.toasts).toContain('Documento de la 6, en la versión de su rama feature/6-algo, sin activarla. Abiertos en el navegador: docs/a.html. Sin el tema del proyecto (estilo.json roto): se ve con el suyo.')
+  await ui.unmount()
+})
+
+test('Abrir: en Windows, la copia en la carpeta temporal del sistema y la ruta con barras invertidas', async (...m) => {
+  const a = await preparar(m, { desplegadas: true, raiz: 'D:/sf', entorno: { TEMP: 'C:\\Users\\yo\\Temp' }, cola: DESCARTABLES, extra: EXTRA_PROBAR, git: { html: ['docs/a.html'], enRama: { 'docs/a.html': '<h1>a</h1>' } } })
+  const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
+  await ui.press({ key: 'abrir-tarea:arriba:6' })
+  expect(abridores(a.ordenes)).toEqual(['rundll32 url.dll,FileProtocolHandler C:\\Users\\yo\\Temp\\sf-documentos\\d__sf\\feature_6-algo\\docs\\a.html'])
+  await ui.unmount()
+})
+
+test('Abrir: si git no puede sacar el documento de la rama, lo dice y no abre nada', async (...m) => {
+  const a = await preparar(m, { desplegadas: true, cola: DESCARTABLES, extra: EXTRA_PROBAR, git: { html: ['docs/a.html'] } })
+  const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
+  await ui.press({ key: 'abrir-tarea:arriba:6' })
+  expect(abridores(a.ordenes)).toEqual([])
+  expect(a.toasts).toContain("Abrir: no se pudo sacar el documento de feature/6-algo (error: pathspec 'docs/a.html' did not match any file(s) known to git).")
+  await ui.unmount()
+})
+
+// Documentos (decisión 468): los .html de develop en un árbol de dos niveles, tema y documento; un clic lee el
+// documento al momento de develop y lo abre con el tema del proyecto, sin cambiar la rama activa.
+const COPIA_DEVELOP = '/tmp/sf-documentos/_sf/develop'
+const DEVELOP = {
+  'docs/como-funciona-el-panel.html': '<title>Cómo funciona el panel · Documento de visión</title><link href="estilo.css" rel="stylesheet"><h1>Panel</h1>',
+  'docs/estilo.css': 'h1{}',
+  'docs/specs/vision/sprints.html': '<h1 class="titular">Sprints con objetivo</h1>',
+  'docs/_respaldo/viejo.html': '<h1>Viejo</h1>',
+  'sf/informes/Tipos de tarea.html': '<h1>Tipos</h1>',
+  'docs/identidad/estilo.json': '{}',
+}
+
+test('Documentos: la sección, plegada, con los documentos de develop por tema, sin las copias de respaldo', async (...m) => {
+  const a = await preparar(m, { cola: DESCARTABLES, extra: EXTRA_PROBAR, git: { develop: DEVELOP } })
+  const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
+  // Los títulos, con una sola orden; se leen otra vez solo si cambia develop.
+  const greps = () => a.ordenes.filter(o => o.startsWith('git grep')).length
+  // La relectura tras una herramienta no se espera: se deja acabar antes de contar.
+  const asentar = async () => {
+    for (let i = 0; i < 20; i++) await new Promise(r => setTimeout(r, 10))
+  }
+  expect(greps()).toBe(1)
+  await a.cambiarCola(DESCARTABLES.filter(p => p.id !== 8))
+  await asentar()
+  expect(greps()).toBe(1)
+  a.archivos['/sf/.git/refs/heads/develop'] = 'otro'
+  await a.cambiarCola(DESCARTABLES.filter(p => p.id !== 7))
+  await asentar()
+  expect(greps()).toBe(2)
+  // Tras Cerradas y antes de Propuestas; plegada, con su cuenta.
+  const claves = ((await ui.findAll({ type: 'Button' })) as { key?: string }[]).map(x => x.key)
+  expect(claves.indexOf('sec:documentos')).toBeGreaterThan(claves.indexOf('sec:hecho'))
+  expect(await hay(ui, { type: 'Button', key: 'sec:documentos', text: /DOCUMENTOS ▸ 3/ })).toBe(true)
+  expect(await ui.find({ type: 'Button', key: 'doc:docs/specs/vision/sprints.html' })).toBe(undefined)
+  await ui.press({ key: 'sec:documentos' })
+  // Los temas, plegados; un clic despliega sus documentos.
+  for (const t of ['Documentos · 1', 'Informes · 1', 'Visión · 1']) expect(await hay(ui, { type: 'Text', text: t })).toBe(true)
+  expect(await ui.find({ type: 'Button', key: 'doc:docs/specs/vision/sprints.html' })).toBe(undefined)
+  await ui.press({ key: 'doctema:Visión' })
+  await ui.press({ key: 'doctema:Documentos' })
+  await ui.press({ key: 'doctema:Informes' })
+  // El nombre, su título: el <title> sin el tipo de documento, o el <h1>; sin ninguno, el de la ruta.
+  expect(await hay(ui, { type: 'Button', key: 'doc:docs/specs/vision/sprints.html', text: /Sprints con objetivo/ })).toBe(true)
+  expect(await hay(ui, { type: 'Button', key: 'doc:docs/como-funciona-el-panel.html', text: /^Cómo funciona el panel$/ })).toBe(true)
+  expect(await hay(ui, { type: 'Button', key: 'doc:sf/informes/Tipos de tarea.html', text: /Tipos/ })).toBe(true)
+  expect(await ui.find({ type: 'Button', key: 'doc:docs/_respaldo/viejo.html' })).toBe(undefined)
+  await ui.unmount()
+})
+
+test('Documentos: un clic lo lee de develop con sus recursos y la identidad, le pone el tema del proyecto y lo abre', async (...m) => {
+  const a = await preparar(m, { cola: DESCARTABLES, extra: EXTRA_PROBAR, git: { develop: DEVELOP }, plegado: { documentos: false, 'doctema:Documentos': false } })
+  const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
+  await ui.press({ key: 'doc:docs/como-funciona-el-panel.html' })
+  expect(a.ordenes.filter(o => o.startsWith('git --literal-pathspecs'))).toEqual([
+    `git --literal-pathspecs --work-tree ${COPIA_DEVELOP} restore --source develop --worktree -- docs/como-funciona-el-panel.html`,
+    'git --literal-pathspecs ls-tree -z --full-tree --name-only develop -- docs/estilo.css docs/identidad/estilo.json docs/identidad/identidad.json doc/identidad/estilo.json doc/identidad/identidad.json',
+    `git --literal-pathspecs --work-tree ${COPIA_DEVELOP} restore --source develop --worktree -- docs/estilo.css docs/identidad/estilo.json`,
+  ])
+  expect(a.archivos[`${COPIA_DEVELOP}/docs/como-funciona-el-panel.html`]).toBe(`${DEVELOP['docs/como-funciona-el-panel.html']}<!--tema-->`)
+  expect(a.ordenes).toContain(`tema --identidad ${COPIA_DEVELOP} --proyecto ${RAIZ} ${COPIA_DEVELOP}/docs/como-funciona-el-panel.html`)
+  expect(abridores(a.ordenes)).toEqual([`xdg-open ${COPIA_DEVELOP}/docs/como-funciona-el-panel.html`])
+  expect(a.toasts).toContain('Documento de develop. Abiertos en el navegador: docs/como-funciona-el-panel.html.')
+  // Ni cambia la rama activa ni pasa por cola.py.
+  expect(a.archivos['/sf/.git/HEAD']).toBe('ref: refs/heads/develop\n')
+  expect(a.colas).toEqual([])
+  await ui.unmount()
+})
+
+test('Documentos: si ya no está en develop al pulsarlo, lo dice y no abre nada', async (...m) => {
+  const git: Git = { develop: { ...DEVELOP } }
+  const a = await preparar(m, { cola: DESCARTABLES, extra: EXTRA_PROBAR, git, plegado: { documentos: false, 'doctema:Visión': false } })
+  const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
+  delete git.develop!['docs/specs/vision/sprints.html']
+  await ui.press({ key: 'doc:docs/specs/vision/sprints.html' })
+  expect(abridores(a.ordenes)).toEqual([])
+  expect(a.toasts).toContain('Abrir: docs/specs/vision/sprints.html ya no está en develop.')
+  await ui.unmount()
+})
+
+test('Documentos: sin documentos en develop, sin sección', async (...m) => {
+  await preparar(m, { cola: DESCARTABLES, extra: EXTRA_PROBAR, git: { develop: { 'docs/_respaldo/viejo.html': 'x', 'README.md': '#' } } })
+  const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
+  expect(await ui.find({ type: 'Button', key: 'sec:documentos' })).toBe(undefined)
+  await ui.unmount()
+})
+
+// Una página conectada (respuestas y comentarios, #sf-documento; o fichas de preguntas abiertas) que abre el panel va
+// por sf_proxy, con su token nuevo (456): se registra la copia con el tema del proyecto, con su carpeta como raíz de
+// sus recursos y su ruta en el proyecto como nombre, y se abre su dirección. Un sf_proxy de mentira: el hijo dice que
+// escucha y /_mod/registrar da la dirección; con el reloj en memoria, que da el plazo de espera del hijo.
+const URL_6 = 'http://127.0.0.1:4567/p/tok/docs/a.html'
+function conProxy(m: Motor, registros: Record<string, unknown>[]) {
+  m[1]('process.spawn', async function* (_: unknown, __: unknown, next: { signal: AbortSignal }) {
+    yield { stream: 'stdout' as const, text: `${JSON.stringify({ tipo: 'listo', puerto: 4567, clave: 'clave' })}\n` }
+    await new Promise<void>(res => next.signal.addEventListener('abort', () => res()))
+    return { value: { code: 0, signal: null } }
+  } as never)
+  m[1]('http.fetch', ((_: unknown, e: { url: string; init?: { body?: unknown } }) => {
+    const registrar = e.url.endsWith('/_mod/registrar')
+    if (registrar) registros.push(JSON.parse(typeof e.init?.body === 'string' ? e.init.body : '{}') as Record<string, unknown>)
+    return { value: { status: 200, ok: true, headers: {}, text: JSON.stringify(registrar ? { url: URL_6, token: 'tok' } : { ok: true }) } }
+  }) as never)
+}
+
+for (const [caso, html] of [
+  ['con respuestas y comentarios', '<script type="application/json" id="sf-documento">{}</script><h1>a</h1>'],
+  ['con fichas abiertas, de antes', '<article class="tarjeta pregunta abierta"><h3>¿Sí?</h3></article>'],
+] as const)
+  test(`Abrir: una página conectada (${caso}) se abre por sf_proxy, en la copia con el tema del proyecto (456)`, async (...m) => {
+    const registros: Record<string, unknown>[] = []
+    conProxy(m, registros)
+    const a = await preparar(m, { desplegadas: true, reloj: true, cola: DESCARTABLES, extra: EXTRA_PROBAR, git: { html: ['docs/a.html'], enRama: { 'docs/a.html': html } } })
+    const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
+    await ui.press({ key: 'abrir-tarea:arriba:6' })
+    expect(registros).toHaveLength(1)
+    expect(registros[0]).toMatchObject({ archivo: `${COPIA_6}/docs/a.html`, raiz: COPIA_6, nombre: 'docs/a.html' })
+    expect(a.archivos[`${COPIA_6}/docs/a.html`]).toBe(`${html}<!--tema-->`)
+    // Su dirección, no el archivo del disco.
+    expect(abridores(a.ordenes)).toEqual([`xdg-open ${URL_6}`])
+    expect(a.toasts).toContain('Documento de la 6, en la versión de su rama feature/6-algo, sin activarla. Abiertos en el navegador: docs/a.html.')
+    await ui.unmount()
+  })
+
+test('Documentos: una página conectada del árbol también va por sf_proxy, con su ruta en develop como nombre (456)', async (...m) => {
+  const registros: Record<string, unknown>[] = []
+  conProxy(m, registros)
+  const develop = { 'sf/informes/Un informe.html': '<title>Un informe</title><script type="application/json" id="sf-documento">{}</script>' }
+  const a = await preparar(m, { reloj: true, cola: DESCARTABLES, extra: EXTRA_PROBAR, git: { develop }, plegado: { documentos: false, 'doctema:Informes': false } })
+  const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
+  await ui.press({ key: 'doc:sf/informes/Un informe.html' })
+  expect(registros[0]).toMatchObject({ archivo: `${COPIA_DEVELOP}/sf/informes/Un informe.html`, raiz: COPIA_DEVELOP, nombre: 'sf/informes/Un informe.html' })
+  expect(abridores(a.ordenes)).toEqual([`xdg-open ${URL_6}`])
+  await ui.unmount()
+})
+
+test('Abrir: sin sf_proxy, una página conectada no se abre desde el disco y se dice (434)', async (...m) => {
+  m[1]('process.spawn', async function* () {
+    yield* []
+    throw new Error('sin sf_proxy')
+  })
+  const html = '<script type="application/json" id="sf-documento">{}</script>'
+  const a = await preparar(m, { desplegadas: true, cola: DESCARTABLES, extra: EXTRA_PROBAR, git: { html: ['docs/a.html'], enRama: { 'docs/a.html': html } } })
+  const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
+  await ui.press({ key: 'abrir-tarea:arriba:6' })
+  expect(abridores(a.ordenes)).toEqual([])
+  expect(a.toasts).toContain('Documento de la 6, en la versión de su rama feature/6-algo, sin activarla. No se ha podido abrir: docs/a.html.')
+  await ui.unmount()
+})
+
+test('desktop: Abrir, en verde sobre su etiqueta negra, como las demás órdenes de la tarea', async (...m) => {
+  const a = await preparar(m, { desplegadas: true, cola: DESCARTABLES, extra: EXTRA_PROBAR, git: { html: ['docs/a.html'], enRama: { 'docs/a.html': '<h1>a</h1>' } } })
+  const esc = await m[0].ui.mount({ ...PANEL, surface: 'desktop' })
+  const key = 'abrir-tarea:arriba:6'
+  expect(await hay(esc, { type: 'Client', key })).toBe(true)
+  expect(await hay(esc, { type: 'Button', key })).toBe(false)
+  expect(((await esc.find({ type: 'Box', in: key })) as { props: Record<string, unknown> } | undefined)?.props).toMatchObject({ backgroundColor: FONDO_ORDEN, borderStyle: 'round' })
+  const textos = (await esc.findAll({ type: 'Text', text: /^Abrir$/, in: key })) as { props: Record<string, unknown> }[]
+  expect(textos.some(x => x.props.color === 'success')).toBe(true)
+  // Un clic lo abre, como el botón del terminal.
+  await esc.pointer({ type: 'up', x: 1, y: 0, button: 'left', in: key })
+  expect(abridores(a.ordenes)).toEqual([`xdg-open ${COPIA_6}/docs/a.html`])
+  await esc.unmount()
+})
+
 test('Probar: si no hay con qué abrirlos, Activar rama lo dice y la rama queda activa', async (...m) => {
-  const a = await preparar(m, { desplegadas: true, cola: DESCARTABLES, extra: EXTRA_PROBAR, git: { html: ['a.html'], sinAbridor: ['xdg-open', 'open'] } })
+  const a = await preparar(m, { desplegadas: true, cola: DESCARTABLES, extra: EXTRA_PROBAR, git: { html: ['a.html'], enRama: { 'a.html': 'a' }, sinAbridor: ['xdg-open', 'open'] } })
   const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
   await ui.press({ key: 'probar-tarea:arriba:6' })
   expect(a.archivos['/sf/.git/HEAD']).toBe('ref: refs/heads/feature/6-algo\n')
@@ -3717,7 +4039,8 @@ test('Subagente: con uno trabajando en la 12, ⚙ delante y siguen Activar rama,
   // La 16, sin subagente, conserva Activar rama y la C.
   for (const b of ['probar', 'cerrar']) expect(await hay(ui, { type: 'Button', key: `${b}-tarea:arriba:16` })).toBe(true)
   await ui.press({ key: 'subagente-tarea:arriba:12' })
-  expect(a.ordenes.some(o => o.startsWith('git'))).toBe(false)
+  // Sin contar la lectura de los documentos de las ramas, para Abrir (decisión 396).
+  expect(a.ordenes.some(o => o.startsWith('git') && !o.startsWith('git diff -z') && !o.startsWith('git ls-tree -r') && !o.startsWith('git grep'))).toBe(false)
   expect(a.toasts).toContain('●: un subagente trabaja en la 12 (Tarea 12: cerrar la lista)')
   await ui.unmount()
 })
@@ -4297,7 +4620,8 @@ test('Cerrar en observación: el primer clic pide «¿Cerrar? sí»; el segundo,
   expect(r.colas).toEqual([])
   await ui.press({ key: 'cerrar-observada-tarea:observacion:2' })
   expect(r.colas).toEqual(['cerrar 2'])
-  expect(r.ordenes.some(o => /^git /.test(o))).toBe(false)
+  // Sin contar la lectura de los documentos de las ramas, para Abrir (decisión 396).
+  expect(r.ordenes.some(o => /^git /.test(o) && !o.startsWith('git diff -z') && !o.startsWith('git ls-tree -r') && !o.startsWith('git grep'))).toBe(false)
   expect(idsCola(r.archivos)).toEqual([12, 13, 14, 15, 16])
   expect(r.toasts).toContain('Cerrada la 2, en observación: sale de la cola.')
   expect(r.prompts).toHaveLength(0)

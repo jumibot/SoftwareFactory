@@ -33,6 +33,8 @@ export const PREFIJO_INCORPORACION = 'incorporacion-'
 export const CLI_LANZADOR = 'tools/cola_sesion.py'
 // La revisión de lo que sale al publicar en un repositorio público (decisión 252), que lanza RELEASE.
 export const CLI_REVISION = 'tools/revision_publica.py'
+// El tema del proyecto en las copias de los documentos que abre el panel (decisión 468).
+export const CLI_TEMA = 'tools/tema_proyecto.py'
 // El servidor local de la sesión para las páginas interactivas (tarea 475, decisiones 416 y 417), que lanza proxy.ts.
 export const CLI_PROXY = 'tools/sf_proxy.py'
 // La orden con que Claude lanza la cola, en cualquier proyecto y en bash, zsh o PowerShell, tras el intérprete que
@@ -115,7 +117,7 @@ export function colorDeSesion(primario: string): (typeof COLORES)[number] | null
   return COLORES.reduce((mejor, c) => (dist(c) < dist(mejor) ? c : mejor))
 }
 export const CLAVE_PLEGADO = 'plegado'
-export const PLEGADAS_DE_INICIO = ['observacion', 'propuestas']
+export const PLEGADAS_DE_INICIO = ['observacion', 'propuestas', 'documentos']
 // Fondo de los bloques del panel, algo más claro que el del panel (#262626 en tema oscuro): la fila entre
 // bloques queda con el fondo del panel y hace de separador.
 export const FONDO_BLOQUE = '#3a3a3a'

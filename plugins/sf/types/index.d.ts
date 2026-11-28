@@ -100,6 +100,14 @@ export type Estado = {
   rama: { nombre: string; separada: boolean } | null
   // Si existe cada rama de las tareas de la cola (campo rama), por su nombre.
   ramas: Record<string, boolean>
+  // Los documentos de cada rama que existe: los .html que cambia respecto a develop, como los abre Activar rama; con
+  // alguno, su tarea lleva Abrir (decisión 396). Opcional: un estado guardado antes no lo tiene.
+  documentos?: Record<string, string[]>
+  // Los .html de develop, para el árbol de la sección Documentos (decisión 468): todos los que hay en develop; el árbol
+  // quita los que no son documentos del proyecto (documentos.ts). Opcional: un estado guardado antes no lo tiene.
+  documentosProyecto?: string[]
+  // El título de cada uno de esos .html (su <title> o su <h1>), que da su nombre en el árbol. Opcional, como el anterior.
+  titulosProyecto?: Record<string, string>
   // Los subagentes trabajando (pending, running o waiting), por el número de su tarea («Tarea NN: …» en su
   // descripción), con esa descripción. Vacío si el motor no da la lista.
   subagentes: Record<number, string>

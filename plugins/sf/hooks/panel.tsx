@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { Register, RenderChildren } from 'claude-code'
 import type { Actualizacion, Cerrada, Estado, FuenteVersion, Incorporacion, Paso, Peticion, Prueba, Sesion, VistaIncorporacion, VistaPanel } from '../types'
-import { actualizarPlugin, aPropuestaTarea, devolvible, avisoComprobacion, avisoRefresco, esRefresco, cerrable, observable, cerrarTarea, cerrarObservada, reobservarTarea, comprobarActualizacion, convertirPropuesta, descartable, descartarTarea, pedirIncorporar, elegirPasos, refrescar, eliminable, eliminarTarea, enCursoOObservando, enCursoTarea, esperaAlPropietario, listaParaProbar, ponibleEnCurso, explicarTarea, enCursoRecientes, limpiarCerradas, porCambio, pasoQuitable, pedirRedescripcion, pedirTurbo, preguntarPaso, probable, probarTarea, publicarVersion, revertibleEnObservacion, siguientesVersiones, versionActual, quitarPaso, revertirTarea, separablePendientes, tareaPrincipal } from './cola'
+import { abrible, abrirDocumentoProyecto, abrirDocumentoTarea, actualizarPlugin, aPropuestaTarea, devolvible, avisoComprobacion, avisoRefresco, esRefresco, cerrable, observable, cerrarTarea, cerrarObservada, reobservarTarea, comprobarActualizacion, convertirPropuesta, descartable, descartarTarea, pedirIncorporar, elegirPasos, refrescar, eliminable, eliminarTarea, enCursoOObservando, enCursoTarea, esperaAlPropietario, listaParaProbar, ponibleEnCurso, explicarTarea, enCursoRecientes, limpiarCerradas, porCambio, pasoQuitable, pedirRedescripcion, pedirTurbo, preguntarPaso, probable, probarTarea, publicarVersion, revertibleEnObservacion, siguientesVersiones, versionActual, quitarPaso, revertirTarea, separablePendientes, tareaPrincipal } from './cola'
 import { CLAVE_PLEGADO, COLORES, FASES, FONDO_BLOQUE, PANEL, PLEGADAS_DE_INICIO, RGB } from './constantes'
 import { COLOR_MARCA, COLOR_MARCA_CLARO, DESPUES, RELLENO_MARCA, LEMA, LETRA_MARCA, NOMBRE, NOMBRE_ANCHO, ORDEN_EMPEZAR, PARA_EMPEZAR, bienvenida, sangriaOrden } from './bienvenida'
 import { ANCHO_LOGO, coloresLogo, logoSvg, logoTexto } from './logo'
@@ -15,6 +15,7 @@ import type { $ } from './lectura'
 import { emergente, emergenteError, emergenteRespuesta } from './emergentes'
 import { subirDevelop } from './cola'
 import { sfApagada } from './latido'
+import { arbolDocumentos } from './documentos'
 import { recuperarAlCargar } from './proxy'
 import type { PropsPulsable, TextoDatos } from './pulsable'
 
@@ -22,7 +23,7 @@ import type { PropsPulsable, TextoDatos } from './pulsable'
 // plugin y clave, son el mismo valor en todos los archivos.
 // Cambiar la etiqueta si cambian los campos de Estado.
 const estado = atom({ plugin: 'sf', key: 'estado' } as const, null, {
-  shape: 'estado-17',
+  shape: 'estado-20',
 })
 // Propuestas añadidas en esta sesión de la SF: títulos nuevos respecto a los del inicio.
 // Prompts enviados por el propietario en esta sesión.
@@ -467,7 +468,7 @@ export function registrarPanel(on: Parameters<Register>[0]): void {
     const abierta = (clave: string) =>
       !(
         plegadas[clave] ??
-        (PLEGADAS_DE_INICIO.includes(clave) || /^(pet|hecho|prop|pasos|desc|prueba|arriba):/.test(clave))
+        (PLEGADAS_DE_INICIO.includes(clave) || /^(pet|hecho|prop|pasos|desc|prueba|arriba|doctema):/.test(clave))
       )
     // `ahora`: si se ve abierta, cuando no lo dice solo su clave; `fijar`: otras claves que se guardan con su estado de
     // ahora, si el propietario aún no las ha tocado (la Descripción abierta por defecto, decisión del propietario,
@@ -725,7 +726,7 @@ export function registrarPanel(on: Parameters<Register>[0]): void {
     // antes, letras a la derecha de la línea plegada). Cada una, con el estilo de las etiquetas de la cabecera: su
     // nombre, con mayúscula inicial, sin negrita (las de la cabecera, sí), sobre su fondo propio (FONDO_ORDEN); las de la tarea en verde, salvo las
     // que destruyen, en rojo. Si no caben en una fila, siguen en la siguiente. Primero las de la tarea: Poner en curso
-    // (373), Activar rama,
+    // (373), Activar rama, Abrir (396),
     // Cerrar, A observación (o Cerrar en observación, 241), Redescribir, «?» (254), A propuesta (243) y la que destruye (Eliminar, Descartar o Revertir); después, las de sus pasos: Separar pasos
     // y Paso +, al final y con la letra atenuada, para distinguirlas de las de la tarea (decisión 168, precisada por el
     // propietario el 2026-11-01).
@@ -841,6 +842,14 @@ export function registrarPanel(on: Parameters<Register>[0]): void {
           .then(r => emergenteRespuesta($, r))
           .catch(err => emergenteError($, `No se pudo activar la rama de la ${String(p.id)}: ${String(err)}`))
       })
+    // Abrir (decisión 396), tras Activar rama, en las tareas con documento (abrible): abre su documento como Activar
+    // rama, en la versión de su rama, sin activarla; con su rama activa, el de la copia de trabajo. Un clic, sin Claude.
+    const botonAbrir = (p: Peticion, donde: string) =>
+      etiquetaOrden(`abrir-tarea:${donde}:${p.id}`, 'success', 'Abrir', () => {
+        void abrirDocumentoTarea($, p.id, p.rama ?? '')
+          .then(r => emergenteRespuesta($, r))
+          .catch(err => emergenteError($, `No se pudo abrir el documento de la ${String(p.id)}: ${String(err)}`))
+      })
     // Poner en curso (tarea 373), en Pendientes, en las en cola: la pasa a en curso con cola.py, con un clic y sin
     // confirmar, como Activar rama (se deshace devolviéndola a la cola), y pide a Claude que lance su subagente.
     const botonEnCurso = (p: Peticion, donde: string) =>
@@ -893,6 +902,7 @@ export function registrarPanel(on: Parameters<Register>[0]): void {
       const deTarea = [
         donde === 'cola' && ponibleEnCurso(p) ? botonEnCurso(p, donde) : null,
         conProbar(p) ? botonProbar(p, donde) : null,
+        abrible(p, est.ramas, est.documentos) ? botonAbrir(p, donde) : null,
         enCola && conCerrar(p) ? botonAccion(p, donde, 'cerrar') : null,
         enCola && conCerrar(p) && observable(p) ? botonAccion(p, donde, 'aObservacion') : null,
         p.estado === 'en-observacion' ? botonAccion(p, donde, 'cerrarObservada') : null,
@@ -1268,6 +1278,53 @@ export function registrarPanel(on: Parameters<Register>[0]): void {
                 )
               })}
             </Box>,
+          )
+
+    // Documentos (decisión 468): los .html del proyecto que hay en develop, en un árbol de dos niveles, tema y documento
+    // (arbolDocumentos), tras Cerradas y antes de Propuestas, que es la última (197). Plegada al empezar, como cada tema.
+    // Un clic en un documento lo lee al momento de develop y lo abre con el tema del proyecto (abrirDocumentoProyecto),
+    // sin Claude y sin cambiar la rama activa. Sin documentos, sin sección.
+    const arbol = arbolDocumentos(est.documentosProyecto ?? [], est.titulosProyecto ?? {})
+    const nDocumentos = arbol.reduce((n, t) => n + t.documentos.length, 0)
+    const abrirDelArbol = (ruta: string) => () => {
+      void abrirDocumentoProyecto($, ruta)
+        .then(r => emergenteRespuesta($, r))
+        .catch(err => emergenteError($, `No se pudo abrir ${ruta}: ${String(err)}`))
+    }
+    const secDocumentos =
+      nDocumentos === 0
+        ? null
+        : seccion(
+            'documentos',
+            'Documentos',
+            String(nDocumentos),
+            arbol.map(t => {
+              const k = `doctema:${t.tema}`
+              const rotulo = `${t.tema} · ${String(t.documentos.length)}`
+              const fila = (
+                <Button key={k} label={rotulo} plain onPress={alternar(k)}>
+                  <Text color={TEXTO_TAREA} weight="regular">
+                    {rotulo}
+                  </Text>
+                  {abierta(k) ? ' ▾' : ' ▸'}
+                </Button>
+              )
+              if (!abierta(k)) return fila
+              return (
+                <Box flexDirection="column">
+                  {fila}
+                  <Box flexDirection="column" paddingLeft={2}>
+                    {t.documentos.map(d => (
+                      <Button key={`doc:${d.ruta}`} label={d.nombre} plain onPress={abrirDelArbol(d.ruta)}>
+                        <Text color={TEXTO_TAREA} weight="regular">
+                          {grafica ? d.nombre : enLinea(d.nombre, 2)}
+                        </Text>
+                      </Button>
+                    ))}
+                  </Box>
+                </Box>
+              )
+            }),
           )
 
     // Cerradas en esta sesión, la última arriba, con su código en verde si se probó.
@@ -1728,7 +1785,7 @@ export function registrarPanel(on: Parameters<Register>[0]): void {
     const bloqueTareas = (
       <Box flexDirection="column" backgroundColor={FONDO_BLOQUE} paddingBottom={1} {...(grafica ? CONTORNO_BLOQUE : {})}>
         <Box flexDirection="column" gap={grafica ? HUECO_SECCIONES : 1}>
-          {[secPeticiones, secObservacion, secHecho, secPropuestas]}
+          {[secPeticiones, secObservacion, secHecho, secDocumentos, secPropuestas]}
         </Box>
       </Box>
     )

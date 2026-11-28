@@ -5,19 +5,19 @@ import { lanzar, ponerIdentidad } from './identidad'
 import { CARPETA_COPIAS, CLI_COLA, CLI_LANZADOR, PETICIONES, PROYECTO } from './constantes'
 import { CANDIDATOS_PYTHON, detectarPython, ordenColaClaude, recordarPython } from './python'
 import { configuracion, formatoManifiesto } from './configuracion'
-import { carpetaClaude, carpetaGit, commitsDe, conAbsorbidas, leerEstado, leerJson, leerMergeadas, leerPasos, raizSesion, subagentesDeTareas, texto } from './lectura'
+import { carpetaClaude, carpetaGit, claveIncorporacion, commitsDe, conAbsorbidas, documentosDeDevelop, documentosDeRama, leerEstado, leerJson, leerMergeadas, leerPasos, raizSesion, ramaActiva, subagentesDeTareas, texto } from './lectura'
 import type { $ } from './lectura'
 import { emergente, emergenteError } from './emergentes'
 import { encargarAClaude } from './avisos'
 import { desdeCopia } from './prueba'
 import { revisarPublicacion } from './revision'
-import { abrirPagina } from './proxy'
+import { abrirConectada, paginaConectada, ponerTemaProyecto } from './documentos'
 
 // Valores de estado del mod: el motor exige declararlos en el archivo que los usa; con el mismo
 // plugin y clave, son el mismo valor en todos los archivos.
 // Cambiar la etiqueta si cambian los campos de Estado.
 const estado = atom({ plugin: 'sf', key: 'estado' } as const, null, {
-  shape: 'estado-17',
+  shape: 'estado-20',
 })
 const nuevasEnSf = atom({ plugin: 'sf', key: 'nuevasEnSf' } as const, 0)
 const sesion = atom({ plugin: 'sf', key: 'sesion' } as const, { limpiadas: {} } as Sesion)
@@ -886,6 +886,18 @@ export async function revertirTarea($: $, id: number, textoTarea: string, hashes
   return { ok: false, mensaje: `Choques al revertir la ${String(id)}: se lo paso a Claude.` }
 }
 
+// Lleva Abrir (decisión 396) una tarea con rama, en cola, en curso o en observación, si la rama existe y tiene
+// documento: algún .html que Activar rama abriría (documentos, de la lectura). También con su rama activa.
+export function abrible(p: { estado?: unknown; rama?: unknown }, ramas: Record<string, boolean>, documentos: Record<string, string[]> | undefined): boolean {
+  const rama = texto(p.rama)
+  return (
+    (p.estado === 'en-cola' || p.estado === 'en-curso' || p.estado === 'en-observacion') &&
+    rama !== null &&
+    ramas[rama] === true &&
+    (documentos?.[rama]?.length ?? 0) > 0
+  )
+}
+
 // Se prueba en su rama una tarea con rama, en cola, en curso o en observación, si la rama existe y no es la activa
 // (decisión del propietario, 2026-10-29).
 export function probable(p: { estado?: unknown; rama?: unknown }, ramas: Record<string, boolean>, activa: Estado['rama']): boolean {
@@ -937,26 +949,158 @@ export async function probarTarea($: $, id: number, rama: string): Promise<Resul
 // Esa solo se abre por sf_proxy (decisión 434). Si no se puede leer, no lo es.
 export async function esPaginaConectada($: $, archivo: string): Promise<boolean> {
   const html = await $.fs.read(archivo).catch(() => '')
-  return /<script\b[^>]*\bid="sf-documento"/.test(html)
+  return paginaConectada(html)
 }
 
 // Con la rama ya activa, Activar rama abre en el navegador los .html que la rama cambia respecto a develop, todos, sin
-// Claude (tarea 206). Los saca git; los borrados no. Los abre abrirArchivo; una página conectada, por sf_proxy
-// (abrirPagina, decisión 434). Devuelve lo que se añade al aviso de Activar rama: nada si no hay ninguno.
+// Claude (tarea 206): los documentos de la rama (documentosDeRama), como Abrir con la rama activa (abrirDeRama), con
+// el tema del proyecto (decisión 468, precisada por el propietario); una página conectada, por sf_proxy (decisión
+// 434). Devuelve lo que se añade al aviso de Activar rama: nada si no hay ninguno.
 export async function abrirDocumentos($: $, raiz: string, rama: string): Promise<string> {
-  const r = await gitEn($, raiz)(['diff', '-z', '--name-only', '--diff-filter=d', `develop...${rama}`, '--', '*.html']).catch(() => null)
-  if (!r || r.exitCode !== 0) return ''
-  const rutas = r.stdout.split('\0').filter(Boolean)
-  if (!rutas.length) return ''
+  const rutas = await documentosDeRama($, raiz, rama)
+  return rutas.length ? (await abrirDeRama($, raiz, rama, rutas, true)).dicho : ''
+}
+
+// Abre los documentos de Abrir y de Activar rama, relativos a `carpeta` (la copia temporal, con el tema del proyecto, o
+// la copia de trabajo si no se pudo hacer): una página conectada (esPaginaConectada: con respuestas o comentarios), por
+// sf_proxy con su token nuevo (decisiones 434 y 456, abrirConectada), nunca desde el disco; las demás, con abrirArchivo.
+// Devuelve cuántas abre y lo que se dice al propietario.
+async function abrirCopias($: $, carpeta: string, rutas: string[]): Promise<{ abiertos: number; dicho: string }> {
   const fallidos: string[] = []
   for (const ruta of rutas) {
-    const archivo = `${raiz}/${ruta}`
-    const abierto = (await esPaginaConectada($, archivo)) ? (await abrirPagina($, archivo)).ok : (await abrirArchivo($, archivo)) === null
+    const archivo = `${carpeta}/${ruta}`
+    const abierto = (await esPaginaConectada($, archivo))
+      ? (await abrirConectada($, { archivo, raiz: carpeta, nombre: ruta }).catch(() => ({ ok: false }))).ok
+      : (await abrirArchivo($, archivo)) === null
     if (!abierto) fallidos.push(ruta)
   }
   const abiertos = rutas.length - fallidos.length
   const dicho = abiertos ? ` Abiertos en el navegador: ${rutas.filter(x => !fallidos.includes(x)).join(', ')}.` : ''
-  return dicho + (fallidos.length ? ` No se ha podido abrir: ${fallidos.join(', ')}.` : '')
+  return { abiertos, dicho: dicho + (fallidos.length ? ` No se ha podido abrir: ${fallidos.join(', ')}.` : '') }
+}
+
+// Pone el tema del proyecto a las copias (ponerTemaProyecto) y dice, si no ha podido, que se ven con el suyo.
+async function conTemaProyecto($: $, identidad: string, raiz: string, carpeta: string, rutas: string[]): Promise<string> {
+  const error = await ponerTemaProyecto($, identidad, raiz, rutas.map(r => `${carpeta}/${r}`))
+  return error === null ? '' : ` Sin el tema del proyecto (${error}): se ve con el suyo.`
+}
+
+// Abrir, del panel (decisiones 396 y 468): abre el documento de la tarea, los .html que su rama cambia respecto a
+// develop (documentosDeRama, los de Activar rama), en la versión de su rama, sin activarla: la rama activa y la copia
+// de trabajo no cambian. Se abre una copia temporal (copiaDeRama), con el tema del proyecto en esa rama (su identidad,
+// no el de la carpeta de cada documento). Con su rama activa, la copia lleva el .html de la copia de trabajo, con lo
+// que aún no tenga commit, y los recursos de la rama. Un clic, sin confirmar y sin Claude: no cambia nada del proyecto.
+export async function abrirDocumentoTarea($: $, id: number, rama: string): Promise<Resultado> {
+  if (!(await tareaVigente($, id, null, t => texto(t.rama) === rama)))
+    return { ok: false, mensaje: `La ${String(id)} ya no tiene la rama ${rama}: ha cambiado en la cola.` }
+  const raiz = await raizSesion($)
+  const rutas = await documentosDeRama($, raiz, rama)
+  if (!rutas.length) return { ok: false, mensaje: `Abrir: la rama ${rama} de la ${String(id)} no tiene documento.` }
+  const git = await carpetaGit($, raiz)
+  const activa = git ? await ramaActiva($, git) : null
+  const conRamaActiva = activa !== null && !activa.separada && activa.nombre === rama
+  const r = await abrirDeRama($, raiz, rama, rutas, conRamaActiva)
+  if ('error' in r) return { ok: false, mensaje: `Abrir: no se pudo sacar el documento de ${rama} (${r.error}).` }
+  const de = conRamaActiva ? `de la copia de trabajo, con su rama ${rama} activa` : `en la versión de su rama ${rama}, sin activarla`
+  return { ok: r.abiertos > 0, mensaje: `Documento de la ${String(id)}, ${de}.${r.dicho}` }
+}
+
+// Lo común de Abrir y de Activar rama (decisión 468): los documentos de la rama, en la copia temporal (copiaDeRama)
+// con el tema del proyecto. Con la rama activa, la copia lleva el .html de la copia de trabajo, con lo que aún no
+// tenga commit (si no se puede leer, el de la rama), y la identidad de la copia de trabajo; si git no puede hacer la
+// copia, se abren los de la copia de trabajo, sin el tema, y se dice. Sin la rama activa, un error de git se devuelve.
+async function abrirDeRama($: $, raiz: string, rama: string, rutas: string[], activa: boolean): Promise<{ abiertos: number; dicho: string } | { error: string }> {
+  const copia = await copiaDeRama($, raiz, rama, rutas)
+  if ('error' in copia) {
+    if (!activa) return copia
+    const r = await abrirCopias($, raiz, rutas)
+    return { abiertos: r.abiertos, dicho: `${r.dicho} Sin el tema del proyecto (${copia.error}): se ve con el suyo.` }
+  }
+  if (activa)
+    for (const ruta of rutas) {
+      if (!(await $.fs.exists(`${raiz}/${ruta}`).catch(() => false))) continue
+      const html = await $.fs.read(`${raiz}/${ruta}`).catch(() => null)
+      if (html !== null) await $.fs.write(`${copia.carpeta}/${ruta}`, html)
+    }
+  const tema = await conTemaProyecto($, activa ? raiz : copia.carpeta, raiz, copia.carpeta, rutas)
+  const r = await abrirCopias($, copia.carpeta, rutas)
+  return { abiertos: r.abiertos, dicho: r.dicho + tema }
+}
+
+// Un documento del árbol de Documentos (decisión 468): se lee al momento de develop, sin copias hechas antes, con
+// copiaDeRama, que lo saca con sus recursos y la identidad del proyecto a la copia temporal de develop; se le pone el
+// tema del proyecto y se abre. Ni la rama activa ni la copia de trabajo cambian. Si ya no está en develop, lo dice.
+export async function abrirDocumentoProyecto($: $, ruta: string): Promise<Resultado> {
+  const raiz = await raizSesion($)
+  if (!(await documentosDeDevelop($, raiz)).includes(ruta)) return { ok: false, mensaje: `Abrir: ${ruta} ya no está en develop.` }
+  const copia = await copiaDeRama($, raiz, 'develop', [ruta])
+  if ('error' in copia) return { ok: false, mensaje: `Abrir: no se pudo leer ${ruta} de develop (${copia.error}).` }
+  const tema = await conTemaProyecto($, copia.carpeta, raiz, copia.carpeta, [ruta])
+  const { abiertos, dicho } = await abrirCopias($, copia.carpeta, [ruta])
+  return { ok: abiertos > 0, mensaje: `Documento de develop.${dicho}${tema}` }
+}
+
+// La identidad del proyecto, que copiaDeRama saca con los documentos para ponerles su tema (decisión 468): la que haya.
+const IDENTIDAD = ['docs/identidad/estilo.json', 'docs/identidad/identidad.json', 'doc/identidad/estilo.json', 'doc/identidad/identidad.json']
+
+// La copia temporal de los documentos de una rama, para Abrir (decisiones 396 y 468): en la carpeta temporal del
+// sistema, sf-documentos/<proyecto>/<rama>, git saca de la rama los .html, los recursos que cargan (recursosDe) y la
+// identidad del proyecto (IDENTIDAD) que estén en ella, con «git --work-tree=<copia> restore --source=<rama>», que
+// escribe solo en la copia: no toca el índice ni la copia de trabajo, y los binarios salen tal cual. Se escribe encima
+// de la anterior. Devuelve la carpeta o el error.
+export async function copiaDeRama($: $, raiz: string, rama: string, rutas: string[]): Promise<{ carpeta: string } | { error: string }> {
+  const tmp = (await $.env.get('TEMP')) ?? (await $.env.get('TMPDIR')) ?? (await $.env.get('TMP')) ?? '/tmp'
+  const carpeta = `${normal(tmp)}/sf-documentos/${claveIncorporacion(raiz)}/${rama.replace(/[^A-Za-z0-9._-]/g, '_')}`
+  // git pide que la carpeta exista; escribir esta nota la crea.
+  await $.fs.write(`${carpeta}/LEEME.txt`, `Copia temporal de los documentos de la rama ${rama} de ${raiz}, para Abrir del panel de la SF. Se puede borrar.\n`)
+  const git = gitEn($, raiz)
+  const sacar = (lista: string[]) => git(['--literal-pathspecs', '--work-tree', carpeta, 'restore', '--source', rama, '--worktree', '--', ...lista])
+  const r = await sacar(rutas)
+  if (r.exitCode !== 0) return { error: motivoGit(r) }
+  const recursos = new Set<string>()
+  for (const ruta of rutas) {
+    const html = await $.fs.read(`${carpeta}/${ruta}`).catch(() => '')
+    for (const x of recursosDe(html, ruta)) if (!rutas.includes(x)) recursos.add(x)
+  }
+  for (const x of IDENTIDAD) if (!rutas.includes(x)) recursos.add(x)
+  // Solo los que están en la rama: restore no saca ninguno si falta uno.
+  const l = await git(['--literal-pathspecs', 'ls-tree', '-z', '--full-tree', '--name-only', rama, '--', ...recursos])
+  const hay = l.exitCode === 0 ? l.stdout.split('\0').filter(Boolean) : []
+  if (hay.length) await sacar(hay)
+  return { carpeta }
+}
+
+// Los recursos que carga un .html, relativos a la raíz del repositorio: los `src` y los `href` de <link> con ruta
+// relativa (ni URL, ni absoluta, ni ancla, ni data:), resueltos desde la carpeta del documento; sin los que salen del
+// repositorio. Los enlaces <a> a otros documentos no cuentan: no hacen falta para verlo.
+export function recursosDe(html: string, ruta: string): string[] {
+  const refs = [
+    ...[...html.matchAll(/<[a-z][a-z0-9-]*\b[^>]*?\ssrc\s*=\s*["']([^"']+)["']/gi)].map(m => m[1]!),
+    ...[...html.matchAll(/<link\b[^>]*?\shref\s*=\s*["']([^"']+)["']/gi)].map(m => m[1]!),
+  ]
+  const base = ruta.split('/').slice(0, -1)
+  const lista: string[] = []
+  for (const ref of refs) {
+    const limpio = ref.trim().replace(/[?#].*$/, '')
+    if (!limpio || /^[a-z][a-z0-9+.-]*:/i.test(limpio) || limpio.startsWith('/')) continue
+    let decodificado = limpio
+    try {
+      decodificado = decodeURIComponent(limpio)
+    } catch {
+      // Un % suelto: la ruta, tal cual.
+    }
+    const partes = [...base]
+    let sale = false
+    for (const p of decodificado.split('/')) {
+      if (p === '' || p === '.') continue
+      if (p !== '..') partes.push(p)
+      else if (partes.length) partes.pop()
+      else sale = true
+    }
+    const final = partes.join('/')
+    if (!sale && final && !lista.includes(final)) lista.push(final)
+  }
+  return lista
 }
 
 // El botón de Cerradas: quita de la lista las cerradas (C), las descartadas (D) y las revertidas (R, de antes de la

@@ -11,7 +11,7 @@ import { lineaFoco, numeroTarea, recordatorioFoco } from './recordatorio'
 // el recordatorio de que lo que traen sus avisos de otras tareas va como off-topic (decisión 357, 9 y 10).
 
 const estado = atom({ plugin: 'sf', key: 'estado' } as const, null, {
-  shape: 'estado-17',
+  shape: 'estado-20',
 })
 
 // A los 10 minutos sin ningún prompt desde el último turno del principal (decisión 332).

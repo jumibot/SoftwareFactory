@@ -384,6 +384,9 @@ export async function leerEstado($: $, desde = 0): Promise<Estado> {
     realimentacion: null,
     rama: null,
     ramas: {},
+    documentos: {},
+    documentosProyecto: [],
+    titulosProyecto: {},
     ...(await subagentesDeTareas($)),
     mergeadas: {},
     salidas: [],
@@ -420,6 +423,14 @@ export async function leerEstado($: $, desde = 0): Promise<Estado> {
   if (git) {
     base.rama = await ramaActiva($, git)
     for (const p of base.peticiones) if (p.rama && !(p.rama in base.ramas)) base.ramas[p.rama] = await existeRama($, git, p.rama)
+    // Los documentos de cada rama que existe (decisión 396): con alguno, su tarea lleva Abrir.
+    const documentos: Record<string, string[]> = {}
+    for (const rama of Object.keys(base.ramas)) if (base.ramas[rama]) documentos[rama] = await documentosDeRama($, raiz, rama, git).catch(() => [])
+    base.documentos = documentos
+    // Los .html de develop y sus títulos, para el árbol de Documentos (decisión 468).
+    const deDevelop = await leerDocumentosDevelop($, raiz, git).catch(() => ({ rutas: [], titulos: {} }))
+    base.documentosProyecto = deDevelop.rutas
+    base.titulosProyecto = deDevelop.titulos
     base.mergeadas = await leerMergeadas($, raiz, git).catch(() => ({}))
     // Solo las de la sesión: las cerradas antes ya no salen en Cerradas.
     const conCierre = [...base.peticiones, ...base.salidas].filter(t => ultimoCierre(t.historial, desde) !== null)
@@ -691,6 +702,82 @@ export async function leerMergeadas($: $, raiz: string, git: Git, fresco = false
   const mergeadas = tareasEnDevelop(r.stdout.split(/\r?\n/))
   mergeadasLeidas = { raiz, commit, mergeadas }
   return mergeadas
+}
+
+// Los documentos de una rama: los .html que cambia respecto a develop, todos, sin los borrados; los saca git (tarea
+// 206). Son los que abre Activar rama y, sin activarla, el Abrir de su tarea (decisión 396); vacío si git falla. Con
+// `git`, lo leído se guarda con los commits de develop y de la rama, y git solo se ejecuta cuando alguno cambia, como
+// en leerMergeadas: así lo usa la lectura del panel, para saber qué tareas llevan Abrir.
+const documentosLeidos = new Map<string, { develop: string | null; commit: string | null; rutas: string[] }>()
+export async function documentosDeRama($: $, raiz: string, rama: string, git?: Git): Promise<string[]> {
+  const clave = `${raiz}\0${rama}`
+  const develop = git ? await commitRama($, git, 'develop') : null
+  const commit = git ? await commitRama($, git, rama) : null
+  const leido = documentosLeidos.get(clave)
+  if (git && leido && leido.develop === develop && leido.commit === commit) return leido.rutas
+  const r = await $.process
+    .run(['git', 'diff', '-z', '--name-only', '--diff-filter=d', `develop...${rama}`, '--', '*.html'], { cwd: raiz })
+    .catch(() => null)
+  if (!r || r.exitCode !== 0) return []
+  const rutas = r.stdout.split('\0').filter(Boolean)
+  if (git) documentosLeidos.set(clave, { develop, commit, rutas })
+  return rutas
+}
+
+// Los .html que hay en develop, para el árbol de Documentos (decisión 468): los lista git ls-tree, sin copiarlos.
+// Vacío si git falla. Lo usa Abrir, al momento, para saber si el documento sigue en develop.
+export async function documentosDeDevelop($: $, raiz: string): Promise<string[]> {
+  const r = await $.process.run(['git', 'ls-tree', '-r', '-z', '--name-only', 'develop'], { cwd: raiz }).catch(() => null)
+  if (!r || r.exitCode !== 0) return []
+  return r.stdout.split('\0').filter(x => /\.html?$/i.test(x))
+}
+
+// Los .html de develop y el título de cada uno, para el árbol de Documentos (decisión 468, precisada por el
+// propietario: el nombre de un documento es su título). Los títulos salen de una sola orden, git grep en develop, sin
+// copiar ni leer los archivos uno a uno: el primer <title> de cada uno o, sin él, su primer <h1> (tituloDe). Lo leído
+// se guarda con el commit de develop y git solo se ejecuta cuando cambia, como documentosDeRama: el panel no va más
+// lento. Vacío sin develop.
+const documentosDevelop = new Map<string, { commit: string; rutas: string[]; titulos: Record<string, string> }>()
+export async function leerDocumentosDevelop($: $, raiz: string, git: Git): Promise<{ rutas: string[]; titulos: Record<string, string> }> {
+  const commit = await commitRama($, git, 'develop')
+  if (commit === null) return { rutas: [], titulos: {} }
+  const leido = documentosDevelop.get(raiz)
+  if (leido && leido.commit === commit) return leido
+  const rutas = await documentosDeDevelop($, raiz)
+  const r = await $.process
+    .run(['git', 'grep', '-I', '-i', '-o', '-E', '-e', '<title>[^<]*', '-e', '<h1[^>]*>[^<]*', 'develop', '--', '*.html', '*.htm'], { cwd: raiz })
+    .catch(() => null)
+  // git grep sale con 1 si no encuentra nada: sin títulos, los nombres salen de la ruta.
+  const titulos = r && r.exitCode === 0 ? titulosDeGrep(r.stdout) : {}
+  documentosDevelop.set(raiz, { commit, rutas, titulos })
+  return { rutas, titulos }
+}
+
+// De la salida de git grep (develop:<ruta>:<coincidencia>, una por línea), el título de cada ruta: su <title> o, sin él,
+// su <h1>, el primero de cada uno.
+export function titulosDeGrep(salida: string): Record<string, string> {
+  const title: Record<string, string> = {}
+  const h1: Record<string, string> = {}
+  for (const linea of salida.split(/\r?\n/)) {
+    const m = /^develop:(.+?):(<(title|h1)\b[^>]*>)(.*)$/i.exec(linea)
+    if (!m) continue
+    const texto = tituloDe(m[4]!)
+    const donde = m[3]!.toLowerCase() === 'title' ? title : h1
+    if (texto && !(m[1]! in donde)) donde[m[1]!] = texto
+  }
+  return { ...h1, ...title }
+}
+
+// El texto de un título: sin entidades HTML, sin espacios de más y sin el tipo de documento que el generador pone
+// detrás («Cómo funciona el panel · Documento de visión» → «Cómo funciona el panel»).
+export function tituloDe(crudo: string): string {
+  const entidades: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
+  const texto = crudo
+    .replace(/&#(x[0-9a-f]+|\d+);/gi, (_, n: string) => String.fromCodePoint(n[0] === 'x' || n[0] === 'X' ? parseInt(n.slice(1), 16) : Number(n)))
+    .replace(/&([a-z]+);/gi, (x, n: string) => entidades[n.toLowerCase()] ?? x)
+    .replace(/\s+/g, ' ')
+    .trim()
+  return texto.split(' · ')[0]!.trim()
 }
 
 // Pasos de una tarea (no son tareas ni llevan número): texto y estado. Los que no se entienden se ignoran.
