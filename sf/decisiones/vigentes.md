@@ -4,7 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
-| 464 | 2026-11-28 | [Las dos salidas de una decisión van al mismo nivel: la condición antes y sus consecuencias juntas después](464-2026-11-28-las-dos-salidas-de-una-decision-van-al-mismo-nivel-una-junto-a-otra-bajo-la-decision.md) |
+| 464 | 2026-11-28 | [Las dos salidas de una decisión van al mismo nivel, con la condición centrada entre ellas](464-2026-11-28-las-dos-salidas-de-una-decision-van-al-mismo-nivel-una-junto-a-otra-bajo-la-decision.md) |
 | 463 | 2026-11-28 | [Lo exterior va al lado de su caja o carpeta, en el lado que da afuera, no al otro lado de la figura](463-2026-11-28-lo-exterior-va-al-lado-de-su-caja-o-carpeta-en-el-lado-que-da-afuera-no-al-otro-lado-de-la-figura.md) |
 | 462 | 2026-11-28 | [Volver a abrir una página que ya está abierta la recarga en su propia pestaña](462-2026-11-28-volver-a-abrir-una-pagina-que-ya-esta-abierta-la-recarga-en-su-propia-pestana.md) |
 | 461 | 2026-11-28 | [La próxima versión de la SF es la 2.0.0, con las páginas que contestan y la skill de diagramas nueva](461-2026-11-28-la-proxima-version-de-la-sf-es-la-2-0-0-con-las-paginas-que-contestan-y-la-skill-de-diagramas-nueva.md) |
