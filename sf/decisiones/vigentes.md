@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 454 | 2026-11-28 | [En el ordenador, la vertical usa el ancho que hay y admite varias columnas](454-2026-11-28-en-el-ordenador-la-vertical-usa-el-ancho-que-hay-y-admite-varias-columnas.md) |
 | 453 | 2026-11-28 | [Cada caja va cerca de las cajas con las que se une, no debajo de otras que no son suyas](453-2026-11-28-cada-caja-va-cerca-de-las-cajas-con-las-que-se-une-no-debajo-de-otras-que-no-son-suyas.md) |
 | 452 | 2026-11-28 | [La salida lateral de una decisión va en una columna al lado, a su altura](452-2026-11-28-la-salida-lateral-de-una-decision-va-en-una-columna-al-lado-a-su-altura.md) |
 | 451 | 2026-11-28 | [Cada conexión con el exterior va al lado de la caja o carpeta con la que se une](451-2026-11-28-cada-conexion-con-el-exterior-va-al-lado-de-la-caja-o-carpeta-con-la-que-se-une.md) |
