@@ -1,0 +1,56 @@
+/* Comentarios en la página (comentarios.js, tarea 475): la ventana para comentar con Ctrl+clic, la marca del punto y la
+ * pastilla de los comentarios sin enviar. Mismo diseño que los avisos del centro. Solo usa las variables del tema; no sale al imprimir. */
+.sf-cm-marca { position: absolute; z-index: 59; width: 1rem; height: 1rem; margin: -.5rem 0 0 -.5rem; border-radius: 50%; pointer-events: none;
+  background: var(--primario); border: 2px solid var(--tinta-oscura, #222); box-shadow: 0 0 0 3px var(--superficie, #fff); }
+.sf-cm-ventana { position: fixed; z-index: 61; box-sizing: border-box; width: min(34rem, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto; padding: 1rem 1.2rem 1rem;
+  background: var(--tinta-oscura, #222); color: var(--superficie, #fff); border: 1.5px solid var(--primario); border-radius: calc(var(--esquinas, 6px) + 4px);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, .3); font-size: .9375rem; animation: sf-entra-cm .2s ease-out; }
+@keyframes sf-entra-cm { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sf-cm-ventana { animation: none; } }
+.sf-cm-ventana p { margin: 0; }
+.sf-cm-cabecera { display: flex; align-items: center; gap: .6rem; margin: -.25rem -.4rem 0; padding: .25rem .4rem; cursor: grab; touch-action: none; user-select: none; }
+.sf-cm-ventana.moviendo .sf-cm-cabecera { cursor: grabbing; }
+.sf-cm-asa { width: 1.1rem; height: .7rem; flex: none; background: radial-gradient(circle, currentColor 1.3px, transparent 1.6px) 0 0 / 6px 6px; opacity: .6; }
+.sf-cm-titulo { font-size: 1.0625rem; font-weight: 750; }
+.sf-cm-donde { margin-top: .2rem !important; font-size: .8125rem; line-height: 1.35; opacity: .85; overflow-wrap: anywhere; }
+.sf-cm-texto { display: block; box-sizing: border-box; width: 100%; margin-top: .7rem; padding: .55rem .65rem; font: inherit; font-size: .9375rem; line-height: 1.4; resize: vertical;
+  min-height: 9rem; background: var(--superficie, #fff); color: var(--texto, #111); border: 1.5px solid var(--borde, #888); border-radius: var(--esquinas, 6px); }
+.sf-cm-texto:focus-visible { outline: 3px solid var(--acento, var(--primario)); outline-offset: 1px; }
+.sf-cm-estado { min-height: 1.2em; margin-top: .45rem !important; font-size: .8125rem; font-weight: 700; }
+.sf-cm-botones { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .5rem; }
+.sf-cm-botones button, .sf-cm-pendientes button { font: inherit; font-size: .875rem; font-weight: 700; cursor: pointer; padding: .45rem 1rem; border-radius: var(--esquinas, 6px);
+  border: 1.5px solid var(--superficie, #fff); background: transparent; color: var(--superficie, #fff); }
+.sf-cm-botones .sf-cm-enviar { background: var(--primario); color: var(--sobre-primario, #fff); border-color: var(--primario); }
+.sf-cm-botones button:disabled { opacity: .5; cursor: default; }
+.sf-cm-botones button:focus-visible, .sf-cm-pendientes button:focus-visible { outline: 3px solid var(--acento, #fff); outline-offset: 2px; }
+.sf-cm-ayuda { margin-top: .6rem !important; font-size: .75rem; opacity: .7; }
+.sf-cm-pendientes { position: fixed; z-index: 58; left: 1rem; bottom: 1rem; max-width: calc(100vw - 2rem); display: flex; align-items: center; gap: .7rem; padding: .55rem .8rem;
+  background: var(--tinta-oscura, #222); color: var(--superficie, #fff); border: 1.5px solid var(--error, #b3261e); border-radius: calc(var(--esquinas, 6px) + 4px); font-size: .8125rem; font-weight: 700; }
+.sf-cm-pendientes button { padding: .25rem .7rem; font-size: .75rem; }
+/* La herramienta «Comentarios»: el botón sobre la selección y la lista de comentarios, con su sitio. */
+.herramienta .sf-cm-comentar { align-self: flex-start; }
+.sf-cm-tool-ayuda { font-size: .8125rem; color: var(--texto-suave); }
+.sf-cm-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.sf-cm-lista button.sf-cm-item { display: grid; gap: .2rem; width: 100%; text-align: left; font-weight: 400; background: var(--superficie); color: var(--texto);
+  border: 1px solid var(--borde); padding: .5rem .6rem; }
+.sf-cm-lista button.sf-cm-item:hover { background: var(--fondo); border-color: var(--primario); color: var(--texto); }
+.sf-cm-item-texto { font-size: .8125rem; line-height: 1.35; overflow-wrap: anywhere; }
+.sf-cm-item-donde { font-size: .6875rem; color: var(--texto-suave); overflow-wrap: anywhere; }
+.sf-cm-item-estado { justify-self: start; font-size: .6875rem; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; padding: .05rem .5rem; border-radius: 999px; }
+.sf-cm-item-estado.enviado { background: var(--primario); color: var(--sobre-primario, #fff); }
+.sf-cm-item-estado.sin-enviar { background: var(--superficie); color: var(--error, #b3261e); border: 1.5px dashed var(--error, #b3261e); }
+.sf-cm-item-resp { font-size: .75rem; line-height: 1.35; font-weight: 700; color: var(--primario-texto, var(--primario)); overflow-wrap: anywhere; border-left: 3px solid var(--primario); padding-left: .45rem; }
+.sf-cm-item-resp[hidden] { display: none; }
+.sf-cm-fila { position: relative; }
+.sf-cm-fila .sf-cm-quitar { position: absolute; top: .25rem; right: .3rem; width: 1.5rem; height: 1.5rem; padding: 0; display: grid; place-items: center; font-size: 1rem; line-height: 1;
+  background: transparent; color: var(--texto-suave); border: 0; border-radius: 50%; }
+.sf-cm-fila .sf-cm-quitar:hover { background: var(--fondo); color: var(--error, #b3261e); }
+.sf-cm-fila .sf-cm-item { padding-right: 2rem; }
+.sf-cm-pie { display: grid; gap: .4rem; }
+.sf-cm-pie[hidden], .sf-cm-pie [hidden] { display: none; }
+.sf-cm-deshacer { margin: 0; font-size: .75rem; font-weight: 700; color: var(--texto-suave); }
+.herramienta .sf-cm-limpiar, .herramienta .sf-cm-deshacer-b { align-self: flex-start; padding: .25rem .7rem; font-size: .75rem; background: var(--superficie); color: var(--primario-texto, var(--primario)); border: 1px solid var(--primario); }
+@keyframes sf-cm-destello { from { box-shadow: 0 0 0 4px var(--acento, var(--primario)); } to { box-shadow: 0 0 0 4px transparent; } }
+.sf-cm-destello { animation: sf-cm-destello 1.8s ease-out; }
+@media (prefers-reduced-motion: reduce) { .sf-cm-destello { animation: none; outline: 3px solid var(--acento, var(--primario)); } }
+@media print { .sf-cm { display: none !important; } }

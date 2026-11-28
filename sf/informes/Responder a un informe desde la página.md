@@ -2,54 +2,31 @@
 antetitulo: Software Factory · Informe de diseño · Noviembre 2026
 lema: Un servidor local para las páginas de la SF; // tus respuestas llegan al chat como un mensaje tuyo.
 subtitulo: Cómo puede una página generada por la SF hablar con la sesión de Claude Code, con las respuestas de un informe como primer uso, qué ofrece hoy el mod, qué diseño se recomienda y qué protege.
-version: Versión 2.3 · 27/11/2026
-estado: Propuesta · Tarea 475
+version: Versión 2.6 · 28/11/2026
+estado: Decidido · Tarea 475
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
 menu: secciones
 tipo: Informe de diseño
-pie: Informe de la tarea «Contestar las preguntas de un informe desde la página y que las respuestas lleguen a Claude» (475). Parte del código del mod de la SF (register.tsx, avisos.ts, cola.ts, lectura.ts, python.ts), de la API de mods de esta versión de Claude Code (claude-code.d.ts y reference.md de la skill plugin-authoring), del kit de documentos (herramientas.js, codigo.js) y de la decisión «El servidor local sf_proxy escucha cualquier petición de una página generada por la SF, con un token por apertura y las peticiones numeradas» (416). Espera la decisión del propietario de la Software Factory sobre las preguntas abiertas.
+pie: Informe de la tarea «Contestar las preguntas de un informe desde la página y que las respuestas lleguen a Claude» (475). Parte del código del mod de la SF (register.tsx, avisos.ts, cola.ts, lectura.ts, python.ts), de la API de mods de esta versión de Claude Code (claude-code.d.ts y reference.md de la skill plugin-authoring), del kit de documentos (herramientas.js, codigo.js, respuestas.js) y de las decisiones del propietario de la Software Factory sobre sf_proxy (416), los fronts (417 y 419) y cómo se abre una página conectada (434). Todas las preguntas están decididas.
 ---
 # Responder a un informe desde la página
 
-## Resumen | sf_proxy: un servidor local genérico, con un token por apertura y peticiones numeradas | Resumen {#resumen}
+## Resumen | Contestar y comentar desde la página, y que llegue a Claude | Resumen {#resumen}
 
-Por decisión del propietario (416), **el mod de la SF levanta en el propio ordenador un servidor genérico, `sf_proxy`**, solo en `127.0.0.1` (la dirección que no sale de la máquina). Cada `sf_proxy` vale solo para **una sesión concreta de Claude**: lo que le llega va a esa sesión y muere con ella. No recoge solo respuestas de informes: **atiende cualquier petición de una página que haya generado la SF**, para poder montar interfaces externas con él. Lo que lo protege es doble: la página la ha generado Claude y la sirve el propio servidor, **cada vez que se abre una página interactiva lleva un token nuevo**, y **cada petición va numerada**: el servidor rechaza un número repetido o anterior, así que ninguna petición vale dos veces. Sin token válido, no atiende. El propietario lo usará de momento solo en su ordenador y no pidió limitar las peticiones a tipos declarados.
+Esta tarea hace que **una página de la SF se pueda contestar y comentar, y que lo que escribas llegue a Claude**. En un informe se elige en cada pregunta y se pulsa «Enviar todas»; sobre cualquier punto de una página se hace Ctrl+clic (o se selecciona un texto y se pulsa «Comentar») y se escribe el comentario. Lo enviado llega al chat como un mensaje del propietario, con lo elegido o con el sitio exacto del comentario; Claude lo registra o lo aplica, y la página abierta se pone al día.
 
-**La respuesta de un informe es el primer uso.** En las fichas de preguntas se elige y se pulsa «Enviar»; la página manda una petición con las elecciones, y el mod la pone en el chat como un mensaje del propietario, con el título del informe y cada pregunta con su elección y su matiz. El principal las registra en el informe y en las decisiones, como hace hoy con las que se escriben a mano. Cualquier otra interfaz futura usa el mismo camino: su petición llega al chat, o a quien la atienda.
+Para eso, por decisión del propietario (416), **el mod de la SF levanta en el propio ordenador un servidor, `sf_proxy`**, para una sola sesión de Claude: sirve las páginas interactivas que genera la SF y pasa sus peticiones al chat. Es genérico: atiende cualquier petición de una página de la SF, para poder montar otras interfaces con él. Solo escucha en el propio ordenador y cada apertura lleva su token; las medidas, en [Seguridad](#seguridad).
 
-La API de mods no deja al mod escuchar en un puerto, pero sí lanzar un proceso hijo que vive con la sesión (`$.process.spawn`). Ese hijo es un script de Python, requisito ya de la SF. Para escribir en el chat, el mod usa lo que ya usa el panel: `$.prompt.submit` como mensaje del propietario, que espera a que Claude acabe lo que hace y, tras un Esc, deja el texto escrito en el prompt.
+**La respuesta de un informe es el primer uso.** El mod pone las elecciones en el chat con el título del informe y cada pregunta con su elección y su matiz; el principal las registra en el informe y en las decisiones, como con las que se escriben a mano. Cada documento con preguntas es un front, con su propio modo de enviar (417 y 419).
 
-**Cada documento con preguntas es un front, una interfaz a su medida** (417): el servidor y el camino al chat son comunes, y cada front define cómo envía lo suyo. El propietario aceptó las cinco recomendaciones de las preguntas anteriores (417) y quedan **dos preguntas abiertas**: cómo envía la información un front ([Cómo envía un front lo que se contesta (7)](#p7)) y si el documento también recibe y se actualiza en su sitio ([Si el documento recibe y se actualiza en su sitio (8)](#p8)). Todo se implementa en esta misma tarea.
+**Una página conectada solo se abre por `sf_proxy`, nunca desde el disco** (434). Claude la abre con una herramienta del mod, `mcp__sf__abrir_pagina`, que enciende `sf_proxy`, registra la página con su token nuevo y abre el navegador en su dirección; la misma herramienta manda avisos a la página abierta. `/sf_abrir` y Activar rama usan el mismo camino, y Abrir del panel lo usará (tarea 452). Abierta desde el disco, la página se lee igual, pero no se contesta: dice «Para contestar, ábrela desde Claude».
 
-[Ver las dos preguntas abiertas](#por-decidir){: .salto}
+**No queda ninguna pregunta abierta**: las ocho están decididas (416, 417 y 419), y todo se implementa en esta misma tarea.
 
-<figure class="vertical" style="margin:1.8rem 0 1.4rem;">
-<svg viewBox="0 0 560 470" width="100%" role="img" aria-label="El recorrido de una petición: la página generada por la SF, servida desde 127.0.0.1 con su token, manda una petición numerada a sf_proxy; sf_proxy, hijo del mod y de una sola sesión, comprueba el token y el número y se la pasa al mod; el mod la pone en el chat como mensaje del propietario o la entrega a quien la atiende; el principal actúa, por ejemplo registra las respuestas en el informe y en las decisiones" style="font-family:var(--fuente-texto);display:block">
-<rect x="10" y="10" width="440" height="70" rx="10" fill="none" style="stroke:var(--primario-linea)" stroke-width="1.5"/>
-<text x="26" y="40" font-size="18" font-weight="700" style="fill:var(--oscuro)">La página generada por la SF</text>
-<text x="26" y="64" font-size="15" style="fill:var(--texto-suave)">token por apertura; petición numerada</text>
-<rect x="10" y="105" width="440" height="70" rx="10" fill="none" style="stroke:var(--primario-linea)" stroke-width="1.5"/>
-<text x="26" y="135" font-size="18" font-weight="700" style="fill:var(--oscuro)">sf_proxy, en 127.0.0.1</text>
-<text x="26" y="159" font-size="15" style="fill:var(--texto-suave)">de una sesión; token y número, o no atiende</text>
-<rect x="10" y="200" width="440" height="70" rx="10" fill="none" style="stroke:var(--primario)" stroke-width="2.5"/>
-<text x="26" y="230" font-size="18" font-weight="700" style="fill:var(--oscuro)">El mod de la SF</text>
-<text x="26" y="254" font-size="15" style="fill:var(--texto-suave)">lee la petición y la encamina</text>
-<rect x="10" y="295" width="440" height="70" rx="10" fill="none" style="stroke:var(--primario-linea)" stroke-width="1.5"/>
-<text x="26" y="325" font-size="18" font-weight="700" style="fill:var(--oscuro)">El chat, o quien la atienda</text>
-<text x="26" y="349" font-size="15" style="fill:var(--texto-suave)">un mensaje tuyo con lo que manda la página</text>
-<rect x="10" y="390" width="440" height="70" rx="10" fill="none" style="stroke:var(--primario-linea)" stroke-width="1.5"/>
-<text x="26" y="420" font-size="18" font-weight="700" style="fill:var(--oscuro)">El principal</text>
-<text x="26" y="444" font-size="15" style="fill:var(--texto-suave)">actúa; con un informe, lo registra</text>
-<path d="M230 80 V105 M230 175 V200 M230 270 V295 M230 365 V390" style="stroke:var(--texto-suave)" stroke-width="1.5" fill="none"/>
-<path d="M224 99 L230 105 L236 99 M224 194 L230 200 L236 194 M224 289 L230 295 L236 289 M224 384 L230 390 L236 384" style="stroke:var(--texto-suave)" stroke-width="1.5" fill="none"/>
-<path d="M450 140 H490 V45 H456" style="stroke:var(--texto-suave)" stroke-width="1.5" stroke-dasharray="5 4" fill="none"/>
-<path d="M462 39 L456 45 L462 51" style="stroke:var(--texto-suave)" stroke-width="1.5" fill="none"/>
-<text x="498" y="98" font-size="13" style="fill:var(--texto-suave)">acuse a</text>
-<text x="498" y="114" font-size="13" style="fill:var(--texto-suave)">la página</text>
-</svg>
-<figcaption><em>Una petición recorre siempre el mismo camino; lo que cambia es qué es y quién la atiende.</em></figcaption>
-</figure>
+[Ver lo decidido](#decidido){: .salto}
+
+![](diagramas/recorrido-peticion.diagrama)
 
 ## Lo que hay hoy | Qué permite cada pieza, comprobado en el código y la documentación | Lo que hay {#lo-que-hay}
 
@@ -89,39 +66,24 @@ El motor conoce los mensajes que llegan por un **canal** de un servidor MCP (ori
 
 - **Quién lo levanta, y para quién.** El mod, solo en la sesión que tiene la SF activa en el proyecto (decisión «Una sola sesión con la SF por proyecto», 193). Cada `sf_proxy` es de **una sesión concreta**: lo que le llega va a esa sesión, nunca a otra, y muere con ella (no sobrevive a `/clear` de la sesión ni a su cierre). Lanza `tools/sf_proxy.py` del plugin con `$.process.spawn` y el Python detectado, y le pasa por la entrada estándar, al arrancar, la carpeta del proyecto, el puerto preferido y el secreto de la sesión. Con `/sf_forzar_inactiva` o al cerrar la sesión, el mod lo para; con `/reload-plugins` muere el hijo y el siguiente arranque lo levanta de nuevo. Cuándo se enciende es la pregunta [Cuándo está encendido el servidor (2)](#p2).
 - **El puerto.** La primera vez lo elige el sistema y el mod lo guarda por proyecto en `$.store`; las siguientes veces se pide el mismo y, si está ocupado, otro. El hijo escribe el puerto en su primera línea.
-- **La página es de la SF.** Una página interactiva la genera Claude con el generador de documentos (o con una skill que lo haga) y solo se abre por la SF: Abrir en el panel o la orden de cada vuelta de un documento (decisiones «El botón Abrir de una tarea abre su documento», 396, y «Cada vuelta de un documento la lleva a develop una sola orden», 393). Al abrirla, la orden pide al servidor que la **registre**, y el servidor solo sirve páginas registradas: una web cualquiera, o un archivo que no abrió la SF, no es una página suya.
+- **La página es de la SF.** Una página interactiva la genera Claude con el generador de documentos (o con una skill que lo haga) y solo se abre por la SF, con la herramienta del mod (ver [Cómo se abre una página conectada](#diseno-abrir)). Al abrirla, la herramienta pide al servidor que la **registre**, y el servidor solo sirve páginas registradas: una web cualquiera, o un archivo que no abrió la SF, no es una página suya.
 - **El token, nuevo en cada apertura.** Al registrar la página, el servidor genera un token aleatorio (nuevo cada vez, no derivado del anterior) y abre `http://127.0.0.1:<puerto>/<ruta>?t=<token>`. Al servirla, pone el token dentro de la página (`window.SF`). El HTML del repositorio no cambia ni lleva ningún token. Abrir de nuevo la página da otro token y deja de valer el anterior de esa página; con una sesión nueva, valen solo los nuevos.
 - **Cada petición, numerada.** La página lleva un contador y manda un número creciente en cada petición; `sf_proxy` guarda el último aceptado por página y rechaza un número repetido o anterior. Así una petición copiada o repetida no vale dos veces. Se descartó renovar el token en cada llamada: en local aporta poco (quien roba el token ya lee la página) y es frágil, porque la página consulta cada pocos segundos y con dos pestañas o una respuesta perdida quedaría bloqueada.
 - **Cualquier petición.** `sf_proxy` atiende cualquier petición de una página con token válido y número nuevo (ruta, método y cuerpo libres, hasta el tamaño máximo). No hay lista de tipos declarados: así se pueden montar interfaces nuevas sin tocar el servidor. Lo que la petición **hace** lo decide quien la atiende (ver más abajo).
-- **Abierta desde el disco**, con doble clic o desde otra carpeta, la página no tiene puerto ni token: no es una página abierta por la SF. Las fichas de preguntas se pueden elegir igual y su botón es «Copiar las respuestas»; la página dice cómo abrirla conectada: con Abrir, desde el panel.
+- **Abierta desde el disco**, con doble clic o desde otra carpeta, la página no tiene puerto ni token: no es una página abierta por la SF, y no se conecta (434). Se lee igual, pero no se contesta: las fichas no llevan controles para elegir y la barra dice «Para contestar, ábrela desde Claude».
 
-### La seguridad, ajustada a esto {#diseno-seguridad}
+### Cómo se abre una página conectada {#diseno-abrir}
 
-La decisión (416) fija la protección: página generada por la SF y token nuevo en cada apertura, para uso local. Se mantiene el resto de lo barato, sin limitar tipos de petición, porque no cuesta nada ni quita lo genérico.
+Una página conectada (un documento con preguntas abiertas, una página de decisión) se sirve siempre por `sf_proxy`, con su token nuevo, y nunca se abre desde el disco (434). Un archivo abierto con doble clic no lleva token, y conectarlo desde el disco dejaría que cualquier HTML del equipo hablara al chat como el propietario.
 
-::: columnas 2
+- **La herramienta del mod.** Claude abre la página con `mcp__sf__abrir_pagina` y la ruta del `.html`, relativa al proyecto o absoluta. La herramienta enciende `sf_proxy` si no lo está, registra la página, abre el navegador en su dirección y devuelve el nombre y la dirección de la página. Así Claude la abre en cuanto la prepara, sin que el propietario escriba una orden.
+- **Los avisos.** Con `aviso`, la misma herramienta no abre la página: manda ese texto a la que ya está abierta, que lo enseña en su barra. Abrirla otra vez le daría un token nuevo y dejaría sin conexión la abierta.
+- **Sin `sf_proxy`, no se abre.** Si la SF está apagada en la sesión, no hay Python o el servidor no responde, la herramienta lo dice con el motivo y no abre el archivo del disco.
+- **El mismo camino para todo.** `/sf_abrir <ruta del .html>` usa el mismo código que la herramienta. Activar rama abre por `sf_proxy` los `.html` de la rama que son páginas conectadas, y los demás como siempre. El botón Abrir del panel lo usará cuando exista (tarea 452).
 
-**Lo que decide 416**
+### La seguridad {#diseno-seguridad}
 
-- Escucha solo en `127.0.0.1`, nunca en todas las interfaces: nada de fuera de la máquina llega al puerto.
-- Solo sirve páginas registradas por la SF al abrirlas; sin token válido, no atiende ninguna petición.
-- El token es aleatorio, nuevo en cada apertura (invalida el anterior de esa página) y solo vive mientras dura la sesión; no se guarda en git.
-- Cada petición va numerada y se rechaza un número repetido o anterior.
-- Cada `sf_proxy` es de una sola sesión: lo que le llega va a ella y muere con ella.
-- No hay lista de tipos de petición: el servidor las atiende todas.
-
-|||
-
-**Lo que se añade sin limitar tipos**
-
-- Sin cabeceras CORS: ninguna web de internet lee lo que contesta.
-- Rechaza lo que no traiga el `Host` y el `Origin` del propio servidor, contra el truco de un dominio que apunta a `127.0.0.1` («rebinding»).
-- Limita el tamaño de la petición (64 KB) y su ritmo, para que una página con un fallo no llene el chat.
-- Guarda un registro de lo recibido, que se puede mirar si algo raro llega.
-
-:::
-
-**El límite que se acepta.** Con peticiones libres, cualquier página abierta por la SF, y quien tenga su token mientras dura, puede poner un texto en el chat como mensaje del propietario. Si un día se abre a otras personas o a otros equipos, habría que declarar tipos de petición, atar el token a cada página y no pasar texto libre al chat. Hoy no hace falta, y el propietario lo valoró y no lo pidió.
+La protección (416) es la que cabe en un servidor local de una sola sesión: solo escucha en el propio ordenador, sirve solo páginas que abrió la SF, da a cada apertura un token nuevo y numera cada petición. Cada medida, lo que impide y dónde se cumple, está en la sección [Seguridad](#seguridad).
 
 ### Cada documento con preguntas es un front {#diseno-front}
 
@@ -152,7 +114,7 @@ El **HTML del repositorio no cambia**: sigue siendo el documento estático, comp
 El generador común (`documento_a_html.py`) añade a cada pregunta abierta de `::: preguntas` lo que hace falta para contestarla. Su comportamiento vive en un script nuevo del kit, `respuestas.js`, que no sale al imprimir ni en la copia guardada:
 
 - elegir una opción (A, B, C…) pulsando en ella, con la recomendada marcada como hoy, y un campo «Matiz» opcional;
-- una barra fija «Enviar a Claude · N elegidas», solo con la página conectada; desde el disco, «Copiar las respuestas»;
+- una barra fija «Enviar a Claude · N elegidas» y «Copiar las respuestas», solo con la página conectada; desde el disco, sin controles y con «Para contestar, ábrela desde Claude» (434);
 - **el estado de cada ficha**, con su marca: *Abierta*, *Elegida* (guardada en el navegador, sin enviar), *Enviada* (el mod la ha recibido), *En el chat* (Claude ya la tiene o la verá al acabar lo que hace), *Escrita en tu prompt* (tras un Esc: pulsa Intro) y *Guardada aquí* (sin sesión);
 - al regenerar el informe con la pregunta `estado=decidida`, la ficha sale decidida y la página olvida lo que tenía guardado para ella.
 
@@ -180,6 +142,54 @@ Regístralas en el informe (una vuelta, con sf:informe_deliberativa) y en las de
 
 Si la sesión no está abierta, la petición falla. La página deja las elegidas en *Guardada aquí* y lo vuelve a intentar cada diez segundos mientras está abierta; «Copiar las respuestas» copia el mismo texto para pegarlo en el chat. Con una sesión nueva, el token anterior no vale: el servidor contesta «ábrela de nuevo desde la SF», y las elecciones siguen en el navegador.
 
+## Seguridad | Qué se protege, de qué y qué se acepta | Seguridad {#seguridad}
+
+`sf_proxy` es un servidor dentro del propio ordenador que puede poner texto en el chat como un mensaje del propietario. Por eso importa quién puede hablarle. La protección (416) es la que cabe en un uso local de una sola sesión: no limita los tipos de petición, porque eso quitaría lo genérico, y se queda en lo que no cuesta nada.
+
+### De qué se protege {#seguridad-riesgos}
+
+::: tarjetas 3
+
+### Otra web o programa {color=aviso icono=aviso}
+
+Una web de internet, o cualquier otro programa del equipo, que intente hablar con el servidor para poner texto en el chat o leer lo que contesta.
+
+### Una página que no es de la SF {color=aviso icono=documento}
+
+Un HTML cualquiera del equipo, abierto con doble clic, que se presente como página de la SF y escriba en el chat como si fuera el propietario.
+
+### Una petición repetida {color=aviso icono=rama}
+
+Una petición ya enviada, copiada o reenviada, que valga dos veces y repita una respuesta o un comentario.
+
+:::
+
+### Las medidas {#seguridad-medidas}
+
+| Medida | Qué impide | Cómo se cumple |
+|---|---|---|
+| Solo escucha en `127.0.0.1` | Que algo de fuera de la máquina llegue al puerto | El servidor se une a esa dirección, nunca a todas las interfaces, y en Windows no deja que otro proceso escuche en su puerto |
+| Solo sirve páginas que abrió la SF | Que un archivo cualquiera hable como una página de la SF | `mcp__sf__abrir_pagina` registra la página y solo se sirven las registradas; de su carpeta solo carga imágenes, estilos, letras y scripts, nunca otro `.html` ni archivos ocultos |
+| Un token nuevo en cada apertura | Que un enlace o un token viejo siga valiendo | El token es aleatorio (24 bytes), distinto cada vez y no derivado del anterior; el servidor lo pone dentro de la página servida y no se guarda en el repositorio |
+| Cada petición, numerada | Que una petición repetida valga dos veces | La página manda un número creciente y el servidor rechaza uno repetido o anterior al último aceptado de ese token |
+| Una sesión por servidor | Que lo recibido llegue a otra sesión | Cada `sf_proxy` pasa lo que recibe solo a la sesión que lo lanzó, y muere con ella |
+| `Host`, `Origin` y `Sec-Fetch-Site` propios | El truco de un dominio que apunta a `127.0.0.1` («rebinding») y las peticiones desde otra web | El servidor rechaza lo que no traiga el `Host` y el `Origin` del propio servidor, o venga de otro sitio |
+| Sin cabeceras CORS | Que una web de internet lea lo que contesta | No responde con ninguna cabecera de acceso entre orígenes, y el navegador lo respeta |
+| Tamaño y ritmo limitados | Que una página con un fallo llene el chat | Hasta 64 KB por petición, 10 por minuto y página, 30 por minuto en total |
+| Las rutas del mod, aparte | Que una página use los controles del servidor | Las rutas `/_mod/` piden la clave que solo lee el mod y rechazan cualquier petición con `Origin`, es decir, las de un navegador |
+| Registro de lo recibido | No enterarse si llega algo raro | Un archivo de la sesión apunta cada petición recibida, aceptada o rechazada |
+
+### Al abrir otra vez o recargar el mod {#seguridad-tokens}
+
+- **Abrir de nuevo una página** da un token nuevo. Si su pestaña sigue viva, no se abre otra: el token viejo sigue valiendo solo hasta que la pestaña pasa al nuevo (o ocho horas como mucho), para que lo elegido y no enviado no se pierda.
+- **Tras `/reload-plugins`**, el servidor nuevo recibe del mod las páginas abiertas con sus tokens, para que sus pestañas reconecten solas. El mod las guarda en el almacén de la sesión, que no sale de este ordenador; con una sesión nueva o `/clear`, se borran.
+
+### Lo que se acepta {#seguridad-limite}
+
+Con peticiones libres, cualquier página abierta por la SF, y quien tenga su token mientras dura, puede poner un texto en el chat como mensaje del propietario. El token va dentro de la página: quien pueda leerla, lo lee. El propietario lo valoró y no pidió limitarlo, porque hoy solo lo usa él en su ordenador.
+
+Si un día se abre a otras personas o a otros equipos, habría que declarar los tipos de petición, atar el token a cada página y no pasar texto libre al chat.
+
 ## Alternativas | Las otras formas de hacerlo, con sus pros y sus contras | Alternativas {#alternativas}
 
 ::: tarjetas 2 plegables
@@ -206,7 +216,7 @@ Si la sesión no está abierta, la petición falla. La página deja las elegidas
 
 **Pros:** el mismo archivo sirve con doble clic.
 
-**Contras:** Chrome trataría la llamada como de la red local y pediría permiso, o la bloquearía (sin probar). Todas las páginas del disco comparten el origen «null», y el servidor no las distingue: el token por apertura no se podría poner en la página.
+**Contras:** descartada por el propietario (434). Chrome trataría la llamada como de la red local y pediría permiso, o la bloquearía (sin probar). Todas las páginas del disco comparten el origen «null», y el servidor no las distingue: el token por apertura no se podría poner en la página, y cualquier HTML del equipo podría hablar al chat.
 
 ### Un archivo de respuestas que el mod vigila {color=aviso icono=carpeta}
 
@@ -238,16 +248,18 @@ Si la sesión no está abierta, la petición falla. La página deja las elegidas
 
 | Nº | Decisión | Qué fija aquí |
 | --- | --- | --- |
+| 434 | Claude abre las páginas conectadas con una herramienta del mod, siempre a través de sf_proxy | Una página conectada nunca se abre desde el disco. La herramienta `mcp__sf__abrir_pagina` la abre y le manda avisos; `/sf_abrir`, Activar rama y Abrir del panel van por el mismo camino. Desde el disco se lee y no se contesta. Ver [Cómo se abre una página conectada](#diseno-abrir). |
+| 419 | Un front envía todo junto al pulsar Enviar y se pone al día en su sitio sin cambiar solo de versión | Aceptadas las dos recomendaciones: [(7)](#p7) y [(8)](#p8). |
 | 417 | Las respuestas de una página llegan al chat y Claude las registra, y cada documento con preguntas es un front hecho a su medida | Aceptadas las cinco recomendaciones: [(6)](#p6), [(2)](#p2), [(3)](#p3), [(4)](#p4) y [(5)](#p5). Cada documento con preguntas es un front. |
 | 416 | El servidor local sf_proxy escucha cualquier petición de una página generada por la SF, con un token por apertura y las peticiones numeradas | `sf_proxy` es genérico, en `127.0.0.1`, de una sola sesión, con la página servida por él, un token nuevo en cada apertura y cada petición numerada. Resuelve [Cómo encuentra la página la sesión de Claude (1)](#p1) y marca el límite de la seguridad. |
 
 ## Por decidir | Lo que tiene que elegir el propietario | Por decidir {#por-decidir}
 
-Dos preguntas abiertas, nuevas. Las otras cinco las decidió el propietario (417) y la primera, la 416; se quedan abajo con su estado.
+Ninguna pregunta abierta. El propietario decidió las dos últimas (419), las cinco anteriores (417) y la primera (416); se quedan aquí con su estado.
 
 ::: preguntas 2 plegables
 
-### Cómo envía un front lo que se contesta (7) {recomendada=A} {: #p7}
+### Cómo envía un front lo que se contesta (7) {estado=decidida elegida=A recomendada=A} {: #p7}
 
 Cada documento con preguntas tendrá su interfaz propia. Hoy contestas en el chat, una cosa tras otra. Hay que decidir cuándo manda la página lo que has elegido, empezando por el informe deliberativo, que tiene entre una y diez preguntas y suele decidirse en una sentada.
 
@@ -266,7 +278,10 @@ Opción D
 Recomendación
 :   **A.** Es como decides hoy en el chat (una tanda de respuestas) y combina con lo decidido de mandar solo las elegidas: un mensaje, sin ruido y con la elección guardada en el navegador hasta enviarla. Si un informe largo lo pide, su front puede pasar a C sin tocar el servidor.
 
-### Si el documento recibe y se actualiza en su sitio (8) {recomendada=B} {: #p8}
+Decisión
+:   **A:** todo junto al pulsar «Enviar», con el borrador guardado en el navegador (decisión 419).
+
+### Si el documento recibe y se actualiza en su sitio (8) {estado=decidida elegida=B recomendada=B} {: #p8}
 
 Hoy el informe es un archivo que se abre: para ver una decisión registrada o una versión nueva, se regenera y se vuelve a abrir. Con `sf_proxy`, la página abierta puede además **recibir** algo y cambiar en su sitio, como una página única, sin recargar.
 
@@ -281,6 +296,9 @@ Opción C
 
 Recomendación
 :   **B.** Da el beneficio principal (ver la decisión registrada y los avisos sin reabrir) con consulta cada pocos segundos, que el diseño ya usa para el acuse. La versión nueva del informe se ofrece, no se aplica sola, para no cambiar el texto bajo quien lee. C se puede añadir luego a un front que lo necesite.
+
+Decisión
+:   **B:** la página se pone al día en su sitio con el estado y los avisos, y ofrece la versión nueva sin aplicarla sola (decisión 419).
 
 ### Qué pasa con una petición que no es una respuesta (6) {estado=decidida elegida=A recomendada=A} {: #p6}
 
@@ -379,7 +397,7 @@ Recomendación
 :   **A.** Es la única que no depende de un permiso del navegador y que permite poner un token nuevo en la página al servirla.
 
 Decisión
-:   **A, y genérico:** el servidor escucha cualquier petición de una página generada por la SF, con un token por apertura y las peticiones numeradas (decisión 416).
+:   **A, y genérico:** el servidor escucha cualquier petición de una página generada por la SF, con un token por apertura y las peticiones numeradas (decisión 416). Desde el disco, la página ya no se copia: solo se lee (decisión 434).
 
 :::
 
@@ -390,24 +408,25 @@ Por decisión del propietario, todo se hace en esta tarea (475), que pasa a ser 
 | Paso | Tipo | Qué hace |
 | --- | --- | --- |
 | Servir las páginas de la SF y atender sus peticiones con sf_proxy, el servidor local del mod | implementar | Primero, probar que `$.http.fetch` llega a `127.0.0.1`. `tools/sf_proxy.py` y el mod: levantarlo para una sesión concreta, con el puerto guardado y el secreto de la sesión, y pararlo con ella; registrar cada página al abrirla y darle un token nuevo; servirla con el token dentro; rechazar un número de petición repetido o anterior; las demás comprobaciones de seguridad; el encaminado de cada petición al chat con `encargarAClaude` y los acuses. Primero, probar en Chrome y Edge que `$.http.fetch` llega a `127.0.0.1`. |
-| Front de los informes deliberativos: elegir, matizar, Enviar y el estado de cada ficha | implementar | Primer front, con el envío que decida la pregunta 7. El generador común y `respuestas.js` del kit: la numeración de cada petición, las fichas que se eligen, la barra de Enviar o Copiar, el estado de cada ficha y lo guardado en el navegador; y el texto de `sf:crear_documentos` y `sf:informe_deliberativa`. Depende de la anterior. |
-| Abrir las páginas interactivas por el servidor, con su token nuevo | implementar | Cambiar el botón Abrir (decisión 396) y la orden de cada vuelta (decisión 393): registrar la página, abrir la dirección con su token y, si el servidor no está, el archivo. |
-| Qué hace el principal con un mensaje de respuestas, y la lista de lo que define un front | implementar | La regla en `sf:orquestacion` (texto en el anexo). |
+| Front de los informes deliberativos: elegir, matizar, Enviar y el estado de cada ficha | implementar | Primer front, con el envío de la decisión 419. El generador común y `respuestas.js` del kit: la numeración de cada petición, las fichas que se eligen, la barra de Enviar o Copiar, el estado de cada ficha y lo guardado en el navegador; y el texto de `sf:crear_documentos` y `sf:informe_deliberativa`. Depende de la anterior. |
+| Abrir las páginas conectadas con una herramienta del mod, siempre por sf_proxy | implementar | La herramienta `mcp__sf__abrir_pagina` (decisión 434): enciende `sf_proxy`, registra la página, abre su dirección con el token y devuelve el nombre y la dirección; con `aviso`, avisa a la página abierta. Sin `sf_proxy` no abre el archivo. `/sf_abrir` y Activar rama usan el mismo código; el botón Abrir del panel, en su tarea (452). |
+| Desde el disco, la página se lee y no se contesta | implementar | En el kit de respuestas, para los informes y la página de decisión: sin controles y con «Para contestar, ábrela desde Claude» (decisión 434). |
+| Qué hace el principal con un mensaje de respuestas, y la lista de lo que define un front | implementar | La regla en `sf:orquestacion` (texto en el anexo), con la herramienta para abrir las páginas conectadas. |
 | Actualizar «Cómo funciona la Software Factory» y Actualizar «Cómo funciona el panel» | documentar | Al final, con el texto del anexo y en su tarea «Actualizar un documento». |
 
 ## Anexo: texto propuesto para otros documentos | Para los pasos que los cambian | Anexo {#anexo}
 
 **«Cómo funciona la Software Factory»**, al final de «El mod de estado»:
 
-> El mod también levanta en el propio ordenador `sf_proxy`, un servidor local (`127.0.0.1`, que no sale de la máquina) para una sesión concreta de Claude, que muere con ella, y que sirve las páginas interactivas que genera la SF y atiende sus peticiones. Cada vez que se abre una página interactiva lleva un token nuevo, cada petición va numerada y no vale una repetida, y sin token válido el servidor no atiende. Lo primero que hace con él es recoger las respuestas a las preguntas de los documentos: se elige y se pulsa «Enviar», y llegan al chat como un mensaje del propietario. Sin la sesión abierta, las respuestas se quedan en la página para enviarlas o copiarlas después.
+> El mod también levanta en el propio ordenador `sf_proxy`, un servidor local (`127.0.0.1`, que no sale de la máquina) para una sesión concreta de Claude, que muere con ella, y que sirve las páginas interactivas que genera la SF y atiende sus peticiones. Cada vez que se abre una página interactiva lleva un token nuevo, cada petición va numerada y no vale una repetida, y sin token válido el servidor no atiende. Lo primero que hace con él es recoger las respuestas a las preguntas de los documentos: se elige y se pulsa «Enviar», y llegan al chat como un mensaje del propietario. Sin la sesión abierta, las respuestas se quedan en la página para enviarlas o copiarlas después. Claude abre estas páginas con una herramienta del mod, siempre por `sf_proxy`: nunca se conectan desde el disco.
 
 **«Cómo funciona el panel»**, en «Actuar desde el panel», un apartado nuevo «Las respuestas de los documentos»:
 
-> Abrir y la orden de cada vuelta abren el documento por `sf_proxy`, el servidor local del mod, si está encendido (`http://127.0.0.1:<puerto>/…`), con un token nuevo en cada apertura. En la página, cada pregunta abierta se contesta eligiendo una opción y, si hace falta, un matiz. «Enviar a Claude» las manda, y cada ficha dice si está elegida, enviada, en el chat o guardada en la página. El mod pone en el chat un mensaje tuyo con el título del documento y cada pregunta con su elección. Si Claude está trabajando, el mensaje espera a que acabe; tras un Esc, se queda escrito en el prompt para enviarlo con Intro. Abierto desde el disco, el documento solo permite copiar las respuestas.
+> Activar rama abre por `sf_proxy`, el servidor local del mod (`http://127.0.0.1:<puerto>/…`), los documentos con preguntas que cambia la rama, con un token nuevo en cada apertura; Abrir lo hará igual (tarea 452). En la página, cada pregunta abierta se contesta eligiendo una opción y, si hace falta, un matiz. «Enviar a Claude» las manda, y cada ficha dice si está elegida, enviada, en el chat o guardada en la página. El mod pone en el chat un mensaje tuyo con el título del documento y cada pregunta con su elección. Si Claude está trabajando, el mensaje espera a que acabe; tras un Esc, se queda escrito en el prompt para enviarlo con Intro. Abierto desde el disco, el documento se lee, pero no se contesta: dice «Para contestar, ábrela desde Claude».
 
 **`sf:orquestacion`**, en lo que hace el principal con cada mensaje del propietario:
 
-> Un mensaje «Respuestas al documento «…»» que llega desde la página es del propietario: se registran sus elecciones en el documento (una vuelta, con la skill de su tipo) y en las decisiones que salgan, sin volver a preguntar. Solo se pregunta un matiz dudoso, o una pregunta que ha cambiado desde la versión en que se contestó.
+> Un mensaje «Respuestas al documento «…»» que llega desde la página es del propietario: se registran sus elecciones en el documento (una vuelta, con la skill de su tipo) y en las decisiones que salgan, sin volver a preguntar. Solo se pregunta un matiz dudoso, o una pregunta que ha cambiado desde la versión en que se contestó. Una página conectada Claude la abre con la herramienta del mod `mcp__sf__abrir_pagina`, nunca desde el disco; con `aviso`, le manda un aviso a la ya abierta.
 
 ::: fuentes
 

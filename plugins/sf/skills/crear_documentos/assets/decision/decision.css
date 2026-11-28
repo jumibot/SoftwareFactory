@@ -1,0 +1,8 @@
+/* Página de decisión (assets/decision/, tarea 475): lo propio de una página suelta para decidir. Una opción puede
+ * enseñar lo que propone: una muestra de color (<span class="muestra" style="--muestra:#1f7a7a"></span>) o una vista
+ * con su HTML (<div class="vista">…</div>). Solo usa las variables del tema. */
+.muestra { display: inline-block; width: 2.6rem; height: 2.6rem; margin: 0 .7rem .2rem 0; vertical-align: middle;
+  border-radius: var(--esquinas, 6px); border: 1px solid var(--borde); background: var(--muestra, var(--fondo));
+  -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.vista { margin: .6rem 0 .3rem; padding: .9rem 1rem; border: 1px dashed var(--borde); border-radius: var(--esquinas, 6px);
+  background: var(--superficie); overflow-x: auto; }

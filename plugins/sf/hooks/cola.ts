@@ -11,6 +11,7 @@ import { emergente, emergenteError } from './emergentes'
 import { encargarAClaude } from './avisos'
 import { desdeCopia } from './prueba'
 import { revisarPublicacion } from './revision'
+import { abrirPagina } from './proxy'
 
 // Valores de estado del mod: el motor exige declararlos en el archivo que los usa; con el mismo
 // plugin y clave, son el mismo valor en todos los archivos.
@@ -112,13 +113,15 @@ async function borrarCopiasViejas($: $, carpeta: string, propia: string): Promis
 }
 
 // Abre un archivo o una carpeta con el programa del sistema (un .html, en el navegador), sin Claude: el motor no
-// tiene otro modo. La usa Activar rama. En Windows (ruta con letra de unidad), rundll32 con el
-// manejador de archivos de url.dll, que sale con 0 si lo lanza; explorer.exe sale con 1 aunque abra, y no deja ver
-// un fallo. En los demás, xdg-open (Linux) y, si no está, open (macOS): en Linux, open puede ser otra orden.
+// tiene otro modo. La usan Activar rama y, con una dirección http(s), la apertura por sf_proxy (proxy.ts). En
+// Windows (ruta con letra de unidad), rundll32 con el manejador de archivos de url.dll, que sale con 0 si lo lanza;
+// explorer.exe sale con 1 aunque abra, y no deja ver un fallo. En los demás, xdg-open (Linux) y, si no está, open
+// (macOS): en Linux, open puede ser otra orden. Una dirección va tal cual, sin cambiar sus barras.
 // Devuelve el error, o null si lo ha lanzado.
 export async function abrirArchivo($: $, ruta: string): Promise<string | null> {
-  const windows = /^[a-zA-Z]:[\\/]/.test(ruta) || (await $.env.get('OS')) === 'Windows_NT'
-  const intentos = windows ? [['rundll32', 'url.dll,FileProtocolHandler', ruta.replace(/\//g, '\\')]] : [['xdg-open', ruta], ['open', ruta]]
+  const url = /^https?:\/\//i.test(ruta)
+  const windows = (!url && /^[a-zA-Z]:[\\/]/.test(ruta)) || (await $.env.get('OS')) === 'Windows_NT'
+  const intentos = windows ? [['rundll32', 'url.dll,FileProtocolHandler', url ? ruta : ruta.replace(/\//g, '\\')]] : [['xdg-open', ruta], ['open', ruta]]
   let error = 'no hay con qué abrirlo'
   for (const argv of intentos) {
     const r = await $.process.run(argv, { timeoutMs: 15_000 }).catch((err: unknown) => {
@@ -930,15 +933,27 @@ export async function probarTarea($: $, id: number, rama: string): Promise<Resul
   return { ok: true, mensaje: r.mensaje + abiertos }
 }
 
+// Una página conectada: la que lleva los datos del documento para el kit de respuestas (#sf-documento, tarea 475).
+// Esa solo se abre por sf_proxy (decisión 434). Si no se puede leer, no lo es.
+export async function esPaginaConectada($: $, archivo: string): Promise<boolean> {
+  const html = await $.fs.read(archivo).catch(() => '')
+  return /<script\b[^>]*\bid="sf-documento"/.test(html)
+}
+
 // Con la rama ya activa, Activar rama abre en el navegador los .html que la rama cambia respecto a develop, todos, sin
-// Claude (tarea 206). Los saca git; los borrados no. Los abre abrirArchivo. Devuelve lo que se añade al aviso de Activar rama: nada si no hay ninguno.
+// Claude (tarea 206). Los saca git; los borrados no. Los abre abrirArchivo; una página conectada, por sf_proxy
+// (abrirPagina, decisión 434). Devuelve lo que se añade al aviso de Activar rama: nada si no hay ninguno.
 export async function abrirDocumentos($: $, raiz: string, rama: string): Promise<string> {
   const r = await gitEn($, raiz)(['diff', '-z', '--name-only', '--diff-filter=d', `develop...${rama}`, '--', '*.html']).catch(() => null)
   if (!r || r.exitCode !== 0) return ''
   const rutas = r.stdout.split('\0').filter(Boolean)
   if (!rutas.length) return ''
   const fallidos: string[] = []
-  for (const ruta of rutas) if ((await abrirArchivo($, `${raiz}/${ruta}`)) !== null) fallidos.push(ruta)
+  for (const ruta of rutas) {
+    const archivo = `${raiz}/${ruta}`
+    const abierto = (await esPaginaConectada($, archivo)) ? (await abrirPagina($, archivo)).ok : (await abrirArchivo($, archivo)) === null
+    if (!abierto) fallidos.push(ruta)
+  }
   const abiertos = rutas.length - fallidos.length
   const dicho = abiertos ? ` Abiertos en el navegador: ${rutas.filter(x => !fallidos.includes(x)).join(', ')}.` : ''
   return dicho + (fallidos.length ? ` No se ha podido abrir: ${fallidos.join(', ')}.` : '')

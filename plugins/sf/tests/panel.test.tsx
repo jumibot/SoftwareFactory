@@ -3562,6 +3562,24 @@ test('Abrir archivos: en Windows, Activar rama abre con rundll32 y la ruta con b
   await ui.unmount()
 })
 
+// Una página conectada (con #sf-documento, la del kit de respuestas) solo se abre por sf_proxy (decisión 434): sin él
+// (aquí, el hijo no arranca), no se abre desde el disco y se dice; las demás se abren como siempre.
+test('Probar: Activar rama no abre desde el disco una página conectada', async (...m) => {
+  const html = ['docs/vision.html', 'sf/informes/Un informe.html']
+  const conectada = '<html><body><script type="application/json" id="sf-documento">{}</script></body></html>'
+  const extra = { ...EXTRA_PROBAR, [`${RAIZ}/sf/informes/Un informe.html`]: conectada, [`${RAIZ}/docs/vision.html`]: '<html></html>' }
+  m[1]('process.spawn', async function* () {
+    yield* []
+    throw new Error('sin sf_proxy')
+  })
+  const a = await preparar(m, { desplegadas: true, cola: DESCARTABLES, extra, git: { html } })
+  const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
+  await ui.press({ key: 'probar-tarea:arriba:6' })
+  expect(a.ordenes.filter(o => /^(xdg-open|open|rundll32) /.test(o))).toEqual([`xdg-open ${RAIZ}/docs/vision.html`])
+  expect(a.toasts.some(t => t.endsWith('Abiertos en el navegador: docs/vision.html. No se ha podido abrir: sf/informes/Un informe.html.'))).toBe(true)
+  await ui.unmount()
+})
+
 test('Probar: sin xdg-open, Activar rama los abre con open', async (...m) => {
   const a = await preparar(m, { desplegadas: true, cola: DESCARTABLES, extra: EXTRA_PROBAR, git: { html: ['a.html'], sinAbridor: ['xdg-open'] } })
   const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })

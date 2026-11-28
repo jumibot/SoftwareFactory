@@ -1,0 +1,382 @@
+/* Comentarios en la página (kit de la SF, tarea 475): en una página conectada, Ctrl+clic (o Cmd+clic) sobre cualquier punto
+ * abre una ventana para escribir un comentario; al enviarlo, llega a Claude por sf_proxy como un mensaje del propietario
+ * con el sitio exacto: la sección (título y ancla), el elemento (ficha de pregunta, diagrama, tabla, párrafo…, con su texto
+ * corto) y el texto cercano. Escape cierra; Ctrl+Intro envía. Mientras la ventana está abierta, una marca discreta señala
+ * el punto. Sin conexión, el comentario se guarda en el navegador (clave sf-comentarios:<página>) y se envía solo al
+ * reconectar; también se puede copiar. Desde el disco (sin window.SF) no hace nada. No sale al imprimir.
+ * Usa los datos del documento de #sf-documento si están (título, tipo, versión) y la numeración de peticiones de sf_proxy
+ * (X-SF-N): si coincide con la de las respuestas, reintenta con el número que le dice el servidor. */
+(function () {
+  const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
+  if (!SF) return;
+  const VERSION = '1.3.0', REINTENTO = 5000, MAX = 4000;
+  const limpio = s => String(s || '').replace(/\s+/g, ' ').trim();
+  const corto = (s, n) => { s = limpio(s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
+  let meta = {};
+  try { meta = JSON.parse(document.getElementById('sf-documento').textContent) || {}; } catch (_) {}
+  const titulo = meta.titulo || document.title;
+  const CLAVE = 'sf-comentarios:' + SF.ruta;
+  const leer = () => { try { const v = JSON.parse(localStorage.getItem(CLAVE)); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
+  let pendientes = leer();
+  const CLAVE_ENV = 'sf-comentarios-enviados:' + SF.ruta;
+  let enviados = (() => { try { const v = JSON.parse(localStorage.getItem(CLAVE_ENV)); return Array.isArray(v) ? v : []; } catch (_) { return []; } })();
+  const guardarEnviados = () => { try { localStorage.setItem(CLAVE_ENV, JSON.stringify(enviados.slice(-30))); } catch (_) {} };
+  const alCambiar = [];  // lo que se repinta al cambiar los comentarios (la herramienta «Comentarios»)
+  const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(pendientes)); } catch (_) {} };
+  let numero = SF.ultimo || 0, abierta = null, enviando = false, temporizador = null;
+
+  // ── Dónde se ha comentado ──
+  const TIPOS = [
+    ['.tarjeta.pregunta', 'ficha de pregunta', e => (e.querySelector('.tarjeta-titulo') || e).textContent],
+    ['.tarjeta', 'tarjeta', e => (e.querySelector('.tarjeta-titulo') || e).textContent],
+    ['svg', 'diagrama', e => e.getAttribute('aria-label') || (e.querySelector('title') || {}).textContent || 'diagrama'],
+    ['table', 'tabla', e => (e.querySelector('caption') || e.querySelector('tr') || e).textContent],
+    ['figure', 'figura', e => (e.querySelector('figcaption') || e).textContent],
+    ['pre', 'bloque de código', e => e.textContent],
+    ['blockquote', 'cita', e => e.textContent],
+    ['dt, dd', 'opción', e => e.textContent],
+    ['li', 'elemento de lista', e => e.textContent],
+    ['h1, h2, h3, h4, h5', 'título', e => e.textContent],
+    ['p', 'párrafo', e => e.textContent],
+  ];
+  function seccionDe(el) {
+    if (el.closest('header.portada, .portada')) return { titulo: 'Portada', ancla: '' };
+    const d = el.closest('details.seccion, section.seccion, section[id]');
+    if (!d) return { titulo: '', ancla: '' };
+    const enlace = d.id && document.querySelector('nav.menu a[href="#' + d.id + '"]');
+    const h = d.querySelector('.etiqueta, .seccion-titulo h2, h2');
+    return { titulo: limpio(enlace ? enlace.textContent : h ? h.textContent : '').replace(/^\d+\s*\/\s*/, ''), ancla: d.id ? '#' + d.id : '' };
+  }
+  const CONTENEDORES = ['.tarjeta.pregunta', '.tarjeta', 'svg', 'table', 'figure'];
+  // El contenedor mayor en que está el elemento (la ficha, el diagrama, la tabla…), si lo hay.
+  function dentroDe(el) {
+    for (let e = el && el.parentElement; e && e !== document.body; e = e.parentElement) {
+      for (const sel of CONTENEDORES) if (e.matches(sel)) return elementoDe(e, true);
+    }
+    return null;
+  }
+  function elementoDe(el, soloEste) {
+    for (let e = el; e && e !== document.body; e = e.parentElement) {
+      for (const [sel, tipo, texto] of TIPOS) {
+        if (!e.matches || !e.matches(sel)) continue;
+        let t = texto(e);
+        if (tipo === 'diagrama') {   // la caja o el rótulo pulsado dentro del diagrama
+          const nodo = el.closest && el.closest('svg g, svg text');
+          const dentro = nodo && limpio(nodo.textContent);
+          t = dentro && dentro.length < 120 ? dentro + ' (' + limpio(t) + ')' : t;
+        }
+        return { tipo, texto: corto(t, 90), id: e.id ? '#' + e.id : '' };
+      }
+    }
+    return { tipo: 'zona', texto: corto(el.textContent, 90), id: '' };
+  }
+  function cercaDe(x, y, el) {
+    const sel = limpio(String(window.getSelection ? window.getSelection() : ''));
+    if (sel) return corto(sel, 240);
+    let nodo = null, desplazamiento = 0;
+    try {
+      if (document.caretPositionFromPoint) { const p = document.caretPositionFromPoint(x, y); if (p) { nodo = p.offsetNode; desplazamiento = p.offset; } }
+      else if (document.caretRangeFromPoint) { const r = document.caretRangeFromPoint(x, y); if (r) { nodo = r.startContainer; desplazamiento = r.startOffset; } }
+    } catch (_) {}
+    if (nodo && nodo.nodeType === 3 && nodo.parentElement && !nodo.parentElement.closest('.sf-cm')) {
+      const t = nodo.textContent;
+      const a = Math.max(0, desplazamiento - 110), b = Math.min(t.length, desplazamiento + 110);
+      const trozo = (a ? '…' : '') + t.slice(a, b).trim() + (b < t.length ? '…' : '');
+      if (limpio(trozo).length > 3) return limpio(trozo);
+    }
+    return corto(el.textContent, 220);
+  }
+  // Cómo volver a un punto: la ruta por nth-child desde el ancestro con id más cercano (y, si falla, la sección).
+  function rutaDe(el) {
+    const partes = [];
+    for (let e = el; e && e !== document.body; e = e.parentElement) {
+      if (e.id) { partes.unshift('#' + CSS.escape(e.id)); break; }
+      const i = e.parentElement ? [...e.parentElement.children].indexOf(e) + 1 : 1;
+      partes.unshift(e.tagName.toLowerCase() + ':nth-child(' + i + ')');
+    }
+    return partes.join(' > ');
+  }
+  function sitioDe(ev, cerca) {
+    const elemento = elementoDe(ev.target);
+    const dentro = dentroDe(ev.target.closest(TIPOS.map(t => t[0]).join(',')) || ev.target);
+    return { seccion: seccionDe(ev.target), dentro: dentro && dentro.tipo !== elemento.tipo ? dentro : null, elemento,
+      cerca: cerca || cercaDe(ev.clientX, ev.clientY, ev.target), ruta: rutaDe(ev.target) };
+  }
+
+  // La referencia de cada comentario («c3»): va en el mensaje a Claude, que la devuelve en su aviso (para = comentario, ref = c3).
+  const CLAVE_SEC = 'sf-comentarios-sec:' + SF.ruta;
+  function nuevaRef() {
+    let n = 0;
+    try { n = Number(localStorage.getItem(CLAVE_SEC)) || 0; localStorage.setItem(CLAVE_SEC, String(n + 1)); } catch (_) { n = Date.now() % 100000; }
+    return 'c' + (n + 1);
+  }
+  // ── El mensaje ──
+  function mensaje(c) {
+    const datos = [meta.tipo ? meta.tipo.toLowerCase() + (meta.tarea ? ' de la tarea ' + meta.tarea : '') : meta.tarea ? 'tarea ' + meta.tarea : '',
+      meta.version ? 'versión ' + meta.version : ''].filter(Boolean).join(', ');
+    const s = c.sitio, sec = s.seccion.titulo ? '«' + s.seccion.titulo + '»' + (s.seccion.ancla ? ' (' + s.seccion.ancla + ')' : '') : '';
+    const como = x => '«' + x.tipo + (x.texto ? ': ' + x.texto : '') + '»' + (x.id ? ' (' + x.id + ')' : '');
+    const el = (s.dentro ? como(s.dentro) + ' › ' : '') + como(s.elemento);
+    const lineas = ['Comentario desde la página «' + titulo + '»' + (datos ? ' (' + datos + ')' : '') + ', en ' + (sec ? sec + ' › ' : '') + el + ':', '',
+      c.texto, ''];
+    if (s.cerca) lineas.push('Texto cercano: «' + s.cerca + '»');
+    lineas.push('Es un comentario del propietario sobre ese punto de la página (referencia ' + (c.ref || '?') + '): respóndele o, si pide un cambio, aplícalo.');
+    if (c.ref) lineas.push('Para contestarle en la página, usa mcp__sf__abrir_pagina con la ruta «' + SF.ruta + '», un «aviso» corto, «para» = comentario y «ref» = ' + c.ref + '.');
+    return lineas.join('\n');
+  }
+
+  // ── Enviar: 'ok', 'sin-conexion', 'caducada' o 'error' ──
+  async function enviarUno(c, otraVez) {
+    let r = null, datos = {};
+    try {
+      r = await fetch(SF.api + 'comentarios', { method: 'POST', cache: 'no-store',
+        headers: { 'Content-Type': 'application/json', 'X-SF-Token': SF.token, 'X-SF-N': String(numero + 1) },
+        body: JSON.stringify({ texto: mensaje(c), documento: titulo, ruta: SF.ruta, sitio: c.sitio, comentario: c.texto }) });
+      try { datos = await r.json(); } catch (_) {}
+    } catch (_) { return 'sin-conexion'; }
+    if (r.status === 202) { numero = datos.n || numero + 1; try { sessionStorage.setItem('sf-comentario-enviado:' + SF.ruta, String(Date.now())); } catch (_) {} if (window.sfTrabajo) window.sfTrabajo.empezar('comentarios'); return 'ok'; }
+    if (r.status === 409 && !otraVez) { numero = Math.max(numero, datos.ultimo || 0); return enviarUno(c, true); }
+    if (r.status === 401) return 'caducada';
+    return r.status === 429 ? 'sin-conexion' : 'error';
+  }
+  async function vaciar() {
+    clearTimeout(temporizador);
+    if (enviando || !pendientes.length) { pintarPendientes(); return; }
+    enviando = true;
+    let estado = 'ok';
+    while (pendientes.length && (estado = await enviarUno(pendientes[0])) === 'ok') { enviados.push(pendientes.shift()); guardar(); guardarEnviados(); }
+    enviando = false;
+    pintarPendientes();
+    if (pendientes.length && estado !== 'caducada') temporizador = setTimeout(vaciar, REINTENTO);
+  }
+
+  // ── La marca de los comentarios sin enviar, con «Copiar» ──
+  let pastilla = null;
+  function pintarPendientes() {
+    alCambiar.forEach(f => f());
+    if (!pendientes.length) { if (pastilla) { pastilla.remove(); pastilla = null; } return; }
+    if (!pastilla) {
+      pastilla = document.createElement('div');
+      pastilla.className = 'sf-cm sf-cm-pendientes'; pastilla.setAttribute('role', 'status');
+      pastilla.innerHTML = '<span class="sf-cm-pend-texto"></span><button type="button" class="sf-cm-copiar-todo">Copiar</button>';
+      pastilla.querySelector('button').addEventListener('click', () => copiar(pendientes.map(mensaje).join('\n\n---\n\n'), pastilla.querySelector('.sf-cm-pend-texto')));
+      document.body.appendChild(pastilla);
+    }
+    pastilla.querySelector('.sf-cm-pend-texto').textContent = pendientes.length === 1 ? '1 comentario sin enviar: se envía al reconectar.' : pendientes.length + ' comentarios sin enviar: se envían al reconectar.';
+  }
+  async function copiar(texto, aviso) {
+    let ok = false;
+    try { await navigator.clipboard.writeText(texto); ok = true; } catch (_) {
+      const a = document.createElement('textarea'); a.value = texto; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select();
+      try { ok = document.execCommand('copy'); } catch (_) {} a.remove();
+    }
+    if (aviso) aviso.textContent = ok ? 'Copiado: pégalo en el chat de Claude.' : 'No se ha podido copiar.';
+  }
+
+  // ── La ventana ──
+  function cerrar() {
+    if (!abierta) return;
+    abierta.ventana.remove(); abierta.marca.remove(); document.removeEventListener('keydown', abierta.teclas, true);
+    const volver = abierta.volver; abierta = null;
+    if (volver && volver.focus) volver.focus({ preventScroll: true });
+  }
+  function abrir(ev, cerca) {
+    cerrar();
+    const sitio = sitioDe(ev, cerca);
+    const marca = document.createElement('span');
+    marca.className = 'sf-cm sf-cm-marca'; marca.setAttribute('aria-hidden', 'true');
+    marca.style.left = ev.pageX + 'px'; marca.style.top = ev.pageY + 'px';
+    document.body.appendChild(marca);
+    const v = document.createElement('div');
+    v.className = 'sf-cm sf-cm-ventana'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', 'Comentar este punto de la página');
+    const parte = x => x.tipo + (x.texto ? ': ' + x.texto : '');
+    const donde = (sitio.seccion.titulo ? sitio.seccion.titulo + ' › ' : '') + (sitio.dentro ? parte(sitio.dentro) + ' › ' : '') + parte(sitio.elemento);
+    v.innerHTML = '<div class="sf-cm-cabecera" title="Arrastra para mover la ventana"><span class="sf-cm-asa" aria-hidden="true"></span><p class="sf-cm-titulo">Comentar</p></div><p class="sf-cm-donde"></p><textarea class="sf-cm-texto" rows="8" maxlength="' + MAX + '" aria-label="Tu comentario" placeholder="Escribe tu comentario para Claude"></textarea>' +
+      '<p class="sf-cm-estado" role="status" aria-live="polite"></p>' +
+      '<div class="sf-cm-botones"><button type="button" class="sf-cm-enviar">Enviar</button><button type="button" class="sf-cm-copiar" hidden>Copiar</button><button type="button" class="sf-cm-cerrar">Cancelar</button></div>' +
+      '<p class="sf-cm-ayuda">Ctrl+Intro envía · Esc cierra</p>';
+    v.querySelector('.sf-cm-donde').textContent = donde;
+    document.body.appendChild(v);
+    // Cerca del punto, sin salirse de la pantalla.
+    const ancho = v.offsetWidth, alto = v.offsetHeight;
+    v.style.left = Math.max(8, Math.min(ev.clientX - 24, innerWidth - ancho - 8)) + 'px';
+    v.style.top = Math.max(8, Math.min(ev.clientY + 18, innerHeight - alto - 8)) + 'px';
+    // Se mueve arrastrando su cabecera, con ratón o con el dedo, y no sale de la pantalla (el teclado no la mueve ni la estorba).
+    const cab = v.querySelector('.sf-cm-cabecera');
+    const dentro = (x, y) => { v.style.left = Math.max(8, Math.min(x, innerWidth - v.offsetWidth - 8)) + 'px'; v.style.top = Math.max(8, Math.min(y, innerHeight - v.offsetHeight - 8)) + 'px'; };
+    cab.addEventListener('pointerdown', e => {
+      if (e.button !== undefined && e.button !== 0) return;
+      const r = v.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+      cab.setPointerCapture(e.pointerId); v.classList.add('moviendo');
+      const mover = ev => dentro(ev.clientX - dx, ev.clientY - dy);
+      const soltar = () => { v.classList.remove('moviendo'); cab.removeEventListener('pointermove', mover); };
+      cab.addEventListener('pointermove', mover);
+      cab.addEventListener('pointerup', soltar, { once: true });
+      cab.addEventListener('pointercancel', soltar, { once: true });
+    });
+    addEventListener('resize', () => { if (abierta && abierta.ventana === v) dentro(v.getBoundingClientRect().left, v.getBoundingClientRect().top); });
+    const area = v.querySelector('textarea'), estado = v.querySelector('.sf-cm-estado');
+    const enviarB = v.querySelector('.sf-cm-enviar'), copiarB = v.querySelector('.sf-cm-copiar');
+    let comentario = null;
+    async function enviar() {
+      const texto = area.value.trim();
+      if (!texto || enviarB.disabled) { if (!texto) estado.textContent = 'Escribe algo antes de enviar.'; return; }
+      comentario = { texto, sitio, ts: Date.now(), ref: nuevaRef() };
+      enviarB.disabled = true; area.readOnly = true; estado.textContent = 'Enviando…';
+      const r = await enviarUno(comentario);
+      if (r === 'ok') { enviados.push(comentario); guardarEnviados(); alCambiar.forEach(f => f()); estado.textContent = 'Enviado a Claude.'; setTimeout(cerrar, 900); return; }
+      pendientes.push(comentario); guardar(); pintarPendientes(); alCambiar.forEach(f => f());
+      copiarB.hidden = false;
+      estado.textContent = r === 'caducada' ? 'Esta página ya no está conectada: ábrela de nuevo desde Claude. Tu comentario queda guardado aquí; cópialo si quieres.'
+        : r === 'error' ? 'No se ha podido enviar. Tu comentario queda guardado aquí y se reintenta.'
+        : 'Sin conexión con la sesión de Claude: tu comentario queda guardado y se envía al reconectar.';
+      if (r !== 'caducada') temporizador = setTimeout(vaciar, REINTENTO);
+    }
+    enviarB.addEventListener('click', enviar);
+    copiarB.addEventListener('click', () => copiar(mensaje(comentario), estado));
+    v.querySelector('.sf-cm-cerrar').addEventListener('click', cerrar);
+    const teclas = e => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrar(); return; }
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); enviar(); return; }
+      if (e.key === 'Tab') {   // el foco se queda dentro de la ventana
+        const f = [...v.querySelectorAll('textarea, button:not([hidden]):not(:disabled)')];
+        if (!f.length) return;
+        const i = f.indexOf(document.activeElement);
+        if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+      }
+    };
+    document.addEventListener('keydown', teclas, true);
+    abierta = { ventana: v, marca, teclas, volver: document.activeElement };
+    area.focus();
+  }
+
+  // ── La herramienta «Comentarios» de la columna lateral (decisión 472): «Comentar» sobre el texto seleccionado (también en el
+  // móvil y para quien no use Ctrl+clic), la lista de los comentarios de esta página, enviados y sin enviar, con su sitio
+  // (se pulsa para ir a él), y el estado de la conexión ──
+  const api = window.herramientasDocumento;
+  if (api && typeof api.herramienta === 'function') {
+    const t = api.herramienta('comentarios', 'Comentarios', 'Comentarios',
+      '<button type="button" class="sf-cm-comentar" disabled title="Selecciona un texto de la página para comentarlo (o Ctrl+clic sobre cualquier punto)">Comentar la selección</button>' +
+      '<p class="sf-cm-tool-ayuda">Selecciona un texto y pulsa «Comentar», o Ctrl+clic sobre cualquier punto de la página.</p>' +
+      '<ol class="sf-cm-lista" aria-label="Comentarios de esta página"></ol>' +
+      '<div class="sf-cm-pie" hidden><p class="sf-cm-deshacer" role="status" aria-live="polite" hidden><span class="sf-cm-deshacer-texto"></span> <button type="button" class="sf-cm-deshacer-b">Deshacer</button></p>' +
+      '<button type="button" class="sf-cm-limpiar" title="Quita todos los comentarios de esta lista y de este navegador; no deshace nada en Claude">Limpiar todos</button></div>');
+    const led = document.createElement('span'); led.className = 'sf-led'; led.setAttribute('role', 'img');
+    t.el.querySelector('.herr-titulo').after(led);
+    if (window.sfTrabajo) window.sfTrabajo.montar(t.cab, 'comentarios');   // «Claude está con ello…», en su cabecera
+    const boton = t.q('.sf-cm-comentar'), lista = t.q('.sf-cm-lista'), ayuda = t.q('.sf-cm-tool-ayuda');
+    const pie = t.q('.sf-cm-pie'), limpiarB = t.q('.sf-cm-limpiar'), deshacerEl = t.q('.sf-cm-deshacer'), deshacerB = t.q('.sf-cm-deshacer-b');
+    const pintarLed = () => {
+      const c = window.sfActualizar ? window.sfActualizar.conectada : null;
+      const e = c === false ? 'reconectando' : 'conectada';
+      const texto = c === false ? 'Sin conexión con la sesión de Claude: los comentarios se guardan y se envían al reconectar' : 'Conectada a la sesión de Claude';
+      led.dataset.estado = e; led.title = texto; led.setAttribute('aria-label', texto);
+    };
+    pintarLed();
+    document.addEventListener('sf-conexion', pintarLed);
+    // La selección: el botón se activa con un texto seleccionado en el documento; se recuerda porque pulsar el botón puede quitarla.
+    let seleccion = null;
+    const leerSeleccion = () => {
+      const s = window.getSelection ? window.getSelection() : null;
+      if (!s || s.isCollapsed || !s.rangeCount) return null;
+      const r = s.getRangeAt(0), texto = limpio(String(s));
+      const base = r.commonAncestorContainer.nodeType === 1 ? r.commonAncestorContainer : r.commonAncestorContainer.parentElement;
+      if (!texto || !base || base.closest('.sf-cm, .sf-barra, .sf-toast, .herramienta, .columna-herramientas')) return null;
+      const caja = r.getBoundingClientRect();
+      return { texto, base, x: caja.left + caja.width / 2, y: caja.bottom };
+    };
+    document.addEventListener('selectionchange', () => {
+      const s = leerSeleccion();
+      if (s) seleccion = s;
+      boton.disabled = !seleccion;
+    });
+    boton.addEventListener('mousedown', ev => ev.preventDefault());   // no quita la selección
+    boton.addEventListener('click', () => {
+      const s = seleccion || leerSeleccion();
+      if (!s) { ayuda.hidden = false; ayuda.textContent = 'Primero selecciona un texto de la página.'; return; }
+      abrir({ clientX: s.x, clientY: s.y, pageX: s.x + scrollX, pageY: s.y + scrollY, target: s.base }, corto(s.texto, 240));
+      seleccion = null; boton.disabled = true;
+    });
+    // Ir al sitio de un comentario: abre lo plegado, se desplaza y lo destaca un momento.
+    function irA(c) {
+      let el = null;
+      try { if (c.sitio && c.sitio.ruta) el = document.querySelector(c.sitio.ruta); } catch (_) {}
+      if (!el && c.sitio && c.sitio.seccion && c.sitio.seccion.ancla) el = document.querySelector(c.sitio.seccion.ancla);
+      if (!el) return;
+      for (let d = el; d; d = d.parentElement && d.parentElement.closest('details')) if (d.tagName === 'DETAILS') d.open = true;
+      el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      el.classList.add('sf-cm-destello'); setTimeout(() => el.classList.remove('sf-cm-destello'), 1800);
+    }
+    // La respuesta de Claude a un comentario (su aviso con para = comentario): junto a él en la lista, y apaga su indicador.
+    document.addEventListener('sf-aviso', ev => {
+      const d = ev.detail;
+      if (d.destino !== 'comentarios' || d.automatico) return;
+      const todos = [...enviados, ...pendientes];
+      const c = (d.ref && todos.find(x => x.ref === d.ref)) || [...todos].reverse().find(x => !x.respuesta);
+      if (!c) return;
+      c.respuesta = d.texto; guardar(); guardarEnviados(); pintarLista();
+    });
+    const donde = c => (c.sitio.seccion.titulo ? c.sitio.seccion.titulo + ' › ' : '') + c.sitio.elemento.tipo + (c.sitio.elemento.texto ? ': ' + corto(c.sitio.elemento.texto, 40) : '');
+    function pintarLista() {
+      lista.replaceChildren();
+      const todos = [...pendientes.map(c => ({ c, estado: 'Sin enviar' })), ...enviados.slice().reverse().map(c => ({ c, estado: 'Enviado' }))];
+      ayuda.hidden = todos.length > 0;
+      for (const { c, estado } of todos) {
+        const li = document.createElement('li'), b = document.createElement('button');
+        li.className = 'sf-cm-fila';
+        b.type = 'button'; b.className = 'sf-cm-item';
+        b.setAttribute('aria-label', estado + ': ' + corto(c.texto, 80) + '. Ir a ' + donde(c));
+        b.innerHTML = '<span class="sf-cm-item-estado"></span><span class="sf-cm-item-texto"></span><span class="sf-cm-item-donde"></span><span class="sf-cm-item-resp"></span>';
+        b.children[0].textContent = estado; b.children[0].classList.add(estado === 'Enviado' ? 'enviado' : 'sin-enviar');
+        b.children[1].textContent = corto(c.texto, 90); b.children[2].textContent = donde(c);
+        b.children[3].textContent = c.respuesta ? 'Claude: ' + c.respuesta : ''; b.children[3].hidden = !c.respuesta;
+        b.addEventListener('click', () => irA(c));
+        const x = document.createElement('button');
+        x.type = 'button'; x.className = 'sf-cm-quitar'; x.textContent = '×';
+        x.title = 'Quitar este comentario de la lista (no deshace nada en Claude)';
+        x.setAttribute('aria-label', 'Quitar el comentario: ' + corto(c.texto, 60));
+        x.addEventListener('click', () => quitar([c]));
+        li.append(b, x); lista.appendChild(li);
+      }
+      pie.hidden = todos.length === 0 && deshacerEl.hidden;
+      limpiarB.hidden = todos.length === 0;
+    }
+    // Quitar uno o todos: solo de la lista y del navegador. Se puede deshacer unos segundos, también con lo sin enviar.
+    let quitados = [], tDeshacer = null;
+    function quitar(cs) {
+      const mios = new Set(cs);
+      const sinEnviar = cs.filter(c => pendientes.includes(c)).length;
+      quitados = [...cs.map(c => ({ c, enviado: !pendientes.includes(c) }))];
+      enviados = enviados.filter(c => !mios.has(c)); pendientes = pendientes.filter(c => !mios.has(c));
+      guardar(); guardarEnviados(); pintarPendientes();
+      deshacerEl.querySelector('.sf-cm-deshacer-texto').textContent = (cs.length === 1 ? 'Comentario quitado' : cs.length + ' comentarios quitados') + (sinEnviar ? ' (' + sinEnviar + ' sin enviar)' : '') + '.';
+      deshacerEl.hidden = false;
+      clearTimeout(tDeshacer); tDeshacer = setTimeout(cerrarDeshacer, 8000);
+      pintarLista();
+    }
+    function cerrarDeshacer() { clearTimeout(tDeshacer); quitados = []; deshacerEl.hidden = true; pintarLista(); }
+    deshacerB.addEventListener('click', () => {
+      for (const { c, enviado } of quitados) (enviado ? enviados : pendientes).push(c);
+      enviados.sort((a, b) => (a.ts || 0) - (b.ts || 0)); pendientes.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+      guardar(); guardarEnviados(); pintarPendientes();
+      cerrarDeshacer();
+      if (pendientes.length) temporizador = setTimeout(vaciar, 1500);
+    });
+    limpiarB.addEventListener('click', () => { const todos = [...pendientes, ...enviados]; if (todos.length) quitar(todos); });
+    alCambiar.push(pintarLista);
+    pintarLista();
+    api.aplicar();   // la herramienta entra en la columna (o en su botón, en pantalla pequeña)
+  }
+
+  document.addEventListener('click', ev => {
+    if (!(ev.ctrlKey || ev.metaKey) || ev.button !== 0) return;
+    if (ev.target.closest('.sf-cm, .sf-barra, .sf-toast, .herramienta, .columna-herramientas, .botones-herramientas, .menu-botones')) return;
+    ev.preventDefault(); ev.stopPropagation();
+    abrir(ev);
+  }, true);
+
+  pintarPendientes();
+  if (pendientes.length) temporizador = setTimeout(vaciar, 1500);
+  window.comentariosDocumento = { VERSION, abrir, enviar: vaciar, mensaje, get pendientes() { return pendientes; } };
+})();

@@ -517,6 +517,17 @@
   }
   const perdidas = new Set();
   for (const n of notas) if (!localizar(n)) perdidas.add(n.id);
+  // Poner al día por secciones (actualizar.js, decisión 471): las citas de la sección nueva se vuelven a marcar y las zonas
+  // de notas se repintan sobre ella.
+  (window.sfAlActualizar = window.sfAlActualizar || []).push({ nombre: 'notas', reiniciar: nueva => {
+    for (const n of notas) {
+      if (!n.cita || !n.seccion) continue;
+      const donde = document.getElementById(n.seccion);
+      if (!donde || !nueva.contains(donde)) continue;
+      if (localizar(n)) perdidas.delete(n.id); else perdidas.add(n.id);
+    }
+    seguirSeccion(); pintarNotas();
+  } });
   const quitarMarcas = id => main.querySelectorAll(`mark.nota-cita[data-nota="${id}"]`).forEach(m => { const p = m.parentNode; m.replaceWith(...m.childNodes); p.normalize(); });
 
   // ── La sección en foco: la que se abre o se pulsa; al desplazarse, la que ocupa la parte alta de la pantalla ──

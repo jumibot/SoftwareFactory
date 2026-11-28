@@ -1,0 +1,399 @@
+import { CARPETA_COPIAS, CLI_PROXY } from './constantes'
+import { encargarAClaude } from './avisos'
+import type { Entrega } from './avisos'
+import { abrirArchivo } from './cola'
+import { sfApagada } from './latido'
+import { normal } from './control'
+import { absoluta, carpetaClaude, claveIncorporacion, raizSesion } from './lectura'
+import type { $ } from './lectura'
+import { detectarPython } from './python'
+
+// ── sf_proxy, el servidor local de la sesión (tarea 475, decisiones 416 y 417) ──
+// Las páginas interactivas que genera la SF hablan con la sesión de Claude por tools/sf_proxy.py, un hijo del mod
+// lanzado con $.process.spawn: escucha solo en 127.0.0.1, sirve la página registrada con un token nuevo en cada
+// apertura y atiende sus peticiones numeradas. Es de esta sesión: lo que le llega va a su chat, y muere con ella.
+// Se enciende al abrir la primera página interactiva (abrirPagina) y sigue hasta cerrar la sesión, un /clear o
+// /sf_forzar_inactiva (pararProxy); /reload-plugins lo mata con el módulo, y la siguiente apertura lo levanta.
+// Solo en la sesión que tiene la SF (decisión 193). El mod le habla por las rutas /_mod/ con la clave que el hijo
+// escribe en su primera línea, que solo lee el mod; cada petición de una página llega como una línea, y el mod la
+// pone en el chat como mensaje del propietario con el nombre de la página (encargarAClaude) y acusa dónde quedó.
+
+// Los puertos de cada proyecto, por su clave de carpeta: se pide el mismo la vez siguiente (en $.store).
+export const CLAVE_PUERTOS = 'sfProxyPuertos'
+// Las páginas abiertas de esta sesión (tokens y últimos números), que sf_proxy manda tras cada cambio: un /reload-plugins
+// lo mata, y el siguiente las recibe y escucha en el mismo puerto, así que las páginas abiertas reconectan solas.
+export const CLAVE_PAGINAS = 'sfProxyPaginas'
+type Guardadas = { sesion: string; clave: string; puerto?: number; instantanea: Record<string, unknown> }
+// Lo que espera el mod a que el hijo diga que escucha.
+export const ESPERA_PROXY = 10_000
+
+type Vivo = { puerto: number; clave: string; cerrar: () => Promise<void> }
+// Las líneas que escribe sf_proxy.py (su docstring tiene la lista).
+export type LineaProxy =
+  | { tipo: 'listo'; puerto: number; clave: string }
+  | { tipo: 'peticion'; id: number; pagina: string; ruta: string; metodo: string; camino: string; n: number; tipoContenido?: string; cuerpo: string }
+  | { tipo: 'paginas'; paginas: unknown[] }
+  | { tipo: 'latido' | 'parado' }
+
+// Del módulo: el hijo muere con él, así que tras /reload-plugins se empieza de cero.
+let vivo: Vivo | null = null
+let encendiendo: Promise<Vivo | null> | null = null
+// Las peticiones ya en el chat que Claude aún no ha empezado (id → la primera línea de su mensaje), y las que está
+// atendiendo, por turno: la página lo enseña como aviso de Claude (decisión 419).
+const enElChat = new Map<number, string>()
+const atendiendo = new Map<string, number[]>()
+export const AVISO_EMPIEZA = 'Claude está con lo que enviaste.'
+export const AVISO_ACABA = 'Claude ha acabado con lo que enviaste: si lo ha registrado en el documento, aquí te ofrecerá la versión nueva.'
+
+export const proxyEncendido = () => (vivo ? { puerto: vivo.puerto } : null)
+
+// Una línea de sf_proxy, o null si no se entiende.
+export function leerLinea(linea: string): LineaProxy | null {
+  try {
+    const v = JSON.parse(linea) as Record<string, unknown>
+    if (!v || typeof v !== 'object' || typeof v.tipo !== 'string') return null
+    if (v.tipo === 'listo') return typeof v.puerto === 'number' && typeof v.clave === 'string' ? (v as LineaProxy) : null
+    if (v.tipo === 'peticion') return typeof v.id === 'number' && typeof v.cuerpo === 'string' ? (v as LineaProxy) : null
+    if (v.tipo === 'paginas') return Array.isArray(v.paginas) ? (v as LineaProxy) : null
+    return v.tipo === 'latido' || v.tipo === 'parado' ? (v as LineaProxy) : null
+  } catch {
+    return null
+  }
+}
+
+// El mensaje que llega al chat por una petición de una página (decisión 417: como mensaje del propietario, con el
+// nombre de la página). Si el cuerpo es un objeto JSON con un campo «texto», ese texto: así cada front compone su
+// mensaje (las respuestas de un informe, por ejemplo); si no, el cuerpo tal cual.
+export function mensajePeticion(p: Extract<LineaProxy, { tipo: 'peticion' }>): string {
+  let cuerpo = p.cuerpo.trim()
+  try {
+    const v = JSON.parse(p.cuerpo) as unknown
+    if (v && typeof v === 'object' && !Array.isArray(v) && typeof (v as { texto?: unknown }).texto === 'string') cuerpo = ((v as { texto: string }).texto).trim()
+  } catch {
+    // No es JSON: el cuerpo tal cual.
+  }
+  const cabecera = `Desde la página «${p.pagina}» (${p.ruta}), enviado por sf_proxy (petición ${String(p.n)}, ${p.metodo} ${p.camino}):`
+  return `${cabecera}\n\n${cuerpo || '(sin contenido)'}`
+}
+
+async function alMod($: $, v: Vivo, orden: string, datos: unknown): Promise<{ ok: boolean; status: number; datos: Record<string, unknown> }> {
+  const r = await $.http.fetch(`http://127.0.0.1:${String(v.puerto)}/_mod/${orden}`, {
+    method: 'POST',
+    headers: { 'X-SF-Clave': v.clave, 'Content-Type': 'application/json' },
+    body: JSON.stringify(datos),
+  })
+  let leido: Record<string, unknown> = {}
+  try {
+    leido = JSON.parse(r.text) as Record<string, unknown>
+  } catch {
+    // Sin JSON: solo cuenta el estado.
+  }
+  return { ok: r.ok, status: r.status, datos: leido }
+}
+
+// Pasa al chat una petición de una página y acusa a sf_proxy dónde ha quedado, para que la página lo enseñe.
+export async function entregarPeticion($: $, p: Extract<LineaProxy, { tipo: 'peticion' }>): Promise<Entrega> {
+  const entrega = await encargarAClaude($, mensajePeticion(p)).catch((err: unknown) => {
+    $.ui.log(`sf_proxy: no se pudo pasar al chat la petición ${String(p.id)}: ${String(err)}`, { to: 'debug' })
+    return 'no-entregada' as const
+  })
+  if (entrega === 'en-el-chat') enElChat.set(p.id, mensajePeticion(p).split('\n')[0] ?? '')
+  if (vivo) await alMod($, vivo, 'acuse', { id: p.id, estado: entrega }).catch(() => undefined)
+  return entrega
+}
+
+// Un aviso para la página de la petición `id` (sin id, para todas las abiertas). Sin sf_proxy, nada.
+export async function avisarPagina($: $, id: number | null, texto: string): Promise<boolean> {
+  if (!vivo) return false
+  const r = await alMod($, vivo, 'aviso', id === null ? { texto } : { id, texto }).catch(() => null)
+  return !!r?.ok
+}
+
+// Empieza un turno de Claude: si su texto trae peticiones de una página, la página lo sabe.
+export async function alEmpezarTurno($: $, texto: string, turno: string): Promise<void> {
+  const ids = [...enElChat].filter(([, cabecera]) => texto.includes(cabecera)).map(([id]) => id)
+  if (!ids.length) return
+  for (const id of ids) enElChat.delete(id)
+  atendiendo.set(turno, ids)
+  await Promise.all(ids.map(id => avisarPagina($, id, AVISO_EMPIEZA)))
+}
+
+// Acaba ese turno: la página lo sabe, y verá la versión nueva si Claude ha regenerado el documento.
+export async function alAcabarTurno($: $, turno: string): Promise<void> {
+  const ids = atendiendo.get(turno)
+  if (!ids) return
+  atendiendo.delete(turno)
+  await Promise.all(ids.map(id => avisarPagina($, id, AVISO_ACABA)))
+}
+
+// Enciende sf_proxy si no lo está, y espera a que escuche. null si no se puede: la SF apagada en esta sesión, sin
+// Python o sin respuesta del hijo.
+export function encenderProxy($: $): Promise<Vivo | null> {
+  if (vivo) return Promise.resolve(vivo)
+  if (!encendiendo)
+    encendiendo = lanzar($).finally(() => {
+      encendiendo = null
+    })
+  return encendiendo
+}
+
+async function lanzar($: $): Promise<Vivo | null> {
+  if (await sfApagada($).catch(() => false)) return null
+  const python = await detectarPython($)
+  if (!python) return null
+  const raiz = await raizSesion($)
+  const clave = claveIncorporacion(raiz)
+  const puertos = ((await $.store.get(CLAVE_PUERTOS).catch(() => undefined)) ?? {}) as Record<string, number>
+  const claude = await carpetaClaude($)
+  const guardadas = ((await $.store.get(CLAVE_PAGINAS).catch(() => undefined)) ?? null) as Guardadas | null
+  const previas = guardadas && guardadas.sesion === (await $.session.id()) && guardadas.clave === clave ? guardadas.instantanea : null
+  // El puerto de las páginas abiertas (el de la instantánea) manda sobre el último que se usó: si el anterior no se pudo tomar, el guardado ya es otro.
+  const puerto = previas && typeof guardadas?.puerto === 'number' ? guardadas.puerto : typeof puertos[clave] === 'number' ? puertos[clave]! : 0
+  const entrada = {
+    puerto,
+    ...(puerto ? { esperar: true } : {}),
+    ...(previas ? { paginas: previas } : {}),
+    registro: claude ? `${claude}/${CARPETA_COPIAS}/sf_proxy-${clave}.jsonl` : null,
+    proyecto: raiz,
+  }
+  const hijo = $.process.spawn({ argv: [python, '-I', '-X', 'utf8', `${normal($.plugin.root)}/${CLI_PROXY}`], input: JSON.stringify(entrada) })
+  const lector = hijo[Symbol.asyncIterator]()
+  return new Promise<Vivo | null>(resolver => {
+    let listo: Vivo | null = null
+    let acabado = false
+    const cerrar = async () => {
+      if (acabado) return
+      acabado = true
+      await lector.return?.(undefined as never).catch(() => undefined)
+    }
+    const plazo = $.clock.after(ESPERA_PROXY, () => {
+      if (listo) return
+      $.ui.log('sf_proxy: no dijo que escuchaba a tiempo; se cierra.', { to: 'debug' })
+      void cerrar()
+      resolver(null)
+    })
+    // El bucle es la vida del hijo: sigue tras devolver la promesa y acaba con él o con cerrar().
+    void (async () => {
+      let resto = ''
+      try {
+        for (;;) {
+          const pieza = await lector.next()
+          if (pieza.done) break
+          if (pieza.value.stream === 'stderr') {
+            $.ui.log(`sf_proxy: ${pieza.value.text.trim()}`, { to: 'debug' })
+            continue
+          }
+          resto += pieza.value.text
+          let i: number
+          while ((i = resto.indexOf('\n')) >= 0) {
+            const linea = leerLinea(resto.slice(0, i).trim())
+            resto = resto.slice(i + 1)
+            if (linea?.tipo === 'listo' && !listo) {
+              if (puerto && linea.puerto !== puerto) $.ui.log(`sf_proxy: pidió el puerto ${String(puerto)} y escucha en el ${String(linea.puerto)}: las páginas abiertas no reconectarán`, { to: 'debug' })
+              else if (puerto) $.ui.log(`sf_proxy: escucha en el puerto de antes, ${String(puerto)}${previas ? ' (con las páginas guardadas)' : ''}`, { to: 'debug' })
+              listo = { puerto: linea.puerto, clave: linea.clave, cerrar }
+              vivo = listo
+              plazo.cancel()
+              await $.store.set(CLAVE_PUERTOS, { ...puertos, [clave]: linea.puerto }).catch(() => undefined)
+              resolver(listo)
+            } else if (linea?.tipo === 'peticion' && listo) void entregarPeticion($, linea)
+            else if (linea?.tipo === 'paginas' && listo) {
+              const { tipo: _tipo, ...instantanea } = linea
+              const puertoVivo = listo.puerto
+              void $.session.id().then(sesion => $.store.set(CLAVE_PAGINAS, { sesion, clave, puerto: puertoVivo, instantanea } satisfies Guardadas)).catch(() => undefined)
+            }
+          }
+        }
+      } catch (err) {
+        $.ui.log(`sf_proxy: ${String(err)}`, { to: 'debug' })
+      } finally {
+        acabado = true
+        if (vivo && vivo === listo) vivo = null
+        if (!listo) resolver(null)
+      }
+    })()
+  })
+}
+
+// Para sf_proxy, si está encendido: al cerrar la sesión, tras /clear y con /sf_forzar_inactiva. Las páginas abiertas
+// dejan de estar conectadas; sus tokens no valen en el siguiente.
+export async function pararProxy($: $, olvidar = true): Promise<void> {
+  const v = vivo ?? (encendiendo ? await encendiendo.catch(() => null) : null)
+  enElChat.clear()
+  atendiendo.clear()
+  if (olvidar) await $.store.set(CLAVE_PAGINAS, null).catch(() => undefined)   // las páginas guardadas se olvidan al acabar la conversación (/clear, /sf_forzar_inactiva), no en cualquier parada
+  if (!v) return
+  vivo = null
+  await alMod($, v, 'parar', {}).catch(() => undefined)
+  await v.cerrar()
+}
+
+// ── Abrir una página conectada y mandarle avisos (decisión 434) ──
+// Una página conectada nunca se abre desde el disco: siempre por sf_proxy, con su token nuevo. Claude la abre con la
+// herramienta del mod (mcp__sf__abrir_pagina), y /sf_abrir y Abrir del panel usan el mismo camino (abrirDesde).
+
+// Lo que sale de abrir una página o de mandarle un aviso: si se ha hecho, qué decir, su nombre y su dirección.
+export type Apertura = { ok: boolean; mensaje: string; nombre: string; url?: string }
+
+// Por qué no hay sf_proxy: la SF apagada aquí, sin Python o sin respuesta del hijo.
+async function motivoSinProxy($: $): Promise<string> {
+  if (await sfApagada($).catch(() => false)) return 'la SF está apagada en esta sesión'
+  if (!(await detectarPython($).catch(() => null))) return 'no hay Python 3.9 o posterior'
+  return 'sf_proxy no ha respondido'
+}
+
+// Una ruta de página como la escribe Claude o el propietario: sin comillas, con barras /, y absoluta (si es relativa,
+// al proyecto). Vacía si no hay ruta.
+export async function rutaDePagina($: $, texto: string): Promise<string> {
+  const limpia = texto.trim().replace(/^["']|["']$/g, '').trim().replace(/\\/g, '/')
+  if (!limpia) return ''
+  return normal(absoluta(limpia) ? limpia : `${await raizSesion($)}/${limpia}`)
+}
+
+// Cómo se nombra una página en el chat: su ruta relativa al proyecto, o el nombre del archivo si está fuera.
+async function nombreDe($: $, ruta: string): Promise<string> {
+  const proyecto = await raizSesion($).catch(() => '')
+  const dentro = proyecto && ruta.toLowerCase().startsWith(`${proyecto.toLowerCase()}/`)
+  return dentro ? ruta.slice(proyecto.length + 1) : ruta.split('/').pop()!
+}
+
+// Abre una página de la SF por sf_proxy, con un token nuevo (decisiones 416 y 434): lo enciende si hace falta,
+// registra la página y abre su dirección en el navegador. Sin sf_proxy no la abre: desde el disco no se conecta.
+// `archivo`, absoluto; `raiz`, la carpeta de la que puede cargar sus recursos (por omisión, la del archivo);
+// `nombre`, cómo se nombra en el chat (nombreDe); `titulo`, por omisión el <title> de la página.
+export async function abrirPagina($: $, archivo: string, opciones: { raiz?: string; nombre?: string; titulo?: string } = {}): Promise<Apertura> {
+  const ruta = normal(archivo)
+  const nombre = opciones.nombre ?? (await nombreDe($, ruta))
+  const v = await encenderProxy($).catch(() => null)
+  let motivo = v ? '' : await motivoSinProxy($)
+  if (v) {
+    const r = await alMod($, v, 'registrar', { archivo: ruta, raiz: opciones.raiz, nombre, titulo: opciones.titulo }).catch((err: unknown) => {
+      motivo = String(err)
+      return null
+    })
+    const url = r?.ok && typeof r.datos.url === 'string' ? r.datos.url : null
+    if (r && !url) motivo = typeof r.datos.error === 'string' ? r.datos.error : `sf_proxy respondió ${String(r.status)}`
+    // Ya abierta y con su pestaña viva (decisión 462): no se abre otra; sf_proxy le dice a la viva que navegue a la
+    // dirección nueva en su próxima consulta, y lo elegido y lo enviado sigue marcado.
+    if (url && r?.datos.reutilizada === true) {
+      return { ok: true, nombre, url, mensaje: `Esa página ya estaba abierta y viva: no he abierto otra pestaña. Se recarga en su sitio, con la dirección nueva, en unos segundos: ${nombre}.` }
+    }
+    if (url) {
+      const error = await abrirArchivo($, url)
+      if (error === null) return { ok: true, nombre, url, mensaje: `Abierta conectada a esta sesión: ${nombre}.` }
+      return { ok: false, nombre, url, mensaje: `sf_proxy sirve ${nombre} en ${url}, pero no se ha podido abrir el navegador: ${error}.` }
+    }
+  }
+  return { ok: false, nombre, mensaje: `No se ha podido abrir ${nombre} conectada (${motivo}). Una página conectada solo se abre por sf_proxy, nunca desde el disco.` }
+}
+
+// Manda un aviso a una página ya abierta por sf_proxy, sin abrirla otra vez: abrirla le daría un token nuevo y dejaría
+// sin conexión la que está abierta. La página lo enseña en su barra al ponerse al día (decisión 419).
+export async function avisarPaginaAbierta($: $, archivo: string, texto: string, para?: string, ref?: string): Promise<Apertura> {
+  const ruta = normal(archivo)
+  const nombre = await nombreDe($, ruta)
+  if (!vivo) await recuperarProxy($).catch(() => false)
+  if (!vivo) return { ok: false, nombre, mensaje: `${nombre} no está abierta: sf_proxy no está encendido en esta sesión.` }
+  const r = await alMod($, vivo, 'aviso', { archivo: ruta, texto, para, ref }).catch(() => null)
+  if (!r?.ok) return { ok: false, nombre, mensaje: `No se ha podido mandar el aviso a ${nombre}: ${typeof r?.datos.error === 'string' ? r.datos.error : 'sf_proxy no ha respondido'}.` }
+  if (!r.datos.paginas) return { ok: false, nombre, mensaje: `${nombre} no está abierta en esta sesión: ábrela antes, sin aviso.` }
+  return { ok: true, nombre, mensaje: `Aviso mandado a ${nombre}: la página lo enseña en su barra.` }
+}
+
+// Lo que hacen la herramienta y /sf_abrir, y lo que llamará el botón Abrir del panel (tarea 452, decisión 456): abrir la página de `ruta` o, con `aviso`, mandárselo a la abierta.
+export async function abrirDesde($: $, ruta: string, aviso?: string, para?: string, ref?: string): Promise<Apertura> {
+  const archivo = await rutaDePagina($, ruta)
+  return aviso?.trim() ? avisarPaginaAbierta($, archivo, aviso.trim(), para, ref) : abrirPagina($, archivo)
+}
+
+// La herramienta del mod (decisión 434): Claude la llama con la ruta de la página; se sirve en tool.run (register.tsx).
+export const HERRAMIENTA_PAGINA = 'abrir_pagina'
+export const TOOL_PAGINA = `mcp__sf__${HERRAMIENTA_PAGINA}` as const
+export const ESPEC_PAGINA = {
+  name: HERRAMIENTA_PAGINA,
+  description:
+    'Abre en el navegador una página HTML de la Software Factory conectada a esta sesión: enciende sf_proxy si hace falta, registra la página con un token nuevo y abre su dirección (http://127.0.0.1:…). Úsala siempre para abrir una página conectada (un informe o un documento con preguntas abiertas, una página de decisión): nunca se abre desde el disco. Devuelve el nombre y la dirección de la página, y dice si abrió una pestaña nueva o recargó la que ya estaba abierta y viva (en ese caso no abre otra). Una página con preguntas abiertas solo se contesta abierta así: desde el disco se lee, pero dice «Para contestar, ábrela desde Claude». Con «aviso», no la abre: manda ese texto a la página ya abierta (abrirla otra vez le daría un token nuevo y dejaría sin conexión la abierta). La página lo enseña en la herramienta que corresponde: con «para» = comentario y «ref» = la referencia del comentario (el mensaje que recibes la trae: «Comentario c3»), junto a ese comentario y apagando su «Claude está con ello…»; con «para» = respuestas, en «Respuestas»; sin «para», en la herramienta del último envío pendiente de la página.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      ruta: { type: 'string', description: 'El .html de la página: relativo a la carpeta del proyecto, o absoluto.' },
+      aviso: { type: 'string', description: 'Opcional. Un aviso corto para la página ya abierta, en vez de abrirla (hasta 500 caracteres).' },
+      para: { type: 'string', enum: ['comentario', 'respuestas'], description: 'Opcional, con «aviso»: a qué herramienta de la página va. comentario, junto a su comentario (con «ref»); respuestas, en «Respuestas». Sin él, al último envío pendiente.' },
+      ref: { type: 'string', description: 'Opcional, con «para» = comentario: la referencia del comentario, la que trae el mensaje (por ejemplo c3).' },
+    },
+    required: ['ruta'],
+    additionalProperties: false,
+  },
+  isDeferred: false,
+}
+
+// Una llamada a la herramienta: su resultado (el mensaje, el nombre y la dirección), o el error que lee Claude.
+export async function usarHerramientaPagina($: $, entrada: { ruta?: unknown; aviso?: unknown; para?: unknown; ref?: unknown }): Promise<{ result: string } | { deny: string }> {
+  if (typeof entrada.ruta !== 'string' || !entrada.ruta.trim()) return { deny: 'Falta «ruta»: el .html de la página, relativo al proyecto o absoluto.' }
+  if (entrada.aviso !== undefined && (typeof entrada.aviso !== 'string' || !entrada.aviso.trim())) return { deny: '«aviso», si va, es el texto del aviso.' }
+  if (entrada.para !== undefined && entrada.para !== 'comentario' && entrada.para !== 'respuestas') return { deny: '«para», si va, es comentario o respuestas.' }
+  if (entrada.ref !== undefined && (typeof entrada.ref !== 'string' || !entrada.ref.trim() || entrada.ref.length > 40)) return { deny: '«ref», si va, es la referencia del comentario (corta).' }
+  const r = await abrirDesde($, entrada.ruta, entrada.aviso as string | undefined, entrada.para as string | undefined, (entrada.ref as string | undefined)?.trim())
+  const texto = [r.mensaje, `Página: ${r.nombre}`, ...(r.url ? [`Dirección: ${r.url}`] : [])].join('\n')
+  return r.ok ? { result: texto } : { deny: texto }
+}
+
+// Registrar la herramienta es idempotente y se intenta en session.start, en el latido y en cada prompt.submit hasta que
+// sale: /reload-plugins no lanza session.start, y un registro antes de que la sesión esté ligada se rechaza. Tras
+// registrarla se invalida la lista de herramientas, para que el motor la repregunte sin esperar a otro turno.
+let herramientaRegistrada = false
+export async function asegurarHerramienta($: $): Promise<boolean> {
+  const log = (t: string) => { try { void Promise.resolve($.ui.log(t, { to: 'debug' })).catch(() => undefined) } catch { /* sin log */ } }
+  if (herramientaRegistrada) return true
+  try {
+    const r = await $.tool.register(ESPEC_PAGINA)
+    herramientaRegistrada = true
+    await $.ui.invalidate('tool.list').catch(() => undefined)
+    await $.ui.invalidate('tool.offer').catch(() => undefined)
+    log(`herramienta de las páginas registrada como ${r.tool}${r.tool === TOOL_PAGINA ? '' : `, no como ${TOOL_PAGINA}: no se atiende`}`)
+    return true
+  } catch (err) {
+    log(`herramienta de las páginas: el registro falló (${String(err)}); se reintenta en el siguiente latido o mensaje`)
+    return false
+  }
+}
+
+// Solo el principal abre páginas (decisión 456). tool.offer la oculta a los subagentes; si aun así llaman, esto lo rechaza.
+export const SOLO_PRINCIPAL = 'Solo el agente principal abre páginas conectadas: pídeselo en tu informe y no la abras desde un subagente.'
+
+// Tras un /reload-plugins el hijo ha muerto con el módulo: si esta sesión tenía páginas abiertas, se vuelve a encender
+// sf_proxy con ellas (mismos tokens, mismo puerto) y reconectan solas. Se prueba en el latido y en cada mensaje; si el
+// módulo ya lo tiene, o no había páginas, no hace nada. Devuelve si hay sf_proxy.
+export async function recuperarProxy($: $): Promise<'ya' | 'sin-datos' | 'ok' | 'fallo'> {
+  if (vivo) return 'ya'
+  if (encendiendo) return (await encendiendo.catch(() => null)) ? 'ya' : 'fallo'
+  const g = ((await $.store.get(CLAVE_PAGINAS).catch(() => undefined)) ?? null) as Guardadas | null
+  const paginas = g?.instantanea?.paginas
+  if (!g || !Array.isArray(paginas) || !paginas.length || g.sesion !== (await $.session.id().catch(() => ''))) return 'sin-datos'
+  const v = await encenderProxy($).catch((err: unknown) => {
+    $.ui.log(`sf_proxy: no se pudo volver a encender tras recargar: ${String(err)}`, { to: 'debug' })
+    return null
+  })
+  $.ui.log(v ? `sf_proxy vuelto a encender tras recargar: ${String(paginas.length)} página(s) recuperadas` : 'sf_proxy no se pudo volver a encender tras recargar; se reintenta', { to: 'debug' })
+  return v ? 'ok' : 'fallo'
+}
+
+// Lo primero que llega tras un /reload-plugins sin que el propietario escriba nada es un redibujado de la interfaz
+// (ui.render): register no recibe `$`, así que la recuperación se engancha ahí, una sola vez por módulo cargado. Si aún
+// no hay sesión ligada, se prueba en el siguiente redibujado. No espera: el redibujado no se retiene.
+let comprobadoAlCargar = false
+let proximoIntento = 0
+export function recuperarAlCargar($: $): void {
+  if (comprobadoAlCargar || Date.now() < proximoIntento) return
+  void (async () => {
+    try {
+      await $.session.id()
+    } catch {
+      return
+    }
+    if (comprobadoAlCargar || Date.now() < proximoIntento) return
+    proximoIntento = Date.now() + 10_000   // un intento cada vez; si falla, se reintenta en un redibujado pasados 10 s
+    const r = await recuperarProxy($).catch(() => 'fallo' as const)
+    if (r !== 'fallo') comprobadoAlCargar = true
+  })()
+}

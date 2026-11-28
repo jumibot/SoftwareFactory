@@ -12,10 +12,11 @@
   const api = window.herramientasDocumento;
   if (!api) return;
   const { ACTIVAS, main, raiz, SECCION, ruta, leer, escribir, alCopiar } = api;
-  const secciones = [...main.querySelectorAll(SECCION)];
-  const refs = [...document.querySelectorAll('a.ref[href^="#"], a[href^="#src-"]')];
-  const subDetalle = [...main.querySelectorAll('details.subsubseccion')];
-  const tablas = [...main.querySelectorAll('table')].filter(t => !t.closest('svg'));
+  // Lo que cambia al ponerse al día la página por secciones (actualizar.js, decisión 471) se pide cada vez: son funciones.
+  const secciones = () => [...main.querySelectorAll(SECCION)];
+  const refs = () => [...document.querySelectorAll('a.ref[href^="#"], a[href^="#src-"]')];
+  const subDetalle = () => [...main.querySelectorAll('details.subsubseccion')];
+  const tablas = () => [...main.querySelectorAll('table')].filter(t => !t.closest('svg'));
 
   // ── Preferencias del lector, con el valor del autor como punto de partida ──
   const CLAVE = 'documento-lectura:' + ruta;
@@ -43,7 +44,9 @@
 
   // ── Un solo bloque abierto: al abrir uno se cierran los demás (no al abrir varios a la vez: «Desplegar todo», imprimir) ──
   let abiertos = [];
-  secciones.forEach(d => d.addEventListener('toggle', () => {
+  document.addEventListener('toggle', e => {   // el evento toggle no sube: se oye en captura, también en las secciones que se sustituyan
+    const d = e.target;
+    if (!d.matches || !d.matches(SECCION) || !main.contains(d)) return;
     if (!pref.acordeon || !d.open) return;
     abiertos.push(d);
     if (abiertos.length > 1) return;
@@ -51,15 +54,15 @@
       const lote = abiertos; abiertos = [];
       if (lote.length !== 1) return;
       let arriba = false;
-      secciones.forEach(o => {
+      secciones().forEach(o => {
         if (o === d || !o.open) return;
         if (o.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING) arriba = true;
         o.open = false;
       });
       if (arriba) d.scrollIntoView({ behavior: 'instant', block: 'start' });  // cerrar lo de arriba no debe moverla
     }, 0);
-  }));
-  function cerrarDemas() { let uno = false; secciones.forEach(d => { if (d.open) { if (uno) d.open = false; uno = true; } }); }
+  }, true);
+  function cerrarDemas() { let uno = false; secciones().forEach(d => { if (d.open) { if (uno) d.open = false; uno = true; } }); }
   if (pref.acordeon) cerrarDemas();
 
   // ── Título de la sección abierta fijo arriba ──
@@ -74,12 +77,13 @@
     }
     return getComputedStyle(raiz).getPropertyValue('--pagina').trim() || '#fff';
   };
-  const titulos = secciones.map(d => d.querySelector(':scope > summary')).filter(Boolean);
+  const titulos = () => secciones().map(d => d.querySelector(':scope > summary')).filter(Boolean);
   let cambioDeTema = false;
   function seguir() {
     const activo = pref.cabecera && innerWidth >= 700 && innerHeight >= 500;
     const tope = activo ? altoMenu() : 0;
-    for (const sm of titulos) {
+    raiz.style.setProperty('--cabecera-fija', (altoMenu() + (activo ? 40 : 0)) + 'px');   // al desplazarse a un enlace, que no lo tape
+    for (const sm of titulos()) {
       const d = sm.parentElement;
       sm.style.transform = '';
       if (!activo || !d.open) { sm.classList.remove('titulo-fijo'); continue; }
@@ -173,13 +177,14 @@
     if (ya) hecho(); else tCerrar = setTimeout(hecho, 220);
   }
   let tAbrir = 0;
-  for (const ref of refs) {
+  const iniciarRefs = raizRefs => raizRefs.querySelectorAll('a.ref[href^="#"], a[href^="#src-"]').forEach(ref => {
     ref.addEventListener('mouseenter', () => { clearTimeout(tAbrir); tAbrir = setTimeout(() => abrirBocadillo(ref), 180); });
     ref.addEventListener('mouseleave', () => { clearTimeout(tAbrir); cerrarBocadillo(); });
     ref.addEventListener('focus', () => abrirBocadillo(ref));
     ref.addEventListener('blur', () => cerrarBocadillo());
     ref.addEventListener('click', () => cerrarBocadillo(true));
-  }
+  });
+  iniciarRefs(document);
   bocadillo.addEventListener('mouseenter', () => clearTimeout(tCerrar));
   bocadillo.addEventListener('mouseleave', () => cerrarBocadillo());
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !bocadillo.hidden) cerrarBocadillo(true); });
@@ -191,24 +196,25 @@
   });
 
   // ── Subapartados de detalle en bocadillo (visión) ──
-  subDetalle.forEach(d => {
+  const iniciarSub = raizSub => raizSub.querySelectorAll('details.subsubseccion').forEach(d => {
     if (d.querySelector(':scope > .sub-cuerpo')) return;
     const caja = document.createElement('div'); caja.className = 'sub-cuerpo';
     [...d.childNodes].forEach(n => { if (!(n.nodeType === 1 && n.matches('summary'))) caja.appendChild(n); });
     d.appendChild(caja);
     d.addEventListener('toggle', () => {
       if (!pref.bocadillos || !d.open) return;
-      subDetalle.forEach(o => { if (o !== d && o.open) o.open = false; });
+      subDetalle().forEach(o => { if (o !== d && o.open) o.open = false; });
     });
   });
-  function aplicarBocadillos() { raiz.classList.toggle('sub-en-bocadillo', !!pref.bocadillos && subDetalle.length > 0); }
+  iniciarSub(document);
+  function aplicarBocadillos() { raiz.classList.toggle('sub-en-bocadillo', !!pref.bocadillos && subDetalle().length > 0); }
   document.addEventListener('pointerdown', e => {
     if (!raiz.classList.contains('sub-en-bocadillo')) return;
-    subDetalle.forEach(d => { if (d.open && !d.contains(e.target)) d.open = false; });
+    subDetalle().forEach(d => { if (d.open && !d.contains(e.target)) d.open = false; });
   });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || !raiz.classList.contains('sub-en-bocadillo')) return;
-    subDetalle.forEach(d => { if (d.open) { d.open = false; d.querySelector(':scope > summary').focus(); } });
+    subDetalle().forEach(d => { if (d.open) { d.open = false; d.querySelector(':scope > summary').focus(); } });
   });
   aplicarBocadillos();
   alCopiar.push(c => {
@@ -218,8 +224,9 @@
 
   // ── Tablas: ancho de columna ajustable arrastrando el borde de su cabecera; doble clic, el ancho de partida ──
   const CLAVE_T = 'documento-tablas:' + ruta;
+  let reiniciarTablas = null;
   let anchos = leer(CLAVE_T, {}) || {};
-  const conTablas = ACTIVAS.has('tablas') && tablas.length > 0;
+  const conTablas = ACTIVAS.has('tablas') && tablas().length > 0;
   function ponerAnchos(t, lista) {
     const ths = [...t.querySelectorAll('tr:first-child > th')];
     if (!lista) { t.style.tableLayout = ''; t.style.width = ''; ths.forEach(th => { th.style.width = ''; }); t.classList.remove('anchos-propios'); return; }
@@ -228,7 +235,8 @@
   }
   if (conTablas) {
     const ancho = matchMedia('(min-width: 700px)');
-    tablas.forEach((t, k) => {
+    const iniciarTablas = raizT => tablas().filter(t => raizT.contains(t)).forEach(t => {
+      const k = tablas().indexOf(t);
       const ths = [...t.querySelectorAll('tr:first-child > th')];
       if (ths.length < 2) return;
       ths.forEach((th, i) => {
@@ -253,7 +261,9 @@
       });
       if (anchos[k] && ancho.matches) ponerAnchos(t, anchos[k]);
     });
-    ancho.addEventListener('change', () => tablas.forEach((t, k) => ponerAnchos(t, ancho.matches ? anchos[k] : null)));
+    iniciarTablas(document);
+    ancho.addEventListener('change', () => tablas().forEach((t, k) => ponerAnchos(t, ancho.matches ? anchos[k] : null)));
+    reiniciarTablas = iniciarTablas;
   }
   alCopiar.push(c => {
     c.querySelectorAll('.redim-th').forEach(x => x.remove());
@@ -270,14 +280,14 @@
     const items = [];
     const muestra = sel => { const el = document.querySelector(sel); if (!el) return null; const c = el.cloneNode(true); c.removeAttribute('id'); c.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); c.inert = true; return c; };
     const anadir = (sel, texto, clase) => { const m = sel ? muestra(sel) : null; if (sel && !m) return; items.push([m, texto, clase]); };
-    if (secciones.length) items.push([null, 'Cada sección se abre y se pliega tocando su título: ▸ plegada, ▾ abierta.']);
+    if (secciones().length) items.push([null, 'Cada sección se abre y se pliega tocando su título: ▸ plegada, ▾ abierta.']);
     anadir('.seccion-titulo .etiqueta', 'Etiqueta de sección: el número y de qué trata.');
     anadir('.caso-etiqueta', 'El caso que acompaña todo el documento.');
     anadir('.escena-etiqueta', 'Una escena: cómo se vive el sistema en un momento concreto.');
     anadir('.recuadro-etiqueta', 'Recuadro con algo que conviene tener presente.');
-    if (refs.length) anadir('a.ref', 'Referencia a una fuente. Al pasar por ella ves la fuente y la frase que respalda; al pulsarla vas a la lista de fuentes.');
+    if (refs().length) anadir('a.ref', 'Referencia a una fuente. Al pasar por ella ves la fuente y la frase que respalda; al pulsarla vas a la lista de fuentes.');
     anadir('a.externo', 'Enlace a otra web: se abre en una pestaña nueva.');
-    if (subDetalle.length) items.push([null, 'Los apartados con ▸ más pequeños son detalle: se abren al tocarlos.']);
+    if (subDetalle().length) items.push([null, 'Los apartados con ▸ más pequeños son detalle: se abren al tocarlos.']);
     if (ACTIVAS.has('buscador')) items.push([null, 'Buscar: «/» abre el buscador; Intro o F3, el siguiente resultado; Mayús, el anterior.']);
     if (ACTIVAS.has('notas')) items.push([null, 'Notas: selecciona un texto y pulsa «Anotar». Quedan en tu navegador; «Guardar» las lleva a un archivo.']);
     if (ACTIVAS.has('edicion')) items.push([null, 'Editar: el lápiz junto a un párrafo lo abre para cambiarlo aquí mismo; «Modificado» dice cuándo y qué ponía antes.']);
@@ -302,10 +312,10 @@
   if (ACTIVAS.has('lectura')) {
     const filas = [];
     const casilla = (clave, texto, ayuda) => filas.push(`<label class="lc-fila" title="${ayuda}"><input type="checkbox" name="lectura-${clave}" data-clave="${clave}"> ${texto}</label>`);
-    if (refs.length) casilla('fuentes', 'Ver la fuente al pasar por una referencia', 'Bocadillo con la fuente y la frase que respalda resaltada');
-    if (secciones.length) casilla('cabecera', 'Título de la sección fijo arriba', 'El título de la sección abierta se queda arriba mientras la lees');
-    if (secciones.length > 1) casilla('acordeon', 'Un solo bloque abierto a la vez', 'Al abrir una sección se cierran las demás');
-    if (subDetalle.length) casilla('bocadillos', 'Detalles en bocadillo', 'Los subapartados de detalle se abren encima del texto, sin desplazarlo');
+    if (refs().length) casilla('fuentes', 'Ver la fuente al pasar por una referencia', 'Bocadillo con la fuente y la frase que respalda resaltada');
+    if (secciones().length) casilla('cabecera', 'Título de la sección fijo arriba', 'El título de la sección abierta se queda arriba mientras la lees');
+    if (secciones().length > 1) casilla('acordeon', 'Un solo bloque abierto a la vez', 'Al abrir una sección se cierran las demás');
+    if (subDetalle().length) casilla('bocadillos', 'Detalles en bocadillo', 'Los subapartados de detalle se abren encima del texto, sin desplazarlo');
     // Es configuración, no una herramienta de trabajo: va en un modal que abre el engranaje junto a «Guardar».
     // Capa propia (no <dialog>), para que el modo oscuro, que invierte la página, también la invierta.
     const capa = document.createElement('div');
@@ -360,8 +370,15 @@
       });
     });
     const bt = lec.q('.lc-tablas');
-    if (bt) bt.addEventListener('click', () => { anchos = {}; escribir(CLAVE_T, anchos); tablas.forEach(t => ponerAnchos(t, null)); });
+    if (bt) bt.addEventListener('click', () => { anchos = {}; escribir(CLAVE_T, anchos); tablas().forEach(t => ponerAnchos(t, null)); });
   }
   alCopiar.push(c => { delete c.dataset.modo; delete c.dataset.theme; });
   seguir();
+  // Poner al día por secciones (actualizar.js, decisión 471): lo que esta pieza ata a cada elemento, sobre la sección nueva.
+  (window.sfAlActualizar = window.sfAlActualizar || []).push({ nombre: 'lectura', reiniciar: nueva => {
+    iniciarRefs(nueva); iniciarSub(nueva);
+    if (reiniciarTablas) reiniciarTablas(nueva);
+    if (pref.acordeon) cerrarDemas();
+    aplicarBocadillos(); pedir();
+  } });
 })();

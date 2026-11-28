@@ -14,7 +14,10 @@
   const normal = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[  ]/g, ' ').toLowerCase();  // espacio duro o fino = espacio
   // Las entradas del filtro de una insignia: las de su data-filtro o, sin él, su código.
   const claves = a => a.dataset.filtro ? a.dataset.filtro.split(';').map(x => x.trim()).filter(Boolean) : [a.textContent.trim()];
-  document.querySelectorAll('.fichas').forEach((caja, k) => {
+  let contador = 0;  // para los id de los campos de cada buscador, también los de una sección que se sustituye
+  // «raiz»: el documento al cargar, o la sección que se sustituye al ponerse al día la página (actualizar.js, decisión 471).
+  const iniciar = raiz => raiz.querySelectorAll('.fichas').forEach(caja => {
+    const k = contador++;
     const fichas = [...caja.querySelectorAll(':scope > .ficha')];
     const codigos = new Map();
     fichas.forEach(f => f.querySelectorAll('a.insignia').forEach(a => {
@@ -58,4 +61,6 @@
     barra.querySelector('button').addEventListener('click', () => { q.value = ''; if (sel) sel.value = ''; aplicar(); });
     aplicar();
   });
+  iniciar(document);
+  (window.sfAlActualizar = window.sfAlActualizar || []).push({ nombre: 'fichas', reiniciar: nueva => iniciar(nueva) });
 })();

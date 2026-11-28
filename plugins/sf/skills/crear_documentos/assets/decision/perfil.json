@@ -1,0 +1,6 @@
+{
+  "tipo": "Página de decisión",
+  "descripcion": "Página suelta que Claude prepara para que el propietario decida: una o varias preguntas con opciones (con muestras de color o una vista de cada una), que se contestan en la página y llegan al chat.",
+  "recursos": ["preguntas", "tarjetas", "columnas"],
+  "css": ["decision.css"]
+}

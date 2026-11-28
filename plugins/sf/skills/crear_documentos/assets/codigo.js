@@ -39,7 +39,8 @@
     });
   };
   let n = 0;
-  document.querySelectorAll('.codigo').forEach(caja => {
+  // «raiz»: el documento al cargar, o la sección que se sustituye al ponerse al día la página (actualizar.js, decisión 471).
+  const iniciar = raiz => raiz.querySelectorAll('.codigo').forEach(caja => {
     const pre = caja.querySelector(':scope > pre');
     const codigo = pre && pre.querySelector(':scope > code');
     if (!codigo || caja.querySelector('.codigo-plegar')) return;
@@ -119,4 +120,6 @@
       cabeza.insertBefore(flecha, cabeza.firstChild);
     });
   });
+  iniciar(document);
+  (window.sfAlActualizar = window.sfAlActualizar || []).push({ nombre: 'codigo', reiniciar: nueva => iniciar(nueva) });
 })();

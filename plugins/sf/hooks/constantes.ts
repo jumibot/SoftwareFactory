@@ -33,6 +33,8 @@ export const PREFIJO_INCORPORACION = 'incorporacion-'
 export const CLI_LANZADOR = 'tools/cola_sesion.py'
 // La revisión de lo que sale al publicar en un repositorio público (decisión 252), que lanza RELEASE.
 export const CLI_REVISION = 'tools/revision_publica.py'
+// El servidor local de la sesión para las páginas interactivas (tarea 475, decisiones 416 y 417), que lanza proxy.ts.
+export const CLI_PROXY = 'tools/sf_proxy.py'
 // La orden con que Claude lanza la cola, en cualquier proyecto y en bash, zsh o PowerShell, tras el intérprete que
 // detecta el mod (python.ts, ordenColaClaude; decisión 236): nunca el cola.py del disco.
 export const ARGS_COLA = '-I -X utf8 "$HOME/.claude/sf/cola.py"'

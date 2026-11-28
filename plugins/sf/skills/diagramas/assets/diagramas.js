@@ -250,7 +250,7 @@
       enBarra(boton);
       if (barra.firstChild !== boton) barra.prepend(boton);
     }
-    document.addEventListener('pointerdown', e => { if (fijo && !rec && !fig.contains(e.target)) abre(null); });
+    document.addEventListener('pointerdown', e => { if (fijo && !rec && fig.isConnected && !fig.contains(e.target)) abre(null); });
 
     const modo = fig.dataset.modo;
     if (modo && api.modos[modo]) api.modos[modo](fig);
@@ -407,6 +407,8 @@
     }, true);
     ver('cerrado');
   }
-  const iniciar = () => { document.querySelectorAll('[data-diagrama]').forEach(montar); document.querySelectorAll('figure.d-gen').forEach(f => { esquinas(f); plegado(f); rotulos(f); zonas(f); bloques(f); }); };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+  // «raiz»: el documento al cargar, o la sección que se sustituye al ponerse al día la página (actualizar.js, decisión 471).
+  const iniciar = (raiz = document) => { raiz.querySelectorAll('[data-diagrama]').forEach(montar); raiz.querySelectorAll('figure.d-gen').forEach(f => { esquinas(f); plegado(f); rotulos(f); zonas(f); bloques(f); }); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => iniciar()); else iniciar();
+  (window.sfAlActualizar = window.sfAlActualizar || []).push({ nombre: 'diagramas', reiniciar: nueva => iniciar(nueva) });
 })();

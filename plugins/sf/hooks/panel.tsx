@@ -15,6 +15,7 @@ import type { $ } from './lectura'
 import { emergente, emergenteError, emergenteRespuesta } from './emergentes'
 import { subirDevelop } from './cola'
 import { sfApagada } from './latido'
+import { recuperarAlCargar } from './proxy'
 import type { PropsPulsable, TextoDatos } from './pulsable'
 
 // Valores de estado del mod: el motor exige declararlos en el archivo que los usa; con el mismo
@@ -289,6 +290,7 @@ export function registrarPanel(on: Parameters<Register>[0]): void {
   // marcha), una caja pequeña sobre el prompt con el estado y la cola, o la bienvenida.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     anotarPantalla(e)
+    recuperarAlCargar($)
     const est = await read($, estado)
     // Con la SF apagada en la sesión, ni caja ni panel (decisión 296).
     if (e.props.hasSurvey || est === null || (await sfApagada($).catch(() => false))) return next(e)
@@ -430,6 +432,7 @@ export function registrarPanel(on: Parameters<Register>[0]): void {
   })
 
   on('ui.render', { component: 'Pane', requestId: PANEL }, async ($, e) => {
+    recuperarAlCargar($)
     anotarPantalla(e)
     const { Box, Text, Button, Markdown } = $.ui.resolve(e)
     const est = await read($, estado)

@@ -8,6 +8,7 @@ import { escribir } from './control'
 import { cargarAvisosPanel, encargarAClaude, tomarAvisoPanel } from './avisos'
 import { alCargarIncorporacion, anadirRegla, anotarRespuestaIncorporar, cerrarIncorporacionTerminada, contextoInicial, contextoPython, menuEnIncorporacion, pausarIncorporacion, ofrecerIncorporar, recargarSiPedido, reanudarIncorporacion, reglasAlActualizar, reglasAlIncorporar, reiniciarIncorporar, sugerirIncorporar } from './contexto'
 import { detectarPython } from './python'
+import { abrirDesde, alAcabarTurno, alEmpezarTurno, asegurarHerramienta, pararProxy, recuperarProxy, SOLO_PRINCIPAL, TOOL_PAGINA, usarHerramientaPagina } from './proxy'
 import { marcarSubagente } from './lectura'
 import type { $ } from './lectura'
 import { emergente, emergenteError } from './emergentes'
@@ -211,6 +212,17 @@ export const register: Register = on => {
       description: 'Apaga la SF en esta sesión, que deja de dar latido, para que otra la tome',
       immediate: true,
     })
+    // La herramienta con que Claude abre una página conectada por sf_proxy y le manda avisos (decisión 434).
+    await asegurarHerramienta($)
+    // Abre una página de la SF conectada a esta sesión por sf_proxy (tarea 475), por el mismo camino que la herramienta:
+    // oculta, para probarlo.
+    await $.command.register({
+      name: 'sf_abrir',
+      description: 'Abre una página de la SF conectada a esta sesión por sf_proxy: /sf_abrir ruta.html',
+      argumentHint: 'ruta del .html',
+      immediate: true,
+      isHidden: true,
+    })
     const r = await next(e)
     // Sin línea de estado: Claude Code la marca con «⚠ sf:» y repite lo que ya dice la caja sobre el prompt.
     // Se borra la que hubiera dejado una versión anterior.
@@ -249,6 +261,8 @@ export const register: Register = on => {
           if (t <= antes) return
           try {
             await update($, minuto, () => t)
+            await asegurarHerramienta($)
+            await recuperarProxy($).catch(() => undefined)
             // El latido de la sesión con la SF (decisión 193); con ella apagada aquí, sin ACTUALIZAR ni REFRESCAR.
             const conSf = await latirSesion($).catch(() => true)
             lanzarPendientes($)
@@ -321,9 +335,12 @@ export const register: Register = on => {
 
   // Al cerrar la sesión, en la SF, el modo prueba se desactiva: la siguiente entra con el plugin publicado.
   // Con la SF apagada, no: el modo prueba es de la sesión que la tiene. La que la tiene suelta su latido (decisión 193).
+  // sf_proxy, el servidor de las páginas, es de la sesión: se para al cerrarla y tras /clear (tarea 475).
   on('session.end', async ($, e, next) => {
     if (!(await sfApagada($).catch(() => false))) await apagarAlCerrar($, String(e.reason)).catch(() => undefined)
     await soltarAlCerrar($).catch(() => undefined)
+    // Solo /clear acaba la conversación: con otra razón, el servidor se para pero las páginas guardadas siguen, para recuperarlas.
+    await pararProxy($, String(e.reason) === 'clear').catch(() => undefined)
     return next(e)
   })
 
@@ -398,6 +415,8 @@ export const register: Register = on => {
     if (e.agentId === undefined) {
       marcarTurno(e.turnId)
       cancelarSugerencia()
+      // Lo que llega de una página de la SF: su página sabe que Claude está con ello (tarea 475).
+      await alEmpezarTurno($, e.text, e.turnId).catch(() => undefined)
       // Con un turno en marcha, la incorporación no está en pausa, aunque espere la respuesta de un menú (tarea 366).
       if (await reanudarIncorporacion($).catch(() => false)) void refrescar($).catch(() => undefined)
       // Una incorporación terminada, con el panel operativo ya pintado, se quita al empezar el turno siguiente (tarea 333).
@@ -412,6 +431,7 @@ export const register: Register = on => {
     if (e.agentId === undefined) {
       marcarTurno(null)
       arranqueTurnoAcabado()
+      await alAcabarTurno($, e.turnId).catch(() => undefined)
       // Una incorporación a medias queda en pausa al acabar o interrumpirse el turno (tarea 333, decisión 258); si pidió
       // recargar los plugins, el mod los recarga y no la pausa: sigue sola tras recargar (tarea 366).
       if (!(await recargarSiPedido($, () => void refrescar($).catch(() => undefined)).catch(() => false))) await pausarIncorporacion($).catch(() => undefined)
@@ -430,6 +450,8 @@ export const register: Register = on => {
   // del mismo segundo que el mensaje va en el siguiente.
   // También le añade los avisos de subagentes nuevos (tarea 249), y a la notificación de un subagente que vuelve.
   on('prompt.submit', async ($, e, next) => {
+    await asegurarHerramienta($)
+    void recuperarProxy($).catch(() => undefined)
     if (!e.isMeta) await update($, prompts, n => n + 1).catch(() => undefined)
     // El propietario escribe: la sugerencia de lo pendiente ya no va (decisión 332).
     if (!e.isMeta && DEL_PROPIETARIO.has(e.origin.kind)) cancelarSugerencia()
@@ -502,11 +524,26 @@ export const register: Register = on => {
       return { text }
     }),
   )
+  // Con la SF apagada, sf_proxy también: lo que mande una página abierta ya no llega a esta sesión (tarea 475).
   on('command.run', { command: 'sf_forzar_inactiva' }, async $ => {
     const text = await forzarInactiva($)
+    await pararProxy($).catch(() => undefined)
     await refrescar($).catch(() => undefined)
     return { text }
   })
+
+  // /sf_abrir ruta: abre la página por sf_proxy, que se enciende con la primera (tarea 475), con el código de la
+  // herramienta (decisión 434); la ruta, relativa al proyecto o absoluta.
+  on('command.run', { command: 'sf_abrir' }, async ($, e) => {
+    if (!e.args.trim().replace(/^["']|["']$/g, '').trim()) return { text: 'Uso: /sf_abrir ruta del .html (relativa al proyecto o absoluta)' }
+    return { text: (await abrirDesde($, e.args)).mensaje }
+  })
+
+  // La herramienta de las páginas (decisión 434): se atiende cuando la llamada ya está permitida.
+  // Solo el principal la usa (decisión 456): oculta para los subagentes, que no abren páginas ni avisan a las abiertas.
+  on('tool.offer', { tool: TOOL_PAGINA }, async ($, e, next) => (e.agentId ? { isOffered: false } : next(e)))
+
+  on('tool.run', { tool: TOOL_PAGINA }, async ($, e) => (e.agentId ? { deny: SOLO_PRINCIPAL } : usarHerramientaPagina($, e)))
 
   // /sf_paso texto: lo escribe en una tarea en curso de .sf/peticiones.json, como pendiente (decisión del
   // propietario, 2026-10-28). Con una sola en curso, va a esa; con varias, pregunta a cuál, salvo que el texto

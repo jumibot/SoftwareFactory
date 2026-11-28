@@ -235,7 +235,9 @@ export async function tomarAvisoPanel($: $): Promise<AvisoDelPanel & { devolver:
 // un menú o mientras trabaja): hasta que el propietario escribe algo, Claude Code no deja que un plugin le pase
 // mensajes. Entonces el encargo se deja escrito en el prompt (si está vacío), para enviarlo con Intro, y se dice; el
 // aviso del panel queda para el siguiente mensaje (tarea 333: Continuar no hacía nada tras Esc).
-export async function encargarAClaude($: $, text: string): Promise<void> {
+// Devuelve dónde ha quedado (el acuse de sf_proxy, tarea 475): en el chat, escrito en el prompt o sin entregar.
+export type Entrega = 'en-el-chat' | 'en-el-prompt' | 'no-entregada'
+export async function encargarAClaude($: $, text: string): Promise<Entrega> {
   const { aviso, tareas, foco, devolver } = await tomarAvisoPanel($)
   // Con foco guardado, el recordatorio si el aviso trae algo de otras tareas (tarea 436).
   const recordatorio = aviso ? recordatorioFoco(foco, tareas) : null
@@ -247,7 +249,7 @@ export async function encargarAClaude($: $, text: string): Promise<void> {
     await devolver()
     throw err
   }
-  if (!r || !('drop' in r) || r.drop === undefined) return
+  if (!r || !('drop' in r) || r.drop === undefined) return 'en-el-chat'
   await devolver()
   $.ui.log(`encargo a Claude no admitido: ${r.drop}`, { to: 'debug' })
   const borrador = await $.prompt.read().catch(() => ({ text: '' }))
@@ -259,4 +261,5 @@ export async function encargarAClaude($: $, text: string): Promise<void> {
       : `Claude Code no me deja pasárselo ahora (tras Esc espera tu mensaje): escríbele «${text}».`,
     false,
   )
+  return escrito ? 'en-el-prompt' : 'no-entregada'
 }

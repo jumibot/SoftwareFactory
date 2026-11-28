@@ -6,7 +6,7 @@
  * Sin JavaScript, las secciones se ven abiertas y se pliegan igual tocando el título. */
 (function () {
   document.documentElement.classList.add('js');
-  const secciones = [...document.querySelectorAll('details.seccion')];
+  const secciones = () => [...document.querySelectorAll('details.seccion')];
   const abrirHasta = el => {
     for (let d = el && el.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
   };
@@ -24,7 +24,8 @@
 
   // «Plegar las tarjetas / Desplegar las tarjetas» delante de cada bloque con tarjetas plegables (también preguntas y fichas).
   (window.alCopiarDocumento = window.alCopiarDocumento || []).push(c => c.querySelectorAll('.plegar-tarjetas').forEach(x => x.remove()));
-  document.querySelectorAll('.tarjetas, .fichas').forEach(bloque => {
+  // «raiz»: el documento al cargar, o la sección que se sustituye al ponerse al día la página (actualizar.js, decisión 471).
+  const iniciarBloques = raiz => raiz.querySelectorAll('.tarjetas, .fichas').forEach(bloque => {
     const tarjetas = [...bloque.querySelectorAll(':scope > details.tarjeta.plegable')];
     if (tarjetas.length < 2) return;
     const b = document.createElement('button');
@@ -36,18 +37,20 @@
     rotularBloque();
     bloque.before(b);
   });
+  iniciarBloques(document);
+  (window.sfAlActualizar = window.sfAlActualizar || []).push({ nombre: 'plegado', reiniciar: nueva => { iniciarBloques(nueva); rotular(); } });
 
   window.addEventListener('hashchange', alCargar);
   alCargar();  // después de plegar las tarjetas, para que el destino del enlace quede abierto
 
   const boton = document.querySelector('.plegar');
-  const rotular = () => { if (boton) boton.textContent = secciones.some(d => d.open) ? 'Plegar todo' : 'Desplegar todo'; };
+  const rotular = () => { if (boton) boton.textContent = secciones().some(d => d.open) ? 'Plegar todo' : 'Desplegar todo'; };
   if (boton) boton.addEventListener('click', () => {
-    const abrir = !secciones.some(d => d.open);
-    secciones.forEach(d => { d.open = abrir; });
+    const abrir = !secciones().some(d => d.open);
+    secciones().forEach(d => { d.open = abrir; });
     rotular();
   });
-  secciones.forEach(d => d.addEventListener('toggle', rotular));
+  document.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('details.seccion')) rotular(); }, true);  // el evento toggle no sube: se oye en captura, también en las secciones que se sustituyan
   rotular();
 
   // Al imprimir se abre todo (secciones y tarjetas); después se recupera cómo estaba.

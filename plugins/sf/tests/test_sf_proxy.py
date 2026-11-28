@@ -1,0 +1,586 @@
+"""Pruebas de tools/sf_proxy.py, el servidor local de una sesión con la SF (tarea 475, decisiones 416 y 417): solo en
+127.0.0.1, páginas registradas con un token nuevo por apertura, peticiones numeradas, Host y Origin propios, sin CORS,
+límites de tamaño y ritmo, y los acuses.
+
+python -I -X utf8 -m pytest plugins/sf/tests/test_sf_proxy.py
+"""
+import http.client
+import importlib.util
+import json
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+
+TOOL = Path(__file__).resolve().parents[1] / 'tools' / 'sf_proxy.py'
+_spec = importlib.util.spec_from_file_location('sf_proxy', TOOL)
+sp = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(sp)
+
+PAGINA = '<!doctype html><html><head><meta charset="utf-8"><title>Informe</title></head><body>Hola</body></html>'
+
+
+class Reloj:
+    def __init__(self):
+        self.t = 1000.0
+
+    def __call__(self):
+        return self.t
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.raiz = Path(self.tmp.name).resolve()
+        (self.raiz / 'sf' / 'informes').mkdir(parents=True)
+        self.html = self.raiz / 'sf' / 'informes' / 'Un informe.html'
+        self.html.write_text(PAGINA, encoding='utf-8')
+        (self.raiz / 'sf' / 'informes' / 'logo.png').write_bytes(b'\x89PNG')
+        (self.raiz / 'sf' / 'informes' / 'otro.html').write_text('otro', encoding='utf-8')
+        (self.raiz / '.sf').mkdir()
+        (self.raiz / '.sf' / 'secreto.json').write_text('{}', encoding='utf-8')
+        (self.raiz / 'fuera.css').write_text('x', encoding='utf-8')
+        self.lineas = []
+        self.fotos = []  # las instantáneas de las páginas, aparte de las peticiones
+        self.reloj = Reloj()
+        self.registro = self.raiz / 'registro.jsonl'
+        self.srv = sp.Servidor(0, lambda x: (self.fotos if x['tipo'] == 'paginas' else self.lineas).append(x), sp.Registro(str(self.registro), str(self.raiz)), self.reloj)
+        self.hilo = threading.Thread(target=self.srv.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
+        self.hilo.start()
+        self.origen = f'http://127.0.0.1:{self.srv.puerto}'
+
+    def tearDown(self):
+        self.srv.shutdown()
+        self.srv.server_close()
+        self.tmp.cleanup()
+
+    def pedir(self, metodo, camino, cuerpo=None, cabeceras=None, host=None):
+        c = http.client.HTTPConnection('127.0.0.1', self.srv.puerto, timeout=5)
+        h = {'Host': host or f'127.0.0.1:{self.srv.puerto}', **(cabeceras or {})}
+        h = {k: v for k, v in h.items() if v is not None}
+        datos = cuerpo.encode('utf-8') if isinstance(cuerpo, str) else cuerpo
+        c.request(metodo, camino, body=datos, headers=h)
+        r = c.getresponse()
+        texto = r.read()
+        c.close()
+        return r.status, dict(r.getheaders()), texto
+
+    def mod(self, orden, datos, clave=None, cabeceras=None):
+        st, h, t = self.pedir('POST', f'/_mod/{orden}', json.dumps(datos),
+                              {'X-SF-Clave': self.srv.clave if clave is None else clave, **(cabeceras or {})})
+        return st, json.loads(t)
+
+    def registrar(self, **mas):
+        st, r = self.mod('registrar', {'archivo': str(self.html), 'raiz': str(self.raiz), 'titulo': 'Un informe',
+                                       'nombre': 'sf/informes/Un informe.html', **mas})
+        self.assertEqual(st, 200, r)
+        return r
+
+    def enviar(self, token, n, cuerpo='{"a": 1}', camino='/api/respuestas', metodo='POST', cabeceras=None):
+        h = {'X-SF-Token': token, 'X-SF-N': str(n), 'Origin': self.origen, 'Content-Type': 'application/json',
+             **(cabeceras or {})}
+        st, _, t = self.pedir(metodo, camino, cuerpo, h)
+        return st, json.loads(t)
+
+
+class Escucha(Base):
+    def test_solo_en_127_0_0_1(self):
+        self.assertEqual(self.srv.server_address[0], '127.0.0.1')
+
+    def test_puerto_preferido_y_otro_si_esta_ocupado(self):
+        libre = socket.socket()
+        libre.bind(('127.0.0.1', 0))
+        puerto = libre.getsockname()[1]
+        libre.close()
+        s = sp.Servidor(puerto, lambda d: None, sp.Registro(None, None))
+        self.assertEqual(s.puerto, puerto)
+        otro = sp.Servidor(puerto, lambda d: None, sp.Registro(None, None))
+        self.assertNotEqual(otro.puerto, puerto)
+        s.server_close()
+        otro.server_close()
+
+    def test_sin_cabeceras_cors(self):
+        for metodo, camino in (('OPTIONS', '/api/respuestas'), ('GET', '/sf/acuses'), ('POST', '/api/x')):
+            _, h, _ = self.pedir(metodo, camino, cabeceras={'Origin': 'https://ajena.example'})
+            self.assertFalse([k for k in h if k.lower().startswith('access-control')], h)
+
+    def test_host_ajeno_se_rechaza(self):
+        r = self.registrar()
+        camino = r['url'][len(self.origen):]
+        for host in ('ajena.example', f'ajena.example:{self.srv.puerto}', f'localhost:{self.srv.puerto}'):
+            st, _, _ = self.pedir('GET', camino, host=host)
+            self.assertEqual(st, 403, host)
+
+
+class Paginas(Base):
+    def test_registrar_pide_la_clave_y_ningun_origin(self):
+        datos = {'archivo': str(self.html)}
+        self.assertEqual(self.mod('registrar', datos, clave='otra')[0], 403)
+        self.assertEqual(self.mod('registrar', datos, clave='')[0], 403)
+        self.assertEqual(self.mod('registrar', datos, clave='clavé')[0], 403)
+        self.assertEqual(self.mod('registrar', datos, cabeceras={'Origin': self.origen})[0], 403)
+        self.assertEqual(self.mod('registrar', datos)[0], 200)
+
+    def test_solo_html_que_existe_dentro_de_su_raiz(self):
+        self.assertEqual(self.mod('registrar', {'archivo': str(self.raiz / 'no.html')})[0], 400)
+        self.assertEqual(self.mod('registrar', {'archivo': str(self.raiz / 'fuera.css')})[0], 400)
+        self.assertEqual(self.mod('registrar', {'archivo': str(self.html), 'raiz': str(self.raiz / '.sf')})[0], 400)
+
+    def test_sirve_la_pagina_con_su_token_dentro_sin_cambiar_el_archivo(self):
+        r = self.registrar()
+        self.assertTrue(r['url'].startswith(f'{self.origen}/p/{r["token"]}/sf/informes/Un%20informe.html'))
+        st, h, t = self.pedir('GET', r['url'][len(self.origen):])
+        self.assertEqual(st, 200)
+        html = t.decode('utf-8')
+        self.assertIn('<head><script id="sf-conexion">window.SF=Object.freeze(', html)
+        sf = json.loads(html.split('Object.freeze(', 1)[1].split(');</script>', 1)[0])
+        self.assertEqual(sf, {'token': r['token'], 'pagina': 'Un informe', 'ruta': 'sf/informes/Un informe.html',
+                              'api': '/api/', 'acuses': '/sf/acuses', 'estado': '/sf/estado', 'ultimo': 0,
+                              'version': sp.version_de(self.html)})
+        self.assertEqual(self.html.read_text(encoding='utf-8'), PAGINA)
+        self.assertEqual(h['Referrer-Policy'], 'no-referrer')
+        self.assertEqual(h['Cache-Control'], 'no-store')
+        self.assertIn('text/html', h['Content-Type'])
+
+    def test_el_titulo_no_rompe_el_script(self):
+        r = self.registrar(titulo='</script><b>x')
+        _, _, t = self.pedir('GET', r['url'][len(self.origen):])
+        self.assertNotIn('</script><b>', t.decode('utf-8'))
+
+    def test_sin_token_o_con_otro_no_sirve(self):
+        self.registrar()
+        for camino in ('/p/', '/p/otro/sf/informes/Un%20informe.html', '/sf/informes/Un%20informe.html'):
+            st, _, _ = self.pedir('GET', camino)
+            self.assertIn(st, (401, 404), camino)
+
+    def test_abrir_de_nuevo_da_otro_token_y_el_anterior_deja_de_valer(self):
+        a = self.registrar()
+        b = self.registrar()
+        self.assertNotEqual(a['token'], b['token'])
+        self.assertEqual(self.pedir('GET', a['url'][len(self.origen):])[0], 401)
+        self.assertEqual(self.pedir('GET', b['url'][len(self.origen):])[0], 200)
+        st, r = self.enviar(a['token'], 1)
+        self.assertEqual(st, 401)
+        self.assertIn('ábrela de nuevo desde la SF', r['error'])
+
+    def test_recursos_de_su_raiz_pero_ningun_otro_html_ni_ocultos_ni_de_fuera(self):
+        r = self.registrar()
+        base = f'/p/{r["token"]}/'
+        self.assertEqual(self.pedir('GET', base + 'sf/informes/logo.png')[0], 200)
+        self.assertEqual(self.pedir('GET', base + 'fuera.css')[0], 200)
+        for camino in ('sf/informes/otro.html', '.sf/secreto.json', 'sf/../.sf/secreto.json', '../fuera.css',
+                       'sf/informes/%2e%2e/%2e%2e/.sf/secreto.json', 'sf/informes/no.png'):
+            self.assertEqual(self.pedir('GET', base + camino)[0], 404, camino)
+
+    def test_sin_titulo_el_de_la_pagina(self):
+        st, r = self.mod('registrar', {'archivo': str(self.html)})
+        _, _, t = self.pedir('GET', r['url'][len(self.origen):])
+        self.assertIn('"pagina": "Informe"', t.decode('utf-8'))
+        self.assertIn('"ruta": "Un informe.html"', t.decode('utf-8'))
+
+    def test_raiz_por_omision_la_carpeta_del_archivo(self):
+        st, r = self.mod('registrar', {'archivo': str(self.html)})
+        self.assertEqual(st, 200)
+        self.assertTrue(r['url'].endswith('/Un%20informe.html'))
+        self.assertEqual(self.pedir('GET', f'/p/{r["token"]}/fuera.css')[0], 404)
+
+    def test_desde_otra_web_no_se_abre(self):
+        r = self.registrar()
+        camino = r['url'][len(self.origen):]
+        self.assertEqual(self.pedir('GET', camino, cabeceras={'Sec-Fetch-Site': 'cross-site'})[0], 403)
+        self.assertEqual(self.pedir('GET', camino, cabeceras={'Sec-Fetch-Site': 'none'})[0], 200)
+        self.assertEqual(self.pedir('GET', camino, cabeceras={'Origin': 'https://ajena.example'})[0], 403)
+
+
+class Peticiones(Base):
+    def test_una_peticion_llega_al_mod_y_se_acusa_enviada(self):
+        r = self.registrar()
+        st, a = self.enviar(r['token'], 1, '{"elegidas": {"p7": "A"}}')
+        self.assertEqual(st, 202)
+        self.assertEqual(a, {'id': 1, 'n': 1, 'estado': 'enviada'})
+        self.assertEqual(self.lineas, [{'tipo': 'peticion', 'id': 1, 'pagina': 'Un informe',
+                                        'ruta': 'sf/informes/Un informe.html', 'metodo': 'POST',
+                                        'camino': '/api/respuestas', 'n': 1, 'tipoContenido': 'application/json',
+                                        'cuerpo': '{"elegidas": {"p7": "A"}}'}])
+
+    def test_cualquier_metodo_y_camino(self):
+        r = self.registrar()
+        self.assertEqual(self.enviar(r['token'], 1, '', '/api/otra/cosa', 'PUT')[0], 202)
+        self.assertEqual(self.enviar(r['token'], 2, None, '/api', 'GET', {'Origin': None})[0], 202)
+        self.assertEqual([x['metodo'] for x in self.lineas], ['PUT', 'GET'])
+
+    def test_numero_repetido_o_anterior_se_rechaza(self):
+        r = self.registrar()
+        self.assertEqual(self.enviar(r['token'], 3)[0], 202)
+        st, a = self.enviar(r['token'], 3)
+        self.assertEqual(st, 409)
+        self.assertEqual(a['ultimo'], 3)
+        self.assertEqual(self.enviar(r['token'], 2)[0], 409)
+        self.assertEqual(self.enviar(r['token'], 4)[0], 202)
+        self.assertEqual(len(self.lineas), 2)
+
+    def test_sin_numero_no_atiende(self):
+        r = self.registrar()
+        for n in ('', 'x'):
+            self.assertEqual(self.enviar(r['token'], n)[0], 400)
+
+    def test_al_recargar_la_pagina_sabe_el_ultimo_numero(self):
+        r = self.registrar()
+        self.enviar(r['token'], 5)
+        _, _, t = self.pedir('GET', r['url'][len(self.origen):])
+        self.assertIn('"ultimo": 5', t.decode('utf-8'))
+
+    def test_con_token_nuevo_la_numeracion_empieza_de_nuevo(self):
+        a = self.registrar()
+        self.enviar(a['token'], 5)
+        b = self.registrar()
+        self.assertEqual(self.enviar(b['token'], 1)[0], 202)
+
+    def test_sin_token_no_atiende(self):
+        self.registrar()
+        st, _ = self.enviar('', 1)
+        self.assertEqual(st, 401)
+        self.assertEqual(self.lineas, [])
+
+    def test_origen_ajeno_o_sin_origen_se_rechaza(self):
+        r = self.registrar()
+        self.assertEqual(self.enviar(r['token'], 1, cabeceras={'Origin': 'https://ajena.example'})[0], 403)
+        self.assertEqual(self.enviar(r['token'], 2, cabeceras={'Origin': 'null'})[0], 403)
+        self.assertEqual(self.enviar(r['token'], 3, cabeceras={'Origin': None})[0], 403)
+        self.assertEqual(self.enviar(r['token'], 4, cabeceras={'Sec-Fetch-Site': 'cross-site'})[0], 403)
+        self.assertEqual(self.lineas, [])
+
+    def test_tamano_maximo(self):
+        r = self.registrar()
+        self.assertEqual(self.enviar(r['token'], 1, 'x' * sp.MAX_CUERPO)[0], 202)
+        self.assertEqual(self.enviar(r['token'], 2, 'x' * (sp.MAX_CUERPO + 1))[0], 413)
+        self.assertEqual(len(self.lineas), 1)
+
+    def test_cuerpo_que_no_es_utf8(self):
+        r = self.registrar()
+        self.assertEqual(self.enviar(r['token'], 1, b'\xff\xfe')[0], 400)
+
+    def test_ritmo_por_pagina_y_el_numero_rechazado_no_se_gasta(self):
+        r = self.registrar()
+        for n in range(1, sp.RITMO_PAGINA + 1):
+            self.assertEqual(self.enviar(r['token'], n)[0], 202)
+        n = sp.RITMO_PAGINA + 1
+        self.assertEqual(self.enviar(r['token'], n)[0], 429)
+        self.reloj.t += sp.VENTANA
+        self.assertEqual(self.enviar(r['token'], n)[0], 202)
+
+    def test_ritmo_total(self):
+        paginas = []
+        for i in range(4):
+            p = self.raiz / f'p{i}.html'
+            p.write_text(PAGINA, encoding='utf-8')
+            paginas.append(self.mod('registrar', {'archivo': str(p)})[1]['token'])
+        aceptadas = 0
+        for i in range(sp.RITMO_TOTAL + 4):
+            st, _ = self.enviar(paginas[i % 4], i // 4 + 1)
+            aceptadas += st == 202
+        self.assertEqual(aceptadas, sp.RITMO_TOTAL)
+
+    def test_registro_de_lo_recibido(self):
+        r = self.registrar()
+        self.enviar(r['token'], 1, 'hola')
+        self.enviar(r['token'], 1, 'otra vez')
+        tipos = [json.loads(x)['tipo'] for x in self.registro.read_text(encoding='utf-8').splitlines()]
+        self.assertEqual(tipos, ['registrada', 'peticion', 'rechazada'])
+
+
+class Acuses(Base):
+    def test_el_mod_acusa_y_la_pagina_lo_ve(self):
+        r = self.registrar()
+        self.enviar(r['token'], 1)
+        self.enviar(r['token'], 2)
+        self.assertEqual(self.mod('acuse', {'id': 1, 'estado': 'en-el-chat'}), (200, {'id': 1, 'estado': 'en-el-chat'}))
+        self.assertEqual(self.mod('acuse', {'id': 2, 'estado': 'en-el-prompt'})[0], 200)
+        st, _, t = self.pedir('GET', '/sf/acuses', cabeceras={'X-SF-Token': r['token']})
+        self.assertEqual(st, 200)
+        self.assertEqual(json.loads(t), {'acuses': {'1': 'en-el-chat', '2': 'en-el-prompt'}})
+
+    def test_acuse_no_valido(self):
+        r = self.registrar()
+        self.enviar(r['token'], 1)
+        self.assertEqual(self.mod('acuse', {'id': 1, 'estado': 'leida'})[0], 400)
+        self.assertEqual(self.mod('acuse', {'id': 9, 'estado': 'en-el-chat'})[0], 404)
+        self.assertEqual(self.mod('acuse', {'id': 1, 'estado': 'en-el-chat'}, clave='x')[0], 403)
+
+    def test_acuses_solo_de_su_pagina_y_con_token(self):
+        r = self.registrar()
+        self.enviar(r['token'], 1)
+        otra = self.raiz / 'otra.html'
+        otra.write_text(PAGINA, encoding='utf-8')
+        t2 = self.mod('registrar', {'archivo': str(otra)})[1]['token']
+        _, _, t = self.pedir('GET', '/sf/acuses', cabeceras={'X-SF-Token': t2})
+        self.assertEqual(json.loads(t), {'acuses': {}})
+        self.assertEqual(self.pedir('GET', '/sf/acuses')[0], 401)
+
+
+class EstadoDeLaPagina(Base):
+    """Lo que la página consulta para ponerse al día en su sitio (decisión 419): acuses, avisos y versión."""
+
+    def estado(self, token):
+        st, _, t = self.pedir('GET', '/sf/estado', cabeceras={'X-SF-Token': token})
+        self.assertEqual(st, 200, t)
+        return json.loads(t)
+
+    def test_acuses_avisos_y_version(self):
+        r = self.registrar()
+        self.enviar(r['token'], 1)
+        self.mod('acuse', {'id': 1, 'estado': 'en-el-chat'})
+        self.assertEqual(self.mod('aviso', {'id': 1, 'texto': ' Claude está con lo que enviaste. '}), (200, {'paginas': 1}))
+        e = self.estado(r['token'])
+        self.assertEqual(e['acuses'], {'1': 'en-el-chat'})
+        self.assertEqual(e['avisos'], [{'id': 1, 'texto': 'Claude está con lo que enviaste.'}])
+        self.assertEqual(e['version'], sp.version_de(self.html))
+
+    def test_la_version_cambia_al_regenerar_la_pagina(self):
+        r = self.registrar()
+        antes = self.estado(r['token'])['version']
+        self.html.write_text(PAGINA + '<!-- regenerada -->', encoding='utf-8')
+        self.assertNotEqual(antes, self.estado(r['token'])['version'])
+
+    def test_un_aviso_va_a_la_pagina_de_su_peticion_o_a_todas(self):
+        r = self.registrar()
+        otra = self.raiz / 'otra.html'
+        otra.write_text(PAGINA, encoding='utf-8')
+        t2 = self.mod('registrar', {'archivo': str(otra)})[1]['token']
+        self.enviar(r['token'], 1)
+        self.mod('aviso', {'id': 1, 'texto': 'solo a la primera'})
+        self.assertEqual(self.mod('aviso', {'texto': 'a todas'}), (200, {'paginas': 2}))
+        self.assertEqual([a['texto'] for a in self.estado(r['token'])['avisos']], ['solo a la primera', 'a todas'])
+        self.assertEqual([a['texto'] for a in self.estado(t2)['avisos']], ['a todas'])
+        self.assertEqual(self.mod('aviso', {'id': 99, 'texto': 'a nadie'}), (200, {'paginas': 0}))
+
+    def test_un_aviso_va_a_la_pagina_de_su_archivo(self):
+        # La herramienta del mod avisa a una página abierta por su archivo, con la ruta como la manda el mod (barras /).
+        r = self.registrar()
+        otra = self.raiz / 'otra.html'
+        otra.write_text(PAGINA, encoding='utf-8')
+        t2 = self.mod('registrar', {'archivo': str(otra)})[1]['token']
+        self.assertEqual(self.mod('aviso', {'archivo': self.html.as_posix(), 'texto': 'solo a esta'}), (200, {'paginas': 1}))
+        self.assertEqual([a['texto'] for a in self.estado(r['token'])['avisos']], ['solo a esta'])
+        self.assertEqual(self.estado(t2)['avisos'], [])
+        self.assertEqual(self.mod('aviso', {'archivo': str(self.raiz / 'nunca.html'), 'texto': 'a nadie'}), (200, {'paginas': 0}))
+        self.assertEqual(self.mod('aviso', {'archivo': '', 'texto': 'x'})[0], 400)
+        self.assertEqual(self.mod('aviso', {'archivo': 3, 'texto': 'x'})[0], 400)
+
+    def test_aviso_no_valido_y_sin_token(self):
+        self.registrar()
+        self.assertEqual(self.mod('aviso', {'texto': ''})[0], 400)
+        self.assertEqual(self.mod('aviso', {'texto': 'x', 'id': 'uno'})[0], 400)
+        self.assertEqual(self.mod('aviso', {'texto': 'x'}, clave='mala')[0], 403)
+        self.assertEqual(self.pedir('GET', '/sf/estado')[0], 401)
+        self.assertEqual(self.pedir('GET', '/sf/estado', cabeceras={'X-SF-Token': 'otro'})[0], 401)
+
+    def test_guarda_solo_los_ultimos_avisos(self):
+        r = self.registrar()
+        for i in range(sp.MAX_AVISOS + 5):
+            self.mod('aviso', {'texto': f'aviso {i}'})
+        avisos = self.estado(r['token'])['avisos']
+        self.assertEqual(len(avisos), sp.MAX_AVISOS)
+        self.assertEqual(avisos[-1]['texto'], f'aviso {sp.MAX_AVISOS + 4}')
+
+
+class Proceso(unittest.TestCase):
+    def test_arranca_dice_su_puerto_y_su_clave_y_se_para(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = subprocess.Popen([sys.executable, '-I', '-X', 'utf8', str(TOOL)], stdin=subprocess.PIPE,
+                                 stdout=subprocess.PIPE, text=True, encoding='utf-8')
+            try:
+                p.stdin.write(json.dumps({'puerto': 0, 'registro': str(Path(tmp) / 'r.jsonl')}))
+                p.stdin.close()
+                listo = json.loads(p.stdout.readline())
+                self.assertEqual(listo['tipo'], 'listo')
+                self.assertTrue(listo['clave'])
+                c = http.client.HTTPConnection('127.0.0.1', listo['puerto'], timeout=5)
+                c.request('POST', '/_mod/parar', body='{}',
+                          headers={'Host': f'127.0.0.1:{listo["puerto"]}', 'X-SF-Clave': listo['clave']})
+                self.assertEqual(c.getresponse().status, 200)
+                c.close()
+                self.assertEqual(json.loads(p.stdout.readline()), {'tipo': 'parado'})
+                self.assertEqual(p.wait(timeout=10), 0)
+            finally:
+                if p.poll() is None:
+                    p.kill()
+                p.stdout.close()
+
+
+class Reconexion(Base):
+    """Tras un /reload-plugins el sf_proxy nuevo recibe la instantánea del anterior y reconoce las páginas abiertas."""
+
+    def test_la_instantanea_se_emite_y_el_nuevo_reconoce_el_token_y_el_numero(self):
+        token = self.registrar()['token']
+        self.assertEqual(self.enviar(token, 1)[0], 202)
+        self.assertTrue(self.fotos)
+        foto = json.loads(json.dumps(self.srv.estado.instantanea()))
+        nuevo = sp.Servidor(0, lambda _: None, sp.Registro(None, None), self.reloj)
+        try:
+            self.assertEqual(nuevo.estado.restaurar(foto), 1)
+            pagina = nuevo.estado.pagina(token)
+            self.assertIsNotNone(pagina)
+            self.assertEqual(pagina.ultimo, 1)
+            self.assertEqual(nuevo.estado.aceptar(pagina, 1)[0], 409)  # un número ya aceptado no vale otra vez
+            self.assertEqual(nuevo.estado.aceptar(pagina, 2), 2)       # y los ids de los acuses siguen donde iban
+            self.assertEqual(nuevo.estado.acuses_de(pagina)['1'], 'enviada')
+        finally:
+            nuevo.server_close()
+
+    def test_lo_mal_formado_o_que_ya_no_existe_se_salta(self):
+        token = self.registrar()['token']
+        foto = self.srv.estado.instantanea()
+        foto['paginas'] += [{'archivo': str(self.raiz / 'no.html'), 'raiz': str(self.raiz), 'token': 'x' * 30}, {'archivo': 3}, 'raro']
+        foto['paginas'].append({**foto['paginas'][0], 'token': 'corto'})
+        nuevo = sp.Servidor(0, lambda _: None, sp.Registro(None, None), self.reloj)
+        try:
+            self.assertEqual(nuevo.estado.restaurar(foto), 1)
+            self.assertIsNotNone(nuevo.estado.pagina(token))
+            self.assertEqual(nuevo.estado.restaurar('nada'), 0)
+        finally:
+            nuevo.server_close()
+
+    def test_espera_al_puerto_de_antes_y_si_no_se_libera_toma_otro(self):
+        ocupado = socket.socket()
+        ocupado.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1) if hasattr(socket, 'SO_EXCLUSIVEADDRUSE') else None
+        ocupado.bind(('127.0.0.1', 0))
+        ocupado.listen(1)
+        puerto = ocupado.getsockname()[1]
+        nuevo = None
+        try:
+            nuevo = sp.Servidor(puerto, lambda _: None, sp.Registro(None, None), self.reloj, esperar=0.5)
+            self.assertNotEqual(nuevo.puerto, puerto)
+        finally:
+            if nuevo:
+                nuevo.server_close()
+            ocupado.close()
+        libre = None
+        try:
+            libre = sp.Servidor(puerto, lambda _: None, sp.Registro(None, None), self.reloj, esperar=0.5)
+            self.assertEqual(libre.puerto, puerto)
+        finally:
+            if libre:
+                libre.server_close()
+
+
+class AbrirDeNuevo(Base):
+    """Decisión 462: abrir otra vez una página con su pestaña viva no abre otra; la viva se recarga con el token nuevo."""
+
+    def estado(self, token):
+        st, h, t = self.pedir('GET', '/sf/estado', cabeceras={'X-SF-Token': token})
+        return st, json.loads(t)
+
+    def test_con_la_pestana_viva_se_recarga_con_el_token_nuevo(self):
+        viejo = self.registrar()['token']
+        self.assertEqual(self.estado(viejo)[0], 200)           # la pestaña consulta: está viva
+        self.reloj.t += 3
+        nuevo = self.registrar()
+        self.assertTrue(nuevo['reutilizada'])
+        self.assertNotEqual(nuevo['token'], viejo)
+        st, e = self.estado(viejo)                              # el viejo vale hasta que navega, y le dice adónde
+        self.assertEqual(st, 200)
+        self.assertEqual(e['recargar'], nuevo['url'])
+        st, e = self.estado(nuevo['token'])                     # con el nuevo, ya no hay nada que recargar
+        self.assertEqual(st, 200)
+        self.assertNotIn('recargar', e)
+
+    def test_el_viejo_deja_de_valer_cuando_la_pestana_usa_el_nuevo(self):
+        viejo = self.registrar()['token']
+        self.estado(viejo)
+        nuevo = self.registrar()
+        self.reloj.t += 3600                                    # sigue valiendo mientras no recargue (horas, no segundos)
+        self.assertEqual(self.estado(viejo)[1]['recargar'], nuevo['url'])
+        self.estado(nuevo['token'])                             # la pestaña navegó
+        self.assertEqual(self.estado(viejo)[0], 401)
+
+    def test_el_viejo_acaba_valiendo_solo_un_margen(self):
+        viejo = self.registrar()['token']
+        self.estado(viejo)
+        self.registrar()
+        self.reloj.t += sp.MARGEN + 1
+        self.assertEqual(self.estado(viejo)[0], 401)
+
+    def test_sin_pestana_viva_se_abre_una_nueva_y_el_viejo_deja_de_valer(self):
+        viejo = self.registrar()['token']
+        self.estado(viejo)
+        self.reloj.t += sp.VIVA + 1                              # nadie la consulta desde hace rato
+        nuevo = self.registrar()
+        self.assertFalse(nuevo['reutilizada'])
+        self.assertEqual(self.estado(viejo)[0], 401)
+        self.assertEqual(self.registrar()['reutilizada'], False)  # y sin consulta, tampoco la nueva está viva
+
+    def test_una_pagina_que_nadie_consulto_no_es_reutilizada(self):
+        self.registrar()
+        self.assertFalse(self.registrar()['reutilizada'])
+
+    def test_el_viejo_tambien_envia_durante_el_margen(self):
+        viejo = self.registrar()['token']
+        self.estado(viejo)
+        self.registrar()
+        self.assertEqual(self.enviar(viejo, 1)[0], 202)
+
+
+class AvisosParaUnaHerramienta(Base):
+    """«para» y «ref» del aviso: a qué herramienta de la página va y, para un comentario, cuál."""
+
+    def test_el_aviso_lleva_para_y_ref_y_se_validan(self):
+        token = self.registrar()['token']
+        st, r = self.mod('aviso', {'texto': 'Hecho.', 'archivo': str(self.html), 'para': 'comentario', 'ref': 'c3'})
+        self.assertEqual((st, r['paginas']), (200, 1))
+        st, h, t = self.pedir('GET', '/sf/estado', cabeceras={'X-SF-Token': token})
+        self.assertEqual(json.loads(t)['avisos'][-1], {'id': 1, 'texto': 'Hecho.', 'para': 'comentario', 'ref': 'c3'})
+        self.mod('aviso', {'texto': 'Sin más.', 'archivo': str(self.html)})
+        st, h, t = self.pedir('GET', '/sf/estado', cabeceras={'X-SF-Token': token})
+        self.assertEqual(json.loads(t)['avisos'][-1], {'id': 2, 'texto': 'Sin más.'})
+        self.assertEqual(self.mod('aviso', {'texto': 'x', 'para': 'otra'})[0], 400)
+        self.assertEqual(self.mod('aviso', {'texto': 'x', 'ref': 'y' * 41})[0], 400)
+
+
+class PuertoDeAntes(Base):
+    """Al recuperar las páginas se vuelve al mismo puerto: se espera a que se libere y, si nadie escucha en él, se toma."""
+
+    def parar_y_reponer(self):
+        """Un servidor atiende peticiones, se para, y otro pide su puerto."""
+        a = sp.Servidor(0, lambda x: None, sp.Registro(None, None))
+        puerto = a.puerto
+        threading.Thread(target=a.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True).start()
+        for _ in range(3):
+            c = http.client.HTTPConnection('127.0.0.1', puerto, timeout=3)
+            c.request('GET', '/nada', headers={'Host': f'127.0.0.1:{puerto}'})
+            c.getresponse().read()
+            c.close()
+        a.shutdown()
+        a.server_close()
+        return puerto
+
+    def test_vuelve_al_mismo_puerto_tras_parar_el_anterior(self):
+        puerto = self.parar_y_reponer()
+        b = sp.Servidor(puerto, lambda x: None, sp.Registro(None, None), esperar=1.0)
+        try:
+            self.assertEqual(b.puerto, puerto)
+            self.assertIsNone(b.puerto_pedido)
+        finally:
+            b.server_close()
+
+    def test_si_alguien_escucha_en_el_puerto_no_se_lo_quita_y_dice_cual_pidio(self):
+        ocupado = sp.Servidor(0, lambda x: None, sp.Registro(None, None))
+        threading.Thread(target=ocupado.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True).start()
+        try:
+            otro = sp.Servidor(ocupado.puerto, lambda x: None, sp.Registro(None, None), esperar=0.4)
+            try:
+                self.assertNotEqual(otro.puerto, ocupado.puerto)
+                self.assertEqual(otro.puerto_pedido, ocupado.puerto)
+            finally:
+                otro.server_close()
+            self.assertTrue(sp.escuchan(ocupado.puerto))
+        finally:
+            ocupado.shutdown()
+            ocupado.server_close()
+
+
+if __name__ == '__main__':
+    unittest.main()

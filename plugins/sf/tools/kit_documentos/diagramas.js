@@ -12,7 +12,7 @@
 (function () {
   const api = window.herramientasDocumento;
   if (!api || !api.ACTIVAS.has('diagramas')) return;
-  const figs = [...document.querySelectorAll('figure.diagrama')];
+  let figs = [...document.querySelectorAll('figure.diagrama')];
   if (!figs.length) return;
   const { ruta, leer, escribir, alCopiar, herramienta, aplicar } = api;
   const temas = (() => { try { return JSON.parse(document.getElementById('diagramas-temas').textContent); } catch (_) { return []; } })();
@@ -63,7 +63,7 @@
   if (!temas.some(t => t[0] === 'tinta')) SELECTORES[0][5] = 'documento';
 
   // Lo que eligió el autor en cada figura, para la copia guardada.
-  const autor = figs.map(f => ({ clase: f.className, tema: f.getAttribute('data-d-tema'),
+  let autor = figs.map(f => ({ clase: f.className, tema: f.getAttribute('data-d-tema'),
     datos: Object.fromEntries(SELECTORES.slice(1).map(([k]) => [k, f.getAttribute('data-d-' + k)])) }));
   const leerFig = (f, k) => k === 'tema' ? (f.getAttribute('data-d-tema') || 'documento') : f.getAttribute('data-d-' + k);
   function poner(f, k, v) {
@@ -75,6 +75,14 @@
   let pref = leer(CLAVE, {}) || {};
   const todo = () => { figs.forEach(f => Object.entries(pref).forEach(([k, v]) => poner(f, k, v))); };
   todo();
+  // Poner al día por secciones (actualizar.js, decisión 471): las figuras nuevas entran en la lista y reciben los ajustes.
+  (window.sfAlActualizar = window.sfAlActualizar || []).push({ nombre: 'diagramas-ajustes', reiniciar: () => {
+    const conocidas = new Map(figs.map((f, i) => [f, autor[i]]));
+    figs = [...document.querySelectorAll('figure.diagrama')];
+    autor = figs.map(f => conocidas.get(f) || { clase: f.className, tema: f.getAttribute('data-d-tema'),
+      datos: Object.fromEntries(SELECTORES.slice(1).map(([k]) => [k, f.getAttribute('data-d-' + k)])) });
+    todo();
+  } });
 
   // Carriles y chips solo existen si los datos de la figura los pidieron: si ninguna los lleva, la casilla no se usa.
   const hay = { carriles: !!document.querySelector('.diagrama .d-carril-g'), chips: !!document.querySelector('.diagrama .d-chip'),

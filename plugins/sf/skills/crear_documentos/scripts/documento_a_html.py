@@ -359,6 +359,34 @@ def cifras_en_fila(html: str) -> str:
     return re.sub(r'(?:<p class="metrica">(?:(?!</p>).)*</p>\s*){2,}', lambda m: f'<div class="metricas">{m.group(0).strip()}</div>'+'\n', html, flags=re.S)
 
 
+# Contestar en la página las preguntas abiertas (tarea 475, decisiones 417 y 419): tools/kit_documentos/respuestas.js.
+RESPUESTAS_CSS = "tools/kit_documentos/respuestas.css"
+RESPUESTAS_JS = "tools/kit_documentos/respuestas.js"
+# Comentar un punto de la página con Ctrl+clic, en una página conectada (tarea 475): tools/kit_documentos/comentarios.js.
+COMENTARIOS_CSS = "tools/kit_documentos/comentarios.css"
+COMENTARIOS_JS = "tools/kit_documentos/comentarios.js"
+# Poner al día la página abierta cuando Claude la regenera, por secciones (tarea 475): tools/kit_documentos/actualizar.js.
+ACTUALIZAR_CSS = "tools/kit_documentos/actualizar.css"
+ACTUALIZAR_JS = "tools/kit_documentos/actualizar.js"
+RE_ABIERTA = re.compile(r'<(?:article|details) class="tarjeta[^"]*\bpregunta abierta\b')
+
+
+def datos_respuestas(nombre: str, tipo: str, datos: dict, src: Path, perfil: dict) -> str:
+    """El bloque JSON #sf-documento con lo que lleva el mensaje de las respuestas: título, tipo, versión, tarea, fuente,
+    huella del .md (la del pie), la skill del tipo de documento (la carpeta de su perfil, si es una skill) y, si la
+    cabecera lo da («al-responder: …»), la última línea del mensaje: lo que ha de hacer Claude con ellas."""
+    import hashlib
+    carpeta = perfil.get("_carpeta")
+    skill = carpeta.name if carpeta and (carpeta / "SKILL.md").is_file() else ""
+    version = datos.get("version", "")
+    numero = re.search(r"\d+(?:\.\d+)*", version)  # «Versión 2.3 · 27/11/2026» → 2.3
+    meta = {"titulo": nombre, "tipo": tipo, "version": numero.group(0) if numero else version, "tarea": numero_tarea(datos),
+            "fuente": src.name, "huella": hashlib.sha256(src.read_bytes()).hexdigest()[:12], "skill": skill,
+            "alResponder": datos.get("al-responder", "")}
+    js = json.dumps(meta, ensure_ascii=False).replace("<", "\\u003c")
+    return f'<script type="application/json" id="sf-documento">{js}</script>'
+
+
 def cifras_de_listas(html: str) -> str:
     """Cada lista numerada lleva en --cifras las del número más largo que pinta (dos como mínimo: «01»), para que su
     sangría le reserve el ancho sin un límite fijo de cifras (1000 elementos, o más)."""
@@ -910,6 +938,23 @@ def main():
     js = "\n" + bloque_kit("skills/crear_documentos/assets/plegado.js") + kit_scripts() if secciones else ""
     js += "\n" + bloque_kit("skills/crear_documentos/assets/fichas.js") if 'class="fichas' in cuerpo else ""
     js += "\n" + bloque_kit("skills/crear_documentos/assets/codigo.js") if 'class="codigo"' in cuerpo else ""
+    # Con alguna pregunta abierta, se contesta en la página (tarea 475): el kit de respuestas y los datos del documento
+    # que lleva el mensaje (título, versión, huella del .md), y la skill de su tipo, que registra las respuestas.
+    # actualizar.js va antes que las piezas que lo usan (respuestas y comentarios): ellas lo encuentran en window.sfTrabajo.
+    if secciones:
+        js += "\n" + bloque_kit(ACTUALIZAR_JS)
+    # Los datos del documento (#sf-documento) van una sola vez, antes de las piezas que los leen; «Comentarios» antes que
+    # «Respuestas», para que su herramienta salga encima en la columna lateral.
+    css_respuestas = ""
+    css_comentarios = ""
+    if RE_ABIERTA.search(cuerpo) or secciones:
+        js += "\n" + datos_respuestas(nombre, tipo, datos, src, perfil)
+    if secciones:
+        css_comentarios = "\n  " + bloque_kit(COMENTARIOS_CSS) + "\n  " + bloque_kit(ACTUALIZAR_CSS)
+        js += "\n" + bloque_kit(COMENTARIOS_JS)
+    if RE_ABIERTA.search(cuerpo):
+        css_respuestas = "\n  " + bloque_kit(RESPUESTAS_CSS)
+        js += "\n" + bloque_kit(RESPUESTAS_JS)
     # Lo propio del tipo de documento (perfil.json): después de lo común, antes de lo del proyecto.
     css_tipo = "".join("\n  " + bloque_propio(perfil["_carpeta"] / x) for x in perfil.get("css", []))
     js += "".join("\n" + bloque_propio(perfil["_carpeta"] / x) for x in perfil.get("js", []))
@@ -942,7 +987,7 @@ def main():
   </style>
   <style data-kit="{RUTA_CSS}">
 {CSS}
-  </style>{css_narrativa}{css_estilo}{kit_estilos()}{lector_estilos(portada_y_cuerpo)}{diagramas_estilos(cuerpo)}{css_tipo}{css_proyecto}
+  </style>{css_narrativa}{css_estilo}{kit_estilos()}{lector_estilos(portada_y_cuerpo)}{diagramas_estilos(cuerpo)}{css_respuestas}{css_comentarios}{css_tipo}{css_proyecto}
 </head>
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>

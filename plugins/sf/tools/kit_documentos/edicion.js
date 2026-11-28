@@ -169,6 +169,8 @@
   }
 
   document.querySelectorAll(EDITA ? SEL : 'p.parrafo-anadido').forEach(p => { if (editable(p)) pintar(p); });
+  // Poner al día por secciones (actualizar.js, decisión 471): los párrafos editables de la sección nueva.
+  (window.sfAlActualizar = window.sfAlActualizar || []).push({ nombre: 'edicion', reiniciar: nueva => nueva.querySelectorAll(EDITA ? SEL : 'p.parrafo-anadido').forEach(p => { if (editable(p)) pintar(p); }) });
   // Los párrafos que llegan después (una nota convertida en párrafo) también se editan.
   new MutationObserver(cs => cs.forEach(c => c.addedNodes.forEach(n => {
     if (n.nodeType !== 1 || n.closest('.ed-barra')) return;

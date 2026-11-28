@@ -1,0 +1,1 @@
+{ "name": "sondeo-sf-proxy", "version": "0.1.0", "description": "Sondeo de la tarea 475: el mod lanza un hijo con $.process.spawn y $.http.fetch llega a 127.0.0.1" }

@@ -1,0 +1,354 @@
+"""Pruebas de los comentarios en la página (tools/kit_documentos/comentarios.js, tarea 475): Ctrl+clic en una página conectada
+abre una ventana para comentar un punto; al enviarlo llega a Claude por sf_proxy con la sección, el elemento y el texto
+cercano; sin conexión se guarda y se envía al reconectar. Desde el disco no hace nada.
+
+python -I -X utf8 -m pytest plugins/sf/tests/test_comentarios.py
+"""
+import json
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+from test_respuestas import MD, Navegador, generar, INFORME
+
+
+def cuerpo(peticion):
+    return json.loads(peticion['cuerpo'])
+
+
+class Generador(unittest.TestCase):
+    def test_todo_documento_con_secciones_lleva_el_kit_y_sus_datos_una_sola_vez(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
+            md = Path(t) / 'informe.md'
+            con = generar(md)
+            sin = generar(md, '---\ndestino: proyecto\nherramientas: ninguna\nversion: Versión 1.0\n---\n# Un informe\n\n## Resumen | R | R {#resumen}\n\nTexto.\n')
+        for h in (con, sin):
+            self.assertIn('data-kit="tools/kit_documentos/comentarios.js"', h)
+            self.assertIn('data-kit="tools/kit_documentos/comentarios.css"', h)
+            self.assertEqual(h.count('id="sf-documento"'), 1)
+        self.assertNotIn('data-kit="tools/kit_documentos/respuestas.js"', sin)
+
+
+class Comentar(Navegador):
+    def comentar(self, p, texto='Cambia este párrafo.', selector='#p7 .tarjeta-cuerpo p'):
+        p.evaluate("document.querySelector('#p7').open = true")
+        p.locator(selector).first.click(modifiers=['Control'])
+        p.wait_for_selector('.sf-cm-ventana', state='visible')
+        p.locator('.sf-cm-texto').fill(texto)
+
+    def test_ctrl_clic_abre_la_ventana_con_el_sitio_y_escape_la_cierra(self):
+        p, _ = self.abrir()
+        self.comentar(p)
+        self.assertEqual(p.locator('.sf-cm-marca').count(), 1)
+        donde = p.locator('.sf-cm-donde').inner_text()
+        self.assertIn('Por decidir ›', donde)
+        self.assertIn('ficha de pregunta', donde)
+        self.assertIn('› párrafo: Contexto.', donde)
+        self.assertEqual(p.locator('.sf-cm-ventana').get_attribute('role'), 'dialog')
+        self.assertTrue(p.evaluate("document.activeElement.classList.contains('sf-cm-texto')"))
+        p.keyboard.press('Escape')
+        self.assertEqual(p.locator('.sf-cm-ventana').count(), 0)
+        self.assertEqual(p.locator('.sf-cm-marca').count(), 0)
+
+    def test_un_clic_normal_no_abre_nada_y_desde_el_disco_tampoco(self):
+        p, _ = self.abrir()
+        p.evaluate("document.querySelector('#p7').open = true")
+        p.locator('#p7 .tarjeta-cuerpo p').first.click()
+        self.assertEqual(p.locator('.sf-cm-ventana').count(), 0)
+        disco = self.ctx.new_page()
+        disco.goto(self.html.as_uri())
+        disco.evaluate("document.querySelector('#p7').open = true")
+        disco.locator('#p7 .tarjeta-cuerpo p').first.click(modifiers=['Control'])
+        self.assertEqual(disco.locator('.sf-cm-ventana').count(), 0)
+
+    def test_ctrl_intro_envia_con_el_sitio_exacto(self):
+        p, _ = self.abrir()
+        self.comentar(p, 'Mejor dos opciones.')
+        p.keyboard.press('Control+Enter')
+        self.assertTrue(self.esperar(lambda: any(x['camino'] == '/api/comentarios' for x in self.peticiones())))
+        c = cuerpo([x for x in self.peticiones() if x['camino'] == '/api/comentarios'][0])
+        self.assertEqual(c['comentario'], 'Mejor dos opciones.')
+        self.assertEqual(c['sitio']['seccion'], {'titulo': 'Por decidir', 'ancla': '#por-decidir'})
+        self.assertEqual(c['sitio']['dentro']['tipo'], 'ficha de pregunta')
+        self.assertIn('Cómo se envía', c['sitio']['dentro']['texto'])
+        self.assertEqual(c['sitio']['elemento'], {'tipo': 'párrafo', 'texto': 'Contexto.', 'id': ''})
+        self.assertIn('Contexto', c['sitio']['cerca'])
+        t = c['texto']
+        self.assertTrue(t.startswith('Comentario desde la página «Un informe»'), t)
+        self.assertIn('en «Por decidir» (#por-decidir) › «ficha de pregunta: Cómo se envía', t)
+        self.assertIn('Mejor dos opciones.', t)
+        p.wait_for_selector('.sf-cm-ventana', state='detached', timeout=4000)  # «Enviado a Claude.» y se cierra
+
+    def test_sin_conexion_se_guarda_y_se_envia_al_reconectar(self):
+        p, _ = self.abrir()
+        p.route('**/api/comentarios', lambda ruta: ruta.abort())
+        self.comentar(p, 'Para luego.')
+        p.locator('.sf-cm-enviar').click()
+        p.wait_for_function("document.querySelector('.sf-cm-estado').textContent.includes('Sin conexión')")
+        self.assertTrue(p.locator('.sf-cm-copiar').is_visible())
+        self.assertEqual(len(p.evaluate("JSON.parse(localStorage.getItem('sf-comentarios:informe.html'))")), 1)
+        self.assertIn('1 comentario sin enviar', p.locator('.sf-cm-pendientes').inner_text())
+        self.assertEqual([x for x in self.peticiones() if x['camino'] == '/api/comentarios'], [])
+        p.unroute('**/api/comentarios')   # vuelve la conexión: el reintento (cada 5 s) lo envía
+        self.assertTrue(self.esperar(lambda: any(x['camino'] == '/api/comentarios' for x in self.peticiones()), 12))
+        p.wait_for_selector('.sf-cm-pendientes', state='detached', timeout=4000)
+        self.assertEqual(p.evaluate("JSON.parse(localStorage.getItem('sf-comentarios:informe.html'))"), [])
+
+
+class PonerseAlDia(Navegador):
+    def cambiar(self, texto):
+        time.sleep(0.05)   # que la fecha del archivo cambie
+        generar(self.md, MD.replace('version: Versión 1.2', 'version: Versión 1.3').replace('Contexto.', texto, 1))
+
+    def test_con_un_comentario_reciente_se_aplica_solo_por_secciones_sin_recargar(self):
+        p, _ = self.abrir()
+        p.evaluate('window.sinRecargar = true')
+        p.evaluate("document.querySelector('#p7').open = true")
+        p.locator('#p7 .tarjeta-cuerpo p').first.click(modifiers=['Control'])
+        p.locator('.sf-cm-texto').fill('Cambia el contexto.')
+        p.keyboard.press('Control+Enter')
+        self.assertTrue(self.esperar(lambda: any(x['camino'] == '/api/comentarios' for x in self.peticiones())))
+        p.wait_for_selector('.sf-cm-ventana', state='detached', timeout=4000)
+        self.cambiar('Contexto nuevo, ya cambiado.')
+        p.wait_for_function("document.querySelector('#p7 .tarjeta-cuerpo').textContent.includes('Contexto nuevo')", timeout=10000)
+        self.assertEqual(p.locator('.sf-toast-pregunta').count(), 0)       # sin pedir permiso
+        self.assertTrue(p.evaluate('window.sinRecargar === true'))          # sin recargar
+        self.assertEqual(p.locator('details.seccion.sf-seccion-cambiada').count(), 1)   # y con un destello en lo que cambió
+
+    def test_dos_actualizaciones_no_duplican_escuchas(self):
+        p, _ = self.abrir()
+        p.evaluate('window.sinRecargar = true')
+        p.evaluate("sessionStorage.setItem('sf-comentario-enviado:informe.html', String(Date.now()))")   # un comentario reciente: se aplica solo
+        for k in (1, 2):
+            self.cambiar('Contexto %d.' % k)
+            p.wait_for_function("document.querySelector('#p7 .tarjeta-cuerpo').textContent.includes('Contexto %d.')" % k, timeout=10000)
+        self.assertTrue(p.evaluate('window.sinRecargar === true'))
+        p.evaluate("document.querySelector('#p7').open = true")
+        # Elegir una opción una sola vez la marca; con las escuchas duplicadas se marcaría y se desmarcaría.
+        p.locator('#p7 .sf-elegir', has_text='Elegir A').click()
+        self.assertEqual(p.locator('#p7 .sf-estado').inner_text(), 'Pendiente envío · A')
+        self.assertEqual(p.locator('#p7 .sf-elegir').count(), 2)
+        self.assertEqual(p.locator('.plegar-tarjetas').count(), 1)        # el botón de plegar tarjetas no se duplica
+        antes = p.evaluate("[...document.querySelectorAll('details.tarjeta.plegable')].map(d => d.open)")
+        p.locator('.plegar-tarjetas').click()
+        despues = p.evaluate("[...document.querySelectorAll('details.tarjeta.plegable')].map(d => d.open)")
+        self.assertNotEqual(antes, despues)                                # un clic plega o despliega, una sola vez
+
+
+MD_CON_HERRAMIENTAS = MD.replace('herramientas: ninguna', 'herramientas: buscador lectura cabecera tablas')
+
+
+class ConHerramientas(Navegador):
+    """Una página con la columna lateral de herramientas (comentarios y respuestas)."""
+
+    def setUp(self):
+        super().setUp()
+        generar(self.md, MD_CON_HERRAMIENTAS)
+        self.ctx.close()   # con columna lateral: una pantalla de 1500 px
+        self.ctx = self.nav.new_context(viewport={'width': 1500, 'height': 900})
+        self.ctx.grant_permissions(['clipboard-read', 'clipboard-write'])
+
+    def comentar(self, p, texto='Cambia esto.'):
+        p.wait_for_function('window.sfActualizar && window.sfActualizar.conectada === true')   # ya hizo su primera consulta
+        p.evaluate("document.querySelector('#p7').open = true")
+        p.locator('#p7 .tarjeta-cuerpo p').first.click(modifiers=['Control'])
+        p.locator('.sf-cm-texto').fill(texto)
+        p.keyboard.press('Control+Enter')
+        self.assertTrue(self.esperar(lambda: any(x['camino'] == '/api/comentarios' for x in self.peticiones())))
+
+
+
+class ClaudeEstaConEllo(ConHerramientas):
+    """El indicador «Claude está con ello…» en la cabecera de la herramienta, también plegada (comentarios y respuestas)."""
+
+    def test_tras_comentar_sale_en_la_cabecera_aun_plegada_y_acaba_con_el_aviso_de_claude(self):
+        p, _ = self.abrir()
+        p.wait_for_selector('.herr-comentarios')
+        self.comentar(p)
+        ind = p.locator('.herr-comentarios .herr-cabecera .sf-trabajo')
+        ind.wait_for(state='visible')
+        self.assertEqual(ind.locator('.sf-trabajo-texto').inner_text(), 'Claude está con ello…')
+        self.assertTrue(ind.locator('.sf-trabajo-barra').is_visible())
+        self.assertEqual(ind.get_attribute('role'), 'status')
+        self.assertEqual(p.locator('.herr-respuestas .sf-trabajo').is_visible(), False)   # solo en la suya
+        p.locator('.herr-comentarios .herr-plegar').click()                                  # plegada, se sigue viendo
+        self.assertTrue(ind.is_visible())
+        # Llega un aviso de Claude para la página (la herramienta con «aviso»): termina, con su texto.
+        self.srv.estado.avisar('Ya lo he cambiado: ahora son dos opciones.')
+        p.wait_for_function("document.querySelector('.herr-comentarios .sf-trabajo-texto').textContent === 'Claude ha respondido.'", timeout=10000)
+        self.assertEqual(ind.get_attribute('data-estado'), 'aviso')
+        self.assertIn('Ya lo he cambiado', p.locator('.herr-comentarios .sf-cm-item-resp').inner_text())   # su respuesta, junto al comentario
+        self.assertFalse(ind.locator('.sf-trabajo-barra').is_visible())
+
+    def test_sin_nada_tras_un_rato_dice_sin_respuesta_todavia(self):
+        p, _ = self.abrir()
+        p.wait_for_selector('.herr-comentarios')
+        p.evaluate('window.sfTrabajo.espera = 800')
+        self.comentar(p)
+        p.wait_for_function("document.querySelector('.herr-comentarios .sf-trabajo-texto').textContent === 'Sin respuesta todavía.'", timeout=6000)
+        self.assertFalse(p.locator('.herr-comentarios .sf-trabajo-barra').is_visible())
+
+    def test_acaba_cuando_la_pagina_se_pone_al_dia(self):
+        p, _ = self.abrir()
+        p.wait_for_selector('.herr-comentarios')
+        self.comentar(p)
+        time.sleep(0.05)
+        generar(self.md, MD_CON_HERRAMIENTAS.replace('version: Versión 1.2', 'version: Versión 1.3').replace('Contexto.', 'Contexto cambiado.', 1))
+        p.wait_for_function("document.querySelector('.herr-comentarios .sf-trabajo-texto').textContent.includes('página actualizada')", timeout=12000)
+        self.assertIn('Contexto cambiado', p.locator('#p7 .tarjeta-cuerpo').inner_text())
+
+    def test_las_respuestas_tambien_lo_enseñan_en_su_herramienta(self):
+        p, _ = self.abrir()
+        p.wait_for_selector('.herr-respuestas .sf-elegir, .herr-respuestas', state='attached')
+        p.evaluate("document.querySelector('#p7').open = true")
+        p.locator('#p7 .sf-elegir', has_text='Elegir A').click()
+        p.locator('.herr-respuestas .sf-enviar').click()
+        ind = p.locator('.herr-respuestas .herr-cabecera .sf-trabajo')
+        ind.wait_for(state='visible')
+        self.assertEqual(ind.locator('.sf-trabajo-texto').inner_text(), 'Claude está con ello…')
+
+
+DIAGRAMA = (Path(__file__).resolve().parents[1] / 'skills' / 'diagramas' / 'assets' / 'ejemplos' / 'arquitectura.diagrama')
+SECCION_DIAGRAMA = '\n## Arquitectura | La arquitectura | Arquitectura {#arquitectura}\n\nUn diagrama.\n\n![](diagramas/a.diagrama)\n'
+
+
+class ConDiagramas(Navegador):
+    """Un diagrama nuevo o cambiado, puesto al día en la página abierta, se ve igual que en una carga entera."""
+
+    def preparar(self, con_diagrama):
+        (self.raiz / 'diagramas').mkdir(exist_ok=True)
+        (self.raiz / 'diagramas' / 'a.diagrama').write_text(DIAGRAMA.read_text(encoding='utf-8'), encoding='utf-8')
+        generar(self.md, MD + (SECCION_DIAGRAMA if con_diagrama else ''))
+
+    def relleno(self, p):
+        return p.evaluate("""() => {
+            const vis = sel => [...document.querySelectorAll(sel)].find(e => e.getBoundingClientRect().width > 0);
+            const caja = vis('figure.diagrama .d-caja'), nombre = vis('figure.diagrama .d-nn');
+            return [getComputedStyle(caja).fill, getComputedStyle(nombre).fill, getComputedStyle(caja).strokeWidth];
+        }""")
+
+    def test_un_diagrama_nuevo_no_cabe_en_las_secciones_y_la_pagina_se_recarga_con_su_estilo(self):
+        self.preparar(False)
+        p, _ = self.abrir()
+        p.evaluate('window.sinRecargar = true')
+        p.evaluate("sessionStorage.setItem('sf-comentario-enviado:informe.html', String(Date.now()))")   # un comentario reciente: se aplica solo
+        time.sleep(0.05)
+        self.preparar(True)
+        p.wait_for_selector('figure.diagrama .d-caja', state='attached', timeout=15000)
+        self.assertFalse(p.evaluate('window.sinRecargar === true'), 'pedía estilos que la página no tenía: recarga entera')
+        nueva = self.relleno(p)
+        entera = self.ctx.new_page()
+        entera.goto(p.url)
+        entera.wait_for_selector('figure.diagrama .d-caja', state='attached')
+        self.assertEqual(nueva, self.relleno(entera))
+        self.assertNotIn('rgb(0, 0, 0)', nueva[:2])          # ni cajas ni letras negras: llevan el tema
+
+    def test_un_diagrama_cambiado_se_sustituye_por_secciones_con_su_estilo_y_su_ficha(self):
+        self.preparar(True)
+        p, _ = self.abrir()
+        p.wait_for_selector('figure.diagrama .d-caja', state='attached')
+        antes = self.relleno(p)
+        p.evaluate('window.sinRecargar = true')
+        p.evaluate("sessionStorage.setItem('sf-comentario-enviado:informe.html', String(Date.now()))")
+        time.sleep(0.05)
+        texto = DIAGRAMA.read_text(encoding='utf-8').replace('Plugin sf | instalado', 'Plugin sf | instalado y cambiado')
+        (self.raiz / 'diagramas' / 'a.diagrama').write_text(texto, encoding='utf-8')
+        generar(self.md, MD + SECCION_DIAGRAMA)
+        p.wait_for_function("document.querySelector('figure.diagrama').textContent.includes('instalado y cambiado')", timeout=15000)
+        self.assertTrue(p.evaluate('window.sinRecargar === true'), 'se sustituye la sección, sin recargar')
+        self.assertEqual(self.relleno(p), antes)
+        # La figura nueva funciona: pulsar una caja abre su ficha en el HUD (diagramas.js la reinicializó).
+        p.evaluate("[...document.querySelectorAll('figure.diagrama [data-nodo]')].find(e => e.getBoundingClientRect().width > 0).dispatchEvent(new MouseEvent('click', { bubbles: true }))")
+        p.wait_for_function("[...document.querySelectorAll('figure.diagrama .d-hud')].some(h => !h.hidden)", timeout=5000)
+
+
+class Avisos(ConHerramientas):
+    """El aviso de Claude va a su herramienta: junto a su comentario, o a «Respuestas»; y «Comentarios» sale antes."""
+
+    def test_comentarios_va_encima_de_respuestas(self):
+        p, _ = self.abrir()
+        p.wait_for_selector('.herr-comentarios')
+        self.assertTrue(p.evaluate("document.querySelector('.herr-comentarios').compareDocumentPosition(document.querySelector('.herr-respuestas')) & Node.DOCUMENT_POSITION_FOLLOWING"))
+
+    def test_el_mensaje_lleva_la_referencia_y_el_aviso_con_ella_va_junto_a_su_comentario(self):
+        p, _ = self.abrir()
+        p.wait_for_selector('.herr-comentarios')
+        self.comentar(p, 'Primero.')
+        envio = [x for x in self.peticiones() if x['camino'] == '/api/comentarios'][0]
+        ref = cuerpo(envio)['ref'] if 'ref' in cuerpo(envio) else None
+        texto = cuerpo(envio)['texto']
+        import re
+        ref = re.search(r'referencia (c\d+)', texto).group(1)
+        self.assertIn('«para» = comentario y «ref» = ' + ref, texto)
+        self.assertIn('mcp__sf__abrir_pagina', texto)
+        self.srv.estado.avisar('Recibido: lo reviso.', None, None, 'comentario', ref)
+        p.wait_for_function("document.querySelector('.herr-comentarios .sf-cm-item-resp') && document.querySelector('.herr-comentarios .sf-cm-item-resp').textContent === 'Claude: Recibido: lo reviso.'", timeout=10000)
+        self.assertEqual(p.locator('.herr-comentarios .sf-trabajo').get_attribute('data-estado'), 'aviso')   # el indicador acaba
+        self.assertEqual(p.locator('.herr-respuestas .sf-claude').is_visible(), False)                     # y no sale en «Respuestas»
+
+    def test_un_aviso_para_respuestas_sale_en_respuestas(self):
+        p, _ = self.abrir()
+        p.wait_for_selector('.herr-respuestas')
+        p.wait_for_function('window.sfActualizar && window.sfActualizar.conectada === true')
+        self.srv.estado.avisar('Registradas.', None, None, 'respuestas')
+        p.wait_for_function("document.querySelector('.herr-respuestas .sf-claude').textContent === 'Registradas.'", timeout=10000)
+        self.assertEqual(p.locator('.herr-comentarios .sf-cm-item-resp').count(), 0)
+
+    def test_sin_para_va_al_ultimo_envio_pendiente(self):
+        p, _ = self.abrir()
+        p.wait_for_selector('.herr-comentarios')
+        self.comentar(p, 'Otro.')
+        self.srv.estado.avisar('Hecho, sin más datos.')
+        p.wait_for_function("document.querySelector('.herr-comentarios .sf-cm-item-resp') && document.querySelector('.herr-comentarios .sf-cm-item-resp').textContent === 'Claude: Hecho, sin más datos.'", timeout=10000)
+
+
+class QuitarComentarios(ConHerramientas):
+    """Quitar un comentario o todos de la lista y del navegador (no deshace nada en Claude), con «Deshacer» unos segundos."""
+
+    def guardados(self, p):
+        return p.evaluate("[JSON.parse(localStorage.getItem('sf-comentarios-enviados:informe.html') || '[]').length, JSON.parse(localStorage.getItem('sf-comentarios:informe.html') || '[]').length]")
+
+    def test_quitar_uno_y_deshacer_y_limpiar_todos(self):
+        p, _ = self.abrir()
+        p.wait_for_selector('.herr-comentarios')
+        self.comentar(p, 'Uno.')
+        p.wait_for_selector('.sf-cm-ventana', state='detached', timeout=4000)
+        p.locator('#p7 .tarjeta-cuerpo p').first.click(modifiers=['Control'])
+        p.locator('.sf-cm-texto').fill('Dos.')
+        p.keyboard.press('Control+Enter')
+        p.wait_for_function("document.querySelectorAll('.herr-comentarios .sf-cm-fila').length === 2", timeout=8000)
+        self.assertEqual(self.guardados(p), [2, 0])
+        # Una × quita ese comentario, de la lista y del navegador; «Deshacer» lo devuelve.
+        p.locator('.herr-comentarios .sf-cm-quitar').first.click()
+        self.assertEqual(p.locator('.herr-comentarios .sf-cm-fila').count(), 1)
+        self.assertEqual(self.guardados(p), [1, 0])
+        self.assertIn('Comentario quitado', p.locator('.sf-cm-deshacer').inner_text())
+        p.locator('.sf-cm-deshacer-b').click()
+        self.assertEqual(p.locator('.herr-comentarios .sf-cm-fila').count(), 2)
+        self.assertEqual(self.guardados(p), [2, 0])
+        # «Limpiar todos» quita los dos; no se envía nada más a Claude, que no se entera.
+        enviadas = len([x for x in self.peticiones() if x['camino'] == '/api/comentarios'])
+        p.locator('.sf-cm-limpiar').click()
+        self.assertEqual(p.locator('.herr-comentarios .sf-cm-fila').count(), 0)
+        self.assertEqual(self.guardados(p), [0, 0])
+        self.assertEqual(len([x for x in self.peticiones() if x['camino'] == '/api/comentarios']), enviadas)
+
+    def test_un_comentario_sin_enviar_se_quita_y_no_se_envia_al_reconectar(self):
+        p, _ = self.abrir()
+        p.wait_for_selector('.herr-comentarios')
+        p.route('**/api/comentarios', lambda ruta: ruta.abort())
+        p.wait_for_function('window.sfActualizar && window.sfActualizar.conectada === true')
+        p.evaluate("document.querySelector('#p7').open = true")
+        p.locator('#p7 .tarjeta-cuerpo p').first.click(modifiers=['Control'])
+        p.locator('.sf-cm-texto').fill('Para luego.')
+        p.locator('.sf-cm-enviar').click()
+        p.wait_for_selector('.herr-comentarios .sf-cm-item-estado.sin-enviar')
+        p.locator('.sf-cm-cerrar').click()
+        self.assertEqual(self.guardados(p), [0, 1])
+        p.locator('.herr-comentarios .sf-cm-quitar').first.click()
+        self.assertEqual(self.guardados(p), [0, 0])
+        self.assertEqual(p.locator('.sf-cm-pendientes').count(), 0)
+        p.unroute('**/api/comentarios')
+        time.sleep(6)   # pasa el reintento (cada 5 s): no hay nada que enviar
+        self.assertEqual([x for x in self.peticiones() if x['camino'] == '/api/comentarios'], [])
