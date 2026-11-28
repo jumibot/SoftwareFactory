@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 474 | 2026-11-28 | [La horizontal de un diagrama sale siempre que hay ancho, y los flujos de un carril se juntan como afluentes](474-2026-11-28-la-horizontal-de-un-diagrama-sale-siempre-que-hay-ancho-y-los-flujos-de-un-carril-se-juntan-como-afluentes.md) |
 | 473 | 2026-11-28 | [En una decisión, el «sí» va recto o las dos salidas van centradas bajo ella](473-2026-11-28-en-una-decision-el-si-va-recto-o-las-dos-salidas-van-centradas-bajo-ella.md) |
 | 472 | 2026-11-28 | [En el móvil se comenta una página seleccionando texto y pulsando «Comentar» en la herramienta Respuestas](472-2026-11-28-en-el-movil-se-comenta-una-pagina-seleccionando-texto-y-pulsando-comentar-en-la-herramienta-respuestas.md) |
 | 471 | 2026-11-28 | [Comentar una página sirve para que Claude la cambie, y la página se pone al día por secciones](471-2026-11-28-comentar-una-pagina-sirve-para-que-claude-la-cambie-y-la-pagina-se-pone-al-dia-por-secciones.md) |
