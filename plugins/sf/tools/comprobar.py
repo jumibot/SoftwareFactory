@@ -14,11 +14,18 @@ acabar cada vuelta, con el plazo de una orden, en lugar de lanzar a mano cada te
    «Sin lanzar: …») y, de lo que falla, el nombre del test y la primera línea de su error. La salida entera de cada
    parte va a un log aparte, que el resumen nombra.
 
-Las fuentes de comprobaciones son enchufables (registrar_fuente): cada una da una lista de Comprobacion, y si dos dan
-la misma (mismo nombre), manda la de prioridad más alta (número más bajo). Hoy solo está la detección por el stack
-(prioridad 30). Lo declarado por el proyecto en .sf/comprobar.json (10) y lo visto lanzar en
-.sf/comprobaciones-vistas.json (20) son de otra tarea y entran aquí como otras dos fuentes; para registrar lo lanzado
-está AL_TERMINAR, una lista de funciones que reciben el contexto y los resultados al acabar.
+Sabe qué comprobaciones tiene el proyecto sin que se le digan, por tres fuentes enchufables (registrar_fuente): si dos
+dan la misma (mismo nombre), manda la de prioridad más alta (número más bajo).
+- Lo declarado (10), en .sf/comprobar.json, que se versiona: las órdenes propias del proyecto y lo que cubre cada
+  comprobación cuando la detección no lo sabe o se queda corta (ver «Lo declarado», abajo). Lo propone --proponer a
+  partir de lo detectado; lo usa la incorporación de un proyecto a la SF y su puesta al día, con el OK del usuario.
+- Lo visto lanzar (20), en sf/comprobaciones-vistas.json, versionado en develop y compartido por todos los worktrees
+  y máquinas (decisión 457): al acabar, cada comprobación lanzada queda anotada con lo que cubre y su duración (la
+  última y la media), que sirve de peso. Hay commit en develop, sin cambiar la rama activa, solo si cambia lo que
+  importa; las duraciones esperan en la carpeta común de git y viajan con el siguiente. Lo lanzado a mano con
+  --lanzar se anota entero y desde entonces corre en cada vuelta (ver «Lo visto lanzar», abajo).
+- Lo detectado por el stack (30), cuando no hay nada declarado ni visto con ese nombre.
+Lo que se lanza al acabar va en AL_TERMINAR, una lista de funciones que reciben el contexto y los resultados.
 
 Lo que detecta, y cómo (con la versión del runner con la que se verificó cada opción en un proyecto de prueba):
 - Python: archivos test_*.py o *_test.py. Con pytest si el intérprete del proyecto lo tiene (-q -rfE --tb=short
@@ -27,7 +34,8 @@ Lo que detecta, y cómo (con la versión del runner con la que se verificó cada
   archivo que escribe, y lo mismo, de forma transitiva, en los módulos del proyecto que usa. Si no nombra ningún
   archivo del proyecto, no dice qué cubre y corre siempre. ruff check . --output-format concise (verificada con ruff
   0.8), si el proyecto lo configura y está instalado.
-- Node (package.json): el script test, con vitest (run --changed REF, verificada con vitest 3.2), jest (--ci
+- Node (package.json): el script test (con bun, «bun run test», porque «bun test» es su runner; sin script y con
+  archivos *.test.* o *.spec.*, «bun test»), con vitest (run --changed REF, verificada con vitest 3.2), jest (--ci
   --changedSince=REF, verificada con jest 29.7) o Playwright (test --reporter=line --only-changed=REF, verificada con
   Playwright 1.55) lanzados directamente cuando el script es solo eso, y si no el script tal cual; los scripts
   typecheck y lint; tsc --noEmit (verificada con TypeScript 5.6) si hay tsconfig.json y no hay script; Playwright, si
@@ -39,12 +47,17 @@ Lo que detecta, y cómo (con la versión del runner con la que se verificó cada
   sin opciones de filtro y sin probar en este equipo, que no tiene sus toolchains; el resumen lee sus líneas de
   totales documentadas (test result:, ok y FAIL por paquete, Passed! y Failed!). Corren siempre.
 
-La caché y las duraciones (para partir los archivos lentos y lanzar primero lo que más tarda) van en la carpeta
+La caché (lo que ya pasó, y lo que tardó cada test de pytest, para partir los archivos lentos) va en la carpeta
 temporal del sistema (sf-comprobar), fuera del repositorio; también los logs, de los que se guardan los 30 últimos.
+Las duraciones de cada comprobación, en lo visto; sin .sf/ o sin develop (un proyecto sin la SF), lo visto también
+va allí.
 
 Uso:
   python -I -X utf8 comprobar.py [--repo RUTA] [--base develop] [--todo] [--sin-cache] [--seleccion]
                                  [--archivos A [B …]] [--trabajos N] [--plazo SEGUNDOS] [--json]
+  python -I -X utf8 comprobar.py --lanzar "ORDEN" [--nombre N] [--cubre P [P …]] [--carpeta C] [--lector L]
+  python -I -X utf8 comprobar.py --olvidar NOMBRE
+  python -I -X utf8 comprobar.py --proponer [--escribir]
       --todo        lanza todas las comprobaciones, sin seleccionar por lo cambiado (con la caché, salvo --sin-cache).
       --sin-cache   no se fía de lo que ya pasó. Antes de dejar una tarea lista para probar: --todo --sin-cache.
       --seleccion   solo la ronda 1: la lista de lo que correría y lo que se saltaría, con su porqué; no lanza nada.
@@ -53,6 +66,11 @@ Uso:
       --trabajos    cuántas partes a la vez (por defecto, los núcleos del equipo).
       --plazo       segundos para todo (por defecto 570, dentro de los 10 minutos de una orden).
       --json        lo mismo, para otra herramienta.
+      --lanzar      solo esa orden propia, ahora y sin caché, y la anota en lo visto: desde entonces corre en cada
+                    vuelta, seleccionada por lo que cubre (sin --cubre, siempre). Para depurar un fallo, la orden suelta.
+      --olvidar     la quita de lo visto.
+      --proponer    no lanza nada: dice qué declarar en .sf/comprobar.json (lo que cubre cada detectada que no lo
+                    dice, y las lanzadas a mano); --escribir lo guarda, sin tocar lo ya declarado.
   Sale con 0 si todo pasa (o no había nada que lanzar), con 1 si algo falla o no se pudo lanzar y con 2 si la carpeta
   no es un repositorio git.
 """
@@ -69,6 +87,7 @@ import locale
 import math
 import os
 import re
+import shlex
 import shutil
 import signal
 import subprocess
@@ -90,6 +109,10 @@ SIN_MIRAR = {'node_modules', '.venv', 'venv', 'env', '__pycache__', 'site-packag
              '.git', '.tox', '.mypy_cache', '.pytest_cache'}
 WINDOWS = os.name == 'nt'
 ANSI = re.compile(r'\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07')
+DECLARACION = '.sf/comprobar.json'  # lo que el proyecto declara; se versiona
+VISTAS = 'sf/comprobaciones-vistas.json'  # lo que la orden ha visto lanzar, en develop (decisión 457)
+VISTAS_ANTES = '.sf/comprobaciones-vistas.json'  # donde iba antes, fuera de git: se pasa a VISTAS
+PLUGIN = Path(__file__).resolve().parents[1]
 
 
 # ── El repositorio: sus archivos, su estado y lo cambiado ──
@@ -121,10 +144,15 @@ class Proyecto:
         self.estado: dict[str, str] = {}
         for linea in lista_z(ls):
             meta, _, ruta = linea.partition('\t')
-            self.estado[ruta] = meta.split()[1] if len(meta.split()) > 1 else ''
+            if ruta not in (VISTAS, VISTAS_ANTES):
+                self.estado[ruta] = meta.split()[1] if len(meta.split()) > 1 else ''
         # Los nuevos, sin lo que dejan las herramientas aunque el proyecto no lo ignore (__pycache__, node_modules…)
-        nuevos = [r for r in lista_z(git(raiz, 'ls-files', '-o', '--exclude-standard', '-z')[1]) if _mirable(r)]
-        sucios = lista_z(git(raiz, 'diff', '--name-only', '--no-renames', '-z')[1])
+        # ni lo que anota esta orden (lo visto lanzar), que no es un cambio del proyecto
+        nuevos = [r for r in lista_z(git(raiz, 'ls-files', '-o', '--exclude-standard', '-z')[1])
+                  if _mirable(r) and r not in (VISTAS, VISTAS_ANTES)]
+        self.nuevos = nuevos
+        sucios = [r for r in lista_z(git(raiz, 'diff', '--name-only', '--no-renames', '-z')[1])
+                  if r not in (VISTAS, VISTAS_ANTES)]
         for ruta in set(nuevos) | set(sucios):
             self.estado[ruta] = contenido_id(raiz / ruta)
         self.archivos = sorted(r for r, i in self.estado.items() if i != 'borrado')
@@ -145,6 +173,14 @@ class Proyecto:
                 desde = mb.strip() if codigo == 0 and mb.strip() else ref
                 diff = lista_z(git(raiz, 'diff', '--name-only', '--no-renames', '-z', desde)[1])
                 self.cambiados = sorted(set(diff) | set(nuevos))
+
+    def distinto_de_develop(self) -> list[str]:
+        """Lo que esta copia tiene distinto de develop, en su punta: lo que cambia la rama, lo que aún no tiene de
+        develop y lo que no tiene commit. Sin lo visto, que no es del proyecto."""
+        codigo, diff = git(self.raiz, 'diff', '--name-only', '--no-renames', '-z', 'refs/heads/develop')
+        if codigo:
+            return []
+        return sorted((set(lista_z(diff)) | set(self.nuevos)) - {VISTAS, VISTAS_ANTES})
 
     def referencia(self, base: str) -> str | None:
         for ref in (base, f'origin/{base}'):
@@ -262,6 +298,12 @@ class Contexto:
     sin_cache: bool
     trabajos: int
     carpeta_tmp: Path
+    avisos: list[str] = field(default_factory=list)  # salen en el resumen, como «Aviso: …»
+    ajustes: list[tuple[int, dict]] = field(default_factory=list)  # lo declarado sin orden, con su número
+    comprobaciones: list[Comprobacion] | None = None  # todas las de esta vez; None si no son todas (--lanzar)
+    _declaracion: dict | None = None
+    _vistas: dict | None = None
+    en_develop: str = ''  # el hash del commit de lo visto en develop, si esta vez lo hubo
 
 
 Fuente = Callable[[Contexto], 'list[Comprobacion]']
@@ -276,21 +318,521 @@ def registrar_fuente(prioridad: int, nombre: str, funcion: Fuente) -> None:
 
 
 def juntar(ctx: Contexto) -> list[Comprobacion]:
-    """Las comprobaciones de todas las fuentes; con el mismo nombre, la de más prioridad."""
+    """Las comprobaciones de todas las fuentes; con el mismo nombre, la de más prioridad. Sin las que la declaración
+    manda ignorar, sin las detectadas si dice «detectar»: false, y con sus ajustes (lo declarado sin orden)."""
+    datos = declaracion(ctx) or {}
+    ignoradas = [_patron_nombre(p) for p in datos.get('ignorar') or [] if isinstance(p, str)]
     elegidas: dict[str, Comprobacion] = {}
     sustituidas: list[re.Pattern] = []
     for _, origen, funcion in FUENTES:
+        if origen == 'detectado' and datos.get('detectar') is False:
+            continue
         for c in funcion(ctx):
             c.origen = origen
-            if c.nombre in elegidas or any(x.match(c.nombre) for x in sustituidas):
+            if (c.nombre in elegidas or any(x.match(c.nombre) for x in sustituidas)
+                    or any(x.match(c.nombre) for x in ignoradas)):
                 continue
             elegidas[c.nombre] = c
         sustituidas += [_patron_nombre(p) for c in elegidas.values() for p in c.sustituye]
+    for i, ajuste in ctx.ajustes:
+        afectadas = [c for n, c in elegidas.items() if _patron_nombre(ajuste['nombre']).match(n)]
+        if not afectadas:
+            ctx.avisos.append(f'{DECLARACION}, comprobación {i}: no hay ninguna «{ajuste["nombre"]}» que ajustar '
+                              '(sin orden, solo cambia una detectada o vista)')
+        for c in afectadas:
+            _ajustar(c, ajuste)
     return list(elegidas.values())
 
 
 def _patron_nombre(p: str) -> re.Pattern:
     return re.compile(''.join('.*' if ch == '*' else re.escape(ch) for ch in p) + r'\Z')
+
+
+# ── Lo declarado: .sf/comprobar.json ──
+#
+# {"comprobaciones": [
+#    {"nombre": "e2e", "orden": "npm run e2e", "carpeta": "web", "cubre": ["web/src/**"], "plazo": 300},
+#    {"nombre": "vitest (web)", "cubre": ["web/src/**", "web/package.json"]}],
+#  "ignorar": ["npm run lint*"], "detectar": true}
+#
+# Con orden, la comprobación es del proyecto y manda sobre la vista o la detectada del mismo nombre. Sin orden, es
+# un ajuste: cambia lo que cubre (cubre, o cubre_tambien para añadir), el grupo, el plazo o si abre un navegador de
+# la detectada o vista que se llame así (el nombre admite *). En la orden, {python} es el intérprete del proyecto y
+# {plugin} la carpeta del plugin sf. «ignorar» quita las que se llamen así, de cualquier fuente; «detectar»: false
+# apaga la detección por el stack. Lo que no se entiende se avisa y no cuenta.
+
+CAMPOS_DECLARADOS = {'nombre': str, 'orden': (str, list), 'grupo': str, 'carpeta': str, 'cubre': (list, type(None)),
+                     'cubre_tambien': list, 'lector': str, 'plazo': (int, float), 'filtro': list, 'navegador': bool,
+                     'sustituye': list, 'nota': str}
+CAMPOS_AJUSTE = {'nombre', 'cubre', 'cubre_tambien', 'grupo', 'plazo', 'navegador', 'nota'}
+
+
+def declaracion(ctx: Contexto) -> dict | None:
+    """.sf/comprobar.json, leída una vez por vuelta; None si no hay o no se entiende (y entonces se avisa)."""
+    if ctx._declaracion is None:
+        ctx._declaracion = {}
+        ruta = ctx.raiz / DECLARACION
+        if ruta.is_file():
+            try:
+                datos = json.loads(ruta.read_text(encoding='utf-8'))
+            except (OSError, ValueError) as e:
+                datos = None
+                ctx.avisos.append(f'{DECLARACION} no se entiende ({_corta(str(e), 80)}): no cuenta lo declarado')
+            if datos is not None and not (isinstance(datos, dict)
+                                          and isinstance(datos.get('comprobaciones', []), list)):
+                ctx.avisos.append(f'{DECLARACION} no tiene la forma {{"comprobaciones": [...]}}: '
+                                  'no cuenta lo declarado')
+                datos = None
+            ctx._declaracion = datos or {}
+    return ctx._declaracion or None
+
+
+def _error_declarada(e) -> str:
+    """Qué le falta o le sobra a una comprobación declarada (o vista); '' si vale."""
+    if not isinstance(e, dict):
+        return 'no es un objeto'
+    if not isinstance(e.get('nombre'), str) or not e['nombre'].strip():
+        return 'le falta el nombre'
+    for campo, valor in e.items():
+        tipo = CAMPOS_DECLARADOS.get(campo)
+        if tipo is None:
+            return f'campo desconocido «{campo}»'
+        if (isinstance(valor, bool) and campo == 'plazo') or not isinstance(valor, tipo):
+            return f'«{campo}» no tiene el tipo que toca'
+        if isinstance(valor, list) and not all(isinstance(x, str) for x in valor):
+            return f'«{campo}» debe ser una lista de textos'
+    if 'orden' in e:
+        if not e['orden']:
+            return 'la orden está vacía'
+        if e.get('lector', 'generico') not in LECTORES:
+            return f'lector desconocido «{e["lector"]}» (valen: {", ".join(sorted(LECTORES))})'
+    else:
+        sobran = sorted(set(e) - CAMPOS_AJUSTE)
+        if sobran:
+            return f'sin orden solo ajusta {", ".join(sorted(CAMPOS_AJUSTE - {"nombre"}))}; sobra «{sobran[0]}»'
+    return ''
+
+
+def _orden_con_marcas(orden: list[str] | str, carpeta: Path) -> list[str] | str:
+    """La orden con {python} y {plugin} cambiados por sus rutas (entre comillas si es una cadena)."""
+    valores = {'{python}': python_del_proyecto(carpeta), '{plugin}': str(PLUGIN)}
+    if isinstance(orden, list):
+        salida = []
+        for x in orden:
+            for marca, valor in valores.items():
+                x = x.replace(marca, valor)
+            salida.append(x)
+        return salida
+    for marca, valor in valores.items():
+        citado = subprocess.list2cmdline([valor]) if WINDOWS else shlex.quote(valor)
+        orden = orden.replace(marca, citado)
+    return orden
+
+
+def comprobacion_de(e: dict, raiz: Path) -> Comprobacion:
+    """Una comprobación a partir de su definición (declarada o vista), ya validada."""
+    carpeta = e.get('carpeta', '').strip('/')
+    cubre = None if e.get('cubre') is None else list(e['cubre']) + list(e.get('cubre_tambien') or [])
+    return Comprobacion(e['nombre'], e.get('grupo') or e['nombre'], _orden_con_marcas(e['orden'], raiz / carpeta),
+                        carpeta, cubre, e.get('lector', 'generico'), filtro=e.get('filtro'),
+                        plazo=int(e.get('plazo', PLAZO_PARTE)), navegador=bool(e.get('navegador', False)),
+                        sustituye=list(e.get('sustituye') or []))
+
+
+def fuente_declarada(ctx: Contexto) -> list[Comprobacion]:
+    salida = []
+    for i, e in enumerate((declaracion(ctx) or {}).get('comprobaciones') or [], 1):
+        error = _error_declarada(e)
+        if not error and e.get('carpeta') and not (ctx.raiz / e['carpeta']).is_dir():
+            error = f'no existe la carpeta «{e["carpeta"]}»'
+        if error:
+            nombre = f' («{e["nombre"]}»)' if isinstance(e, dict) and isinstance(e.get('nombre'), str) else ''
+            ctx.avisos.append(f'{DECLARACION}, comprobación {i}{nombre}: {error}; no cuenta')
+        elif 'orden' in e:
+            salida.append(comprobacion_de(e, ctx.raiz))
+        else:
+            ctx.ajustes.append((i, e))
+    return salida
+
+
+def _ajustar(c: Comprobacion, ajuste: dict) -> None:
+    if 'cubre' in ajuste:
+        c.cubre = list(ajuste['cubre']) if ajuste['cubre'] is not None else None
+    if ajuste.get('cubre_tambien') and c.cubre is not None:
+        c.cubre = c.cubre + [x for x in ajuste['cubre_tambien'] if x not in c.cubre]
+    if 'grupo' in ajuste:
+        c.grupo = ajuste['grupo']
+    if 'plazo' in ajuste:
+        c.plazo = int(ajuste['plazo'])
+    if 'navegador' in ajuste:
+        c.navegador = bool(ajuste['navegador'])
+    if not c.origen.endswith('+declarado'):
+        c.origen += '+declarado'
+
+
+# ── Lo visto lanzar: sf/comprobaciones-vistas.json, en develop (decisión 457) ──
+#
+# Al acabar, la orden anota cada comprobación que lanzó: su origen, lo que cubre, cuánto tardó (la última vez y la
+# media), cuántas veces, cuándo se lanzó y cuándo pasó por última vez. Las duraciones sirven de peso (lo que más
+# tarda, primero, y qué archivos de pytest se parten). Lo lanzado con --lanzar, que no se declara ni se detecta, se
+# anota entero (orden, carpeta, cubre, lector) y desde entonces es una fuente más (prioridad 20): corre en cada vuelta
+# hasta que se olvida (--olvidar), se declara o deja de poderse lanzar. Las de otro origen no se reofrecen: su orden
+# la da su fuente, que la tiene al día; se borran cuando su fuente ya no las da.
+#
+# En un proyecto con la SF (con .sf/ y develop), lo visto es de todo el proyecto: vive en sf/ de develop, compartido
+# por todos sus worktrees y máquinas. Se hace commit en develop, sin cambiar la rama activa, solo cuando cambia lo que
+# importa (la «estructura»: qué comprobaciones hay, lo que cubre cada una y las órdenes propias). Las duraciones y
+# los resultados no: se guardan en la carpeta común de git (git rev-parse --git-common-dir), que comparten los
+# worktrees sin ensuciar ninguna copia de trabajo, y viajan con el siguiente commit. Lo que se guarda describe
+# develop: un cambio de una comprobación que viene de lo que esta copia tiene distinto de develop (la rama la cambia,
+# o aún no tiene lo último de develop) no se anota hasta que llega a develop; así dos ramas no se lo cambian una a otra
+# en cada vuelta. Lo de antes (.sf/comprobaciones-vistas.json de cada worktree y de la carpeta principal, o la carpeta
+# temporal) se pasa al nuevo sitio y se borra. Sin la SF (sin .sf/ o sin develop), todo va en la carpeta temporal.
+
+VOLATILES = ('segundos', 'media', 'veces', 'lanzada', 'pasada', 'resultado')
+DEFINICION = ('orden', 'grupo', 'carpeta', 'cubre', 'lector', 'plazo')
+TITULO_VISTAS = 'Comprobar: lo visto lanzar, al día'
+
+
+def _vistas_tmp(raiz: Path, tmp: Path) -> Path:
+    clave = hashlib.sha256(str(raiz.resolve()).lower().encode('utf-8')).hexdigest()[:16]
+    return tmp / f'vistas-{clave}.json'
+
+
+def ruta_vistas(raiz: Path, tmp: Path) -> Path:
+    """Dónde va lo visto sin la SF: la carpeta temporal. Con la SF, en develop (VISTAS) y lo pendiente en
+    carpeta_comun()."""
+    return _vistas_tmp(raiz, tmp)
+
+
+def carpeta_comun(raiz: Path) -> Path | None:
+    """La carpeta común de git, la misma desde todos los worktrees (la .git de la carpeta principal)."""
+    codigo, salida = git(raiz, 'rev-parse', '--git-common-dir')
+    if codigo or not salida.strip():
+        return None
+    p = Path(salida.strip())
+    return (p if p.is_absolute() else raiz / p).resolve()
+
+
+def compartido(raiz: Path) -> bool:
+    """Si lo visto va en develop: un proyecto con la SF (.sf/) y con la rama develop."""
+    return ((raiz / '.sf').is_dir() and carpeta_comun(raiz) is not None
+            and git(raiz, 'rev-parse', '--verify', '-q', 'refs/heads/develop^{commit}')[0] == 0)
+
+
+def _de_develop(raiz: Path) -> dict:
+    codigo, texto = git(raiz, 'show', f'refs/heads/develop:{VISTAS}')
+    try:
+        datos = json.loads(texto) if codigo == 0 else {}
+    except ValueError:
+        datos = {}
+    cs = datos.get('comprobaciones') if isinstance(datos, dict) else None
+    return {n: e for n, e in cs.items() if isinstance(e, dict)} if isinstance(cs, dict) else {}
+
+
+def _rutas_antiguas(raiz: Path, tmp: Path) -> list[Path]:
+    """Lo visto de antes de la decisión 457: .sf/ de esta copia y de la carpeta principal, y la carpeta temporal."""
+    rutas = [raiz / VISTAS_ANTES]
+    comun = carpeta_comun(raiz)
+    if comun is not None and comun.name == '.git':
+        rutas.append(comun.parent / VISTAS_ANTES)
+    rutas.append(_vistas_tmp(raiz, tmp))
+    vistas_ = []
+    for r in rutas:
+        if r.is_file() and not any(r.resolve() == x.resolve() for x in vistas_):
+            vistas_.append(r)
+    return vistas_
+
+
+@dataclass
+class Visto:
+    """Lo visto de un proyecto con la SF: lo de develop (base), lo pendiente de viajar (duraciones y resultados, por
+    nombre) y lo de antes (antiguas), aún sin pasar."""
+    base: dict
+    pendiente: dict
+    antiguas: dict
+    rutas_antiguas: list[Path]
+    ruta_pendiente: Path
+
+    def todo(self) -> dict:
+        """Lo que la orden usa: lo de develop, con las propias de antes y las duraciones al día."""
+        cs = {n: dict(e) for n, e in self.base.items()}
+        for n, e in self.antiguas.items():
+            destino = cs.get(n)
+            if destino is None:
+                destino = cs[n] = dict(e) if e.get('origen') == 'visto' else {}
+            for k in VOLATILES:
+                if k in e and k not in destino:
+                    destino[k] = e[k]
+        for n, v in self.pendiente.items():
+            cs.setdefault(n, {}).update(v)
+        return cs
+
+
+def cargar_visto(raiz: Path, tmp: Path) -> Visto:
+    comun = carpeta_comun(raiz)
+    ruta_p = comun / 'sf-comprobaciones-vistas.json'
+    p = leer_cache(ruta_p).get('comprobaciones')
+    pendiente = {n: {k: v[k] for k in VOLATILES if k in v} for n, v in (p or {}).items() if isinstance(v, dict)}
+    antiguas: dict = {}
+    rutas = _rutas_antiguas(raiz, tmp)
+    for r in rutas:
+        for n, e in (leer_cache(r).get('comprobaciones') or {}).items():
+            if isinstance(e, dict) and n not in antiguas:
+                antiguas[n] = e
+    return Visto(_de_develop(raiz), pendiente, antiguas, rutas, ruta_p)
+
+
+def leer_vistas(raiz: Path, tmp: Path) -> dict:
+    """Lo visto: con la SF, lo de develop con lo pendiente; sin ella, lo de la carpeta temporal."""
+    if compartido(raiz):
+        return {'comprobaciones': cargar_visto(raiz, tmp).todo()}
+    datos = leer_cache(_vistas_tmp(raiz, tmp))
+    if not isinstance(datos.get('comprobaciones'), dict):
+        datos['comprobaciones'] = {}
+    return datos
+
+
+def vistas(ctx: Contexto) -> dict:
+    if ctx._vistas is None:
+        ctx._vistas = leer_vistas(ctx.raiz, ctx.carpeta_tmp)
+    return ctx._vistas
+
+
+def definicion(c: Comprobacion) -> dict:
+    """Lo que hace falta para volver a lanzar una comprobación vista."""
+    d = {'orden': c.orden, 'grupo': c.grupo, 'carpeta': c.carpeta, 'cubre': c.cubre, 'lector': c.lector}
+    if c.plazo != PLAZO_PARTE:
+        d['plazo'] = c.plazo
+    return d
+
+
+def fuente_vista(ctx: Contexto) -> list[Comprobacion]:
+    salida = []
+    for nombre, v in sorted(vistas(ctx)['comprobaciones'].items()):
+        if not isinstance(v, dict) or v.get('origen') != 'visto':
+            continue
+        e = {'nombre': nombre, **{k: v[k] for k in DEFINICION if k in v}}
+        if _error_declarada(e) or 'orden' not in e or (e.get('carpeta') and not (ctx.raiz / e['carpeta']).is_dir()):
+            continue
+        salida.append(comprobacion_de(e, ctx.raiz))
+    return salida
+
+
+def duraciones_vistas(ctx: Contexto) -> dict[str, float]:
+    return {n: float(v['segundos']) for n, v in vistas(ctx)['comprobaciones'].items()
+            if isinstance(v, dict) and isinstance(v.get('segundos'), (int, float))}
+
+
+def _al_dia(antes: dict, r, ahora: str) -> dict:
+    """Las duraciones y el resultado de una comprobación, con lo de esta vez."""
+    e = dict(antes)
+    if not r.problema:
+        veces = e.get('veces') if isinstance(e.get('veces'), int) else 0
+        media = float(e['media']) if isinstance(e.get('media'), (int, float)) else r.segundos
+        n = min(veces, 9)  # la media de las diez últimas, más o menos
+        e.update(segundos=round(r.segundos, 1), media=round((media * n + r.segundos) / (n + 1), 1), veces=veces + 1)
+    e['lanzada'] = ahora
+    if r.ok:
+        e['pasada'] = ahora
+    e['resultado'] = 'pasa' if r.ok else (r.problema or 'falla')
+    return e
+
+
+def registro(c: Comprobacion) -> dict:
+    """Lo que se anota de una comprobación, sin sus duraciones: entera si es propia; si no, su origen, su grupo, lo
+    que cubre y su archivo de tests."""
+    origen = c.origen.split('+')[0]
+    if origen == 'visto':
+        return {'origen': origen, **definicion(c)}
+    e = {'origen': origen, 'grupo': c.grupo, 'cubre': c.cubre}
+    if c.archivo:
+        e['archivo'] = f'{c.carpeta}/{c.archivo}' if c.carpeta else c.archivo
+    return e
+
+
+def estructura(cs: dict) -> str:
+    """Lo que importa de lo visto, lo que pide commit: qué comprobaciones hay, lo que cubre cada una y las órdenes
+    propias enteras."""
+    return json.dumps({n: {k: e.get(k) for k in (DEFINICION if e.get('origen') == 'visto' else ('cubre',))}
+                       for n, e in cs.items() if e.get('origen')}, sort_keys=True, ensure_ascii=False)
+
+
+def _patrones(e: dict) -> list[str] | None:
+    """Los archivos de los que depende lo anotado de una comprobación; None si no se sabe (todos)."""
+    cubre, archivo = e.get('cubre'), e.get('archivo')
+    if cubre is None and not archivo:
+        return None
+    return list(cubre or []) + ([archivo] if archivo else [])
+
+
+def afectada(difiere: list[str], *entradas: dict | None) -> bool:
+    """Si lo anotado de una comprobación puede venir de lo que esta copia tiene distinto de develop."""
+    if not difiere:
+        return False
+    regex = []
+    for e in entradas:
+        if e is None:
+            continue
+        p = _patrones(e)
+        if p is None:
+            return True
+        regex += [patron(x) for x in p]
+    return any(x.match(r) for r in difiere for x in regex)
+
+
+def _cola():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('cola_sf', Path(__file__).resolve().parent / 'cola.py')
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+def _worktree_de_develop(raiz: Path) -> Path | None:
+    """La copia de trabajo que tiene develop activa, si alguna la tiene."""
+    _, salida = git(raiz, 'worktree', 'list', '--porcelain')
+    for bloque in re.split(r'\n\s*\n', salida.replace('\r\n', '\n')):
+        lineas = bloque.split('\n')
+        if 'branch refs/heads/develop' in lineas:
+            m = re.search(r'^worktree (.+)$', bloque, re.M)
+            if m and Path(m.group(1)).is_dir():
+                return Path(m.group(1))
+    return None
+
+
+def titulo_vistas(antes: dict, despues: dict) -> str:
+    nuevas = [n for n in despues if despues[n].get('origen') and n not in antes]
+    quitadas = [n for n in antes if antes[n].get('origen') and n not in despues]
+    cambian = [n for n in despues if n in antes and estructura({n: antes[n]}) != estructura({n: despues[n]})]
+    partes = [f'{len(x)} {p if len(x) > 1 else s}' for x, s, p in
+              ((nuevas, 'nueva', 'nuevas'), (quitadas, 'quitada', 'quitadas'), (cambian, 'cambia', 'cambian'))
+              if x]
+    return TITULO_VISTAS + (f' ({", ".join(partes)})' if partes else '')
+
+
+def commit_vistas(raiz: Path, contenido: dict, titulo: str) -> str:
+    """El commit de lo visto en develop, sin cambiar la rama activa (con commit_en_develop de cola.py). Si develop está
+    activa en una copia de trabajo, el commit se hace allí, normal. Devuelve su hash corto; Rechazo si no se pudo."""
+    cola = _cola()
+    coautor = cola.configuracion(raiz).get('coautor')
+    mensaje = titulo + (f'\n\n{coautor}' if coautor else '')
+    datos = (json.dumps(contenido, ensure_ascii=False, indent=1) + '\n').encode('utf-8')
+    donde = _worktree_de_develop(raiz)
+    _, hash_ = cola.commit_en_develop(donde or raiz, 'develop' if donde else 'otra', {VISTAS: datos}, mensaje)
+    return hash_
+
+
+def _guardar_pendiente(ruta: Path, pendiente: dict) -> None:
+    if pendiente:
+        guardar_cache(ruta, {'version': 1, 'comprobaciones': dict(sorted(pendiente.items()))})
+    else:
+        ruta.unlink(missing_ok=True)
+
+
+def anotar_compartido(ctx: Contexto, resultados: list, olvidar_: str | None = None) -> bool:
+    """Anota lo lanzado (o olvida una propia) en lo visto de develop. Lee develop otra vez si otra vuelta hizo su
+    commit mientras tanto. Devuelve si había algo que olvidar."""
+    difiere = ctx.proyecto.distinto_de_develop()
+    ahora = datetime.datetime.now().isoformat(timespec='seconds')
+    actuales = None if ctx.comprobaciones is None else {c.nombre for c in ctx.comprobaciones}
+    error = ''
+    for _ in range(3):
+        v = cargar_visto(ctx.raiz, ctx.carpeta_tmp)
+        nuevo = {n: dict(e) for n, e in v.base.items()}
+        pendiente = {n: dict(x) for n, x in v.pendiente.items()}
+        for n, e in v.antiguas.items():  # lo de antes: las propias, enteras; de las demás, sus duraciones
+            if e.get('origen') == 'visto' and n not in nuevo:
+                nuevo[n] = {k: e[k] for k in ('origen', *DEFINICION) if k in e}
+            if n not in pendiente and not any(k in v.base.get(n, {}) for k in VOLATILES):
+                vol = {k: e[k] for k in VOLATILES if k in e}
+                if vol:
+                    pendiente[n] = vol
+        habia = olvidar_ is not None and (nuevo.pop(olvidar_, None) is not None)
+        if olvidar_ is not None:
+            habia = (pendiente.pop(olvidar_, None) is not None) or habia
+        for r in resultados:
+            c = r.comprobacion
+            visto = c.origen.split('+')[0] == 'visto'
+            if visto and r.problema.startswith('no se pudo lanzar'):
+                nuevo.pop(c.nombre, None)  # una orden que ya no existe no se reofrece
+                pendiente.pop(c.nombre, None)
+                continue
+            antes = nuevo.get(c.nombre)
+            vol = {k: x for k, x in (antes or {}).items() if k in VOLATILES}
+            pendiente[c.nombre] = _al_dia({**vol, **pendiente.get(c.nombre, {})}, r, ahora)
+            reg = registro(c)
+            if visto or not afectada(difiere, antes, reg):
+                nuevo[c.nombre] = {**vol, **reg}
+        if actuales is not None:  # las que su fuente ya no da, fuera (las propias se quedan)
+            for n in [n for n, e in nuevo.items() if n not in actuales and e.get('origen') != 'visto'
+                      and not afectada(difiere, e)]:
+                del nuevo[n]
+            for n in [n for n in pendiente if n not in nuevo and n not in actuales]:
+                del pendiente[n]
+        try:
+            if estructura(nuevo) != estructura(v.base):
+                contenido = {'version': 2, 'comprobaciones': {n: {**e, **pendiente.get(n, {})}
+                                                              for n, e in sorted(nuevo.items())}}
+                ctx.en_develop = commit_vistas(ctx.raiz, contenido, titulo_vistas(v.base, nuevo))
+                pendiente = {n: x for n, x in pendiente.items() if n not in nuevo}
+            _guardar_pendiente(v.ruta_pendiente, pendiente)
+        except OSError as e:
+            ctx.avisos.append(f'no se pudo anotar lo visto: {e.strerror or e}')
+            return habia
+        except Exception as e:  # Rechazo de cola.py: develop cambió mientras tanto, o git no pudo
+            if type(e).__name__ != 'Rechazo':
+                raise
+            error = str(e)
+            continue
+        for r in v.rutas_antiguas:
+            r.unlink(missing_ok=True)
+        ctx._vistas = {'comprobaciones': Visto(nuevo if ctx.en_develop else v.base, pendiente, {}, [],
+                                               v.ruta_pendiente).todo()}
+        return habia
+    try:  # las duraciones, al menos, se quedan
+        _guardar_pendiente(v.ruta_pendiente, pendiente)
+    except OSError:
+        pass
+    ctx.avisos.append(f'no se pudo anotar lo visto en develop ({error}): se intentará en la próxima vuelta')
+    return False
+
+
+def anotar_vistas(ctx: Contexto, resultados: list) -> None:
+    """Anota lo lanzado en lo visto: con la SF, en develop; sin ella, en la carpeta temporal."""
+    if compartido(ctx.raiz):
+        anotar_compartido(ctx, resultados)
+        return
+    ruta = _vistas_tmp(ctx.raiz, ctx.carpeta_tmp)
+    datos = leer_vistas(ctx.raiz, ctx.carpeta_tmp)
+    cs = datos['comprobaciones']
+    ahora = datetime.datetime.now().isoformat(timespec='seconds')
+    for r in resultados:
+        c = r.comprobacion
+        visto = c.origen.split('+')[0] == 'visto'
+        if visto and r.problema.startswith('no se pudo lanzar'):
+            cs.pop(c.nombre, None)
+            continue
+        antes = cs.get(c.nombre) if isinstance(cs.get(c.nombre), dict) else {}
+        cs[c.nombre] = {**_al_dia({k: x for k, x in antes.items() if k in VOLATILES}, r, ahora), **registro(c)}
+    if ctx.comprobaciones is not None:
+        actuales = {c.nombre for c in ctx.comprobaciones}
+        for n in [n for n, v in cs.items()
+                  if n not in actuales and not (isinstance(v, dict) and v.get('origen') == 'visto')]:
+            del cs[n]
+    datos['version'] = 2
+    datos['comprobaciones'] = dict(sorted(cs.items()))
+    try:
+        ruta.parent.mkdir(parents=True, exist_ok=True)
+        guardar_cache(ruta, datos)
+    except OSError as e:
+        ctx.avisos.append(f'no se pudo anotar lo visto en {ruta.name}: {e.strerror or e}')
+    ctx._vistas = datos
+
+
+registrar_fuente(10, 'declarado', fuente_declarada)
+registrar_fuente(20, 'visto', fuente_vista)
+AL_TERMINAR.append(anotar_vistas)
 
 
 # ── Detección por el stack ──
@@ -437,8 +979,11 @@ class Indice:
         self._nombra: dict[str, tuple[set[str], set[str]]] = {}
 
     def cubre_test(self, test: str) -> list[str] | None:
-        archivos, patrones = {test}, set()
-        pendientes, vistos = [test], set()
+        """Lo que nombra el test y, de forma transitiva, lo que nombran los módulos del proyecto que usa y sus
+        conftest.py (las fixtures de pytest suelen ser las que importan la aplicación)."""
+        conftests = {c for c in _conftests(test) if c in self.proyecto.estado}
+        archivos, patrones = {test} | conftests, set()
+        pendientes, vistos = [test, *sorted(conftests)], set()
         while pendientes:
             r = pendientes.pop()
             if r in vistos:
@@ -448,7 +993,7 @@ class Indice:
             archivos |= a
             patrones |= p
             pendientes += [x for x in a if x.endswith('.py') and x not in vistos]
-        if archivos == {test} and not patrones:
+        if archivos <= {test} | conftests and not patrones:
             return None
         return sorted(archivos) + sorted(patrones)
 
@@ -577,6 +1122,7 @@ class _Rutas:
 
 # Node
 
+ES_TEST_BUN = re.compile(r'(^|/)[^/]+[._-](test|spec)\.(ts|tsx|js|jsx|mjs|cjs)$')
 LOCKS = (('pnpm-lock.yaml', 'pnpm'), ('yarn.lock', 'yarn'), ('bun.lockb', 'bun'), ('bun.lock', 'bun'))
 SCRIPT_DIRECTO = re.compile(r'^\s*(vitest(?:\s+run)?|jest|playwright\s+test)(\s+[^&|;<>]*)?\s*$')
 
@@ -612,6 +1158,10 @@ def detectar_node(ctx: Contexto) -> list[Comprobacion]:
         lanza_playwright = any('playwright test' in str(s) for s in scripts.values())
         if test and 'no test specified' not in test:
             salida.append(_node_test(ctx, test, pm_exe, carpeta, dir_abs, donde))
+        elif pm == 'bun' and any(ES_TEST_BUN.search(x) for x in ctx.proyecto.archivos
+                                 if (not carpeta or x.startswith(carpeta + '/')) and _mirable(x)):
+            salida.append(Comprobacion(f'bun test{donde}', f'tests de bun{donde}', [pm_exe, 'test'], carpeta,
+                                       lector='bun', peso=20))
         for nombre in ('typecheck', 'type-check', 'check-types', 'types'):
             if nombre in scripts:
                 salida.append(Comprobacion(f'{pm} run {nombre}{donde}', f'{nombre}{donde}',
@@ -655,7 +1205,9 @@ def _node_test(ctx: Contexto, test: str, pm_exe: str, carpeta: str, dir_abs: Pat
                                 filtro=['--only-changed={base}'], navegador=True, peso=60)
     lector = 'vitest' if 'vitest' in test else 'jest' if 'jest' in test else (
         'playwright' if 'playwright' in test else 'generico')
-    return Comprobacion(f'test{donde}', f'test{donde}', [pm_exe, 'test'], carpeta, lector=lector,
+    # «bun test» es el runner de bun, no el script: el script se lanza con «bun run test»
+    orden = [pm_exe, 'run', 'test'] if Path(pm_exe).stem.lower() == 'bun' else [pm_exe, 'test']
+    return Comprobacion(f'test{donde}', f'test{donde}', orden, carpeta, lector=lector,
                         navegador=lector == 'playwright', peso=20)
 
 
@@ -1183,7 +1735,7 @@ def _unicos(fallos: list[tuple[str, str]]) -> list[tuple[str, str]]:
 LECTORES: dict[str, Callable[[str, 'int | None'], Lectura]] = {
     'pytest': leer_pytest, 'unittest': leer_unittest, 'vitest': leer_vitest, 'jest': leer_jest,
     'playwright': leer_playwright, 'claude_test': leer_claude_test, 'claude_validate': leer_claude_validate,
-    'tsc': leer_tsc, 'ruff': leer_ruff, 'cargo': leer_cargo, 'go': leer_go, 'dotnet': leer_dotnet, 'generico': leer_generico}
+    'bun': leer_claude_test, 'tsc': leer_tsc, 'ruff': leer_ruff, 'cargo': leer_cargo, 'go': leer_go, 'dotnet': leer_dotnet, 'generico': leer_generico}
 
 
 # ── El resumen ──
@@ -1245,9 +1797,7 @@ def lineas_resumen(ctx: Contexto, elecciones: list[Eleccion], resultados: list[R
                    paredes: dict[str, float], log: str) -> list[str]:
     """Pocas líneas: una por grupo que corrió (Comprobado o Falla, con sus fallos debajo), una por grupo que se
     saltó entero (Sin lanzar) y las que avisan."""
-    lineas = []
-    if ctx.proyecto.aviso:
-        lineas.append(f'Aviso: {ctx.proyecto.aviso}')
+    lineas = [f'Aviso: {a}' for a in ([ctx.proyecto.aviso] if ctx.proyecto.aviso else []) + ctx.avisos]
     grupos: dict[str, list[Eleccion]] = {}
     for e in elecciones:
         grupos.setdefault(e.comprobacion.grupo, []).append(e)
@@ -1400,26 +1950,34 @@ def escribir_log(tmp: Path, ctx: Contexto, elecciones: list[Eleccion], salidas: 
 
 def comprobar(raiz: Path, base: str = 'develop', todo: bool = False, sin_cache: bool = False,
               solo_seleccion: bool = False, archivos: list[str] | None = None, trabajos: int | None = None,
-              plazo: float = PLAZO_TOTAL) -> dict:
-    """Las dos rondas. Devuelve lo que se enseña: las líneas, la selección, los resultados, el log y el código."""
+              plazo: float = PLAZO_TOTAL, lanzar: Comprobacion | None = None) -> dict:
+    """Las dos rondas. Devuelve lo que se enseña: las líneas, la selección, los resultados, el log y el código.
+    Con `lanzar`, solo esa comprobación, sin seleccionar ni fiarse de la caché, y queda anotada como vista."""
     tmp = carpeta_tmp()
-    proyecto = Proyecto(raiz, base, archivos, todo)
-    ctx = Contexto(raiz, proyecto, base, todo, sin_cache, trabajos or os.cpu_count() or 4, tmp)
+    proyecto = Proyecto(raiz, base, archivos, todo or lanzar is not None)
+    ctx = Contexto(raiz, proyecto, base, todo, sin_cache or lanzar is not None, trabajos or os.cpu_count() or 4, tmp)
     ruta_cache = archivo_cache(tmp, raiz)
     cache = leer_cache(ruta_cache)
-    comprobaciones = juntar(ctx)
+    if lanzar is not None:
+        lanzar.origen = 'visto'
+        comprobaciones = [lanzar]
+    else:
+        comprobaciones = juntar(ctx)
+        ctx.comprobaciones = comprobaciones
     elecciones, sin_cubrir = seleccionar(ctx, comprobaciones, cache)
     seleccion = [{'nombre': e.comprobacion.nombre, 'grupo': e.comprobacion.grupo, 'corre': e.corre,
                   'motivo': e.motivo, 'origen': e.comprobacion.origen, 'cubre': e.comprobacion.cubre}
                  for e in elecciones]
     if solo_seleccion:
-        lineas = [f'{"corre" if e.corre else "salta"}  {e.comprobacion.nombre}: {e.motivo}' for e in elecciones]
+        lineas = [f'Aviso: {a}' for a in ([proyecto.aviso] if proyecto.aviso else []) + ctx.avisos]
+        lineas += [f'{"corre" if e.corre else "salta"}  {e.comprobacion.nombre} [{e.comprobacion.origen}]: '
+                   f'{e.motivo}' for e in elecciones]
         if sin_cubrir:
             lineas.append(f'Sin ningún test que diga cubrirlo: {", ".join(sin_cubrir)}')
         return {'lineas': lineas, 'seleccion': seleccion, 'sin_cubrir': sin_cubrir, 'resultados': [],
-                'log': None, 'codigo': 0}
+                'log': None, 'codigo': 0, 'avisos': ctx.avisos}
     elegidas = [e.comprobacion for e in elecciones if e.corre]
-    duraciones = cache.get('duraciones', {})
+    duraciones = {**cache.pop('duraciones', {}), **duraciones_vistas(ctx)}  # las de la caché, de antes de lo visto
     tiempos = cache.get('tiempos', {})
     partes = preparar(ctx, elegidas, duraciones, tiempos)
     inicio = time.monotonic()
@@ -1435,14 +1993,11 @@ def comprobar(raiz: Path, base: str = 'develop', todo: bool = False, sin_cache: 
             pasadas[nombre] = {'huella': huellas[nombre], 'hora': hora(ahora), 'fecha': ahora}
         else:
             pasadas.pop(nombre, None)
-        if not r.problema:
-            duraciones[nombre] = round(r.segundos, 1)
         if r.comprobacion.lector == 'pytest':
             medidos = {}
             for s in r.salidas:
                 medidos.update(tiempos_pytest(r.comprobacion, s.texto))
             tiempos[nombre] = {**tiempos.get(nombre, {}), **medidos}
-    cache['duraciones'] = duraciones
     cache['tiempos'] = tiempos
     guardar_cache(ruta_cache, cache)
     log = escribir_log(tmp, ctx, elecciones, salidas, sin_cubrir)
@@ -1450,8 +2005,13 @@ def comprobar(raiz: Path, base: str = 'develop', todo: bool = False, sin_cache: 
         funcion(ctx, resultados)
     visible = ruta_visible(log)
     lineas = lineas_resumen(ctx, elecciones, resultados, sin_cubrir, paredes, visible)
+    if lanzar is not None and lanzar.nombre in vistas(ctx)['comprobaciones']:
+        lineas.insert(-1, f'Anotada: «{lanzar.nombre}», que desde ahora corre en cada vuelta (--olvidar para quitarla)')
+    if ctx.en_develop:
+        lineas.insert(-1, f'Lo visto lanzar, al día en develop ({ctx.en_develop}): {VISTAS}')
     codigo = 0 if all(r.ok for r in resultados) else 1
     return {'lineas': lineas, 'seleccion': seleccion, 'sin_cubrir': sin_cubrir, 'codigo': codigo,
+            'avisos': ctx.avisos,
             'log': str(log), 'log_visible': visible, 'cambiados': proyecto.cambiados,
             'resultados': [{'nombre': r.comprobacion.nombre, 'grupo': r.comprobacion.grupo, 'ok': r.ok,
                             'segundos': round(r.segundos, 1), 'total': r.total, 'fallidos': r.fallidos,
@@ -1471,6 +2031,112 @@ def _paredes(salidas: list[Salida]) -> dict[str, float]:
     return {g: b - a for g, (a, b) in por.items()}
 
 
+LECTOR_DE_ORDEN = (('pytest', 'pytest'), ('unittest', 'unittest'), ('vitest', 'vitest'), ('jest', 'jest'),
+                   ('playwright', 'playwright'), ('cargo test', 'cargo'), ('go test', 'go'), ('dotnet test', 'dotnet'),
+                   ('bun test', 'bun'), ('tsc', 'tsc'), ('ruff', 'ruff'))
+
+
+def a_mano(orden: str, nombre: str | None = None, cubre: list[str] | None = None, carpeta: str = '',
+           lector: str | None = None) -> Comprobacion:
+    """La comprobación de --lanzar: una orden propia, con el lector que se deduce de su texto si no se dice."""
+    lector = lector or next((l for clave, l in LECTOR_DE_ORDEN if clave in orden), 'generico')
+    nombre = nombre or orden
+    return Comprobacion(nombre, nombre, orden, carpeta.strip('/'), cubre, lector, origen='visto')
+
+
+def olvidar(raiz: Path, nombre: str) -> dict:
+    tmp = carpeta_tmp()
+    if compartido(raiz):
+        ctx = Contexto(raiz, Proyecto(raiz, todo=True), 'develop', True, True, 1, tmp)
+        if not anotar_compartido(ctx, [], nombre):
+            return {'lineas': [f'Aviso: {a}' for a in ctx.avisos] + [f'Sin anotar: «{nombre}» no está en lo visto'],
+                    'codigo': 1}
+        lineas = [f'Aviso: {a}' for a in ctx.avisos] + [f'Olvidada: «{nombre}»']
+        if ctx.en_develop:
+            lineas.append(f'Lo visto lanzar, al día en develop ({ctx.en_develop})')
+        return {'lineas': lineas, 'codigo': 0}
+    ruta = _vistas_tmp(raiz, tmp)
+    datos = leer_vistas(raiz, tmp)
+    if datos['comprobaciones'].pop(nombre, None) is None:
+        return {'lineas': [f'Sin anotar: «{nombre}» no está en lo visto'], 'codigo': 1}
+    guardar_cache(ruta, datos)
+    return {'lineas': [f'Olvidada: «{nombre}»'], 'codigo': 0}
+
+
+# Lo que cubre, por el stack, lo que corre siempre porque la detección no lo sabe: se propone, no se supone.
+CUBRE_POR_STACK = {
+    'cargo': ['**/*.rs', '**/Cargo.toml', 'Cargo.lock', '**/tests/**', '**/build.rs'],
+    'go': ['**/*.go', '**/go.mod', '**/go.sum', '**/testdata/**'],
+    'dotnet': ['**/*.{cs,fs,vb,csproj,fsproj,vbproj,sln,props,targets}', '**/appsettings*.json'],
+    'node': ['**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts,vue,svelte,astro,json,css,scss,html}'],
+}
+
+
+def cubre_propuesto(c: Comprobacion) -> list[str] | None:
+    """Lo que se propone que cubra una detectada que no lo dice: su carpeta, si no está en la raíz; en la raíz, lo
+    del stack. Los tests de Python que no nombran nada del proyecto, nada: no se puede saber."""
+    if c.lector in ('pytest', 'unittest'):
+        return None
+    if c.carpeta:
+        return [f'{c.carpeta}/**']
+    if c.lector in CUBRE_POR_STACK:
+        return list(CUBRE_POR_STACK[c.lector])
+    if c.lector in ('vitest', 'jest', 'playwright', 'tsc', 'bun', 'generico'):
+        return list(CUBRE_POR_STACK['node'])
+    return None
+
+
+def proponer(raiz: Path, escribir: bool = False) -> dict:
+    """La declaración que se propone a partir de lo detectado y lo visto: lo declarado ya se queda como está; se
+    añade lo que cubre cada detectada que no lo dice y, enteras, las lanzadas a mano. Lo que ya dice qué cubre no se
+    declara: la detección lo sigue al día. Con `escribir`, la guarda en .sf/comprobar.json si añade algo."""
+    tmp = carpeta_tmp()
+    ctx = Contexto(raiz, Proyecto(raiz, todo=True), 'develop', True, True, 1, tmp)
+    datos = declaracion(ctx) or {}
+    declaradas = list(datos.get('comprobaciones') or [])
+    ya = {e['nombre'] for e in declaradas if isinstance(e, dict) and isinstance(e.get('nombre'), str)}
+    ignoradas = [_patron_nombre(x) for x in datos.get('ignorar') or [] if isinstance(x, str)]
+    detectadas = sorted(detectar(ctx), key=lambda c: c.nombre)
+    nuevas, saben, siempre = [], [], []
+    for c in detectadas:
+        if c.nombre in ya or any(x.match(c.nombre) for x in ignoradas):
+            continue
+        if c.cubre is not None:
+            saben.append(c.nombre)
+            continue
+        cubre = cubre_propuesto(c)
+        if cubre:
+            nuevas.append({'nombre': c.nombre, 'cubre': cubre})
+        else:
+            siempre.append(c.nombre)
+    for c in fuente_vista(ctx):
+        if c.nombre not in ya and not any(x.match(c.nombre) for x in ignoradas):
+            nuevas.append({'nombre': c.nombre, **{k: v for k, v in definicion(c).items()
+                                                   if v not in (None, '') and not (k == 'grupo' and v == c.nombre)
+                                                   and not (k == 'lector' and v == 'generico')}})
+    propuesta = {**datos, 'comprobaciones': declaradas + nuevas}
+    lineas = [f'Aviso: {a}' for a in ctx.avisos]
+    lineas.append(f'Detectadas: {len(detectadas)} comprobaciones; declaradas ya: {len(declaradas)}')
+    if nuevas:
+        lineas.append(f'Se propone declarar {len(nuevas)}:')
+        for e in nuevas:
+            que = f'orden {e["orden"]}' if 'orden' in e else 'cubre ' + ', '.join(e['cubre'])
+            lineas.append(f'  {e["nombre"]}: {que}')
+    else:
+        lineas.append('Nada que proponer: lo detectado ya dice qué cubre, o no se puede saber')
+    if saben:
+        lineas.append(f'Ya dicen qué cubren, sin declararlas: {len(saben)}')
+    if siempre:
+        muestra = ', '.join(siempre[:4]) + (f' y {len(siempre) - 4} más' if len(siempre) > 4 else '')
+        lineas.append(f'Corren siempre (no se sabe qué cubren): {muestra}')
+    if escribir and nuevas:
+        ruta = raiz / DECLARACION
+        ruta.parent.mkdir(parents=True, exist_ok=True)
+        ruta.write_text(json.dumps(propuesta, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
+        lineas.append(f'Escrita: {DECLARACION}')
+    return {'lineas': lineas, 'propuesta': propuesta, 'nuevas': nuevas, 'codigo': 0}
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog='comprobar.py', description=__doc__.split('\n\n')[0])
     ap.add_argument('--repo', default='.', help='el proyecto (por defecto, la carpeta actual)')
@@ -1482,12 +2148,27 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument('--trabajos', type=int, help='partes a la vez (por defecto, los núcleos)')
     ap.add_argument('--plazo', type=float, default=PLAZO_TOTAL, help='segundos para todo (570)')
     ap.add_argument('--json', action='store_true', help='la salida en JSON')
+    ap.add_argument('--lanzar', metavar='ORDEN', help='lanza solo esta orden propia y la anota como vista')
+    ap.add_argument('--nombre', help='con --lanzar, cómo se llama (por defecto, la orden)')
+    ap.add_argument('--cubre', nargs='+', metavar='PATRON', help='con --lanzar, lo que cubre')
+    ap.add_argument('--carpeta', default='', help='con --lanzar, dónde se lanza (relativa a la raíz)')
+    ap.add_argument('--lector', choices=sorted(LECTORES), help='con --lanzar, cómo se lee su salida')
+    ap.add_argument('--olvidar', metavar='NOMBRE', help='quita de lo visto una comprobación lanzada a mano')
+    ap.add_argument('--proponer', action='store_true', help='la declaración que se propone, sin lanzar nada')
+    ap.add_argument('--escribir', action='store_true', help='con --proponer, la guarda en .sf/comprobar.json')
     a = ap.parse_args(argv)
     codigo, raiz = git(Path(a.repo), 'rev-parse', '--show-toplevel')
     if codigo:
         print(f'No es un repositorio git: {a.repo}', file=sys.stderr)
         return 2
-    r = comprobar(Path(raiz.strip()), a.base, a.todo, a.sin_cache, a.seleccion, a.archivos, a.trabajos, a.plazo)
+    raiz = Path(raiz.strip())
+    if a.olvidar:
+        r = olvidar(raiz, a.olvidar)
+    elif a.proponer:
+        r = proponer(raiz, a.escribir)
+    else:
+        mano = a_mano(a.lanzar, a.nombre, a.cubre, a.carpeta, a.lector) if a.lanzar else None
+        r = comprobar(raiz, a.base, a.todo, a.sin_cache, a.seleccion, a.archivos, a.trabajos, a.plazo, mano)
     if a.json:
         print(json.dumps(r, ensure_ascii=False, indent=1))
     else:

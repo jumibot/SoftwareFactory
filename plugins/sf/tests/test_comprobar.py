@@ -134,6 +134,15 @@ class Detectar(Repo):
         self.assertIn('datos/*.json', sel['test_datos.py']['cubre'])  # el glob sobre una ruta de __file__
         self.assertIsNone(sel['test_solo.py']['cubre'])  # no nombra nada del proyecto: corre siempre
 
+    def test_lo_que_importa_su_conftest(self):
+        self.escribir('tests/conftest.py', 'import sys\nfrom pathlib import Path\n'
+                      "sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'herramienta'))\n"
+                      'import modulo\n')
+        sel, _ = self.seleccion(todo=True)
+        self.assertIn('herramienta/modulo.py', sel['test_solo.py']['cubre'])  # lo usa por su fixture
+        (self.repo / 'tests' / 'conftest.py').write_text('import os\n', encoding='utf-8')
+        self.assertIsNone(self.seleccion(todo=True)[0]['test_solo.py']['cubre'])  # un conftest que no nombra nada
+
     def test_sin_tests_lo_dice(self):
         for t in ('test_modulo.py', 'test_solo.py', 'test_datos.py'):
             (self.repo / 'tests' / t).unlink()
@@ -261,8 +270,9 @@ class Ejecutar(Repo):
         self.escribir('tests/test_lento.py', 'import unittest\n\n\n' + ''.join(
             f'class C{i}(unittest.TestCase):\n    def test_a(self):\n        pass\n\n    def test_b(self):\n        pass\n\n\n'
             for i in range(3)))
-        cache = comprobar.archivo_cache(comprobar.carpeta_tmp(), self.repo)
-        cache.write_text(json.dumps({'duraciones': {'pytest tests/test_lento.py': 100}}), encoding='utf-8')
+        vistas = comprobar.ruta_vistas(self.repo, comprobar.carpeta_tmp())  # sin .sf/, en la carpeta temporal
+        vistas.write_text(json.dumps({'comprobaciones': {'pytest tests/test_lento.py': {
+            'origen': 'detectado', 'segundos': 100}}}), encoding='utf-8')
         r = comprobar.comprobar(self.repo, todo=True, trabajos=3)
         self.assertEqual(r['codigo'], 0, r['lineas'])
         lento = next(x for x in r['resultados'] if x['nombre'] == 'pytest tests/test_lento.py')
@@ -302,6 +312,307 @@ class Fuentes(Repo):
             comprobar.FUENTES[:] = [f for f in comprobar.FUENTES if f[2] is not fuente]
         self.assertEqual((sel['test_solo.py']['grupo'], sel['test_solo.py']['origen']), ('declarados', 'declarado'))
         self.assertEqual(sel['test_modulo.py']['origen'], 'detectado')
+
+
+class Declarar(Repo):
+    """Lo declarado en .sf/comprobar.json, la primera fuente."""
+
+    def declarar(self, datos):
+        texto = datos if isinstance(datos, str) else json.dumps(datos)
+        self.escribir('.sf/comprobar.json', texto)
+        self.escribir('.gitignore', '__pycache__/\n.sf/comprobaciones-vistas.json\n')
+
+    def test_una_orden_propia_con_lo_que_cubre(self):
+        self.declarar({'comprobaciones': [
+            {'nombre': 'datos válidos', 'orden': ['{python}', '-c', 'print("ok")'], 'cubre': ['datos/**']}]})
+        sel, _ = self.seleccion(archivos=['datos/a.json'])
+        self.assertEqual((sel['datos válidos']['corre'], sel['datos válidos']['origen']), (True, 'declarado'))
+        sel, _ = self.seleccion(archivos=['README.md'])
+        self.assertFalse(sel['datos válidos']['corre'])
+        r = self.correr(archivos=['datos/a.json'], sin_cache=True)
+        self.assertEqual(r['codigo'], 0, r['lineas'])
+        self.assertIn('Comprobado: datos válidos, sin errores', '\n'.join(r['lineas']))
+
+    def test_manda_sobre_la_detectada_y_la_ajusta(self):
+        self.declarar({'comprobaciones': [
+            {'nombre': 'pytest tests/test_solo.py', 'cubre': ['tests/test_solo.py'], 'grupo': 'el solo'},
+            {'nombre': 'pytest tests/test_datos.py', 'cubre_tambien': ['README.md']}]})
+        sel, r = self.seleccion(archivos=['README.md'])
+        self.assertEqual((sel['test_solo.py']['corre'], sel['test_solo.py']['grupo']), (False, 'el solo'))
+        self.assertEqual(sel['test_solo.py']['origen'], 'detectado+declarado')
+        self.assertTrue(sel['test_datos.py']['corre'])  # ahora también cubre el README
+        self.assertIn('datos/*.json', sel['test_datos.py']['cubre'])  # sin perder lo detectado
+        self.assertEqual(r['sin_cubrir'], [])
+
+    def test_ignorar_y_sin_detectar(self):
+        self.declarar({'comprobaciones': [], 'ignorar': ['pytest tests/test_d*']})
+        sel, _ = self.seleccion(todo=True)
+        self.assertEqual(sorted(sel), ['test_modulo.py', 'test_solo.py'])
+        self.declarar({'detectar': False, 'comprobaciones': [{'nombre': 'x', 'orden': 'echo x'}]})
+        sel, _ = self.seleccion(todo=True)
+        self.assertEqual(sorted(sel), ['x'])
+
+    def test_lo_que_no_se_entiende_se_avisa_y_no_cuenta(self):
+        self.declarar({'comprobaciones': [
+            {'orden': 'echo'}, {'nombre': 'a', 'orden': 'echo', 'lector': 'nose'},
+            {'nombre': 'b', 'orden': 'echo', 'carpeta': 'no-existe'}, {'nombre': 'c', 'orden': 'echo', 'raro': 1},
+            {'nombre': 'd', 'cubre': ['x'], 'orden_mal': 'echo'}, {'nombre': 'nadie', 'cubre': ['x']},
+            {'nombre': 'bien', 'orden': 'echo'}]})
+        sel, r = self.seleccion(todo=True)
+        self.assertIn('bien', sel)
+        self.assertFalse({'a', 'b', 'c', 'd'} & set(sel))
+        avisos = '\n'.join(r['lineas'])
+        for texto in ('comprobación 1: le falta el nombre', 'comprobación 2 («a»): lector desconocido «nose»',
+                      'comprobación 3 («b»): no existe la carpeta «no-existe»', 'campo desconocido «raro»',
+                      'comprobación 6: no hay ninguna «nadie» que ajustar'):
+            self.assertIn(texto, avisos)
+        self.declarar('{ roto')
+        _, r = self.seleccion(todo=True)
+        self.assertTrue(any(x.startswith('Aviso: .sf/comprobar.json no se entiende') for x in r['lineas']))
+        self.assertEqual(len(r['seleccion']), 3)  # se sigue con lo detectado
+
+
+class Vistas(Repo):
+    """Lo visto lanzar, en sf/comprobaciones-vistas.json de develop: la segunda fuente y las duraciones (457)."""
+
+    def setUp(self):
+        super().setUp()
+        self.escribir('.sf/proyecto.json', '{"coautor": "Co-Authored-By: Prueba <p@example.com>"}\n')
+        self.antes = self.repo / '.sf' / 'comprobaciones-vistas.json'  # donde iba antes de la decisión 457
+
+    def leer(self):
+        """Lo visto en develop."""
+        texto = subprocess.run(['git', '-C', str(self.repo), 'show', 'develop:sf/comprobaciones-vistas.json'],
+                               capture_output=True, text=True, encoding='utf-8')
+        return json.loads(texto.stdout)['comprobaciones'] if texto.returncode == 0 else {}
+
+    def pendiente(self):
+        ruta = comprobar.carpeta_comun(self.repo) / 'sf-comprobaciones-vistas.json'
+        return json.loads(ruta.read_text(encoding='utf-8'))['comprobaciones'] if ruta.is_file() else {}
+
+    def commits(self):
+        return int(git(self.repo, 'rev-list', '--count', 'develop'))
+
+    def test_anota_en_develop_sin_cambiar_de_rama(self):
+        r = self.correr(todo=True, sin_cache=True)
+        self.assertEqual(r['codigo'], 0, r['lineas'])
+        v = self.leer()['pytest tests/test_modulo.py']
+        self.assertEqual((v['origen'], v['veces'], v['resultado']), ('detectado', 1, 'pasa'))
+        self.assertIn('herramienta/modulo.py', v['cubre'])
+        self.assertEqual(v['archivo'], 'tests/test_modulo.py')
+        self.assertIsInstance(v['segundos'], float)
+        self.assertNotIn('orden', v)  # su orden la da la detección
+        self.assertEqual(git(self.repo, 'branch', '--show-current'), 'feature/1-algo')
+        self.assertFalse((self.repo / 'sf').exists())  # la copia de trabajo de la rama, sin tocar
+        self.assertNotIn(' sf/', ' ' + git(self.repo, 'status', '--porcelain'))
+        mensaje = git(self.repo, 'log', '-1', '--format=%B', 'develop')
+        self.assertTrue(mensaje.startswith('Comprobar: lo visto lanzar, al día (3 nuevas)'), mensaje)
+        self.assertIn('Co-Authored-By: Prueba <p@example.com>', mensaje)
+        self.assertTrue(any(x.startswith('Lo visto lanzar, al día en develop (') for x in r['lineas']), r['lineas'])
+        self.assertEqual(self.pendiente(), {})
+
+    def test_las_duraciones_viajan_con_el_siguiente_commit(self):
+        self.correr(todo=True, sin_cache=True)
+        n = self.commits()
+        r = self.correr(todo=True, sin_cache=True)
+        self.assertEqual(self.commits(), n)  # solo duraciones: sin commit
+        self.assertFalse(any(x.startswith('Lo visto lanzar') for x in r['lineas']))
+        self.assertEqual(self.pendiente()['pytest tests/test_modulo.py']['veces'], 2)
+        self.assertEqual(self.leer()['pytest tests/test_modulo.py']['veces'], 1)
+        visto = comprobar.leer_vistas(self.repo, self.tmp)['comprobaciones']
+        self.assertEqual(visto['pytest tests/test_modulo.py']['veces'], 2)  # la orden ya las usa
+        orden = f'"{sys.executable}" -c "print(1)"'
+        comprobar.comprobar(self.repo, trabajos=2, lanzar=comprobar.a_mano(orden, 'propia'))  # una orden propia
+        self.assertEqual(self.commits(), n + 1)
+        self.assertEqual(self.leer()['pytest tests/test_modulo.py']['veces'], 2)  # viajó con él
+        self.assertEqual(self.pendiente(), {})
+        self.assertIn('(1 nueva)', git(self.repo, 'log', '-1', '--format=%s', 'develop'))
+
+    def test_lo_que_cambia_la_rama_espera_a_develop(self):
+        self.correr(todo=True, sin_cache=True)
+        n = self.commits()
+        self.escribir('tests/test_nuevo.py', TEST_SOLO)
+        self.escribir('herramienta/modulo.py', MODULO + '\nimport json\n')
+        (self.repo / 'tests' / 'test_datos.py').unlink()
+        r = self.correr(todo=True, sin_cache=True)
+        self.assertEqual(r['codigo'], 0, r['lineas'])
+        self.assertEqual(self.commits(), n)  # todo viene de la rama: nada que anotar en develop
+        self.assertNotIn('pytest tests/test_nuevo.py', self.leer())
+        self.assertIn('pytest tests/test_datos.py', self.leer())
+        self.assertIn('pytest tests/test_nuevo.py', self.pendiente())  # su duración sí, para pesar
+        git(self.repo, 'add', '-A')
+        git(self.repo, 'commit', '-q', '-m', 'rama')
+        git(self.repo, 'checkout', '-q', 'develop')
+        git(self.repo, 'merge', '-q', '--no-edit', 'feature/1-algo')
+        git(self.repo, 'checkout', '-q', '-b', 'feature/2-otra')
+        self.escribir('.sf/proyecto.json', '{}\n')
+        self.correr(todo=True)
+        self.assertIn('pytest tests/test_nuevo.py', self.leer())  # ya en develop: se anota
+        self.assertNotIn('pytest tests/test_datos.py', self.leer())
+        self.assertIn('(1 nueva, 1 quitada)', git(self.repo, 'log', '-1', '--format=%s', 'develop'))
+
+    def test_con_develop_activa_el_commit_es_normal(self):
+        git(self.repo, 'checkout', '-q', 'develop')
+        r = self.correr(todo=True, sin_cache=True)
+        self.assertEqual(r['codigo'], 0, r['lineas'])
+        self.assertIn('pytest tests/test_solo.py', self.leer())
+        self.assertTrue((self.repo / 'sf' / 'comprobaciones-vistas.json').is_file())
+        self.assertNotIn(' sf/', ' ' + git(self.repo, 'status', '--porcelain'))  # con su commit, sin cambios
+
+    def test_desde_un_worktree_lo_comparten(self):
+        wt = self.base / 'Demo-wt'
+        git(self.repo, 'worktree', 'add', '-q', '-b', 'sub-1', str(wt), 'develop')
+        (wt / '.sf').mkdir()
+        (wt / '.sf' / 'proyecto.json').write_text('{}\n', encoding='utf-8')
+        self.assertEqual(comprobar.carpeta_comun(wt), comprobar.carpeta_comun(self.repo))
+        r = comprobar.comprobar(wt, todo=True, sin_cache=True, trabajos=2)
+        self.assertEqual(r['codigo'], 0, r['lineas'])
+        self.assertIn('pytest tests/test_modulo.py', self.leer())
+        self.assertNotIn(' sf/', ' ' + git(wt, 'status', '--porcelain'))
+        comprobar.comprobar(wt, todo=True, sin_cache=True, trabajos=2)
+        visto = comprobar.leer_vistas(self.repo, self.tmp)['comprobaciones']  # desde la carpeta principal
+        self.assertEqual(visto['pytest tests/test_modulo.py']['veces'], 2)
+
+    def test_lo_de_antes_se_pasa_y_se_borra(self):
+        self.antes.write_text(json.dumps({'comprobaciones': {
+            'propia': {'origen': 'visto', 'orden': 'echo x', 'segundos': 7.0},
+            'pytest tests/test_modulo.py': {'origen': 'detectado', 'segundos': 3.0, 'veces': 4}}}), encoding='utf-8')
+        sel, _ = self.seleccion(todo=True)
+        self.assertEqual(sel['propia']['origen'], 'visto')
+        self.correr(todo=True, sin_cache=True)
+        self.assertFalse(self.antes.exists())
+        visto = self.leer()
+        self.assertEqual(visto['propia']['orden'], 'echo x')
+        self.assertEqual(visto['pytest tests/test_modulo.py']['veces'], 5)
+
+    def test_lo_visto_no_cuenta_como_cambio(self):
+        self.escribir('sf/comprobaciones-vistas.json', '{}\n')
+        _, r = self.seleccion()
+        self.assertNotIn('sf/comprobaciones-vistas.json', r['sin_cubrir'])
+        self.assertEqual(comprobar.Proyecto(self.repo).distinto_de_develop(), ['.sf/proyecto.json'])
+
+    def test_lanzada_a_mano_queda_y_corre_en_cada_vuelta(self):
+        orden = f'"{sys.executable}" -c "print(1)"'
+        r = comprobar.comprobar(self.repo, trabajos=2, lanzar=comprobar.a_mano(orden, 'propia', ['datos/**']))
+        self.assertEqual(r['codigo'], 0, r['lineas'])
+        self.assertIn('Anotada: «propia», que desde ahora corre en cada vuelta (--olvidar para quitarla)', r['lineas'])
+        v = self.leer()['propia']
+        self.assertEqual((v['origen'], v['orden'], v['cubre']), ('visto', orden, ['datos/**']))
+        sel, _ = self.seleccion(archivos=['datos/a.json'])
+        self.assertEqual((sel['propia']['corre'], sel['propia']['origen']), (False, 'visto'))
+        self.assertTrue(sel['propia']['motivo'].startswith('ya pasó'))  # --lanzar también deja la caché
+        sel, _ = self.seleccion(archivos=['datos/a.json'], sin_cache=True)
+        self.assertEqual((sel['propia']['corre'], sel['propia']['motivo']), (True, 'toca datos/a.json'))
+        n = self.commits()
+        self.assertEqual(comprobar.olvidar(self.repo, 'propia')['lineas'][0], 'Olvidada: «propia»')
+        self.assertEqual(self.commits(), n + 1)
+        self.assertNotIn('propia', self.leer())
+        self.assertNotIn('propia', self.seleccion(todo=True)[0])
+        self.assertEqual(comprobar.olvidar(self.repo, 'propia')['codigo'], 1)
+
+    def test_la_declarada_manda_sobre_la_vista(self):
+        self.antes.write_text(json.dumps({'comprobaciones': {'propia': {'origen': 'visto', 'orden': 'echo visto'}}}),
+                              encoding='utf-8')
+        self.escribir('.sf/comprobar.json', json.dumps({'comprobaciones': [{'nombre': 'propia', 'orden': 'echo d'}]}))
+        sel, _ = self.seleccion(todo=True)
+        self.assertEqual(sel['propia']['origen'], 'declarado')
+
+    def test_la_que_ya_no_se_puede_lanzar_se_olvida(self):
+        self.antes.write_text(json.dumps({'comprobaciones': {'vieja': {'origen': 'visto',
+                                                                       'orden': ['orden-que-no-existe-sf']}}}),
+                              encoding='utf-8')
+        r = self.correr(todo=True)
+        self.assertEqual(r['codigo'], 1)
+        self.assertNotIn('vieja', self.leer())
+
+    def test_al_incorporarse_trae_lo_visto_sin_sf(self):
+        anterior = comprobar._vistas_tmp(self.repo, self.tmp)
+        anterior.parent.mkdir(parents=True, exist_ok=True)
+        anterior.write_text(json.dumps({'comprobaciones': {'propia': {'origen': 'visto', 'orden': 'echo x',
+                                                                      'segundos': 7.0}}}), encoding='utf-8')
+        sel, _ = self.seleccion(todo=True)
+        self.assertIn('propia', sel)
+        self.correr(todo=True)
+        self.assertEqual(self.leer()['propia']['veces'], 1)
+        self.assertFalse(anterior.exists())
+
+    def test_sin_la_sf_en_la_carpeta_temporal(self):
+        shutil.rmtree(self.repo / '.sf')
+        self.correr(todo=True)
+        self.assertEqual(self.leer(), {})
+        visto = json.loads(comprobar._vistas_tmp(self.repo, self.tmp).read_text(encoding='utf-8'))
+        self.assertIn('pytest tests/test_modulo.py', visto['comprobaciones'])
+
+    def test_el_lector_sale_de_la_orden(self):
+        self.assertEqual(comprobar.a_mano('python -m pytest -q x').lector, 'pytest')
+        self.assertEqual(comprobar.a_mano('cargo test --all').lector, 'cargo')
+        self.assertEqual(comprobar.a_mano('make check').lector, 'generico')
+
+
+class Proponer(Repo):
+    def test_propone_lo_que_la_deteccion_no_sabe(self):
+        self.escribir('web/package.json', json.dumps({'scripts': {'test': 'vitest', 'lint': 'eslint .'}}))
+        bin_ = self.repo / 'web' / 'node_modules' / '.bin'
+        bin_.mkdir(parents=True)
+        for nombre in ('vitest', 'vitest.cmd'):
+            (bin_ / nombre).write_text('', encoding='utf-8')
+        self.escribir('Cargo.toml', '[package]\nname = "x"\n')
+        r = comprobar.proponer(self.repo)
+        nuevas = {e['nombre']: e['cubre'] for e in r['nuevas']}
+        self.assertEqual(nuevas['vitest (web)'], ['web/**'])
+        self.assertEqual(nuevas['npm run lint (web)'], ['web/**'])
+        self.assertIn('**/*.rs', nuevas['cargo test'])
+        self.assertNotIn('pytest tests/test_modulo.py', nuevas)  # ya dice qué cubre
+        self.assertIn('Corren siempre (no se sabe qué cubren): pytest tests/test_solo.py', r['lineas'])
+        self.assertFalse((self.repo / '.sf' / 'comprobar.json').exists())  # sin escribir, no escribe
+        r = comprobar.proponer(self.repo, escribir=True)
+        self.assertEqual(r['lineas'][-1], 'Escrita: .sf/comprobar.json')
+        sel, _ = self.seleccion(archivos=['README.md'])
+        self.assertEqual((sel['vitest (web)']['corre'], sel['vitest (web)']['origen']),
+                         (False, 'detectado+declarado'))
+        self.assertEqual(comprobar.proponer(self.repo)['nuevas'], [])  # ya está todo declarado
+
+    def test_sin_nada_que_proponer(self):
+        (self.repo / 'tests' / 'test_solo.py').unlink()
+        r = comprobar.proponer(self.repo, escribir=True)
+        self.assertIn('Nada que proponer: lo detectado ya dice qué cubre, o no se puede saber', r['lineas'])
+        self.assertFalse((self.repo / '.sf' / 'comprobar.json').exists())
+
+
+class Bun(Repo):
+    def detectar(self, paquete, *archivos):
+        self.escribir('app/package.json', json.dumps(paquete))
+        self.escribir('app/bun.lock', '')
+        for a in archivos:
+            self.escribir(a, '')
+        ctx = comprobar.Contexto(self.repo, comprobar.Proyecto(self.repo, todo=True), 'develop', True, False, 2,
+                                 self.tmp)
+        with mock.patch.object(comprobar.shutil, 'which', return_value='bun'):
+            return {c.nombre: c for c in comprobar.detectar_node(ctx)}
+
+    def test_el_script_con_bun_run(self):
+        cs = self.detectar({'scripts': {'test': 'bun test --coverage && node x.js'}})
+        self.assertEqual(cs['test (app)'].orden, ['bun', 'run', 'test'])
+
+    def test_sin_script_su_runner(self):
+        cs = self.detectar({}, 'app/src/a.test.ts')
+        self.assertEqual((cs['bun test (app)'].orden, cs['bun test (app)'].lector), (['bun', 'test'], 'bun'))
+        (self.repo / 'app' / 'src' / 'a.test.ts').unlink()
+        self.assertEqual(self.detectar({}), {})
+
+
+class OrdenEnUnProyecto(Repo):
+    def test_proponer_lanzar_y_olvidar_desde_la_orden(self):
+        def orden(*args):
+            return subprocess.run([sys.executable, '-X', 'utf8', str(HERRAMIENTA), '--repo', str(self.repo), *args],
+                                  capture_output=True, text=True, encoding='utf-8')
+        r = orden('--proponer')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn('Detectadas: 3 comprobaciones; declaradas ya: 0', r.stdout)
+        r = orden('--lanzar', f'"{sys.executable}" -c "print(1)"', '--nombre', 'propia')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('Anotada: «propia»', r.stdout)
+        self.assertIn('Olvidada: «propia»', orden('--olvidar', 'propia').stdout)
 
 
 class Repartir(unittest.TestCase):

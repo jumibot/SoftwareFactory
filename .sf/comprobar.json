@@ -1,0 +1,14 @@
+{
+  "comprobaciones": [
+    {
+      "nombre": "claude plugin test (plugins/sf)",
+      "cubre": [
+        "plugins/sf/hooks/**",
+        "plugins/sf/types/**",
+        "plugins/sf/tests/*.test.{ts,tsx}",
+        "plugins/sf/.claude-plugin/**"
+      ],
+      "nota": "Las pruebas del mod solo importan de hooks/ y types/ (el sistema de archivos y cola.py van simulados). La detección toma todo .ts, .js y .json del plugin, y con eso corría también al tocar el kit de documentos o los assets de las skills."
+    }
+  ]
+}

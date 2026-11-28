@@ -21,6 +21,8 @@ desktop.ini
 .sf/registro.json
 # Lo que el panel sabe de los subagentes de cada sesión (tarea 277)
 .sf/subagentes.json
+# Donde iba antes lo que la orden de comprobar ha visto lanzar: ahora va en sf/, en develop, y la orden lo pasa (decisión 457)
+.sf/comprobaciones-vistas.json
 # Historial de las tareas que salen, copias y bloqueo de la cola (skill sf:flujo_tareas)
 .sf/historial.jsonl
 .sf/copias/
