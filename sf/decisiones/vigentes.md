@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 452 | 2026-11-28 | [La salida lateral de una decisión va en una columna al lado, a su altura](452-2026-11-28-la-salida-lateral-de-una-decision-va-en-una-columna-al-lado-a-su-altura.md) |
 | 451 | 2026-11-28 | [Cada conexión con el exterior va al lado de la caja o carpeta con la que se une](451-2026-11-28-cada-conexion-con-el-exterior-va-al-lado-de-la-caja-o-carpeta-con-la-que-se-une.md) |
 | 450 | 2026-11-28 | [Si el actor exterior lleva icono, el icono sustituye a la bolita](450-2026-11-28-si-el-actor-exterior-lleva-icono-el-icono-sustituye-a-la-bolita.md) |
 | 449 | 2026-11-28 | [Un flujo que sale de una carpeta sale de ella cuanto antes, y los que salen se reparten entre los dos lados](449-2026-11-28-un-flujo-que-sale-de-una-carpeta-sale-de-ella-cuanto-antes-y-los-que-salen-se-reparten-entre-los-dos-lados.md) |
