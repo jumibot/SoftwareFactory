@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 468 | 2026-11-28 | [El botón Abrir del panel: qué documentos abre, de dónde y con qué tema](468-2026-11-28-el-boton-abrir-del-panel-que-documentos-abre-de-donde-y-con-que-tema.md) |
 | 467 | 2026-11-28 | [La SF declara sus tests igual que un proyecto regular](467-2026-11-28-la-sf-declara-sus-tests-igual-que-un-proyecto-regular.md) |
 | 466 | 2026-11-28 | [Recomendación: en una decisión, el camino directo es el del sí](466-2026-11-28-recomendacion-en-una-decision-el-camino-directo-es-el-del-si.md) |
 | 465 | 2026-11-28 | [La vertical ancha del ordenador mide unos 760 px](465-2026-11-28-la-vertical-ancha-del-ordenador-mide-unos-760-px.md) |
