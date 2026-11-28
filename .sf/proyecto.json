@@ -1,5 +1,5 @@
 {
-  "sf": "1.9.5",
+  "sf": "2.0.0",
   "proyecto": "SoftwareFactory",
   "descripcion": "Plugin de Claude Code con el método, las skills, el panel y las herramientas para desarrollar proyectos con IA",
   "color": "yellow",
