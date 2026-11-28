@@ -8026,9 +8026,13 @@ test('Incorporación: con SF (al actualizar), arriba del cuerpo; de otra carpeta
   await cambiarCola(INICIAL)
   const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
   expect(await hay(ui, { type: 'Text', text: 'paso 2 de 10' })).toBe(true)
+  // Con la caja, ni la lista de tareas ni las en curso de arriba (tarea 493); sin ella, vuelven.
+  expect(await hay(ui, { type: 'Text', text: /Panel lateral/ })).toBe(false)
+  expect(await hay(ui, PENDIENTES_BOTON)).toBe(false)
   archivos[PROGRESO] = progreso(2, ['Actualizar'], '/otra')
   await cambiarCola(INICIAL)
   expect(await hay(ui, { type: 'Text', text: 'INCORPORACIÓN' })).toBe(false)
+  expect(await hay(ui, { type: 'Text', text: /Panel lateral/ })).toBe(true)
   // Terminada, con SF: no se pinta (tarea 443).
   archivos[PROGRESO] = progreso(0, ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'])
   await cambiarCola(INICIAL)

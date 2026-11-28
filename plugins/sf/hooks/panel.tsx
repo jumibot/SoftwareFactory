@@ -2025,14 +2025,17 @@ export function registrarPanel(on: Parameters<Register>[0]): void {
         <Text color={COLOR_AVISO}>⚠ {AVISO_PANTALLA}</Text>
       </Box>
     ) : null
-    const bajoCabecera = () =>
-      avisoPantalla || avisoPrueba || lineaTarea ? (
+    // Con la incorporación a medias, tampoco las tareas en curso de arriba: la caja las sustituye (tarea 493).
+    const bajoCabecera = () => {
+      const lineaArriba = inc && !terminada(inc) ? null : lineaTarea
+      return avisoPantalla || avisoPrueba || lineaArriba ? (
         <Box flexDirection="column">
           {avisoPantalla}
           {avisoPrueba}
-          {lineaTarea}
+          {lineaArriba}
         </Box>
       ) : null
+    }
 
     // Una columna libre a la derecha: un espaciador de una columna junto al contenido, que no depende de que el motor
     // respete el ancho o el margen de la caja raíz (decisión del propietario, 2026-10-30).
