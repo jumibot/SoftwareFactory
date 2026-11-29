@@ -2,8 +2,8 @@
 antetitulo: Software Factory · Informe de investigación · Noviembre 2026
 lema: Comentas y la página se queda muda minutos; // que cuente en qué va, cuánto falta, y que el cambio llegue antes.
 subtitulo: Qué pasa hoy entre enviar un comentario desde una página y verla cambiada, dónde se espera a ciegas y qué mejorar en el kit, el mod, la orquestación y las skills.
-version: Versión 1.0 · 29/11/2026
-estado: Propuesta · Tarea 516
+version: Versión 1.2 · 29/11/2026
+estado: Cinco decididas, una abierta · Tarea 516
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
 menu: secciones
@@ -28,7 +28,7 @@ comprobar_documento.py con diagramas
 del comentario a la página cambiada
 {: .metrica}
 
-Se propone que la tarjeta del comentario cuente sus estados (recibido, en cola, en ello, cambiando, regenerando, comprobando, hecho) con un reloj; que el mod deduzca lo que hace el subagente de sus propias herramientas, sin depender de que nadie se acuerde; que el aviso diga cuánto tardará; que los cambios pequeños vayan a un encargo rápido; que se regenere antes de comprobar; y que la página abierta desde una copia del panel se ponga al día igual. Hay seis preguntas abiertas, cada una junto a su punto; «Preguntas» de la barra las reúne.
+Se propone que la tarjeta del comentario cuente sus estados (recibido, en cola, en ello, cambiando, regenerando, comprobando, hecho) con un reloj; que el mod deduzca lo que hace el subagente de sus propias herramientas, sin depender de que nadie se acuerde; que el aviso diga cuánto tardará; que los cambios pequeños vayan a un encargo rápido; que se regenere antes de comprobar; y que la página abierta desde una copia del panel se ponga al día igual. El propietario ha decidido cinco de las seis preguntas (decisiones 503 a 507), todas con la opción recomendada; queda abierta la [pregunta 1](#p1), quién cuenta a la página lo que hace el subagente. Falta aplicarlo: [las tareas](#tareas) lo recogen, pieza por pieza. [Ver lo decidido](#decidido){: .salto}
 
 ## El camino | Del comentario a la página cambiada, tramo a tramo | Camino {#camino}
 
@@ -88,9 +88,9 @@ El camino tiene siete tramos y cuatro actores: la página (el kit), el mod con s
 
 Las cifras de regenerar y comprobar se han medido aquí, con «Tipos de tarea» (0,6 s y 56 s). Las del principal y el subagente son estimaciones por cuántas herramientas usan: cada llamada tarda unos segundos, y leer las skills de documentos, un par de minutos. En el mejor caso, con el principal libre y el subagente vivo, son unos 2 min; lo normal, de 3 a 6; con el principal ocupado o un subagente nuevo, más de 10.
 
-## Lo que falla | Ocho puntos flojos, confirmados en el código | Fallos {#fallos}
+## Lo que falla | Nueve puntos flojos, confirmados en el código | Fallos {#fallos}
 
-Los seis puntos observados en la sesión se confirman, con matices, y salen dos más que no se veían: el «terminado» falso y la ventana de diez minutos.
+Los seis puntos observados en la sesión se confirman, con matices, y salen tres más que no se veían: el «terminado» falso, la ventana de diez minutos y la puesta al día que se confunde con la pedida.
 
 ::: tarjetas 2 plegables
 
@@ -126,6 +126,10 @@ Confirmado, y más amplio. sf_proxy vigila el archivo exacto que se abrió. Abri
 
 Nuevo. La página se pone al día sola si el comentario se envió hace menos de 10 min; si el cambio tarda más, sale el aviso «Actualizar / Más tarde» y, si el propietario no mira, se queda con la versión vieja.
 
+### 9 · Un cambio ajeno se confunde con el pedido {color=frambuesa icono=documento} {: #f9}
+
+Nuevo, visto en el uso. Si el documento cambia por otra causa (una puesta al día parcial de otro cambio, otra vuelta de la tarea), la página lo toma como la respuesta al comentario que espera, y el propietario cree que se ha hecho lo que pidió. Nada en la página dice a qué comentario responde cada versión nueva.
+
 :::
 
 ## Mejoras | Lo que se propone, punto por punto | Mejoras {#mejoras}
@@ -135,6 +139,8 @@ Cada punto lleva sus opciones con pros y contras, la recomendada y, si hace falt
 ### Estados en la tarjeta del comentario {: #m-estados}
 
 La tarjeta pasa de tres estados a siete, con un reloj desde el envío: **sin enviar**, **recibido** (en el chat), **en cola** (el principal está con otra cosa), **en ello** (el principal lo ha leído y encargado), **cambiando el documento**, **regenerando o comprobando** y **hecho** (la página ya tiene lo cambiado, o Claude ha contestado sin cambio). «Resuelto» solo llega con «hecho». El kit lo pinta; lo que hace falta es quién empuja cada estado.
+
+**Cada cambio dice a qué comentario responde.** Sin pregunta, porque corrige el [punto 9](#f9): cada comentario lleva un identificador, y el subagente anota con el del comentario el cambio que registra; sf_proxy lo guarda por comentario. La página solo da «hecho» a un comentario cuando la versión nueva lo cita; una puesta al día que no cita ninguno (parcial o de otro cambio) se enseña como «otra puesta al día», sin cerrar nada y con lo que cambió.
 
 | Quién empuja | Pros | Contras |
 | --- | --- | --- |
@@ -168,7 +174,7 @@ El principal sabe el tamaño del cambio al encargarlo. Basta con que su aviso ll
 
 ::: preguntas 1
 
-### 2 · Qué estimación lleva el aviso de Claude {recomendada=A} {: #p2}
+### 2 · Qué estimación lleva el aviso de Claude {recomendada=A estado=decidida elegida=A} {: #p2}
 
 Hoy el aviso de Claude en la página es un texto libre, sin tiempo, y la página no cuenta lo que se lleva esperando.
 
@@ -184,6 +190,9 @@ Opción C
 Recomendación
 :   **A.** Da una expectativa desde el primer minuto; la C puede venir después, con datos.
 
+
+Decisión
+:   **A** El principal da un rango por el tamaño del cambio, y la tarjeta enseña el reloj y avisa si se pasa (decisión 503).
 :::
 
 ### Un encargo rápido para los cambios pequeños {: #m-rapido}
@@ -198,7 +207,7 @@ Un cambio de una frase no necesita que un subagente nuevo lea todas las skills d
 
 ::: preguntas 1
 
-### 3 · Quién aplica un cambio pequeño pedido desde la página {recomendada=A} {: #p3}
+### 3 · Quién aplica un cambio pequeño pedido desde la página {recomendada=A estado=decidida elegida=A} {: #p3}
 
 Cuando el subagente de la tarea no está vivo, hoy se lanza uno nuevo que lee crear_documentos, la skill del tipo y el documento: de 1 a 3 min antes de cambiar una frase.
 
@@ -214,6 +223,9 @@ Opción C
 Recomendación
 :   **A.** Recorta el arranque sin que el principal edite.
 
+
+Decisión
+:   **A** Un subagente rápido con encargo mínimo si el de la tarea no está vivo y parado; el de la tarea comprueba después (decisión 504).
 :::
 
 ### Atender las páginas primero {: #m-primero}
@@ -222,7 +234,7 @@ El propietario comenta con la página delante (decisión «Lo que pide un coment
 
 ::: preguntas 1
 
-### 4 · Qué hace el principal con un comentario que llega mientras trabaja {recomendada=A} {: #p4}
+### 4 · Qué hace el principal con un comentario que llega mientras trabaja {recomendada=A estado=decidida elegida=A} {: #p4}
 
 Hoy el comentario espera a que el principal acabe lo que hace, y la página dice «Claude está con ello» aunque nadie lo haya leído.
 
@@ -235,6 +247,9 @@ Opción B
 Recomendación
 :   **A.** El comentario pierde su contexto si espera; encargarlo cuesta segundos.
 
+
+Decisión
+:   **A** Las páginas primero: en cuanto lo ve, lo encarga y avisa, y sigue con lo suyo (decisión 505).
 :::
 
 ### Regenerar antes, comprobar después {: #m-regenerar}
@@ -243,7 +258,7 @@ En la página, el cambio se ve cuando el HTML cambia. La regla de cada vuelta pu
 
 ::: preguntas 1
 
-### 5 · Cuándo ve el propietario un cambio pedido desde la página {recomendada=A} {: #p5}
+### 5 · Cuándo ve el propietario un cambio pedido desde la página {recomendada=A estado=decidida elegida=A} {: #p5}
 
 Hoy el subagente hace todo su trabajo (leer, respaldar, varios cambios, comprobar) y la página cambia cuando él regenera, a veces al final.
 
@@ -256,6 +271,9 @@ Opción B
 Recomendación
 :   **A.** Lo que se comprueba es el aspecto, y el propietario prefiere ver el cambio ya; un fallo se arregla en la siguiente puesta al día.
 
+
+Decisión
+:   **A** Regenerar en cuanto el .md tiene el cambio y comprobar después; si hay que arreglar, otra puesta al día (decisión 506).
 :::
 
 ### La página abierta desde otra copia {: #m-copia}
@@ -264,7 +282,7 @@ Lo mínimo, sin preguntar: que el aviso de Claude se busque por el nombre de la 
 
 ::: preguntas 1
 
-### 6 · Qué pasa con una página abierta desde una copia que nadie regenera {recomendada=A} {: #p6}
+### 6 · Qué pasa con una página abierta desde una copia que nadie regenera {recomendada=A estado=decidida elegida=A} {: #p6}
 
 Abrir y Activar rama del panel abren una copia temporal, y el subagente de una tarea con worktree regenera en el suyo: la página abierta no cambia nunca y el aviso de Claude no le llega.
 
@@ -280,13 +298,30 @@ Opción C
 Recomendación
 :   **A.** Funciona venga de donde venga la página; la C va de todos modos, como red.
 
+
+Decisión
+:   **A** El mod lleva la página al archivo que se regenera; el aviso de «es una copia» sigue como red (decisión 507).
 :::
+
+## Decidido | Las cinco respuestas del propietario | Decidido {#decidido}
+
+| Nº | Decisión | Qué fija aquí |
+| --- | --- | --- |
+| 503 | El aviso de Claude a una página lleva un rango de tiempo según el tamaño del cambio | [Pregunta 2](#p2): la estimación la da el principal; el kit enseña el reloj y avisa si se pasa |
+| 504 | Un cambio pequeño lo aplica un subagente rápido si el de la tarea no está libre | [Pregunta 3](#p3): encargo mínimo; el de la tarea comprueba después |
+| 505 | Las páginas primero: un comentario que llega mientras Claude trabaja se encarga y se avisa en el momento | [Pregunta 4](#p4): el principal lo delega entre dos herramientas y sigue |
+| 506 | Un cambio pedido desde una página se regenera en cuanto está en el documento, y se comprueba después | [Pregunta 5](#p5): regenerar primero; arreglos en una segunda puesta al día |
+| 507 | El mod lleva una página abierta al archivo que se regenera | [Pregunta 6](#p6): cambiar lo que sirve sf_proxy; el aviso de copia, como red |
+
+## Por decidir | Lo que sigue abierto | Por decidir {#por-decidir}
+
+Queda una pregunta, junto a su punto de [estados en la tarjeta](#m-estados): la [pregunta 1](#p1), quién cuenta a la página lo que hace el subagente. Mientras no se decida, la tarea del mod no puede empezar por ese tramo; el resto de las tareas, sí.
 
 ## Por pieza | Qué cambia en cada parte de la SF | Por pieza {#piezas}
 
 | Pieza | Qué cambia |
 | --- | --- |
-| Kit (comentarios.js, actualizar.js) | Los siete estados y el reloj en la tarjeta; «Resuelto» solo con «hecho»; el aviso del principal no cierra el trabajo; ponerse al día sola mientras haya un comentario sin hecho, sin la ventana de 10 min; el aviso de copia que no se pondrá al día |
+| Kit (comentarios.js, actualizar.js) | El comentario al que responde cada cambio; los siete estados y el reloj en la tarjeta; «Resuelto» solo con «hecho»; el aviso del principal no cierra el trabajo; ponerse al día sola mientras haya un comentario sin hecho, sin la ventana de 10 min; el aviso de copia que no se pondrá al día |
 | sf_proxy y mod (sf_proxy.py, proxy.ts, register.tsx) | Estado por comentario, no solo avisos; «en cola» mientras el principal no lo ve; deducir «cambiando», «regenerando» y «comprobando» de las herramientas del subagente; no mandar «ha acabado» al acabar el turno del principal si hay un subagente con el encargo; avisos por nombre de página; llevar la página al archivo regenerado |
 | Herramienta abrir_pagina | Un campo de estado (recibido, en ello, hecho) y otro de estimación junto al aviso |
 | Orquestación | Las páginas primero; el aviso dice en qué va y cuánto tardará, y no es «hecho»; el encargo rápido para cambios pequeños; «hecho» lo da la regeneración o la respuesta final |
@@ -294,27 +329,29 @@ Recomendación
 
 ## Separar | Lo que toca a otra tarea | Separar {#separar}
 
-El cambio de la orquestación coincide con el que ya prepara la tarea «Que lo que pide un comentario de una página se resuelva en el momento» (502), en cola: el mismo punto de los mensajes desde una página. Conviene hacerlo de una vez.
+Las tres primeras decisiones tocan la orquestación y coinciden con el que ya prepara la tarea «Que lo que pide un comentario de una página se resuelva en el momento» (502), en cola: el mismo punto de los mensajes desde una página. Conviene hacerlo de una vez.
 
 ::: tarjetas 1
 
 ### 1 · A la tarea de resolver los comentarios en el momento {: #a-502}
 
 Se lleva
-:   Las preguntas [2](#p2), [3](#p3) y [4](#p4), como pasos de esa tarea, cuando estén decididas.
+:   Las decisiones de las preguntas [2](#p2), [3](#p3) y [4](#p4) (503, 504 y 505), como pasos de esa tarea, que ya puede aplicarlas.
 
 :::
 
 ## Tareas | Las tareas que salen | Tareas {#tareas}
 
-| Tarea | Tipo | Qué hace |
-| --- | --- | --- |
-| Que la tarjeta de un comentario cuente en qué va | implementar | Kit y sf_proxy: los siete estados con reloj, «Resuelto» solo con «hecho», sin el «terminado» falso del fin de turno, y ponerse al día mientras haya un comentario pendiente. |
-| Que el mod cuente a la página lo que hace el subagente | implementar | Según la [pregunta 1](#p1): deducir «cambiando», «regenerando» y «comprobando», y «en cola» mientras el principal no lo ve. |
-| Que el aviso y la puesta al día lleguen a la página abierta desde una copia | corregir | Avisos por nombre de página, aviso de copia que no cambia y, según la [pregunta 6](#p6), llevar la página al archivo regenerado. |
-| Que lo que pide un comentario de una página se resuelva en el momento (502) | implementar | Ya existe; añade las páginas primero, el aviso con estimación y el encargo rápido ([preguntas 2 a 4](#p2)). |
-| Que cada vuelta pedida desde una página regenere antes de comprobar | corregir | crear_documentos e informe_deliberativa, según la [pregunta 5](#p5). |
-| Actualizar Cómo funciona la Software Factory (463) | documentar | Ya existe; añade el paso «Reflejar» con el texto del anexo, cuando estén hechas las tres primeras. |
+| Tarea | Tipo | Pieza | Qué hace |
+| --- | --- | --- | --- |
+| Que la tarjeta de un comentario cuente en qué va | implementar | kit | Los siete estados con reloj, la estimación de la decisión 503 y el aviso de «tarda más de lo previsto»; «Resuelto» solo con «hecho»; ponerse al día mientras haya un comentario pendiente, sin la ventana de 10 min; el aviso de copia que no se pondrá al día. |
+| Que cada cambio diga a qué comentario responde | corregir | kit y sf_proxy | Identificador por comentario; «hecho» solo cuando la versión nueva lo cita; una puesta al día ajena se enseña como tal, sin cerrar nada ([punto 9](#f9)). |
+| Que sf_proxy lleve el estado de cada comentario | implementar | sf_proxy | Estado por comentario, no solo avisos; «en cola» mientras el principal no lo ve; estimación y estado en el campo de la herramienta abrir_pagina; avisos por nombre de página. |
+| Que el mod cuente a la página lo que hace el subagente | implementar | mod | Según la [pregunta 1](#p1), cuando se decida: deducir «cambiando», «regenerando» y «comprobando»; no mandar «ha acabado» al acabar el turno del principal si un subagente tiene el encargo. |
+| Que la página abierta desde una copia llegue al archivo que se regenera | implementar | mod y sf_proxy | Decisión 507: al ver regenerar el documento en otro sitio, cambiar lo que sirve sf_proxy y recargar la página; el aviso de copia, como red. |
+| Que lo que pide un comentario de una página se resuelva en el momento (502) | implementar | orquestacion | Ya existe; añade las decisiones 503 (estimación en el aviso), 504 (encargo rápido) y 505 (las páginas primero), y que el aviso no es «hecho». |
+| Que cada vuelta pedida desde una página regenere antes de comprobar | corregir | orquestacion y skills (crear_documentos, informe_deliberativa) | Decisión 506, más el encargo mínimo del cambio rápido (504) y anotar el comentario al que responde cada cambio. |
+| Actualizar Cómo funciona la Software Factory (463) | documentar | docs | Ya existe; añade el paso «Reflejar» con el texto del anexo, cuando estén hechas las anteriores. |
 
 ## Anexo | Texto propuesto para «Cómo funciona la Software Factory» | Anexo {#anexo}
 

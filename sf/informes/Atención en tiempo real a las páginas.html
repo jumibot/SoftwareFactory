@@ -82,7 +82,15 @@ strong { font-weight: 650; }
 .portada.compacta { padding: clamp(1rem, 2.4vw, 1.5rem) 0 1rem; }
 .compacta .titular { margin: 0 0 .45rem; }
 .compacta .portada-linea { margin: 0 0 .4rem; }
-.portada-datos { font-size: .8125rem; color: var(--texto-suave); margin: 0 0 .55rem; }
+/* El estado (decisión 486): la «version» de la cabecera, pequeña y tenue arriba a la derecha, en el aire de la portada
+ * y no en una línea suya; con el historial como enlace. El aire de arriba crece lo justo para que quepa (móvil, compacta). */
+.portada-dentro { position: relative; }
+.portada:has(.portada-estado), .portada.compacta:has(.portada-estado) { padding-top: max(1.65rem, clamp(1.4rem, 3vw, 2.2rem)); }
+.portada-estado { position: absolute; right: 0; bottom: calc(100% + .4rem); max-width: 100%; margin: 0; font-size: .75rem;
+                  line-height: 1; color: var(--texto-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+                  font-variant-numeric: tabular-nums; }
+.portada .portada-estado a { color: inherit; text-decoration: underline dotted; text-underline-offset: 2px; }
+.oscura .portada-estado { color: var(--tenue); }
 .compacta .idea p { margin: 0 0 .3rem; }
 .datos-version { margin: 1.4rem 0 0; font-size: .875rem; color: var(--texto-suave); }
 .datos-version span { display: block; color: var(--texto-tenue); font-size: .8125rem; margin-top: .15rem; }
@@ -212,6 +220,16 @@ button:disabled { opacity: .45; cursor: default; }
 .metricas > .metrica { margin: 0; min-width: 0; }
 .columnas { display: grid; gap: 1rem; margin: .6rem 0 .8rem; }
 .columnas.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Figura explicada (decisiones 491 y 520): dos columnas del mismo alto, la explicación a la izquierda (--explicacion, 45 % por
+   defecto) y la figura a la derecha, que nunca sale de su columna. Sin JavaScript, fija bajo la cabecera mientras se lee;
+   con él (assets/figura.js, clase figura-js), centrada en la parte visible de su columna. En pantalla estrecha y al
+   imprimir, apiladas, la figura primero. */
+.columnas.figura-explicada { grid-template-columns: minmax(0, var(--explicacion, 45%)) minmax(0, 1fr); gap: 1.6rem; align-items: stretch; }
+.figura-explicada > .figura-fija { display: flex; flex-direction: column; }
+.figura-explicada .figura-pegada { position: sticky; top: calc(var(--cabecera-fija, 3.5rem) + .75rem); }
+.figura-explicada.figura-js .figura-pegada { position: relative; top: 0; will-change: transform; }
+.figura-explicada .figura-pegada > :first-child { margin-top: 0; }
+.figura-explicada .figura-pegada > :last-child { margin-bottom: 0; }
 .columna { min-width: 0; }
 .fichas { display: grid; gap: 1.1rem; margin: 1rem 0 1.6rem; }
 .ficha { border-top: 4px solid var(--tenue); }
@@ -385,6 +403,7 @@ pre code .sx-c { color: var(--sx-comentario); font-style: italic; }
   :where(:root[data-theme="dark"]) :is(.oscura .marca, .oscura .tipo-doc, .oscura .cifras strong, .recuadro.decision .recuadro-etiqueta,
                                        .recuadro.decision h3) { color: var(--primario); }
   :root[data-theme="dark"] .portada.oscura a { text-decoration-color: var(--primario); }
+  :where(:root[data-theme="dark"]) .oscura .portada-estado { color: var(--primario); }  /* como la marca */
   :root[data-theme="dark"] .tarjeta.con-color dt { color: var(--c-oscuro-o, var(--c-oscuro)); border-top-color: var(--c-borde-o, var(--c-borde)); }
   :root[data-theme="dark"] .con-color dd > ul > li { color: var(--c-oscuro-o, var(--c-oscuro)); border-color: var(--c-borde-o, var(--c-borde));
                                                      background: var(--c-suave-o, var(--c-suave)); }
@@ -395,6 +414,9 @@ pre code .sx-c { color: var(--sx-comentario); font-style: italic; }
 
 @media (max-width: 860px) {
   .cols-3 { grid-template-columns: 1fr; }
+  .columnas.figura-explicada { grid-template-columns: 1fr; }
+  .figura-explicada > .figura-fija { order: -1; }
+  .figura-explicada .figura-pegada, .figura-explicada.figura-js .figura-pegada { position: static; transform: none !important; }
   .fuentes { grid-template-columns: 1fr; }
   .imprimir { display: none; }
 }
@@ -422,12 +444,18 @@ pre code .sx-c { color: var(--sx-comentario); font-style: italic; }
   .oscura .marca, .oscura .cifras strong { color: var(--primario-texto, var(--primario)); }
   .oscura .subtitulo, .oscura .idea p, .oscura .datos-version, .oscura .datos-version span, .oscura .cifras span { color: var(--texto); }
   .portada.oscura code { background: var(--fondo-suave); }
+  /* En el A4, el estado va discreto en la cabecera de la portada: su línea pequeña, a la derecha. */
+  .portada:has(.portada-estado), .portada.compacta:has(.portada-estado) { padding-top: 0; }
+  .portada-estado, .oscura .portada-estado { position: static; text-align: right; margin: 0 0 .5rem; color: var(--texto-suave); }
   .menu, .buscador, .sin-resultados, .imprimir, .saltar, .plegar-tarjetas { display: none !important; }
   .seccion-titulo::after { display: none; }
   details.seccion::details-content { content-visibility: visible; display: block; } /* abiertas aunque no haya JS */
   .ficha[hidden] { display: flex !important; }
   .seccion { padding-top: 1.4rem; }
   .cols-2, .cols-3, .columnas.cols-2 { display: block; }
+  .figura-explicada { display: flex !important; flex-direction: column; }
+  .figura-explicada > .figura-fija { order: -1; break-inside: avoid; margin-bottom: .6rem; }
+  .figura-explicada .figura-pegada, .figura-explicada.figura-js .figura-pegada { position: static; transform: none !important; }
   .tarjeta { break-inside: avoid; margin-bottom: .8rem; }
   details.tarjeta::details-content { content-visibility: visible; display: block; }
   summary.tarjeta-cabecera::after { display: none; }
@@ -1121,6 +1149,7 @@ body.sf-con-respuestas.sf-barra-dentro { padding-bottom: 0; }
   color: var(--primario-texto, var(--primario)); text-decoration: underline; overflow-wrap: anywhere; }
 .sf-cm-item-estado { justify-self: start; font-size: .6875rem; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; padding: .05rem .5rem; border-radius: 999px; }
 .sf-cm-item-estado.enviado { background: var(--primario); color: var(--sobre-primario, #fff); }
+.sf-cm-item-estado.en-curso { background: color-mix(in srgb, var(--acento, #B36E1D) 14%, var(--superficie, #fff)); color: var(--texto); border: 1px solid color-mix(in srgb, var(--acento, #B36E1D) 55%, transparent); }
 .sf-cm-item-estado.resuelto { background: var(--fondo); color: var(--texto-suave); border: 1px solid var(--borde); }
 .sf-cm-item-estado.sin-enviar { background: var(--superficie); color: var(--error, #b3261e); border: 1.5px dashed var(--error, #b3261e); }
 .sf-cm-item-resp { font-size: .75rem; line-height: 1.35; font-weight: 700; color: var(--primario-texto, var(--primario)); overflow-wrap: anywhere; border-left: 3px solid var(--primario); padding-left: .45rem; }
@@ -1139,7 +1168,7 @@ body.sf-con-respuestas.sf-barra-dentro { padding-bottom: 0; }
 </style>
   <style data-kit="tools/kit_documentos/actualizar.css">
 /* Poner al día la página abierta (actualizar.js, tarea 475): los avisos del centro («Hay una versión nueva…», «Página actualizada»),
- * la marca «Versión nueva» y el destello de las secciones que cambian. Solo usa las variables del tema; no sale al imprimir. */
+ * la marca «Versión nueva» y el aura de las secciones que cambian. Solo usa las variables del tema; no sale al imprimir. */
 /* El aviso flotante en el centro de la página («Versión nueva: recargando…», «Página actualizada»). */
 .sf-toast { position: fixed; z-index: 60; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: min(26rem, calc(100vw - 2rem)); box-sizing: border-box;
   padding: .8rem 1.2rem; text-align: center; font-size: .9375rem; font-weight: 700; background: var(--tinta-oscura, #222); color: var(--superficie, #fff);
@@ -1168,19 +1197,51 @@ body.sf-con-respuestas.sf-barra-dentro { padding-bottom: 0; }
 .sf-recargar-flota { position: fixed; z-index: 58; left: 1rem; bottom: 1rem; padding: .3rem .8rem; font: inherit; font-size: .75rem; font-weight: 700; cursor: pointer; border-radius: 999px;
   background: var(--superficie); color: var(--primario-texto, var(--primario)); border: 1.5px dashed var(--primario); }
 .sf-recargar-flota[hidden] { display: none; }
-/* Lo que cambia al ponerse al día: halo y fondo en el color primario del tema, un pulso al llegar y un desvanecido lento (5 s; DESTELLO en actualizar.js).
- * Si la sección está fuera de la vista espera (.sf-pendiente) y arranca al verla. Con poco movimiento: sin pulso, solo el color que se desvanece. */
+/* Los cambios con enlace a su sección (en el aviso y en «Lo que ha cambiado») y lo cambiado fuera de la vista: la lista,
+ * discreta abajo a la derecha, y la pastilla en el borde de arriba o de abajo, según dónde quede lo que falta por ver. */
+.sf-cambio-ir { color: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.sf-cambios-hechos { position: fixed; z-index: 57; right: 1rem; bottom: 1rem; width: min(22rem, calc(100vw - 2rem)); box-sizing: border-box;
+  padding: .7rem 2rem .7rem .9rem; background: var(--superficie, #fff); color: var(--texto, #222); font-size: .875rem;
+  border: 1px solid var(--linea, #ddd); border-radius: calc(var(--esquinas, 6px) + 2px); box-shadow: 0 6px 20px rgba(0, 0, 0, .12); }
+.sf-cambios-hechos-titulo { margin: 0 0 .4rem; font-weight: 700; }
+.sf-cambios-hechos .sf-toast-cambios { margin: 0; max-height: 30vh; }
+.sf-cambios-cerrar { position: absolute; top: .3rem; right: .4rem; border: 0; background: none; font: inherit; font-size: 1.1rem; line-height: 1; cursor: pointer; color: inherit; }
+.sf-cambios-pastilla { position: fixed; z-index: 58; left: 50%; transform: translateX(-50%); padding: .3rem .9rem; font: inherit; font-size: .8125rem;
+  font-weight: 700; cursor: pointer; border-radius: 999px; background: var(--superficie, #fff); color: var(--primario-texto, var(--primario));
+  border: 1.5px solid var(--acento, #B36E1D); box-shadow: 0 4px 14px rgba(0, 0, 0, .12); }
+.sf-cambios-pastilla[data-lado="abajo"] { bottom: 1rem; }
+.sf-cambios-pastilla[data-lado="arriba"] { top: 1rem; }
+.sf-cambios-pastilla[hidden] { display: none; }
+@media print { .sf-cambios-hechos, .sf-cambios-pastilla { display: none !important; } }
+/* Lo que cambia al ponerse al día: un aura que es siempre un círculo de verdad, centrado en lo que cambia, de diámetro
+ * fijo (el lado mayor × 1,2; lo pone actualizar.js), con un degradado del dorado del tema (--acento) que llega a
+ * transparente bastante antes de su borde (al 82 % del radio): nunca un borde recto ni color en las esquinas. Respira en ondas: crece del centro afuera y se recoge, tres
+ * veces suaves (ease-in-out), y se desvanece al final (9 s; DESTELLO en actualizar.js). Va en .sf-auras, una capa
+ * detrás de todo el contenido (z-index -1, en <body>) del tamaño de la página, que no se pulsa y solo recorta en los
+ * bordes de la página (para no dar desplazamiento horizontal); ninguna sección ni sus padres la recortan. La sección
+ * lleva .sf-seccion-cambiada mientras dura. Si está fuera de la vista, el aura espera y empieza al verla. Con poco
+ * movimiento: sin ondas, solo el color que aparece y se va despacio. */
+.sf-auras { position: absolute; left: 0; top: 0; width: 100%; overflow: hidden; pointer-events: none; z-index: -1; }
+.sf-aura { position: absolute; border-radius: 50%; pointer-events: none; transform: scale(0); opacity: 0;
+  background: radial-gradient(circle closest-side, color-mix(in srgb, var(--acento, #B36E1D) 55%, transparent) 0%,
+    color-mix(in srgb, var(--acento, #B36E1D) 32%, transparent) 30%, color-mix(in srgb, var(--acento, #B36E1D) 10%, transparent) 58%, transparent 82%);
+  animation: sf-cambiada 9s ease-in-out both; }
 @keyframes sf-cambiada {
-  0% { background-color: color-mix(in srgb, var(--primario-linea, var(--primario)) 38%, transparent); box-shadow: inset 0 0 0 4px var(--primario-linea, var(--primario)), 0 0 0 0 var(--primario-linea, var(--primario)); }
-  12% { box-shadow: inset 0 0 0 4px var(--primario-linea, var(--primario)), 0 0 0 10px color-mix(in srgb, var(--primario-linea, var(--primario)) 45%, transparent); }
-  26% { background-color: color-mix(in srgb, var(--primario-linea, var(--primario)) 30%, transparent); box-shadow: inset 0 0 0 4px var(--primario-linea, var(--primario)), 0 0 0 4px color-mix(in srgb, var(--primario-linea, var(--primario)) 25%, transparent); }
-  100% { background-color: transparent; box-shadow: inset 0 0 0 4px transparent, 0 0 0 0 transparent; }
+  0% { transform: scale(0); opacity: .9; }
+  16% { transform: scale(1); opacity: 1; }
+  32% { transform: scale(.35); opacity: 1; }
+  50% { transform: scale(1); opacity: .9; }
+  66% { transform: scale(.35); opacity: .75; }
+  84% { transform: scale(1); opacity: .45; }
+  100% { transform: scale(1.05); opacity: 0; }
 }
-@keyframes sf-cambiada-suave { from { background-color: color-mix(in srgb, var(--primario-linea, var(--primario)) 32%, transparent); } to { background-color: transparent; } }
-details.seccion.sf-seccion-cambiada { animation: sf-cambiada 5s ease-out; }
-details.seccion.sf-seccion-cambiada.sf-pendiente { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) { details.seccion.sf-seccion-cambiada { animation: sf-cambiada-suave 5s ease-out; } }
-@media print { .sf-toast, .sf-recargar-flota { display: none !important; } details.seccion.sf-seccion-cambiada { animation: none !important; background-color: transparent !important; box-shadow: none !important; } }
+@keyframes sf-cambiada-suave {
+  0% { transform: scale(1); opacity: 0; }
+  30% { transform: scale(1); opacity: .8; }
+  100% { transform: scale(1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .sf-aura { animation: sf-cambiada-suave 9s ease-in-out both; } }
+@media print { .sf-toast, .sf-recargar-flota, .sf-auras { display: none !important; } }
 /* El led de conexión, junto al título de la herramienta: verde conectada; rojo sin conexión, y rojo que parpadea mientras reconecta. */
 .sf-led { display: inline-block; width: .7rem; height: .7rem; margin-left: .5rem; border-radius: 50%; vertical-align: middle; flex: none;
   background: var(--ok, #1b7a3d); box-shadow: 0 0 0 2px var(--superficie), 0 0 0 3px var(--ok, #1b7a3d); }
@@ -1207,8 +1268,8 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </head>
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
-<header class="portada oscura"><div class="portada-dentro"><p class="marca"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDggNjAiIHdpZHRoPSIxMDgiIGhlaWdodD0iNjAiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iU29mdHdhcmUgRmFjdG9yeSIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj4KPHJlY3QgeD0iMTIuMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTguMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIxOC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2YyZjJmMCIvPgo8cmVjdCB4PSIxMi4wIiB5PSIxMi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTguMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTIuMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjJmMmYwIi8+CjxyZWN0IHg9IjAuMCIgeT0iNDIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIzNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTIuMCIgeT0iMzYuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMzAuMCIgeT0iNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIzNi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0Mi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0OC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI1NC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3OC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI4NC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5MC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5Ni4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIxMDIuMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iMzAuMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjM2LjAiIHk9IjEyLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIxMi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzguMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjMwLjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iNi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjM2LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0Mi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNDguMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjU0LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIzMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzguMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9Ijg0LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5MC4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iOTYuMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjU0LjAiIHk9IjM2LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIzNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzIuMCIgeT0iMzYuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9Ijc4LjAiIHk9IjM2LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIzMC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iMzYuMCIgeT0iNDguMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjQyLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0OC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNTQuMCIgeT0iNDguMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjYwLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iNi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjcyLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3OC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPC9zdmc+Cg==" alt="" width="72" height="40">Software Factory · Informe de investigación · Noviembre 2026</p><p class="tipo-doc portada-tarea">Tarea 516</p><h1 class="titular">Atención en tiempo real a las páginas<span class="lema">Comentas y la página se queda muda minutos;<br>que cuente en qué va, cuánto falta, y que el cambio llegue antes.</span></h1><p class="subtitulo">Qué pasa hoy entre enviar un comentario desde una página y verla cambiada, dónde se espera a ciegas y qué mejorar en el kit, el mod, la orquestación y las skills.</p></div></header>
-<nav class="menu" aria-label="Secciones del documento"><div class="menu-dentro"><a href="#resumen">Resumen</a><a href="#camino">Camino</a><a href="#fallos">Fallos</a><a href="#mejoras">Mejoras</a><a href="#piezas">Por pieza</a><a href="#separar">Separar</a><a href="#tareas">Tareas</a><a href="#anexo">Anexo</a><span class="menu-botones"><button type="button" class="plegar">Plegar todo</button><button type="button" class="imprimir" onclick="window.print()">Imprimir / PDF</button></span></div></nav>
+<header class="portada oscura"><div class="portada-dentro"><p class="portada-estado">Versión 1.2 · 29/11/2026</p><p class="marca"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDggNjAiIHdpZHRoPSIxMDgiIGhlaWdodD0iNjAiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iU29mdHdhcmUgRmFjdG9yeSIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj4KPHJlY3QgeD0iMTIuMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTguMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIxOC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2YyZjJmMCIvPgo8cmVjdCB4PSIxMi4wIiB5PSIxMi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTguMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTIuMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjJmMmYwIi8+CjxyZWN0IHg9IjAuMCIgeT0iNDIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIzNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTIuMCIgeT0iMzYuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMzAuMCIgeT0iNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIzNi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0Mi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0OC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI1NC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3OC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI4NC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5MC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5Ni4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIxMDIuMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iMzAuMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjM2LjAiIHk9IjEyLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIxMi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzguMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjMwLjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iNi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjM2LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0Mi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNDguMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjU0LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIzMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzguMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9Ijg0LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5MC4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iOTYuMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjU0LjAiIHk9IjM2LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIzNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzIuMCIgeT0iMzYuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9Ijc4LjAiIHk9IjM2LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIzMC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iMzYuMCIgeT0iNDguMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjQyLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0OC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNTQuMCIgeT0iNDguMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjYwLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iNi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjcyLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3OC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPC9zdmc+Cg==" alt="" width="72" height="40">Software Factory · Informe de investigación · Noviembre 2026</p><p class="tipo-doc portada-tarea">Tarea 516</p><h1 class="titular">Atención en tiempo real a las páginas<span class="lema">Comentas y la página se queda muda minutos;<br>que cuente en qué va, cuánto falta, y que el cambio llegue antes.</span></h1><p class="subtitulo">Qué pasa hoy entre enviar un comentario desde una página y verla cambiada, dónde se espera a ciegas y qué mejorar en el kit, el mod, la orquestación y las skills.</p></div></header>
+<nav class="menu" aria-label="Secciones del documento"><div class="menu-dentro"><a href="#resumen">Resumen</a><a href="#camino">Camino</a><a href="#fallos">Fallos</a><a href="#mejoras">Mejoras</a><a href="#decidido">Decidido</a><a href="#por-decidir">Por decidir</a><a href="#piezas">Por pieza</a><a href="#separar">Separar</a><a href="#tareas">Tareas</a><a href="#anexo">Anexo</a><span class="menu-botones"><button type="button" class="plegar">Plegar todo</button><button type="button" class="imprimir" onclick="window.print()">Imprimir / PDF</button></span></div></nav>
 <div class="hoja">
   <main id="contenido" tabindex="-1"><details class="seccion" id="resumen" open><summary class="seccion-titulo"><span class="etiqueta">01 / Resumen</span><h2>Lo que falla y lo que se propone</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Hoy, entre enviar un comentario y ver la página cambiada pasan de uno a diez minutos, y la página solo dice «Claude está con ello…» al principio. Peor: en cuanto el principal contesta con su aviso corto y acaba su turno, la página da el comentario por «Resuelto» y dice «Claude ha terminado», cuando el subagente aún no ha empezado. Lo lento no es regenerar (menos de un segundo) sino arrancar el subagente y lo que hace antes de regenerar.</p>
 <div class="metricas"><p class="metrica"><strong>0,6 s</strong>
@@ -1217,7 +1278,7 @@ regenerar el HTML de un informe</p>
 comprobar_documento.py con diagramas</p>
 <p class="metrica"><strong>1–10 min</strong>
 del comentario a la página cambiada</p></div>
-<p>Se propone que la tarjeta del comentario cuente sus estados (recibido, en cola, en ello, cambiando, regenerando, comprobando, hecho) con un reloj; que el mod deduzca lo que hace el subagente de sus propias herramientas, sin depender de que nadie se acuerde; que el aviso diga cuánto tardará; que los cambios pequeños vayan a un encargo rápido; que se regenere antes de comprobar; y que la página abierta desde una copia del panel se ponga al día igual. Hay seis preguntas abiertas, cada una junto a su punto; «Preguntas» de la barra las reúne.</p></div></details><details class="seccion" id="camino"><summary class="seccion-titulo"><span class="etiqueta">02 / El camino</span><h2>Del comentario a la página cambiada, tramo a tramo</h2></summary><div class="seccion-cuerpo"><p class="entradilla">El camino tiene siete tramos y cuatro actores: la página (el kit), el mod con sf_proxy, el agente principal y el subagente de la tarea del documento. Los tramos con borde discontinuo son los que el propietario espera sin que la página le diga nada cierto.</p>
+<p>Se propone que la tarjeta del comentario cuente sus estados (recibido, en cola, en ello, cambiando, regenerando, comprobando, hecho) con un reloj; que el mod deduzca lo que hace el subagente de sus propias herramientas, sin depender de que nadie se acuerde; que el aviso diga cuánto tardará; que los cambios pequeños vayan a un encargo rápido; que se regenere antes de comprobar; y que la página abierta desde una copia del panel se ponga al día igual. El propietario ha decidido cinco de las seis preguntas (decisiones 503 a 507), todas con la opción recomendada; queda abierta la <a href="#p1">pregunta 1</a>, quién cuenta a la página lo que hace el subagente. Falta aplicarlo: <a href="#tareas">las tareas</a> lo recogen, pieza por pieza. <a class="salto" href="#decidido">Ver lo decidido</a></p></div></details><details class="seccion" id="camino"><summary class="seccion-titulo"><span class="etiqueta">02 / El camino</span><h2>Del comentario a la página cambiada, tramo a tramo</h2></summary><div class="seccion-cuerpo"><p class="entradilla">El camino tiene siete tramos y cuatro actores: la página (el kit), el mod con sf_proxy, el agente principal y el subagente de la tarea del documento. Los tramos con borde discontinuo son los que el propietario espera sin que la página le diga nada cierto.</p>
 <figure class="vertical">
 <svg viewBox="0 0 560 560" width="100%" role="img" aria-label="Los siete tramos del camino de un comentario: enviar, esperar al principal, encargar, arrancar el subagente, cambiar el documento, regenerar y comprobar, y ponerse al día la página; esperar al principal, arrancar el subagente y cambiar el documento se esperan a ciegas" style="font-family:var(--fuente-texto);display:block">
 <rect x="10" y="10" width="400" height="62" rx="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="1.5"/>
@@ -1313,7 +1374,7 @@ del comentario a la página cambiada</p></div>
 </tr>
 </tbody>
 </table>
-<p>Las cifras de regenerar y comprobar se han medido aquí, con «Tipos de tarea» (0,6 s y 56 s). Las del principal y el subagente son estimaciones por cuántas herramientas usan: cada llamada tarda unos segundos, y leer las skills de documentos, un par de minutos. En el mejor caso, con el principal libre y el subagente vivo, son unos 2 min; lo normal, de 3 a 6; con el principal ocupado o un subagente nuevo, más de 10.</p></div></details><details class="seccion" id="fallos"><summary class="seccion-titulo"><span class="etiqueta">03 / Lo que falla</span><h2>Ocho puntos flojos, confirmados en el código</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Los seis puntos observados en la sesión se confirman, con matices, y salen dos más que no se veían: el «terminado» falso y la ventana de diez minutos.</p>
+<p>Las cifras de regenerar y comprobar se han medido aquí, con «Tipos de tarea» (0,6 s y 56 s). Las del principal y el subagente son estimaciones por cuántas herramientas usan: cada llamada tarda unos segundos, y leer las skills de documentos, un par de minutos. En el mejor caso, con el principal libre y el subagente vivo, son unos 2 min; lo normal, de 3 a 6; con el principal ocupado o un subagente nuevo, más de 10.</p></div></details><details class="seccion" id="fallos"><summary class="seccion-titulo"><span class="etiqueta">03 / Lo que falla</span><h2>Nueve puntos flojos, confirmados en el código</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Los seis puntos observados en la sesión se confirman, con matices, y salen tres más que no se veían: el «terminado» falso, la ventana de diez minutos y la puesta al día que se confunde con la pedida.</p>
 <div class="tarjetas cols-2">
 <details class="tarjeta con-cabecera con-color plegable" id="f1" open="open" style="--c:#be185d;--c-oscuro:#7c103c;--c-borde:#ecbace;--c-suave:#f8e8ef;--c-oscuro-o:#d66f9a;--c-borde-o:#824a68;--c-suave-o:#403249">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/></svg><h3 class="tarjeta-titulo">1 · Minutos con solo «Claude está con ello»</h3></summary>
@@ -1363,9 +1424,16 @@ del comentario a la página cambiada</p></div>
 <p>Nuevo. La página se pone al día sola si el comentario se envió hace menos de 10 min; si el cambio tarda más, sale el aviso «Actualizar / Más tarde» y, si el propietario no mira, se queda con la versión vieja.</p>
 </div>
 </details>
+<details class="tarjeta con-cabecera con-color plegable" id="f9" open="open" style="--c:#be185d;--c-oscuro:#7c103c;--c-borde:#ecbace;--c-suave:#f8e8ef;--c-oscuro-o:#d66f9a;--c-borde-o:#824a68;--c-suave-o:#403249">
+<summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M8 13h8M8 17h6"/></svg><h3 class="tarjeta-titulo">9 · Un cambio ajeno se confunde con el pedido</h3></summary>
+<div class="tarjeta-cuerpo">
+<p>Nuevo, visto en el uso. Si el documento cambia por otra causa (una puesta al día parcial de otro cambio, otra vuelta de la tarea), la página lo toma como la respuesta al comentario que espera, y el propietario cree que se ha hecho lo que pidió. Nada en la página dice a qué comentario responde cada versión nueva.</p>
+</div>
+</details>
 </div></div></details><details class="seccion" id="mejoras"><summary class="seccion-titulo"><span class="etiqueta">04 / Mejoras</span><h2>Lo que se propone, punto por punto</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Cada punto lleva sus opciones con pros y contras, la recomendada y, si hace falta decidir, su pregunta. Los fallos sin dilema (el «terminado» falso, la ventana de diez minutos y el aviso que no llega a la copia) se arreglan sin preguntar, en las tareas del final.</p>
 <h3 id="m-estados">Estados en la tarjeta del comentario</h3>
 <p>La tarjeta pasa de tres estados a siete, con un reloj desde el envío: <strong>sin enviar</strong>, <strong>recibido</strong> (en el chat), <strong>en cola</strong> (el principal está con otra cosa), <strong>en ello</strong> (el principal lo ha leído y encargado), <strong>cambiando el documento</strong>, <strong>regenerando o comprobando</strong> y <strong>hecho</strong> (la página ya tiene lo cambiado, o Claude ha contestado sin cambio). «Resuelto» solo llega con «hecho». El kit lo pinta; lo que hace falta es quién empuja cada estado.</p>
+<p><strong>Cada cambio dice a qué comentario responde.</strong> Sin pregunta, porque corrige el <a href="#f9">punto 9</a>: cada comentario lleva un identificador, y el subagente anota con el del comentario el cambio que registra; sf_proxy lo guarda por comentario. La página solo da «hecho» a un comentario cuando la versión nueva lo cita; una puesta al día que no cita ninguno (parcial o de otro cambio) se enseña como «otra puesta al día», sin cerrar nada y con lo que cambió.</p>
 <table>
 <thead>
 <tr>
@@ -1414,20 +1482,22 @@ del comentario a la página cambiada</p></div>
 <h3 id="m-estimacion">Un aviso que diga cuándo</h3>
 <p>El principal sabe el tamaño del cambio al encargarlo. Basta con que su aviso lleve una estimación en rango («unos 2 min», «5–10 min») y la página la ponga junto al reloj. Si se pasa, la tarjeta lo dice sin alarma («tarda más de lo previsto»).</p>
 <div class="tarjetas preguntas cols-1">
-<article class="tarjeta con-cabecera pregunta abierta" data-recomendada="A" id="p2">
+<article class="tarjeta con-cabecera pregunta decidida" data-elegida="A" data-recomendada="A" id="p2">
 <div class="tarjeta-cabecera">
-<h3 class="tarjeta-titulo">2 · Qué estimación lleva el aviso de Claude</h3><span class="estado-pregunta abierta">Abierta</span></div>
+<h3 class="tarjeta-titulo">2 · Qué estimación lleva el aviso de Claude</h3><span class="estado-pregunta decidida">Decidida · A</span></div>
 <div class="tarjeta-cuerpo">
 <p>Hoy el aviso de Claude en la página es un texto libre, sin tiempo, y la página no cuenta lo que se lleva esperando.</p>
 <dl>
-<dt class="opcion recomendada">Opción A<span class="marca-opcion recomendada">Recomendada</span></dt>
-<dd class="opcion recomendada">El principal da un rango por el tamaño del cambio (pequeño, unos 2 min; una sección, unos 5; varias, 10 o más), y la tarjeta enseña el reloj y avisa si se pasa.</dd>
-<dt class="opcion">Opción B</dt>
-<dd class="opcion">Sin estimación: solo el reloj en la tarjeta.</dd>
-<dt class="opcion">Opción C</dt>
-<dd class="opcion">Una estimación aprendida de los tiempos que sf_proxy ya registra, por tipo de documento y tamaño.</dd>
+<dt class="opcion recomendada elegida">Opción A<span class="marca-opcion recomendada">Recomendada</span><span class="marca-opcion elegida">Elegida</span></dt>
+<dd class="opcion recomendada elegida">El principal da un rango por el tamaño del cambio (pequeño, unos 2 min; una sección, unos 5; varias, 10 o más), y la tarjeta enseña el reloj y avisa si se pasa.</dd>
+<dt class="opcion descartada">Opción B</dt>
+<dd class="opcion descartada">Sin estimación: solo el reloj en la tarjeta.</dd>
+<dt class="opcion descartada">Opción C</dt>
+<dd class="opcion descartada">Una estimación aprendida de los tiempos que sf_proxy ya registra, por tipo de documento y tamaño.</dd>
 <dt class="recomendacion">Recomendación</dt>
 <dd class="recomendacion"><strong>A.</strong> Da una expectativa desde el primer minuto; la C puede venir después, con datos.</dd>
+<dt class="decision">Decisión</dt>
+<dd class="decision"><strong>A</strong> El principal da un rango por el tamaño del cambio, y la tarjeta enseña el reloj y avisa si se pasa (decisión 503).</dd>
 </dl>
 </div>
 </article>
@@ -1461,20 +1531,22 @@ del comentario a la página cambiada</p></div>
 </tbody>
 </table>
 <div class="tarjetas preguntas cols-1">
-<article class="tarjeta con-cabecera pregunta abierta" data-recomendada="A" id="p3">
+<article class="tarjeta con-cabecera pregunta decidida" data-elegida="A" data-recomendada="A" id="p3">
 <div class="tarjeta-cabecera">
-<h3 class="tarjeta-titulo">3 · Quién aplica un cambio pequeño pedido desde la página</h3><span class="estado-pregunta abierta">Abierta</span></div>
+<h3 class="tarjeta-titulo">3 · Quién aplica un cambio pequeño pedido desde la página</h3><span class="estado-pregunta decidida">Decidida · A</span></div>
 <div class="tarjeta-cuerpo">
 <p>Cuando el subagente de la tarea no está vivo, hoy se lanza uno nuevo que lee crear_documentos, la skill del tipo y el documento: de 1 a 3 min antes de cambiar una frase.</p>
 <dl>
-<dt class="opcion recomendada">Opción A<span class="marca-opcion recomendada">Recomendada</span></dt>
-<dd class="opcion recomendada">Si el de la tarea no está vivo y parado, un subagente rápido con un encargo mínimo aplica el cambio y regenera; el de la tarea comprueba después.</dd>
-<dt class="opcion">Opción B</dt>
-<dd class="opcion">El principal aplica él mismo los cambios de una frase.</dd>
-<dt class="opcion">Opción C</dt>
-<dd class="opcion">Como hoy: siempre el subagente de la tarea.</dd>
+<dt class="opcion recomendada elegida">Opción A<span class="marca-opcion recomendada">Recomendada</span><span class="marca-opcion elegida">Elegida</span></dt>
+<dd class="opcion recomendada elegida">Si el de la tarea no está vivo y parado, un subagente rápido con un encargo mínimo aplica el cambio y regenera; el de la tarea comprueba después.</dd>
+<dt class="opcion descartada">Opción B</dt>
+<dd class="opcion descartada">El principal aplica él mismo los cambios de una frase.</dd>
+<dt class="opcion descartada">Opción C</dt>
+<dd class="opcion descartada">Como hoy: siempre el subagente de la tarea.</dd>
 <dt class="recomendacion">Recomendación</dt>
 <dd class="recomendacion"><strong>A.</strong> Recorta el arranque sin que el principal edite.</dd>
+<dt class="decision">Decisión</dt>
+<dd class="decision"><strong>A</strong> Un subagente rápido con encargo mínimo si el de la tarea no está vivo y parado; el de la tarea comprueba después (decisión 504).</dd>
 </dl>
 </div>
 </article>
@@ -1482,18 +1554,20 @@ del comentario a la página cambiada</p></div>
 <h3 id="m-primero">Atender las páginas primero</h3>
 <p>El propietario comenta con la página delante (decisión «Lo que pide un comentario de una página se resuelve en el momento», 478). Si el principal está a mitad de otra cosa, lo justo es que delegue el comentario en cuanto lo vea, entre dos herramientas, y siga después. La página lo cuenta: «en cola: Claude está con otra cosa» mientras no lo haya visto.</p>
 <div class="tarjetas preguntas cols-1">
-<article class="tarjeta con-cabecera pregunta abierta" data-recomendada="A" id="p4">
+<article class="tarjeta con-cabecera pregunta decidida" data-elegida="A" data-recomendada="A" id="p4">
 <div class="tarjeta-cabecera">
-<h3 class="tarjeta-titulo">4 · Qué hace el principal con un comentario que llega mientras trabaja</h3><span class="estado-pregunta abierta">Abierta</span></div>
+<h3 class="tarjeta-titulo">4 · Qué hace el principal con un comentario que llega mientras trabaja</h3><span class="estado-pregunta decidida">Decidida · A</span></div>
 <div class="tarjeta-cuerpo">
 <p>Hoy el comentario espera a que el principal acabe lo que hace, y la página dice «Claude está con ello» aunque nadie lo haya leído.</p>
 <dl>
-<dt class="opcion recomendada">Opción A<span class="marca-opcion recomendada">Recomendada</span></dt>
-<dd class="opcion recomendada">Las páginas primero: en cuanto lo ve, lo encarga y avisa, y sigue con lo suyo; la página dice «en cola» hasta entonces.</dd>
-<dt class="opcion">Opción B</dt>
-<dd class="opcion">Como hoy, al acabar lo que hace, pero con la página diciendo «en cola» mientras tanto.</dd>
+<dt class="opcion recomendada elegida">Opción A<span class="marca-opcion recomendada">Recomendada</span><span class="marca-opcion elegida">Elegida</span></dt>
+<dd class="opcion recomendada elegida">Las páginas primero: en cuanto lo ve, lo encarga y avisa, y sigue con lo suyo; la página dice «en cola» hasta entonces.</dd>
+<dt class="opcion descartada">Opción B</dt>
+<dd class="opcion descartada">Como hoy, al acabar lo que hace, pero con la página diciendo «en cola» mientras tanto.</dd>
 <dt class="recomendacion">Recomendación</dt>
 <dd class="recomendacion"><strong>A.</strong> El comentario pierde su contexto si espera; encargarlo cuesta segundos.</dd>
+<dt class="decision">Decisión</dt>
+<dd class="decision"><strong>A</strong> Las páginas primero: en cuanto lo ve, lo encarga y avisa, y sigue con lo suyo (decisión 505).</dd>
 </dl>
 </div>
 </article>
@@ -1501,18 +1575,20 @@ del comentario a la página cambiada</p></div>
 <h3 id="m-regenerar">Regenerar antes, comprobar después</h3>
 <p>En la página, el cambio se ve cuando el HTML cambia. La regla de cada vuelta puede decirlo así: tras el primer cambio del .md, regenerar ya; después, comprobar con la tarjeta en «comprobando»; si la comprobación obliga a arreglar algo, se regenera otra vez y la página se pone al día de nuevo.</p>
 <div class="tarjetas preguntas cols-1">
-<article class="tarjeta con-cabecera pregunta abierta" data-recomendada="A" id="p5">
+<article class="tarjeta con-cabecera pregunta decidida" data-elegida="A" data-recomendada="A" id="p5">
 <div class="tarjeta-cabecera">
-<h3 class="tarjeta-titulo">5 · Cuándo ve el propietario un cambio pedido desde la página</h3><span class="estado-pregunta abierta">Abierta</span></div>
+<h3 class="tarjeta-titulo">5 · Cuándo ve el propietario un cambio pedido desde la página</h3><span class="estado-pregunta decidida">Decidida · A</span></div>
 <div class="tarjeta-cuerpo">
 <p>Hoy el subagente hace todo su trabajo (leer, respaldar, varios cambios, comprobar) y la página cambia cuando él regenera, a veces al final.</p>
 <dl>
-<dt class="opcion recomendada">Opción A<span class="marca-opcion recomendada">Recomendada</span></dt>
-<dd class="opcion recomendada">Regenerar en cuanto el .md tiene el cambio, y comprobar después; si hay que arreglar, una segunda puesta al día.</dd>
-<dt class="opcion">Opción B</dt>
-<dd class="opcion">Comprobar antes de que la página lo vea: el subagente genera aparte y solo regenera el HTML cuando la comprobación pasa.</dd>
+<dt class="opcion recomendada elegida">Opción A<span class="marca-opcion recomendada">Recomendada</span><span class="marca-opcion elegida">Elegida</span></dt>
+<dd class="opcion recomendada elegida">Regenerar en cuanto el .md tiene el cambio, y comprobar después; si hay que arreglar, una segunda puesta al día.</dd>
+<dt class="opcion descartada">Opción B</dt>
+<dd class="opcion descartada">Comprobar antes de que la página lo vea: el subagente genera aparte y solo regenera el HTML cuando la comprobación pasa.</dd>
 <dt class="recomendacion">Recomendación</dt>
 <dd class="recomendacion"><strong>A.</strong> Lo que se comprueba es el aspecto, y el propietario prefiere ver el cambio ya; un fallo se arregla en la siguiente puesta al día.</dd>
+<dt class="decision">Decisión</dt>
+<dd class="decision"><strong>A</strong> Regenerar en cuanto el .md tiene el cambio y comprobar después; si hay que arreglar, otra puesta al día (decisión 506).</dd>
 </dl>
 </div>
 </article>
@@ -1520,24 +1596,61 @@ del comentario a la página cambiada</p></div>
 <h3 id="m-copia">La página abierta desde otra copia</h3>
 <p>Lo mínimo, sin preguntar: que el aviso de Claude se busque por el nombre de la página (su ruta en el proyecto) y no por la ruta del archivo abierto, y que una página que no se pondrá al día lo diga («Esta es una copia de la rama…; ábrela desde Claude para verla cambiar»). Lo deseable: que el mod, cuando un subagente regenera ese documento en su worktree o en la carpeta del proyecto, le diga a sf_proxy que la página sirve ahora ese archivo, y la página se recarga en su sitio.</p>
 <div class="tarjetas preguntas cols-1">
-<article class="tarjeta con-cabecera pregunta abierta" data-recomendada="A" id="p6">
+<article class="tarjeta con-cabecera pregunta decidida" data-elegida="A" data-recomendada="A" id="p6">
 <div class="tarjeta-cabecera">
-<h3 class="tarjeta-titulo">6 · Qué pasa con una página abierta desde una copia que nadie regenera</h3><span class="estado-pregunta abierta">Abierta</span></div>
+<h3 class="tarjeta-titulo">6 · Qué pasa con una página abierta desde una copia que nadie regenera</h3><span class="estado-pregunta decidida">Decidida · A</span></div>
 <div class="tarjeta-cuerpo">
 <p>Abrir y Activar rama del panel abren una copia temporal, y el subagente de una tarea con worktree regenera en el suyo: la página abierta no cambia nunca y el aviso de Claude no le llega.</p>
 <dl>
-<dt class="opcion recomendada">Opción A<span class="marca-opcion recomendada">Recomendada</span></dt>
-<dd class="opcion recomendada">El mod lleva la página al archivo que se regenera: al ver regenerar ese documento, cambia lo que sirve sf_proxy y la página se pone al día.</dd>
-<dt class="opcion">Opción B</dt>
-<dd class="opcion">Claude abre siempre la página desde la carpeta donde trabaja el subagente de su tarea, y el panel, desde la copia de trabajo cuando la rama está activa.</dd>
-<dt class="opcion">Opción C</dt>
-<dd class="opcion">Solo avisar en la página de que es una copia y no se pondrá al día.</dd>
+<dt class="opcion recomendada elegida">Opción A<span class="marca-opcion recomendada">Recomendada</span><span class="marca-opcion elegida">Elegida</span></dt>
+<dd class="opcion recomendada elegida">El mod lleva la página al archivo que se regenera: al ver regenerar ese documento, cambia lo que sirve sf_proxy y la página se pone al día.</dd>
+<dt class="opcion descartada">Opción B</dt>
+<dd class="opcion descartada">Claude abre siempre la página desde la carpeta donde trabaja el subagente de su tarea, y el panel, desde la copia de trabajo cuando la rama está activa.</dd>
+<dt class="opcion descartada">Opción C</dt>
+<dd class="opcion descartada">Solo avisar en la página de que es una copia y no se pondrá al día.</dd>
 <dt class="recomendacion">Recomendación</dt>
 <dd class="recomendacion"><strong>A.</strong> Funciona venga de donde venga la página; la C va de todos modos, como red.</dd>
+<dt class="decision">Decisión</dt>
+<dd class="decision"><strong>A</strong> El mod lleva la página al archivo que se regenera; el aviso de «es una copia» sigue como red (decisión 507).</dd>
 </dl>
 </div>
 </article>
-</div></div></details><details class="seccion" id="piezas"><summary class="seccion-titulo"><span class="etiqueta">05 / Por pieza</span><h2>Qué cambia en cada parte de la SF</h2></summary><div class="seccion-cuerpo"><table>
+</div></div></details><details class="seccion" id="decidido"><summary class="seccion-titulo"><span class="etiqueta">05 / Decidido</span><h2>Las cinco respuestas del propietario</h2></summary><div class="seccion-cuerpo"><table>
+<thead>
+<tr>
+<th class="corta">Nº</th>
+<th>Decisión</th>
+<th>Qué fija aquí</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="corta" data-label="Nº">503</td>
+<td data-label="Decisión">El aviso de Claude a una página lleva un rango de tiempo según el tamaño del cambio</td>
+<td data-label="Qué fija aquí"><a href="#p2">Pregunta 2</a>: la estimación la da el principal; el kit enseña el reloj y avisa si se pasa</td>
+</tr>
+<tr>
+<td class="corta" data-label="Nº">504</td>
+<td data-label="Decisión">Un cambio pequeño lo aplica un subagente rápido si el de la tarea no está libre</td>
+<td data-label="Qué fija aquí"><a href="#p3">Pregunta 3</a>: encargo mínimo; el de la tarea comprueba después</td>
+</tr>
+<tr>
+<td class="corta" data-label="Nº">505</td>
+<td data-label="Decisión">Las páginas primero: un comentario que llega mientras Claude trabaja se encarga y se avisa en el momento</td>
+<td data-label="Qué fija aquí"><a href="#p4">Pregunta 4</a>: el principal lo delega entre dos herramientas y sigue</td>
+</tr>
+<tr>
+<td class="corta" data-label="Nº">506</td>
+<td data-label="Decisión">Un cambio pedido desde una página se regenera en cuanto está en el documento, y se comprueba después</td>
+<td data-label="Qué fija aquí"><a href="#p5">Pregunta 5</a>: regenerar primero; arreglos en una segunda puesta al día</td>
+</tr>
+<tr>
+<td class="corta" data-label="Nº">507</td>
+<td data-label="Decisión">El mod lleva una página abierta al archivo que se regenera</td>
+<td data-label="Qué fija aquí"><a href="#p6">Pregunta 6</a>: cambiar lo que sirve sf_proxy; el aviso de copia, como red</td>
+</tr>
+</tbody>
+</table></div></details><details class="seccion pendientes" id="por-decidir"><summary class="seccion-titulo"><span class="etiqueta">06 / Por decidir</span><h2>Lo que sigue abierto</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Queda una pregunta, junto a su punto de <a href="#m-estados">estados en la tarjeta</a>: la <a href="#p1">pregunta 1</a>, quién cuenta a la página lo que hace el subagente. Mientras no se decida, la tarea del mod no puede empezar por ese tramo; el resto de las tareas, sí.</p></div></details><details class="seccion" id="piezas"><summary class="seccion-titulo"><span class="etiqueta">07 / Por pieza</span><h2>Qué cambia en cada parte de la SF</h2></summary><div class="seccion-cuerpo"><table>
 <thead>
 <tr>
 <th>Pieza</th>
@@ -1547,7 +1660,7 @@ del comentario a la página cambiada</p></div>
 <tbody>
 <tr>
 <td data-label="Pieza">Kit (comentarios.js, actualizar.js)</td>
-<td data-label="Qué cambia">Los siete estados y el reloj en la tarjeta; «Resuelto» solo con «hecho»; el aviso del principal no cierra el trabajo; ponerse al día sola mientras haya un comentario sin hecho, sin la ventana de 10 min; el aviso de copia que no se pondrá al día</td>
+<td data-label="Qué cambia">El comentario al que responde cada cambio; los siete estados y el reloj en la tarjeta; «Resuelto» solo con «hecho»; el aviso del principal no cierra el trabajo; ponerse al día sola mientras haya un comentario sin hecho, sin la ventana de 10 min; el aviso de copia que no se pondrá al día</td>
 </tr>
 <tr>
 <td data-label="Pieza">sf_proxy y mod (sf_proxy.py, proxy.ts, register.tsx)</td>
@@ -1566,20 +1679,21 @@ del comentario a la página cambiada</p></div>
 <td data-label="Qué cambia">En cada vuelta pedida desde una página: regenerar antes de comprobar; el encargo mínimo del cambio rápido</td>
 </tr>
 </tbody>
-</table></div></details><details class="seccion" id="separar"><summary class="seccion-titulo"><span class="etiqueta">06 / Separar</span><h2>Lo que toca a otra tarea</h2></summary><div class="seccion-cuerpo"><p class="entradilla">El cambio de la orquestación coincide con el que ya prepara la tarea «Que lo que pide un comentario de una página se resuelva en el momento» (502), en cola: el mismo punto de los mensajes desde una página. Conviene hacerlo de una vez.</p>
+</table></div></details><details class="seccion" id="separar"><summary class="seccion-titulo"><span class="etiqueta">08 / Separar</span><h2>Lo que toca a otra tarea</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Las tres primeras decisiones tocan la orquestación y coinciden con el que ya prepara la tarea «Que lo que pide un comentario de una página se resuelva en el momento» (502), en cola: el mismo punto de los mensajes desde una página. Conviene hacerlo de una vez.</p>
 <div class="tarjetas cols-1">
 <article class="tarjeta">
 <h3 id="a-502">1 · A la tarea de resolver los comentarios en el momento</h3>
 <dl>
 <dt>Se lleva</dt>
-<dd>Las preguntas <a href="#p2">2</a>, <a href="#p3">3</a> y <a href="#p4">4</a>, como pasos de esa tarea, cuando estén decididas.</dd>
+<dd>Las decisiones de las preguntas <a href="#p2">2</a>, <a href="#p3">3</a> y <a href="#p4">4</a> (503, 504 y 505), como pasos de esa tarea, que ya puede aplicarlas.</dd>
 </dl>
 </article>
-</div></div></details><details class="seccion" id="tareas"><summary class="seccion-titulo"><span class="etiqueta">07 / Tareas</span><h2>Las tareas que salen</h2></summary><div class="seccion-cuerpo"><table>
+</div></div></details><details class="seccion" id="tareas"><summary class="seccion-titulo"><span class="etiqueta">09 / Tareas</span><h2>Las tareas que salen</h2></summary><div class="seccion-cuerpo"><table>
 <thead>
 <tr>
 <th>Tarea</th>
 <th>Tipo</th>
+<th>Pieza</th>
 <th>Qué hace</th>
 </tr>
 </thead>
@@ -1587,37 +1701,55 @@ del comentario a la página cambiada</p></div>
 <tr>
 <td data-label="Tarea">Que la tarjeta de un comentario cuente en qué va</td>
 <td data-label="Tipo">implementar</td>
-<td data-label="Qué hace">Kit y sf_proxy: los siete estados con reloj, «Resuelto» solo con «hecho», sin el «terminado» falso del fin de turno, y ponerse al día mientras haya un comentario pendiente.</td>
+<td data-label="Pieza">kit</td>
+<td data-label="Qué hace">Los siete estados con reloj, la estimación de la decisión 503 y el aviso de «tarda más de lo previsto»; «Resuelto» solo con «hecho»; ponerse al día mientras haya un comentario pendiente, sin la ventana de 10 min; el aviso de copia que no se pondrá al día.</td>
+</tr>
+<tr>
+<td data-label="Tarea">Que cada cambio diga a qué comentario responde</td>
+<td data-label="Tipo">corregir</td>
+<td data-label="Pieza">kit y sf_proxy</td>
+<td data-label="Qué hace">Identificador por comentario; «hecho» solo cuando la versión nueva lo cita; una puesta al día ajena se enseña como tal, sin cerrar nada (<a href="#f9">punto 9</a>).</td>
+</tr>
+<tr>
+<td data-label="Tarea">Que sf_proxy lleve el estado de cada comentario</td>
+<td data-label="Tipo">implementar</td>
+<td data-label="Pieza">sf_proxy</td>
+<td data-label="Qué hace">Estado por comentario, no solo avisos; «en cola» mientras el principal no lo ve; estimación y estado en el campo de la herramienta abrir_pagina; avisos por nombre de página.</td>
 </tr>
 <tr>
 <td data-label="Tarea">Que el mod cuente a la página lo que hace el subagente</td>
 <td data-label="Tipo">implementar</td>
-<td data-label="Qué hace">Según la <a href="#p1">pregunta 1</a>: deducir «cambiando», «regenerando» y «comprobando», y «en cola» mientras el principal no lo ve.</td>
+<td data-label="Pieza">mod</td>
+<td data-label="Qué hace">Según la <a href="#p1">pregunta 1</a>, cuando se decida: deducir «cambiando», «regenerando» y «comprobando»; no mandar «ha acabado» al acabar el turno del principal si un subagente tiene el encargo.</td>
 </tr>
 <tr>
-<td data-label="Tarea">Que el aviso y la puesta al día lleguen a la página abierta desde una copia</td>
-<td data-label="Tipo">corregir</td>
-<td data-label="Qué hace">Avisos por nombre de página, aviso de copia que no cambia y, según la <a href="#p6">pregunta 6</a>, llevar la página al archivo regenerado.</td>
+<td data-label="Tarea">Que la página abierta desde una copia llegue al archivo que se regenera</td>
+<td data-label="Tipo">implementar</td>
+<td data-label="Pieza">mod y sf_proxy</td>
+<td data-label="Qué hace">Decisión 507: al ver regenerar el documento en otro sitio, cambiar lo que sirve sf_proxy y recargar la página; el aviso de copia, como red.</td>
 </tr>
 <tr>
 <td data-label="Tarea">Que lo que pide un comentario de una página se resuelva en el momento (502)</td>
 <td data-label="Tipo">implementar</td>
-<td data-label="Qué hace">Ya existe; añade las páginas primero, el aviso con estimación y el encargo rápido (<a href="#p2">preguntas 2 a 4</a>).</td>
+<td data-label="Pieza">orquestacion</td>
+<td data-label="Qué hace">Ya existe; añade las decisiones 503 (estimación en el aviso), 504 (encargo rápido) y 505 (las páginas primero), y que el aviso no es «hecho».</td>
 </tr>
 <tr>
 <td data-label="Tarea">Que cada vuelta pedida desde una página regenere antes de comprobar</td>
 <td data-label="Tipo">corregir</td>
-<td data-label="Qué hace">crear_documentos e informe_deliberativa, según la <a href="#p5">pregunta 5</a>.</td>
+<td data-label="Pieza">orquestacion y skills (crear_documentos, informe_deliberativa)</td>
+<td data-label="Qué hace">Decisión 506, más el encargo mínimo del cambio rápido (504) y anotar el comentario al que responde cada cambio.</td>
 </tr>
 <tr>
 <td data-label="Tarea">Actualizar Cómo funciona la Software Factory (463)</td>
 <td data-label="Tipo">documentar</td>
-<td data-label="Qué hace">Ya existe; añade el paso «Reflejar» con el texto del anexo, cuando estén hechas las tres primeras.</td>
+<td data-label="Pieza">docs</td>
+<td data-label="Qué hace">Ya existe; añade el paso «Reflejar» con el texto del anexo, cuando estén hechas las anteriores.</td>
 </tr>
 </tbody>
-</table></div></details><details class="seccion" id="anexo"><summary class="seccion-titulo"><span class="etiqueta">08 / Anexo</span><h2>Texto propuesto para «Cómo funciona la Software Factory»</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Para «Documentos del proyecto», como tarjeta nueva, una vez hechas las tareas del kit, el mod y la copia (lo escribe su tarea «Actualizar…», con el OK del propietario):</p>
+</table></div></details><details class="seccion" id="anexo"><summary class="seccion-titulo"><span class="etiqueta">10 / Anexo</span><h2>Texto propuesto para «Cómo funciona la Software Factory»</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Para «Documentos del proyecto», como tarjeta nueva, una vez hechas las tareas del kit, el mod y la copia (lo escribe su tarea «Actualizar…», con el OK del propietario):</p>
 <aside class="recuadro"><p class="recuadro-etiqueta">Páginas que contestan en el momento</p><p>Un comentario o unas respuestas enviados desde una página abierta por sf_proxy llegan al chat como mensaje tuyo. La tarjeta del comentario cuenta en qué va, con un reloj: recibido, en cola si Claude está con otra cosa, en ello (con lo que Claude calcula que tardará), cambiando el documento, regenerando o comprobando, y hecho. Los pasos del subagente los deduce el mod de lo que hace, sin que nadie tenga que avisar. La página se pone al día sola en cuanto el documento se regenera, también si la abriste desde el panel, y destaca lo cambiado.</p></aside></div></details></main>
-  <footer class="pie"><p>SoftwareFactory · Informe de investigación · Versión 1.0 · 29/11/2026 · Propuesta · Tarea 516</p><p>Informe de la tarea «Mejorar la atención en tiempo real a los documentos interactivos» (516). Parte del código de hooks/proxy.ts, register.tsx, avisos.ts, documentos.ts y cola.ts del mod, de tools/sf_proxy.py, del kit (comentarios.js, respuestas.js, actualizar.js), de las skills crear_documentos, informe_deliberativa y orquestación, de las decisiones sobre las páginas conectadas y de dos medidas hechas aquí. Espera la decisión del propietario de la Software Factory.</p><p class="procedencia">Generado el 29/11/2026 11:16 · fuente Atención en tiempo real a las páginas.md · huella be39bc96afc3 · sin commit · estilo v6</p></footer>
+  <footer class="pie"><p>SoftwareFactory · Informe de investigación · Versión 1.2 · 29/11/2026 · Cinco decididas, una abierta · Tarea 516</p><p>Informe de la tarea «Mejorar la atención en tiempo real a los documentos interactivos» (516). Parte del código de hooks/proxy.ts, register.tsx, avisos.ts, documentos.ts y cola.ts del mod, de tools/sf_proxy.py, del kit (comentarios.js, respuestas.js, actualizar.js), de las skills crear_documentos, informe_deliberativa y orquestación, de las decisiones sobre las páginas conectadas y de dos medidas hechas aquí. Espera la decisión del propietario de la Software Factory.</p><p class="procedencia">Generado el 29/11/2026 12:36 · fuente Atención en tiempo real a las páginas.md · huella 584ebe586769 · commit 724b514 (con cambios sin commit) · estilo v6</p></footer>
 </div>
 <script data-kit="skills/crear_documentos/assets/plegado.js">
 /* Secciones y tarjetas plegables de los documentos del generador común (skill crear_documentos).
@@ -3234,7 +3366,7 @@ del comentario a la página cambiada</p></div>
  * recarga la página entera guardando el sitio donde se leía (sección, desplazamiento y secciones abiertas).
  * Si el propietario envió un comentario hace poco (comentarios.js), se aplica solo: la regeneración es la respuesta; si no,
  * sale el aviso del centro con «Actualizar» y «Más tarde»; «Más tarde» deja la marca «Versión nueva». No se aplica solo
- * mientras haya una ventana de comentario o un campo a medio escribir. Las secciones cambiadas destellan unos 5 s (esperan a verse).
+ * mientras haya una ventana de comentario o un campo a medio escribir. Las secciones cambiadas llevan un aura dorada en ondas unos 9 s (esperan a verse).
  * Antes de actualizar, el aviso lista lo que trae la versión nueva: las secciones que se añaden, se quitan o cambian, por su
  * título, y en las cambiadas, qué partes (un título, un párrafo, una tabla, una tarjeta…), con un máximo y «y N más».
  * También avisa del estado de la conexión (evento «sf-conexion» en document, con detail.conectada) y guarda el
@@ -3244,9 +3376,34 @@ del comentario a la página cambiada</p></div>
  *   leer la sección vieja y devuelve un contexto; «bloquea» es un selector: si lo lleva una sección que cambia, esa pieza
  *   no sabe reinicializarse y se recarga entera. */
 (function () {
+  // ── El aura de lo cambiado (actualizar.css, .sf-aura): un círculo de diámetro fijo (el lado mayor × 1,2), centrado en
+  // el elemento, en una capa detrás del contenido que nada recorta salvo los bordes de la página. Dura DESTELLO ms; si el
+  // elemento está fuera de la vista, espera a verse. window.sfAura(el) la lanza (también sin conexión: páginas de prueba). ──
+  const DESTELLO = 9000;
+  function capaAuras() {
+    let c = document.querySelector('body > .sf-auras');
+    if (!c) { c = document.createElement('div'); c.className = 'sf-auras'; c.setAttribute('aria-hidden', 'true'); document.body.appendChild(c); }
+    return c;
+  }
+  function aura(el, fin) {
+    const lanzar = () => {
+      const capa = capaAuras(), r = el.getBoundingClientRect(), d = Math.max(r.width, r.height) * 1.2;
+      capa.style.height = document.documentElement.scrollHeight + 'px';
+      const a = document.createElement('div');
+      a.className = 'sf-aura';
+      Object.assign(a.style, { width: d + 'px', height: d + 'px', left: (r.left + scrollX + r.width / 2 - d / 2) + 'px', top: (r.top + scrollY + r.height / 2 - d / 2) + 'px' });
+      capa.appendChild(a);
+      setTimeout(() => { a.remove(); if (fin) fin(); }, DESTELLO);
+    };
+    if (typeof IntersectionObserver !== 'function') return lanzar();
+    const o = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { o.disconnect(); lanzar(); } }, { threshold: 0.1 });
+    o.observe(el);
+  }
+  window.sfAura = aura;
+  window.addEventListener('beforeprint', () => document.querySelectorAll('.sf-aura').forEach(e => e.remove()));
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
-  const VERSION = '1.1.0', CADA = 4000, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000, DESTELLO = 5000;
+  const VERSION = '1.2.0', CADA = 4000, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
   const CLAVE_POS = 'sf-posicion:' + SF.ruta, CLAVE_REC = 'sf-recargada:' + SF.ruta, CLAVE_COM = 'sf-comentario-enviado:' + SF.ruta;
   // Lo que no se puede reinicializar sin más (scripts propios, lector de libros, escenas, lienzos): recarga entera.
   const SIN_REINICIO = 'script, .lector, .escena, canvas, iframe, video';
@@ -3338,11 +3495,11 @@ del comentario a la página cambiada</p></div>
     const viejo = firmas.resumen, nuevo = resumenDe(doc), lista = [];
     for (const [id, s] of nuevo) {
       const antes = viejo.get(id), titulo = s.titulo || s.etiqueta || id;
-      if (!antes) { lista.push({ que: 'nueva', titulo }); continue; }
+      if (!antes) { lista.push({ que: 'nueva', titulo, id }); continue; }
       const partes = compararPartes(antes.partes, s.partes);
       const retitulada = antes.titulo !== s.titulo || antes.etiqueta !== s.etiqueta;
       if (retitulada || partes.cambia.length || partes.entra.length || partes.sale.length)
-        lista.push({ que: 'cambiada', titulo, antes: retitulada ? (antes.titulo || antes.etiqueta) : '', partes });
+        lista.push({ que: 'cambiada', titulo, id, antes: retitulada ? (antes.titulo || antes.etiqueta) : '', partes });
     }
     for (const [id, s] of viejo) if (!nuevo.has(id)) lista.push({ que: 'quitada', titulo: s.titulo || s.etiqueta || id });
     return lista;
@@ -3359,13 +3516,20 @@ del comentario a la página cambiada</p></div>
     const mas = todas.length > MAX_PARTES ? ' y ' + (todas.length - MAX_PARTES) + ' más' : '';
     return ['«' + c.titulo + '»', trozos.join(', ') + mas];
   }
-  function pintarCambios(ul, lista) {
+  // «ir»: cada cambio de una sección que sigue en la página es un enlace que salta a ella (ir(id) al pulsarlo).
+  function pintarCambios(ul, lista, ir) {
     ul.textContent = '';
     ul.hidden = !lista || !lista.length;
     if (ul.hidden) return;
     for (const c of lista.slice(0, MAX_SECCIONES)) {
       const [a, b] = textoCambio(c), li = document.createElement('li'), fuerte = document.createElement('strong');
-      fuerte.textContent = a; li.appendChild(fuerte);
+      if (ir && c.id && c.que !== 'quitada') {
+        const enlace = document.createElement('a');
+        enlace.href = '#' + c.id; enlace.className = 'sf-cambio-ir'; enlace.textContent = a; enlace.title = 'Ir a esta sección';
+        enlace.addEventListener('click', ev => { ev.preventDefault(); ir(c.id); });
+        fuerte.appendChild(enlace);
+      } else fuerte.textContent = a;
+      li.appendChild(fuerte);
       if (b) li.appendChild(document.createTextNode((c.que === 'cambiada' ? ': ' : ' ') + b));
       li.dataset.que = c.que; ul.appendChild(li);
     }
@@ -3412,7 +3576,9 @@ del comentario a la página cambiada</p></div>
   function ofrecer(modo, lista) {
     pendiente = modo;
     const m = lugarDeLaMarca();
-    if (dialogo) { if (lista !== undefined) pintarCambios(dialogo.el.querySelector('.sf-toast-cambios'), lista); return; }
+    // Antes de actualizar, un enlace aplica la versión nueva y lleva a su sección (solo si se pone al día por secciones).
+    const ir = modo === 'secciones' ? async id => { cerrarDialogo(); await ejecutar(); irA(id); } : null;
+    if (dialogo) { if (lista !== undefined) pintarCambios(dialogo.el.querySelector('.sf-toast-cambios'), lista, ir); return; }
     m.hidden = true;
     const el = document.createElement('div');
     el.className = 'sf-toast sf-toast-grande sf-toast-pregunta sf-resp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Hay una versión nueva de esta página');
@@ -3420,7 +3586,7 @@ del comentario a la página cambiada</p></div>
     const nota = modo === 'secciones' ? 'Se cambian solo las secciones que han cambiado; lo que has elegido se conserva.' : 'Se recarga la página; lo que has elegido se conserva.';
     el.insertAdjacentHTML('beforeend', '<p>Hay una versión nueva de esta página.</p><ul class="sf-toast-cambios" aria-label="Qué cambia"></ul><p class="sf-toast-nota"></p><div class="sf-toast-botones"><button type="button" class="sf-toast-si"></button><button type="button" class="sf-toast-luego">Más tarde</button></div>');
     el.querySelector('.sf-toast-nota').textContent = nota;
-    pintarCambios(el.querySelector('.sf-toast-cambios'), lista);
+    pintarCambios(el.querySelector('.sf-toast-cambios'), lista, ir);
     el.querySelector('.sf-toast-si').textContent = modo === 'recargar' ? 'Recargar' : 'Actualizar';
     const luego = () => { cerrarDialogo(); m.hidden = false; };
     const tecla = ev => { if (ev.key === 'Escape') luego(); };
@@ -3452,6 +3618,7 @@ del comentario a la página cambiada</p></div>
     try {
       sessionStorage.setItem(CLAVE_POS, JSON.stringify({ ancla: a, abiertas: [...document.querySelectorAll('details[id]')].filter(d => d.open).map(d => d.id), t: Date.now() }));
       sessionStorage.setItem(CLAVE_REC, '1');
+      if (vistaNueva) sessionStorage.setItem(CLAVE_VISTA, String(vistaNueva));
     } catch (_) {}
     if (url) location.replace(url); else location.reload();
   }
@@ -3467,7 +3634,10 @@ del comentario a la página cambiada</p></div>
         for (const id of pos.abiertas || []) { const d = document.getElementById(id); if (d && d.tagName === 'DETAILS') d.open = true; }
         if (pos.ancla) requestAnimationFrame(() => volverAlAncla(pos.ancla));
       }
-      if (recargada) { aviso('Página actualizada', 3500); if (window.sfTrabajo) window.sfTrabajo.terminar('listo', 'Claude ha terminado: página actualizada.'); }
+      if (recargada) {
+        let t = 0; try { t = Number(sessionStorage.getItem(CLAVE_VISTA)) || 0; sessionStorage.removeItem(CLAVE_VISTA); } catch (_) {}
+        actualizada(t);
+        aviso('Página actualizada', 3500); if (window.sfTrabajo) window.sfTrabajo.terminar('listo', 'Claude ha terminado: página actualizada.'); }
     };
     if (pos || recargada) { if (document.readyState === 'complete') hacer(); else addEventListener('load', hacer, { once: true }); }
   })();
@@ -3538,14 +3708,20 @@ del comentario a la página cambiada</p></div>
       // A qué herramienta va: la que dice el aviso («para»: comentario o respuestas) o, sin eso, la del último envío pendiente.
       const destino = av.para === 'comentario' ? 'comentarios' : av.para === 'respuestas' ? 'respuestas' : (trab ? trab.origen : 'respuestas');
       const automatico = av.texto === AVISO_EMPIEZA || /^Claude ha acabado/.test(av.texto);
-      document.dispatchEvent(new CustomEvent('sf-aviso', { detail: { destino, ref: av.ref || '', texto: av.texto, automatico } }));
+      document.dispatchEvent(new CustomEvent('sf-aviso', { detail: { destino, ref: av.ref || '', texto: av.texto, automatico, estado: av.estado || '' } }));
       if (av.texto === AVISO_EMPIEZA) continue;                                   // «con lo que enviaste»: sigue en marcha
+      if (av.estado === 'en-curso') { trabajo.empezar(destino); continue; }   // viene un cambio: sigue en marcha
       if (/^Claude ha acabado/.test(av.texto)) trabajo.terminar('listo', 'Claude ha terminado.');
       else { if (trab) trab.origen = destino; trabajo.terminar('aviso', destino === 'comentarios' ? 'Claude ha respondido.' : 'Claude: ' + av.texto); }
     }
   }
 
   // ── Aplicar la versión nueva ──
+  // vistaNueva: cuándo se vio la versión que espera a aplicarse. Al aplicarla (por secciones o recargando), «sf-actualizada»
+  // lo dice con esa hora: comentarios.js resuelve lo que estaba «En curso» desde antes (tarea 517).
+  let vistaNueva = 0;
+  const CLAVE_VISTA = 'sf-version-vista:' + SF.ruta;
+  function actualizada(t) { document.dispatchEvent(new CustomEvent('sf-actualizada', { detail: { vista: t || Date.now() } })); }
   const reciente = () => { try { return Date.now() - Number(sessionStorage.getItem(CLAVE_COM) || 0) < RECIENTE; } catch (_) { return false; } };
   const ocupado = () => {
     if (document.querySelector('.sf-cm-ventana')) return true;
@@ -3577,19 +3753,66 @@ del comentario a la página cambiada</p></div>
     }
     return { modo: 'secciones', cambiadas, estatico, doc };
   }
-  // Marca la sección cambiada; si está fuera de la vista, el destello espera (sf-pendiente) y empieza al verla.
+  // Marca la sección cambiada (sf-seccion-cambiada) mientras dura su aura, que espera a verse si está fuera de la vista.
   function destacar(el) {
-    const fin = () => { el.classList.remove('sf-seccion-cambiada', 'sf-pendiente'); };
-    const arranca = () => { el.classList.remove('sf-pendiente'); setTimeout(fin, DESTELLO); };
     el.classList.add('sf-seccion-cambiada');
-    if (typeof IntersectionObserver !== 'function') { setTimeout(fin, DESTELLO); return; }
-    el.classList.add('sf-pendiente');
-    const o = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { o.disconnect(); arranca(); } }, { threshold: 0.1 });
-    o.observe(el);
+    aura(el, () => el.classList.remove('sf-seccion-cambiada'));
   }
-  window.addEventListener('beforeprint', () => document.querySelectorAll('.sf-seccion-cambiada').forEach(e => e.classList.remove('sf-seccion-cambiada', 'sf-pendiente')));
-  function aplicarSecciones(plan) {
-    const a = ancla();
+  // ── Lo cambiado fuera de la vista (tras aplicar): la lista de cambios con enlaces, y una pastilla en el borde («2 cambios ↓»)
+  // que lleva al siguiente y se apaga cuando ya se han visto todos. Nunca mueve la lectura sin que se pida. ──
+  let porVer = [], vigia = null, pastilla = null, hechos = null;
+  function irA(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (el.tagName === 'DETAILS' && !el.open) el.open = true;
+    el.scrollIntoView({ behavior: suave, block: 'start' });
+    if (!porVer.includes(el)) { el.classList.add('sf-seccion-cambiada'); aura(el, () => el.classList.remove('sf-seccion-cambiada')); }
+  }
+  // El siguiente por ver: el primero por debajo de lo que se lee; si no hay, el más cercano por encima.
+  function siguiente() {
+    const arriba = el => el.getBoundingClientRect().top;
+    const abajo = porVer.filter(el => arriba(el) > 0).sort((a, b) => arriba(a) - arriba(b));
+    return abajo[0] || porVer.slice().sort((a, b) => arriba(b) - arriba(a))[0];
+  }
+  function pintarPastilla() {
+    porVer = porVer.filter(el => el.isConnected);
+    if (!porVer.length) { if (pastilla) pastilla.hidden = true; if (vigia) { vigia.disconnect(); vigia = null; } return; }
+    if (!pastilla) {
+      pastilla = document.createElement('button'); pastilla.type = 'button'; pastilla.className = 'sf-cambios-pastilla';
+      pastilla.addEventListener('click', () => { const s = siguiente(); if (s) irA(s.id); });
+      document.body.appendChild(pastilla);
+    }
+    const abajo = porVer.some(el => el.getBoundingClientRect().top > 0), n = porVer.length;
+    pastilla.hidden = false; pastilla.dataset.lado = abajo ? 'abajo' : 'arriba';
+    pastilla.textContent = n + (n === 1 ? ' cambio ' : ' cambios ') + (abajo ? '↓' : '↑');
+    pastilla.title = (n === 1 ? 'Hay un cambio' : 'Hay ' + n + ' cambios') + ' fuera de la vista: ir al siguiente';
+  }
+  function vigilar(secciones) {
+    porVer = secciones.filter(el => { const r = el.getBoundingClientRect(); return r.bottom <= 0 || r.top >= innerHeight; });
+    if (vigia) { vigia.disconnect(); vigia = null; }
+    if (typeof IntersectionObserver === 'function') {
+      vigia = new IntersectionObserver(es => {
+        for (const e of es) if (e.isIntersecting) { porVer = porVer.filter(x => x !== e.target); vigia.unobserve(e.target); }
+        pintarPastilla();
+      }, { threshold: 0.1 });
+      porVer.forEach(el => vigia.observe(el));
+    }
+    pintarPastilla();
+  }
+  addEventListener('scroll', () => { if (porVer.length) pintarPastilla(); }, { passive: true });
+  // La lista de lo que ha cambiado, tras aplicar: discreta, abajo a la derecha, con un enlace a cada sección; se cierra con ×.
+  function ensenarHechos(lista) {
+    if (hechos) { hechos.remove(); hechos = null; }
+    if (!lista || !lista.length) return;
+    hechos = document.createElement('div');
+    hechos.className = 'sf-cambios-hechos sf-resp'; hechos.setAttribute('role', 'region'); hechos.setAttribute('aria-label', 'Lo que ha cambiado');
+    hechos.innerHTML = '<p class="sf-cambios-hechos-titulo">Lo que ha cambiado</p><button type="button" class="sf-cambios-cerrar" aria-label="Cerrar">×</button><ul class="sf-toast-cambios"></ul>';
+    pintarCambios(hechos.querySelector('ul'), lista, irA);
+    hechos.querySelector('.sf-cambios-cerrar').addEventListener('click', () => { hechos.remove(); hechos = null; });
+    document.body.appendChild(hechos);
+  }
+  function aplicarSecciones(plan, lista) {
+    const a = ancla(), nuevas = [];
     try {
       if (plan.estatico) {   // la portada y el pie, con su versión y su fecha, se sustituyen tal cual
         const nuevos = [...plan.doc.querySelectorAll(ESTATICO)], vivos = [...document.querySelectorAll(ESTATICO)];
@@ -3604,6 +3827,7 @@ del comentario a la página cambiada</p></div>
         viva.replaceWith(nueva);
         piezas.forEach((p, i) => { if (p.reiniciar) p.reiniciar(nueva, ctx[i]); });
         destacar(nueva);
+        nuevas.push(nueva);
       }
     } catch (err) {
       try { console.error('sf: no se pudo poner al día por secciones', err); } catch (_) {}
@@ -3612,6 +3836,9 @@ del comentario a la página cambiada</p></div>
     }
     firmas = firmasDe(plan.doc);
     volverAlAncla(a);
+    vigilar(nuevas);
+    ensenarHechos(lista);
+    actualizada(vistaNueva); vistaNueva = 0;
     trabajo.terminar('listo', 'Claude ha terminado: página actualizada.');
   }
   // Lo que hace el botón «Actualizar» (o el aviso solo): baja lo que hay ahora y lo aplica por secciones o entero.
@@ -3624,7 +3851,7 @@ del comentario a la página cambiada</p></div>
       const plan = planear(doc);
       if (plan.modo === 'nada') { firmas = firmasDe(doc); if (marca) marca.hidden = true; pendiente = null; return; }
       if (plan.modo === 'entera') { recargarEntera(); return; }
-      aplicarSecciones(plan);
+      aplicarSecciones(plan, cambios(doc));
       if (marca) marca.hidden = true;
       pendiente = null;
     } catch (_) {
@@ -3633,6 +3860,7 @@ del comentario a la página cambiada</p></div>
   }
   // Una versión nueva en el servidor: se aplica sola si acaba de enviarse un comentario y no hay nada a medias; si no, se ofrece.
   async function hayVersionNueva() {
+    vistaNueva = vistaNueva || Date.now();
     try {
       const doc = await bajar();
       const plan = planear(doc);
@@ -3658,7 +3886,7 @@ del comentario a la página cambiada</p></div>
       const e = r.ok ? await r.json() : {};
       emitir(true);
       avisosNuevos(e.avisos);
-      if (e.recargar) { const nuevo = e.recargar !== urlRecarga; urlRecarga = e.recargar; if (nuevo) { if (dialogo) pendiente = 'recargar'; else ofrecer('recargar'); } }
+      if (e.recargar) { const nuevo = e.recargar !== urlRecarga; urlRecarga = e.recargar; if (nuevo) { vistaNueva = vistaNueva || Date.now(); if (dialogo) pendiente = 'recargar'; else ofrecer('recargar'); } }
       else if (e.version && versionVista && e.version !== versionVista) { versionVista = e.version; await hayVersionNueva(); }
     } catch (_) { emitir(false); espera = REINTENTO; }
     temporizador = setTimeout(consultar, espera);
@@ -3669,10 +3897,10 @@ del comentario a la página cambiada</p></div>
   const versionDe = doc => { const m = /"version":\s*"([^"]*)"/.exec((doc.getElementById('sf-conexion') || {}).textContent || ''); return m ? m[1] : null; };
   setTimeout(() => { bajar().then(doc => { if (!firmas && versionDe(doc) === (SF.version || '')) firmas = firmasDe(doc); }).catch(() => undefined); }, 50);
   temporizador = setTimeout(consultar, 900);
-  window.sfActualizar = { VERSION, trabajo, piezas, planear, cambios, aplicar: ejecutar, ofrecer, aviso, get conectada() { return conectada; }, get pendiente() { return pendiente; } };
+  window.sfActualizar = { VERSION, trabajo, piezas, planear, cambios, aplicar: ejecutar, ofrecer, aviso, irA, get porVer() { return porVer.length; }, get conectada() { return conectada; }, get pendiente() { return pendiente; } };
 })();
 </script>
-<script type="application/json" id="sf-documento">{"titulo": "Atención en tiempo real a las páginas", "tipo": "Informe de investigación", "version": "1.0", "tarea": "516", "fuente": "Atención en tiempo real a las páginas.md", "huella": "be39bc96afc3", "skill": "informe_deliberativa", "alResponder": ""}</script>
+<script type="application/json" id="sf-documento">{"titulo": "Atención en tiempo real a las páginas", "tipo": "Informe de investigación", "version": "1.2", "tarea": "516", "fuente": "Atención en tiempo real a las páginas.md", "huella": "584ebe586769", "skill": "informe_deliberativa", "alResponder": ""}</script>
 <script data-kit="tools/kit_documentos/comentarios.js">
 /* Comentarios en la página (kit de la SF, tarea 475): en una página conectada, Ctrl+Mayús+clic (o Cmd+Mayús+clic) sobre cualquier punto
  * abre una ventana para escribir un comentario; al enviarlo, llega a Claude por sf_proxy como un mensaje del propietario
@@ -3685,7 +3913,7 @@ del comentario a la página cambiada</p></div>
 (function () {
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
-  const VERSION = '1.5.0', REINTENTO = 5000, MAX = 4000;
+  const VERSION = '1.6.0', REINTENTO = 5000, MAX = 4000;
   const limpio = s => String(s || '').replace(/\s+/g, ' ').trim();
   const corto = (s, n) => { s = limpio(s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
   let meta = {};
@@ -3989,10 +4217,21 @@ del comentario a la página cambiada</p></div>
       const d = ev.detail;
       if (d.destino !== 'comentarios' || d.automatico) return;
       const todos = [...enviados, ...pendientes];
-      const c = (d.ref && todos.find(x => x.ref === d.ref)) || [...todos].reverse().find(x => !x.respuesta);
+      const c = (d.ref && todos.find(x => x.ref === d.ref)) || [...todos].reverse().find(x => !x.respuesta) || [...todos].reverse().find(x => x.estado === 'en-curso');
       if (!c) return;
-      c.respuesta = d.texto; plegado.delete(claveDe(c));   // resuelto: sale plegado
+      c.respuesta = d.texto; plegado.delete(claveDe(c));   // resuelto: sale plegado; en curso, abierto
+      // en-curso: viene un cambio; resuelto, o sin estado, resuelto, salvo que ya esté en curso (el aviso con la lista de
+      // cambios no lo resuelve: lo resuelve aplicar la versión nueva).
+      if (d.estado === 'en-curso') { c.estado = 'en-curso'; c.tCurso = Date.now(); } else if (d.estado === 'resuelto' || c.estado !== 'en-curso') delete c.estado;
       guardar(); guardarEnviados(); pintarLista();
+    });
+    // Una versión nueva aplicada (actualizar.js, «sf-actualizada»): lo que estaba «En curso» desde antes de verse esa
+    // versión pasa a «Resuelto». Si llegó y aún no se ha aplicado, sigue «En curso» (tarea 517).
+    document.addEventListener('sf-actualizada', ev => {
+      const vista = (ev.detail && ev.detail.vista) || Date.now();
+      let cambia = false;
+      for (const c of [...enviados, ...pendientes]) if (c.estado === 'en-curso' && (c.tCurso || 0) <= vista) { delete c.estado; plegado.delete(claveDe(c)); cambia = true; }
+      if (cambia) { guardar(); guardarEnviados(); pintarLista(); }
     });
     const donde = c => (c.sitio.seccion.titulo ? c.sitio.seccion.titulo + ' › ' : '') + c.sitio.elemento.tipo + (c.sitio.elemento.texto ? ': ' + corto(c.sitio.elemento.texto, 40) : '');
     // Cada comentario es una tarjeta plegable por su cabecera (estado y texto), como las de las notas: plegada, deja el texto en
@@ -4002,19 +4241,19 @@ del comentario a la página cambiada</p></div>
     const claveDe = c => c.ref || String(c.ts);
     function pintarLista() {
       lista.replaceChildren();
-      const todos = [...pendientes.map(c => ({ c, estado: 'Sin enviar' })), ...enviados.slice().reverse().map(c => ({ c, estado: c.respuesta ? 'Resuelto' : 'Enviado' }))];
+      const todos = [...pendientes.map(c => ({ c, estado: 'Sin enviar' })), ...enviados.slice().reverse().map(c => ({ c, estado: !c.respuesta ? 'Enviado' : c.estado === 'en-curso' ? 'En curso' : 'Resuelto' }))];
       ayuda.hidden = todos.length > 0;
       for (const { c, estado } of todos) {
         const li = document.createElement('li'), cab = document.createElement('button'), cuerpo = document.createElement('div');
         li.className = 'sf-cm-fila';
-        const clave = claveDe(c), plegada = plegado.has(clave) ? plegado.get(clave) : !!c.respuesta;
+        const clave = claveDe(c), plegada = plegado.has(clave) ? plegado.get(clave) : !!c.respuesta && c.estado !== 'en-curso';
         li.classList.toggle('plegada', plegada);
         cab.type = 'button'; cab.className = 'sf-cm-item sf-cm-item-cab';
         cab.setAttribute('aria-expanded', String(!plegada));
         cab.title = 'Plegar o desplegar este comentario';
         cab.innerHTML = '<span class="sf-cm-item-linea"><span class="sf-cm-item-estado"></span><span class="nt-flecha" aria-hidden="true"></span></span><span class="sf-cm-item-texto"></span>';
         const chip = cab.querySelector('.sf-cm-item-estado');
-        chip.textContent = estado; chip.classList.add(estado === 'Sin enviar' ? 'sin-enviar' : estado === 'Resuelto' ? 'resuelto' : 'enviado');
+        chip.textContent = estado; chip.classList.add(estado === 'Sin enviar' ? 'sin-enviar' : estado === 'Resuelto' ? 'resuelto' : estado === 'En curso' ? 'en-curso' : 'enviado');
         cab.querySelector('.sf-cm-item-texto').textContent = corto(c.texto, 90);
         cab.addEventListener('click', () => {
           const v = li.classList.toggle('plegada'); plegado.set(clave, v); cab.setAttribute('aria-expanded', String(!v));
