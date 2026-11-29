@@ -46,7 +46,7 @@
   window.addEventListener('beforeprint', () => document.querySelectorAll('.sf-aura').forEach(e => e.remove()));
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
-  const VERSION = '1.2.0', CADA = 4000, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
+  const VERSION = '1.3.0', CADA = 4000, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
   const CLAVE_POS = 'sf-posicion:' + SF.ruta, CLAVE_REC = 'sf-recargada:' + SF.ruta, CLAVE_COM = 'sf-comentario-enviado:' + SF.ruta;
   // Lo que no se puede reinicializar sin más (scripts propios, lector de libros, escenas, lienzos): recarga entera.
   const SIN_REINICIO = 'script, .lector, .escena, canvas, iframe, video';
@@ -105,7 +105,7 @@
   function partesDe(cont, out) {
     for (const el of cont.children) {
       if (el.matches('div.tarjetas, details.subseccion, details.subsubseccion')) { partesDe(el, out); continue; }
-      if (el.matches('script, style')) continue;
+      if (el.matches('script, style, .pregunta-aplicada')) continue;  // el ancla de una pregunta que ya no sale (decisión 511)
       const tipo = tipoDe(el), c = el.cloneNode(true);
       c.removeAttribute('open'); c.querySelectorAll('[open]').forEach(x => x.removeAttribute('open'));
       const id = el.id || (el.tagName === 'SUMMARY' && el.parentElement.id ? el.parentElement.id : '');
@@ -127,7 +127,7 @@
     const emparejar = misma => { for (const x of n.slice()) { const y = v.find(z => misma(z, x)); if (y) { quitar(v, y); quitar(n, x); cambia.push(x); } } };
     emparejar((a, b) => a.id && a.id === b.id);
     emparejar((a, b) => a.tipo === b.tipo && a.nombre && a.nombre === b.nombre);
-    emparejar((a, b) => a.tipo === b.tipo);
+    emparejar((a, b) => a.tipo === b.tipo && !(a.id && b.id));  // dos con id distinto son dos cosas: una sale y otra entra
     cambia.sort((a, b) => nuevas.indexOf(a) - nuevas.indexOf(b));
     return { cambia, entra: n, sale: v };
   }

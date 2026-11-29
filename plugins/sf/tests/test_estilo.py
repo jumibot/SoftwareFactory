@@ -663,7 +663,7 @@ class MarcaElegida(Base):
         self.escribir_estilo(estilo)
         md = MD.format(extra='').replace('Entrada con un', """::: preguntas 1
 
-### ¿Cuál? {recomendada=A estado=decidida elegida=B}
+### ¿Cuál? {recomendada=A estado=por-aplicar elegida=B}
 
 Opción A
 :   Una.

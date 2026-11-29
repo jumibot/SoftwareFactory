@@ -145,8 +145,12 @@ def numero_tarea(datos: dict) -> str:
 OPCIONES_TARJETA = {"color", "icono", "pregunta", "opcion", "titulo"}
 
 # «::: preguntas»: cada tarjeta es una pregunta con opciones («Opción A» / «:   …»), recomendación y estado.
-ESTADOS = {"abierta": "Abierta", "decidida": "Decidida", "separada": "Separada"}
+# Solo se ven las abiertas y las decididas o separadas que aún no están aplicadas en el documento («por-aplicar»):
+# una decidida o separada ya está en el texto, en el historial y en sf/decisiones, y no sale (decisión 511).
+ESTADOS = {"abierta": "Abierta", "por-aplicar": "Por aplicar", "decidida": "Decidida", "separada": "Separada"}
+OCULTOS = {"decidida", "separada"}
 OPCIONES_PREGUNTA = {"icono", "estado", "recomendada", "elegida", "destino"}
+OCULTAS: set[str] = set()  # los id de las preguntas que no salen: sus opciones en su sitio dejan de serlo
 
 
 def svg_icono(icono: str) -> str:
@@ -159,19 +163,26 @@ def opciones_pregunta(opciones: dict, titulo: str) -> tuple[str, str, str]:
     estado = opciones.get("estado", "abierta").lower()
     if estado not in ESTADOS:
         sys.exit(f"Estado de pregunta no válido: «{estado}» en «{titulo}». Posibles: {', '.join(ESTADOS)}.")
-    if "elegida" in opciones and estado != "decidida":
-        sys.exit(f"«elegida» solo vale con estado=decidida: «{titulo}».")
-    if "destino" in opciones and estado != "separada":
-        sys.exit(f"«destino» solo vale con estado=separada: «{titulo}».")
+    if "elegida" in opciones and estado not in ("decidida", "por-aplicar"):
+        sys.exit(f"«elegida» solo vale con estado=decidida o estado=por-aplicar: «{titulo}».")
+    if "destino" in opciones and estado not in ("separada", "por-aplicar"):
+        sys.exit(f"«destino» solo vale con estado=separada o estado=por-aplicar: «{titulo}».")
+    if estado == "por-aplicar" and ("elegida" in opciones) == ("destino" in opciones):
+        sys.exit(f"Una pregunta por aplicar lleva «elegida=…» (decidida) o «destino=…» (separada): «{titulo}».")
     if estado == "abierta" and "recomendada" not in opciones:
         print(f"Aviso: la pregunta «{titulo}» está abierta y no tiene opción recomendada (recomendada=…).", file=sys.stderr)
-    marca = ESTADOS[estado]
-    if estado == "decidida" and opciones.get("elegida"):
+    # Por aplicar: con la marca y el aspecto de la decidida o la separada que es, y «por aplicar» detrás.
+    clase = ("decidida" if "elegida" in opciones else "separada") if estado == "por-aplicar" else estado
+    marca = ESTADOS[clase]
+    if opciones.get("elegida"):
         marca += f" · {opciones['elegida']}"
-    elif estado == "separada" and opciones.get("destino"):
+    elif opciones.get("destino"):
         marca += f" · {opciones['destino'].replace('_', ' ')}"
+    if estado == "por-aplicar":
+        marca += " · por aplicar"
+        clase += " por-aplicar"
     datos = "".join(f' data-{k}="{esc(opciones[k])}"' for k in ("recomendada", "elegida") if opciones.get(k))
-    return f" pregunta {estado}", datos, f'<span class="estado-pregunta {estado}">{esc(marca)}</span>'
+    return f" pregunta {clase}", datos, f'<span class="estado-pregunta {clase}">{esc(marca)}</span>'
 
 
 def tarjeta(clase: str, piezas: list, plegable: bool, pregunta: bool = False) -> list[str]:
@@ -197,6 +208,13 @@ def tarjeta(clase: str, piezas: list, plegable: bool, pregunta: bool = False) ->
             sys.exit(f"Una {que} empieza por su título ### o ####: «{titulo}»")
         nivel, texto, ident = t.group(1), t.group(2), t.group(3)
     ident = re.search(r"#([\w-]+)", ident).group(1) if ident else ""
+    if pregunta and opciones.get("estado", "abierta").lower() in OCULTOS:
+        # Decidida o separada y ya aplicada: no sale (decisión 511). Su ancla queda, para los enlaces que la citan.
+        opciones_pregunta(opciones, texto)  # se valida igual
+        if not ident:
+            return []
+        OCULTAS.add(ident)
+        return ["", f'<div class="pregunta-aplicada" id="{ident}"></div>', ""]
     estilo, clases, datos, marca = "", clase + " con-cabecera", "", ""
     color = opciones.get("color")
     if color:
@@ -300,11 +318,18 @@ def emitir(nodos: list) -> list[str]:
             plegables = "plegables" in opciones
             intro, piezas = trocear(hijos, por_titulo=True)
             out += emitir(intro)
-            out += abre(f"{'tarjetas preguntas' if tipo == 'preguntas' else tipo} cols-{cols}")
             clase = "tarjeta ficha" if tipo == "fichas" else "tarjeta"
-            for p in piezas:
-                out += tarjeta(clase, p, plegables, pregunta=tipo == "preguntas")
-            out += cierra()
+            hechas = [tarjeta(clase, p, plegables, pregunta=tipo == "preguntas") for p in piezas]
+            # Las anclas de las preguntas que no salen van fuera de la rejilla; sin ninguna tarjeta, no hay rejilla.
+            visibles = [h for h in hechas if any(x.startswith(("<article", "<details")) for x in h)]
+            for h in hechas:
+                if h not in visibles:
+                    out += h
+            if visibles or not piezas:
+                out += abre(f"{'tarjetas preguntas' if tipo == 'preguntas' else tipo} cols-{cols}")
+                for h in visibles:
+                    out += h
+                out += cierra()
         elif tipo == "columnas":
             _, piezas = trocear(hijos, por_titulo=False)
             opciones = args.split()
@@ -612,9 +637,19 @@ def cabecera_seccion(linea: str) -> tuple[str, str, str, str]:
 # en el título) lleva la clase «pendientes»: cada punto suyo (cada ### o, sin ###, cada elemento de sus listas) sale en
 # «Preguntas» de la barra y se contesta con texto libre (respuestas.js). Si ya lleva «::: preguntas», son ellas.
 RE_TITULO_PENDIENTES = re.compile(r"^(pendientes?|por decidir|lo que queda por decidir|queda por decidir)\b", re.I)
-RE_PREGUNTA = re.compile(r'class="tarjeta[^"]*\bpregunta\b')
+RE_PREGUNTA = re.compile(r'class="(?:tarjeta[^"]*\bpregunta\b|pregunta-aplicada")')
 RE_INSITU = re.compile(r'\sdata-pregunta="[^"]+"[^>]*\sdata-opcion="|\sdata-opcion="[^"]+"[^>]*\sdata-pregunta="')
 RE_PENDIENTES = re.compile(r'<details class="seccion\b[^"]*\bpendientes\b')
+
+
+def sin_opciones_de_ocultas(html: str) -> str:
+    """Una opción en su sitio (data-pregunta y data-opcion) de una pregunta que ya no sale deja de serlo (decisión 511)."""
+    def etiqueta(m):
+        t = m.group(0)
+        if re.search(r'\sdata-pregunta="([^"]*)"', t).group(1) not in OCULTAS:
+            return t
+        return re.sub(r'\sdata-(?:pregunta|opcion|titulo)="[^"]*"', "", t)
+    return re.sub(r'<[a-zA-Z][^<>]*\sdata-pregunta="[^"]*"[^<>]*>', etiqueta, html) if OCULTAS else html
 
 
 def titulo_de_pendientes(etiqueta: str, titulo: str) -> bool:
@@ -840,6 +875,7 @@ def elegir_tema(args, identidad: dict, ruta_id: Path | None, src: Path, ruta_est
 
 def main():
     global PERMITIDOS, NOMBRE_PERFIL, CARPETA_DOC, SUBSECCIONES, ANCLAS
+    OCULTAS.clear()
     ap = argparse.ArgumentParser(description="Documento .md → HTML editorial (generador común de crear_documentos)")
     ap.add_argument("md")
     ap.add_argument("--perfil", default=None, help="perfil.json del tipo de documento (lo pasa el generador de cada skill de tipo)")
@@ -1036,6 +1072,7 @@ def main():
 
     cuerpo = "".join(seccion(n, e, t, i, md, estilo) for n, ((e, t, _, i), md) in enumerate(secciones, 1))
     cuerpo = estilo_proyecto.aplicar_diagramas(colores_al_tema(etiquetar_tablas(cuerpo), tema), estilo)
+    cuerpo = sin_opciones_de_ocultas(cuerpo)
     portada_y_cuerpo = "".join(p) + avisos + cuerpo  # un .lector o una escena pueden ir antes de la primera sección
     css_narrativa = "\n  " + bloque_kit(NARRATIVA_CSS) if USA_NARRATIVA.search(portada_y_cuerpo) else ""
     js = "\n" + bloque_kit("skills/crear_documentos/assets/plegado.js") + kit_scripts() if secciones else ""

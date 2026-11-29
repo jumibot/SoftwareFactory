@@ -103,7 +103,7 @@ Opción B
 Recomendación
 :   **A.** Porque sí.
 
-### 2 · Decidida {estado=decidida recomendada=A elegida=B}
+### 2 · Decidida por aplicar {estado=por-aplicar recomendada=A elegida=B}
 
 Opción A
 :   Uno.
@@ -114,7 +114,7 @@ Opción B
 Decisión
 :   B.
 
-### 3 · Separada {estado=separada destino=tarea_303 recomendada=A}
+### 3 · Separada por aplicar {estado=por-aplicar destino=tarea_303 recomendada=A}
 
 Opción A
 :   Uno.
@@ -132,8 +132,9 @@ class Preguntas(Base):
         self.assertIn('<div class="tarjetas preguntas cols-2">', h)
         self.assertRegex(h, r'<details class="tarjeta con-cabecera pregunta abierta plegable"[^>]*id="p1"')
         self.assertIn('<span class="estado-pregunta abierta">Abierta</span>', h)
-        self.assertIn('<span class="estado-pregunta decidida">Decidida · B</span>', h)
-        self.assertIn('<span class="estado-pregunta separada">Separada · tarea 303</span>', h)
+        self.assertIn('<span class="estado-pregunta decidida por-aplicar">Decidida · B · por aplicar</span>', h)
+        self.assertIn('<span class="estado-pregunta separada por-aplicar">Separada · tarea 303 · por aplicar</span>', h)
+        self.assertRegex(h, r'<details class="tarjeta con-cabecera pregunta decidida por-aplicar plegable"')
         self.assertIn('<dt class="opcion recomendada">Opción A<span class="marca-opcion recomendada">Recomendada</span></dt>', h)
         self.assertIn('<dt class="opcion elegida">Opción B<span class="marca-opcion elegida">Elegida</span></dt>', h)
         self.assertIn('<dd class="opcion recomendada descartada">', h)
@@ -146,10 +147,33 @@ class Preguntas(Base):
         self.assertIn('no tiene «Opción C»', e)
         e = self.generar("::: preguntas\n\n### P {elegida=A}\n\nOpción A\n:   x\n\n:::\n", ok=False, generador=INFORME)
         self.assertIn('solo vale con estado=decidida', e)
+        e = self.generar("::: preguntas\n\n### P {estado=por-aplicar}\n\nOpción A\n:   x\n\n:::\n", ok=False, generador=INFORME)
+        self.assertIn('Una pregunta por aplicar lleva', e)
         e = self.generar("::: preguntas\n\n### P {estado=pendiente}\n\nOpción A\n:   x\n\n:::\n", ok=False, generador=INFORME)
         self.assertIn('Estado de pregunta no válido', e)
         e = self.generar("::: preguntas\n\n### P {color=verde}\n\nOpción A\n:   x\n\n:::\n", ok=False, generador=INFORME)
         self.assertIn('Opción de pregunta desconocida', e)
+
+    def test_las_decididas_y_separadas_ya_aplicadas_no_salen(self):
+        # Decisión 511: solo se ven las abiertas y las por aplicar; las demás dejan su ancla y nada más.
+        md = ("Un ejemplo\n{: data-pregunta=\"p4\" data-opcion=\"A\"}\n\n::: preguntas 2\n\n"
+              "### 1 · Abierta {recomendada=A} {: #p1}\n\nOpción A\n:   Uno.\n\nOpción B\n:   Dos.\n\n"
+              "### 4 · Ya decidida {estado=decidida elegida=A recomendada=A} {: #p4}\n\nOpción A\n:   Uno.\n\n"
+              "### 5 · Ya separada {estado=separada destino=tarea_9} {: #p5}\n\nOpción A\n:   Uno.\n\n"
+              "### Sin ancla {estado=decidida elegida=A}\n\nOpción A\n:   Uno.\n\n:::\n")
+        h = self.generar(md, generador=INFORME).split('<main')[1]
+        self.assertIn('id="p1"', h)
+        for texto in ('Ya decidida', 'Ya separada', 'Sin ancla', 'estado-pregunta decidida', 'estado-pregunta separada'):
+            self.assertNotIn(texto, h)
+        self.assertIn('<div class="pregunta-aplicada" id="p4"></div>', h)  # los enlaces a la pregunta siguen llevando
+        self.assertIn('<div class="pregunta-aplicada" id="p5"></div>', h)
+        self.assertNotIn('data-pregunta="p4"', h)  # su opción en su sitio deja de serlo
+        self.assertEqual(h.count('<div class="tarjetas preguntas cols-2">'), 1)
+        # Sin ninguna pregunta que se vea, no queda la rejilla vacía ni el kit de respuestas.
+        h = self.generar(md.replace("### 1 · Abierta {recomendada=A} {: #p1}", "### 1 · Abierta {estado=decidida elegida=A} {: #p1}"),
+                         generador=INFORME)
+        self.assertNotIn('tarjetas preguntas', h.split('<main')[1])
+        self.assertNotIn('data-kit="tools/kit_documentos/respuestas.js"', h)
 
     def test_aviso_sin_recomendacion(self):
         self.generar("::: preguntas\n\n### P\n\nOpción A\n:   x\n\n:::\n", generador=INFORME)

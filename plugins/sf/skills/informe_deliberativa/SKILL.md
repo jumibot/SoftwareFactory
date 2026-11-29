@@ -1,7 +1,7 @@
 ---
 name: informe_deliberativa
 user-invocable: false
-description: Crea o pone al día el informe de una tarea deliberativa de la Software Factory (investigar, deliberar, diseñar) — con la estructura fija de resumen, el análisis con cada pregunta junto a lo que pregunta, lo decidido, las separaciones propuestas y las tareas que salen — y con las preguntas como fichas con opciones, recomendación destacada y estado (abierta, decidida, separada), reunidas en «Preguntas» de la barra, al día con cada respuesta del propietario. Cada vuelta sube la versión, respalda la anterior en _respaldo/ y regenera el HTML. Úsala cuando una tarea deliberativa escriba o actualice su informe, cuando haya que registrar en él una respuesta, una decisión o una separación, o al pasar un informe antiguo a este formato. Usa el generador y los recursos comunes de crear_documentos.
+description: Crea o pone al día el informe de una tarea deliberativa de la Software Factory (investigar, deliberar, diseñar) — con la estructura fija de resumen, el análisis con cada pregunta junto a lo que pregunta, lo decidido, las separaciones propuestas y las tareas que salen — y con las preguntas como fichas con opciones, recomendación destacada y estado (abierta, por aplicar, decidida, separada; las decididas y separadas ya aplicadas no salen), reunidas en «Preguntas» de la barra, al día con cada respuesta del propietario. Cada vuelta sube la versión, respalda la anterior en _respaldo/ y regenera el HTML. Úsala cuando una tarea deliberativa escriba o actualice su informe, cuando haya que registrar en él una respuesta, una decisión o una separación, o al pasar un informe antiguo a este formato. Usa el generador y los recursos comunes de crear_documentos.
 ---
 
 # Informe de una deliberativa
@@ -78,18 +78,19 @@ Recomendación
 - **Recomendación** con su porqué en una frase, y `recomendada=A` en el título para que se destaque. Toda pregunta abierta lleva recomendación; el generador avisa si falta.
 - **Estado**, al día con cada respuesta:
   - `estado=abierta` (por defecto): se espera la respuesta;
-  - `estado=decidida elegida=B`: con un campo `Decisión` que dice lo elegido, con sus matices, y el número de la decisión registrada; la opción elegida se marca y las demás pasan a gris;
-  - `estado=separada destino=tarea_303`: se fue a otra tarea (el `_` se lee como espacio en la marca). Sigue en el informe para que la tarea de destino la enlace.
+  - `estado=decidida elegida=B`: con un campo `Decisión` que dice lo elegido, con sus matices, y el número de la decisión registrada. Ya aplicada en el informe: no sale (decisión 511);
+  - `estado=separada destino=tarea_303`: se fue a otra tarea, que ya existe (el `_` se lee como espacio). Tampoco sale;
+  - `estado=por-aplicar elegida=B` o `estado=por-aplicar destino=tarea_303`: decidida o separada, pero aún no aplicada en el informe. Sale con su marca («Decidida · B · por aplicar»), la elegida destacada y las demás en gris.
 - Las preguntas que dependen de otra se dicen en su contexto, con enlace a la otra.
 
-Cuando una pregunta se decide o se separa, su tarjeta se queda en su sitio con el estado nuevo, y la decisión pasa también a la tabla de «Decidido». El resumen dice cuántas siguen abiertas.
+Cuando una pregunta se decide o se separa, la vuelta la aplica: el texto recoge lo elegido, la decisión pasa a la tabla de «Decidido» (o la separación a «Separar») y la pregunta queda `decidida` (o `separada`), sin tarjeta (decisión 511). Su `.md` la conserva, y su ancla `#pN` sigue valiendo para los enlaces. Solo si la aplicación no cabe en esa vuelta, queda `por-aplicar` hasta que se aplique. El resumen dice cuántas siguen abiertas.
 
 ## Cada vuelta
 
 Cada respuesta del propietario, o cada avance del análisis que cambie el informe, es una vuelta:
 
 1. **Respaldar** la versión que se va a sustituir: `python -I -X utf8 <skills>/crear_documentos/scripts/respaldar.py <informe>.md <motivo>` («Antes de sustituir un documento, se respalda en _respaldo/», 217).
-2. **Escribir** los cambios: el estado de las preguntas respondidas, «Decidido», las separaciones y las tareas, y el resumen. **Subir la versión** en la cabecera (2.5 → 2.6; el primer número cuando cambia la estructura del informe) y poner al día el `estado`.
+2. **Escribir** los cambios: lo elegido en el texto y el estado de las preguntas respondidas (`decidida` o `separada` ya aplicadas, sin tarjeta), «Decidido», las separaciones y las tareas, y el resumen. **Subir la versión** en la cabecera (2.5 → 2.6; el primer número cuando cambia la estructura del informe) y poner al día el `estado`.
 3. **Regenerar el HTML** en el mismo cambio («Cada cambio de un .md regenera su HTML», 220), con el kit actual aunque el cambio sea pequeño; si su maqueta no lo admite, se dice (488):
 
    ```bash
@@ -104,6 +105,7 @@ Cada respuesta del propietario, o cada avance del análisis que cambie el inform
 La de `crear_documentos` («Comprobación») y, además:
 
 - cada pregunta abierta tiene al menos dos opciones y una recomendada; ninguna decidida sin `elegida` ni separada sin `destino`;
+- ninguna `por-aplicar` que la vuelta ya haya aplicado: pasa a `decidida` o `separada` (decisión 511);
 - cada pregunta se entiende leída sola, sin nada de antes, y ningún número de decisión o de tarea hace de sujeto;
 - cada pregunta está junto a lo que pregunta, no reunida al final;
 - las cuentas del resumen (preguntas abiertas, separaciones, tareas) coinciden con el informe;

@@ -177,7 +177,7 @@ Pautas para el ciclo de ajustes:
 - **Los mensajes que llegan a mitad del trabajo se incorporan** en la misma pasada, avisando en una línea de cómo se ha hecho.
 - **Si el autor interrumpe o rechaza una acción**, detenerse y no repetirla. Comprobar si llegó a aplicarse en parte y contarlo.
 - **Palabras ambiguas o erratas**: aplicar la lectura más plausible y decirlo.
-- **Cada pasada:** aplicar, regenerar, comprobar con la orden (paso 6) e informar en pocas líneas de qué ha cambiado y qué queda pendiente.
+- **Cada pasada:** aplicar, regenerar, comprobar con la orden (paso 6) e informar en pocas líneas de qué ha cambiado y qué queda pendiente. Una pregunta ya decidida y aplicada no se queda como tarjeta: en una ficha, `estado=decidida`, que no sale; en su sitio o pendiente, se quita del texto (decisión 511, en `crear_documentos`, «Preguntas»).
 - **Al tocar un documento, se regenera con el kit actual**, aunque el cambio sea pequeño; si su maqueta no lo admite, se dice (`crear_documentos`, 488).
 - Las propuestas nuevas (una sección, un gráfico) se ofrecen en una línea y se espera el sí.
 

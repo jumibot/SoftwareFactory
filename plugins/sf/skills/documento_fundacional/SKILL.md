@@ -93,7 +93,8 @@ Si el proyecto necesita una sección que no está aquí, se propone al autor ant
 3. **Investigar las evidencias** que falten (con permiso para buscar), con su fuente exacta.
 4. **Escribir el `.md`** con los recursos de abajo, ya en la primera versión (`crear_documentos`, «Desde la primera versión»), y generar el `.html`. Antes de sustituir una versión, se respalda en `_respaldo/` (`crear_documentos`, «Respaldar»).
 5. **Verificar** (ver «Comprobación») y entregar con un resumen: qué contiene, qué es ilustrativo, qué evidencias faltan y qué conviene que valide un experto.
-6. **Afinar con el autor.** Cada corrección general se añade a esta skill, o a `crear_documentos` si es de un recurso o del diseño común; la propia del proyecto, a las reglas de su identidad. Avisar en una línea de qué se ha añadido y dónde.
+6. **Aplicar las respuestas** a sus preguntas (en su sitio o pendientes): lo decidido pasa al texto y la pregunta se quita en la misma vuelta; lo decidido sigue en el historial de versiones y en `sf/decisiones/` (decisión 511, en `crear_documentos`, «Preguntas»).
+7. **Afinar con el autor.** Cada corrección general se añade a esta skill, o a `crear_documentos` si es de un recurso o del diseño común; la propia del proyecto, a las reglas de su identidad. Avisar en una línea de qué se ha añadido y dónde.
 
 Al **convertir un documento existente** (PDF, HTML, Word), se conserva todo su texto, sus referencias y sus enlaces. Se comprueba al final comparando las palabras del original con las del HTML generado: solo deben faltar las de la interfaz que se sustituye (menús, buscadores).
 

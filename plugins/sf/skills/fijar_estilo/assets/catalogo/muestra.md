@@ -65,7 +65,7 @@ Una pregunta decidida, un bloque de código y una cifra destacada.
 
 ::: preguntas 1
 
-### ¿Qué portada? {recomendada=A estado=decidida elegida=B}
+### ¿Qué portada? {recomendada=A estado=por-aplicar elegida=B}
 
 Opción A
 :   Clara, con el logo.

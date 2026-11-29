@@ -21,6 +21,7 @@ El porqué de cada regla de la skill, en el orden de sus secciones. Cada entrada
 - **Los diagramas toman el estilo del documento** («Los diagramas toman el estilo del documento; tinta, en el selector y en páginas sueltas», 307): se pintan con el papel, los colores, el acento y la letra del documento. El tema tinta queda para el selector de la herramienta y las páginas sueltas.
 - **La marca del lector, en los colores del logo** («Logo «/SF»: barra estrecha y empinada en morado claro», 255): la barra de «/SF» va en un morado más claro que las letras, para destacarla como la tecla de la orden; el lector lo repite.
 - **Los recursos de la visión, para todos** («Todos los recursos de la visión pasan al catálogo común», 308): los narrativos y los generales de la maqueta de la visión sirven a cualquier documento; la skill de cada tipo dice cuáles le convienen.
+- **Las preguntas ya decididas y aplicadas no salen** («Las preguntas decididas y ya aplicadas no salen como tarjetas en los documentos», 511): una tarjeta resuelta estorba la lectura y repite lo que el texto ya dice. Se marca con el estado y no borrándola del `.md`: así la próxima regeneración de cualquier documento la quita sola, el ancla sigue valiendo y la decidida sin aplicar tiene su estado propio, `por-aplicar`.
 
 ## Cuándo usar cada recurso
 

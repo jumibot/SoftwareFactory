@@ -4,6 +4,8 @@
  * · Cada pregunta abierta se contesta eligiendo una opción (su botón «Elegir», o pulsando la opción) y, si hace
  *   falta, un matiz. Lo elegido es un borrador del navegador (localStorage, por la ruta de la página sin el token):
  *   sigue ahí al abrirla otra vez. Una pregunta que el documento ya da por decidida o separada lo olvida.
+ * · Las decididas o separadas ya aplicadas no salen en el documento (decisión 511): tampoco en «Preguntas». Las que
+ *   están por aplicar salen con su marca y, en la lista, como «Por aplicar».
  * · Abierta por la SF (sf_proxy pone window.SF con el token), la barra fija lleva «Enviar todas»:
  *   manda todo lo elegido sin enviar en una sola petición numerada (POST api/respuestas, con el mensaje en «texto»),
  *   que llega al chat como mensaje del propietario. Lo ya enviado y sin cambios no se manda otra vez; lo cambiado
@@ -26,7 +28,7 @@
  *   hay, la pregunta sale igual en «Preguntas», con el nombre de data-titulo o de su sección.
  * No sale al imprimir ni en la copia que guarda «Guardar» de las herramientas. Sin JavaScript, el documento se lee igual. */
 (function () {
-  const VERSION = '1.14.0';
+  const VERSION = '1.15.0';
   let tarjetas = [...document.querySelectorAll('.tarjeta.pregunta')];
   const abiertas = tarjetas.filter(t => t.classList.contains('abierta'));
   // Los puntos de las secciones de pendientes: cada ### (o su subsección plegable) o, sin ###, cada elemento de sus listas.
@@ -345,7 +347,7 @@
       let estado, texto;
       if (p && SF) { estado = estadoDe(p) || 'abierta'; texto = estado === 'abierta' ? 'Sin contestar' : ESTADOS[estado]; }
       else if (p) { estado = 'abierta'; texto = 'Sin contestar'; }
-      else { const m = t.querySelector('.estado-pregunta:not(.sf-estado)'); texto = m ? limpio(m.textContent).split('·')[0].trim() : 'Decidida'; estado = /separ/i.test(texto) ? 'separada' : 'decidida'; }
+      else { const m = t.querySelector('.estado-pregunta:not(.sf-estado)'); texto = t.classList.contains('por-aplicar') ? 'Por aplicar' : m ? limpio(m.textContent).split('·')[0].trim() : 'Decidida'; estado = t.classList.contains('separada') || /separ/i.test(texto) ? 'separada' : 'decidida'; }
       const li = document.createElement('li');
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'sf-ir';
@@ -609,6 +611,8 @@
       }
       const vivas = new Set(preguntas.map(p => p.clave));
       for (const k of Object.keys(borrador.preguntas)) if (k.startsWith('pendiente:') && !vivas.has(k)) delete borrador.preguntas[k];
+      // Una que la versión nueva ya no trae (decidida y aplicada, decisión 511) olvida lo elegido.
+      for (const v of viejas || []) if (!vivas.has(v.clave)) delete borrador.preguntas[v.clave];
       preguntas.sort(enOrden);
       guardar(); pintar();
     },

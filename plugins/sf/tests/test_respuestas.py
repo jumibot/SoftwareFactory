@@ -200,7 +200,10 @@ class EnElNavegador(Navegador):
         self.assertEqual(p.locator('html').get_attribute('data-herramientas'), 'respuestas')
         self.assertIn('Enviar todas', barra.inner_text())
         self.assertTrue(p.locator('.sf-enviar').is_disabled())
-        self.assertEqual(p.locator('#p6 .sf-elegir').count(), 0)  # la decidida no se contesta
+        # La decidida y ya aplicada no sale (decisión 511): ni su tarjeta ni en «Preguntas»; su ancla, sí.
+        self.assertEqual(p.locator('.tarjeta#p6').count(), 0)
+        self.assertEqual(p.locator('.pregunta-aplicada#p6').count(), 1)
+        self.assertEqual(p.locator('.sf-lista .sf-ir-num').all_inner_texts(), ['7', '8'])
         p.locator('#p7 .sf-elegir', has_text='Elegir A').click()
         p.locator('#p8 dd.opcion').nth(0).click()  # pulsar en la opción también la elige
         p.locator('#p8 .sf-matiz textarea').fill('solo la primera vez')
@@ -372,6 +375,15 @@ class EnElNavegador(Navegador):
         self.assertNotIn('p7', guardado['preguntas'])
 
 
+    def test_una_por_aplicar_sale_y_no_se_contesta(self):
+        generar(self.md, MD.replace('{recomendada=A} {: #p7}', '{estado=por-aplicar elegida=A recomendada=A} {: #p7}'))
+        p, _ = self.abrir()
+        self.assertEqual(p.locator('#p7 .estado-pregunta:not(.sf-estado)').inner_text(), 'Decidida · A · por aplicar')
+        self.assertEqual(p.locator('#p7 .sf-elegir').count(), 0)
+        self.assertEqual(p.locator('.sf-lista .sf-ir-num').all_inner_texts(), ['7', '8'])
+        self.assertEqual(p.locator('.sf-lista .sf-ir-estado').first.inner_text(), 'Por aplicar')
+
+
 class SePoneAlDia(Navegador):
     """Decisión 419: la página pregunta a sf_proxy cada pocos segundos y se pone al día en su sitio."""
 
@@ -404,15 +416,16 @@ class SePoneAlDia(Navegador):
         self.assertEqual(p.locator('.sf-toast-si').inner_text(), 'Actualizar')
         # Antes de actualizar, dice qué trae: la sección y, dentro, las preguntas que cambian y la que se añade.
         self.assertEqual(p.locator('.sf-toast-cambios li').all_inner_texts(),
-                         ['«Lo que falta»: cambia pregunta «Cómo se envía (7)», pregunta «Si recibe (8)», se añade pregunta «Nueva (9)»'])
+                         ['«Lo que falta»: cambia pregunta «Si recibe (8)», se añade pregunta «Nueva (9)», se quita pregunta «Cómo se envía (7)»'])
         self.assertEqual(p.locator('.sf-nueva').count(), 0)
         self.assertTrue(p.evaluate('window.sinRecargar === true'))
         p.locator('.sf-toast-si').click()
-        # Se sustituye solo la sección que cambió, en su sitio, sin recargar: la 7 decidida y sin botones; la 8, con su nota
-        # y lo enviado intacto; la 9, nueva.
+        # Se sustituye solo la sección que cambió, en su sitio, sin recargar: la 7, decidida, ya no sale (decisión 511) ni
+        # en «Preguntas», y deja su ancla; la 8, con su nota y lo enviado intacto; la 9, nueva.
         p.wait_for_selector('#p9 .sf-elegir', timeout=8000)
-        self.assertEqual(p.locator('#p7 .estado-pregunta').inner_text(), 'Decidida · A')
-        self.assertEqual(p.locator('#p7 .sf-elegir').count(), 0)
+        self.assertEqual(p.locator('.tarjeta#p7').count(), 0)
+        self.assertEqual(p.locator('.pregunta-aplicada#p7').count(), 1)
+        self.assertEqual(p.locator('.sf-lista .sf-ir-num').all_inner_texts(), ['8', '9'])
         self.assertIn('ha cambiado en la versión nueva', p.locator('#p8 .sf-pie-ficha').inner_text())
         self.assertEqual(p.locator('#p8 .sf-estado').inner_text(), 'Enviada · B')
         self.assertTrue(p.evaluate('window.sinRecargar === true'))
