@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 514 | 2026-11-29 | [Sin HTML para el material de trabajo de la SF](514-2026-11-29-sin-html-para-el-material-de-trabajo-de-la-sf.md) |
 | 513 | 2026-11-29 | [En un documento, el mismo tipo de contenido va con el mismo recurso](513-2026-11-29-en-un-documento-el-mismo-tipo-de-contenido-va-con-el-mismo-recurso.md) |
 | 512 | 2026-11-29 | [«Cómo funciona la SF» cuenta las mejoras decididas de las páginas como por hacer hasta que estén programadas](512-2026-11-29-como-funciona-la-sf-cuenta-las-mejoras-decididas-de-las-paginas-como-por-hacer-hasta-que-esten-programadas.md) |
 | 511 | 2026-11-29 | [Las preguntas decididas y ya aplicadas no salen como tarjetas en los documentos](511-2026-11-29-las-preguntas-decididas-y-ya-aplicadas-no-salen-como-tarjetas-en-los-documentos.md) |
