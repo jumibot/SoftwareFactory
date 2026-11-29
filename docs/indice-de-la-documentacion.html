@@ -216,7 +216,8 @@ button:disabled { opacity: .45; cursor: default; }
 .metrica { font-size: .875rem !important; color: var(--texto-suave); }
 .metrica strong { display: block; font-family: var(--fuente-titulos); font-size: 2rem; line-height: 1.15; color: var(--primario-texto, var(--primario));
                   font-variant-numeric: tabular-nums; }
-.metricas { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .8rem 1.4rem; margin: .6rem 0 1rem; }
+.metricas { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 13rem)); justify-content: center; gap: 1rem 1.6rem;
+            margin: 1.75rem 0 2rem; text-align: center; }
 .metricas > .metrica { margin: 0; min-width: 0; }
 .columnas { display: grid; gap: 1rem; margin: .6rem 0 .8rem; }
 .columnas.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -479,138 +480,7 @@ pre code .sx-c { color: var(--sx-comentario); font-style: italic; }
 }
 
   </style>
-  <style data-kit="skills/crear_documentos/assets/narrativa.css">
-/* Recursos que vienen de la maqueta de la visión, en el catálogo común (decisión 308): los narrativos (escena con sus
- * turnos, caso conductor, expediente, aviso de ficción) y los generales (ficha con <dl> y su estado acordado,
- * comparativa de versiones, preguntas frecuentes, ejemplo narrado), las subsecciones plegables (### abiertas, ####
- * plegadas) y los gráficos anchos que se desplazan en el móvil. El generador lo añade solo si el documento los usa.
- * Colores y tipografías: variables del estilo o del tema del proyecto. */
-
-/* Tres niveles de lectura: la narración, en la letra de texto; las escenas dialogadas, en la letra de escena, con
- * etiqueta, margen lateral y fondo suave; los datos del caso, fuentes y evidencias, compactos y con cifras tabulares. */
-.escena { font-family: var(--fuente-escena); background: var(--fondo-suave); border-left: 3px solid var(--tenue);
-          border-radius: 0 var(--esquinas, 12px) var(--esquinas, 12px) 0; padding: 1rem 1.4rem .9rem; margin: 1.8rem 0; }
-.escena p { margin: 0; }
-.escena-etiqueta { font-family: var(--fuente-texto); font-size: .8125rem; font-weight: 700; letter-spacing: .09em;
-                   text-transform: uppercase; color: var(--primario-texto, var(--primario)); margin-bottom: .35rem !important; }
-.escena-contexto { font-size: .95rem; color: var(--texto-suave); line-height: 1.5; margin-bottom: .6rem !important; }
-.turno { display: grid; grid-template-columns: 9.5rem 1fr; gap: .15rem 1.1rem; padding: .6rem 0; border-top: 1px solid var(--linea); }
-.ponente { font-family: var(--fuente-texto); font-size: .8125rem; font-weight: 700; color: var(--tinta-oscura); line-height: 1.35; padding-top: .2rem; }
-.ponente small { display: block; font-weight: 400; color: var(--texto-suave); font-size: .8125rem; }
-.turno > p:last-child { font-size: 1.04rem; line-height: 1.6; color: var(--texto); }
-.turno.sistema .ponente { color: var(--texto-suave); }
-.turno.sistema > p:last-child { font-family: var(--fuente-texto); font-size: .9rem; color: var(--texto-suave); font-variant-numeric: tabular-nums; }
-.escena-pie { font-family: var(--fuente-texto); font-size: .8125rem; color: var(--texto-suave); border-top: 1px solid var(--linea);
-              padding-top: .5rem; margin-top: .1rem !important; }
-
-/* Hilo conductor: la narración del caso, en cursiva, en un recuadro claro con la etiqueta «El caso». */
-.caso, .expediente { background: var(--fondo-suave); border: 1px solid var(--linea); border-radius: var(--esquinas, 10px);
-                     padding: .9rem 1.3rem 1rem; margin: 1.4rem 0 1.6rem; }
-.caso-etiqueta, .expediente b:first-child { display: block; font-size: .8125rem; font-weight: 700; letter-spacing: .09em;
-                                            text-transform: uppercase; color: var(--tinta-oscura); margin: 0 0 .35rem; font-style: normal; }
-.caso p { margin: 0; }
-.caso p + p { margin-top: .6rem; }
-.caso > p:not(.caso-etiqueta) { font-size: 1.08rem; line-height: 1.65; color: var(--texto); font-style: italic; }
-.expediente { font-size: .92rem; font-variant-numeric: tabular-nums; color: var(--texto); padding: .6rem 1.3rem .7rem; }
-
-/* Aviso de ficción: al principio del documento, antes del prólogo. */
-.aviso-ficcion { border-left: 4px solid #b91c1c; background: color-mix(in srgb, #b91c1c 7%, var(--pagina));
-                 border-radius: 0 var(--esquinas, 8px) var(--esquinas, 8px) 0; padding: .7rem 1.1rem; margin: .4rem 0 1.4rem;
-                 font-size: .92rem; line-height: 1.55; color: var(--texto); }
-.aviso-ficcion p { margin: 0; }
-.aviso-ficcion p + p { margin-top: .4rem; }
-
-/* Ficha de datos: <div class="ficha"> con una lista <dl>; dt.acordado marca el estado final y dt.evidencia la solidez
- * de la evidencia. No es la tarjeta de «::: fichas» (.tarjeta.ficha). */
-div.ficha:not(.tarjeta) { border: 1px solid var(--borde); border-radius: var(--esquinas, 12px); padding: .9rem 1.2rem; margin: 1.6rem 0; font-size: .92rem; }
-.ficha-titulo { font-family: var(--fuente-titulos); font-weight: 600; color: var(--tinta-oscura); font-size: 1.02rem; margin: 0 0 .5rem; }
-div.ficha:not(.tarjeta) dl { display: grid; grid-template-columns: 11rem 1fr; margin: 0; }
-div.ficha:not(.tarjeta) dt, div.ficha:not(.tarjeta) dd { margin: 0; padding: .42rem 0; border-top: 1px solid var(--linea); }
-div.ficha:not(.tarjeta) dt { font-size: .8125rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--texto-suave); padding-top: .55rem; }
-div.ficha:not(.tarjeta) dt.acordado, div.ficha:not(.tarjeta) dd.acordado { border-top: 2px solid var(--primario); }
-div.ficha:not(.tarjeta) dt.acordado { color: var(--primario-texto, var(--primario)); }
-div.ficha:not(.tarjeta) dt.evidencia { color: var(--acento); }
-
-/* Comparativa de versiones en tarjetas: una por idea y, dentro, una subtarjeta por versión (data-version) con el texto
- * y el comentario de lo que cambió. 4 columnas (o --cols) en escritorio, 2 en tableta y 1 en móvil. */
-.comparativa { margin: 1.6rem 0 1.4rem; font-size: .9rem; }
-.cmp-cab { display: none; }
-.cmp-fila { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: .7rem; background: var(--pagina);
-            border: 1px solid var(--linea); border-radius: var(--esquinas, 12px); padding: 1rem 1.05rem 1.05rem; margin-bottom: 1rem; }
-.cmp-idea { grid-column: 1 / -1; margin: 0 0 .1rem; font-family: var(--fuente-titulos); font-size: .8125rem; font-weight: 700;
-            letter-spacing: .07em; text-transform: uppercase; color: var(--primario-texto, var(--primario)); }
-.cmp-celda { background: var(--fondo); border-radius: 8px; padding: .7rem .8rem .75rem; min-width: 0; }
-.cmp-celda[data-version^="Original"] { background: transparent; border: 1px dashed var(--tenue); }
-.cmp-celda::before { content: attr(data-version); display: block; font-size: .8125rem; font-weight: 700; color: var(--tinta-oscura);
-                     margin-bottom: .35rem; letter-spacing: .02em; }
-.cmp-celda p { margin: 0; }
-.cmp-texto { font-size: .9rem; line-height: 1.5; color: var(--texto); }
-.cmp-texto + .cmp-texto { margin-top: .2rem !important; }
-.cmp-nota { margin-top: .6rem !important; padding-top: .5rem; border-top: 1px solid var(--linea); font-size: .8125rem;
-            line-height: 1.45; color: var(--texto-suave); }
-.cmp-vacia .cmp-texto { color: var(--texto-suave); font-style: italic; }
-.cmp-pie { background: var(--fondo); }
-.cmp-pie .cmp-celda { background: var(--pagina); }
-.cmp-pie .cmp-texto { font-variant-numeric: tabular-nums; font-weight: 700; font-size: .95rem; }
-@media (max-width: 1000px) { .cmp-fila { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .cmp-fila { grid-template-columns: 1fr; } }
-
-/* Preguntas frecuentes: <dl class="faq">, pregunta en <dt> y respuesta en <dd>, sin cabecera ni franjas. */
-dl.faq { margin: .6rem 0 1.2rem; }
-dl.faq dt { font-weight: 600; color: var(--tinta-oscura); margin: 1rem 0 .15rem; }
-dl.faq dt:first-child { margin-top: 0; }
-dl.faq dd { margin: 0; color: var(--texto); }
-
-/* Ejemplo narrado: un caso real contado en prosa, en un recuadro como el del código. */
-.ejemplo { background: var(--fondo-suave); border: 1px solid var(--linea); border-radius: var(--esquinas, 6px);
-           padding: 1rem 1.2rem; margin: 1rem 0 1.4rem; }
-.ejemplo p { margin: 0 0 .6rem; }
-.ejemplo p:last-child { margin-bottom: 0; }
-
-/* Subsecciones plegables (perfil con «subsecciones»: «plegables»): cada ### abierta y cada #### plegada, con la misma
- * convención que las herramientas: ▸ plegado, ▾ abierto. El símbolo es un triángulo sólido en primario-linea, justo
- * detrás de la última palabra del título (decisión 481). */
-.subseccion { margin: 2.4rem 0 0; }
-/* La primera, pegada a su sección: justo tras el título o tras la entradilla, con menos aire. */
-.seccion-cuerpo > .subseccion:first-child { margin-top: .6rem; }
-.seccion-cuerpo > .entradilla + .subseccion { margin-top: 1.6rem; }
-.subsubseccion { margin: .55rem 0 0; }
-.subseccion-summary, .subsubseccion-summary { display: flex; align-items: center; gap: .35rem; cursor: pointer; list-style: none;
-                                              user-select: none; text-wrap: balance; min-height: 44px; }
-.subseccion-summary { font-family: var(--fuente-titulos); font-size: 1.22rem; line-height: 1.3; font-weight: 650;
-                      color: var(--tinta-oscura); margin: .4rem 0 .3rem; }
-.subsubseccion-summary { font-size: 1rem; font-weight: 650; color: var(--tinta-oscura); margin: .2rem 0 .1rem; }
-.subseccion-summary::-webkit-details-marker, .subsubseccion-summary::-webkit-details-marker { display: none; }
-.subseccion-summary::marker, .subsubseccion-summary::marker { content: ''; }
-.subseccion-summary::after, .subsubseccion-summary::after {
-  content: ""; flex: none; width: .8rem; height: .62rem; background: var(--primario-linea, var(--primario));
-  clip-path: polygon(0 0, 100% 0, 50% 100%); transform: rotate(-90deg); transition: transform .2s; }
-.subsubseccion-summary::after { width: .66rem; height: .5rem; }
-.subseccion[open] > .subseccion-summary::after, .subsubseccion[open] > .subsubseccion-summary::after { transform: none; }
-.subseccion-summary:is(:hover, :focus-visible), .subsubseccion-summary:is(:hover, :focus-visible) { color: var(--primario-texto, var(--primario)); }
-.subseccion-summary:focus-visible, .subsubseccion-summary:focus-visible { outline: 3px solid var(--primario); outline-offset: 3px; border-radius: 4px; }
-@media (prefers-reduced-motion: reduce) { .subseccion-summary::after, .subsubseccion-summary::after { transition: none; } }
-@media (forced-colors: active) { .subseccion-summary::after, .subsubseccion-summary::after { background: CanvasText; } }
-
-@media (max-width: 720px) {
-  .escena { padding: .9rem 1rem .8rem; }
-  .turno { grid-template-columns: 1fr; }
-  div.ficha:not(.tarjeta) dl { grid-template-columns: 1fr; }
-  div.ficha:not(.tarjeta) dd { border-top: none; padding-top: 0; }
-  /* Un gráfico ancho conserva un tamaño legible y se desplaza en horizontal, con su aviso; los verticales y las infografías caben. */
-  figure:not(.vertical):not(.diagrama):not(.infografia) { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  figure:not(.vertical):not(.diagrama):not(.infografia) > svg { min-width: 680px; }
-  figure:not(.vertical):not(.diagrama):not(.infografia)::before { content: 'Desliza para ver el gráfico completo →'; display: block;
-    font-size: .8125rem; color: var(--texto-suave); text-align: right; margin-bottom: .3rem; }
-  figure:not(.vertical):not(.diagrama):not(.infografia) figcaption { position: sticky; left: 0; max-width: calc(100vw - 2rem); text-align: left; }
-}
-@media print {
-  .subseccion-summary::after, .subsubseccion-summary::after { display: none; }
-  .escena, .caso, div.ficha:not(.tarjeta), .cmp-fila { break-inside: avoid; }
-  figure:not(.vertical):not(.diagrama):not(.infografia)::before { content: none; }
-}
-</style>
-  <style data-estilo="v6">
+  <style data-estilo="v8">
     code, pre, kbd, .formula { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; } .seccion-titulo::after { display: none; } :root { --esquinas: 6px; } .portada, .menu { border-bottom: 0; } .pie { border-top: 0; } .recuadro:not(.decision) { border-left: 0; border-radius: var(--esquinas, 8px); }
   </style>
   <style data-kit="tools/kit_documentos/herramientas.css">
@@ -1165,7 +1035,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <header class="portada oscura"><div class="portada-dentro"><p class="portada-estado">29/11/2026 · v3</p><p class="marca"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDggNjAiIHdpZHRoPSIxMDgiIGhlaWdodD0iNjAiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iU29mdHdhcmUgRmFjdG9yeSIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj4KPHJlY3QgeD0iMTIuMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTguMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIxOC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2YyZjJmMCIvPgo8cmVjdCB4PSIxMi4wIiB5PSIxMi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTguMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTIuMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjJmMmYwIi8+CjxyZWN0IHg9IjAuMCIgeT0iNDIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIzNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTIuMCIgeT0iMzYuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMzAuMCIgeT0iNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIzNi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0Mi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0OC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI1NC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3OC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI4NC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5MC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5Ni4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIxMDIuMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iMzAuMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjM2LjAiIHk9IjEyLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIxMi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzguMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjMwLjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iNi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjM2LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0Mi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNDguMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjU0LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIzMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzguMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9Ijg0LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5MC4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iOTYuMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjU0LjAiIHk9IjM2LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIzNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzIuMCIgeT0iMzYuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9Ijc4LjAiIHk9IjM2LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIzMC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iMzYuMCIgeT0iNDguMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjQyLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0OC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNTQuMCIgeT0iNDguMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjYwLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iNi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjcyLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3OC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPC9zdmc+Cg==" alt="" width="72" height="40">SoftwareFactory</p><h1 class="titular">Índice de la documentación</h1><p class="tipo-doc">Índice</p><div class="idea"><p>Índice de toda la documentación vigente de la SF: qué es cada documento y cuándo abrirlo.</p></div></div></header>
 <nav class="menu" aria-label="Secciones del documento"><div class="menu-dentro"><span class="menu-botones"><button type="button" class="plegar">Plegar todo</button><button type="button" class="imprimir" onclick="window.print()">Imprimir / PDF</button></span></div></nav>
 <div class="hoja">
-  <main id="contenido" tabindex="-1"><details class="seccion" id="documentos-de-entrada" open><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">01</span> Documentos de entrada</h2></summary><div class="seccion-cuerpo"><table>
+  <main id="contenido" tabindex="-1"><details class="seccion" id="documentos-de-entrada-5" open><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">01</span> Documentos de entrada (5)</h2></summary><div class="seccion-cuerpo"><table>
 <thead>
 <tr>
 <th>Documento</th>
@@ -1200,7 +1070,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <td data-label="Cuándo abrirlo">Al preparar a alguien que prueba la SF por primera vez.</td>
 </tr>
 </tbody>
-</table></div></details><details class="seccion" id="documentos-de-como-funciona"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">02</span> Documentos de cómo funciona</h2></summary><div class="seccion-cuerpo"><table>
+</table></div></details><details class="seccion" id="documentos-de-como-funciona-6"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">02</span> Documentos de cómo funciona (6)</h2></summary><div class="seccion-cuerpo"><table>
 <thead>
 <tr>
 <th>Documento</th>
@@ -1240,7 +1110,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <td data-label="Cuándo abrirlo">Al anotar una fricción del panel.</td>
 </tr>
 </tbody>
-</table></div></details><details class="seccion" id="documentos-de-metodo-y-proyecciones"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">03</span> Documentos de método y proyecciones</h2></summary><div class="seccion-cuerpo"><table>
+</table></div></details><details class="seccion" id="documentos-de-metodo-y-proyecciones-9"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">03</span> Documentos de método y proyecciones (9)</h2></summary><div class="seccion-cuerpo"><table>
 <thead>
 <tr>
 <th>Documento</th>
@@ -1295,99 +1165,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <td data-label="Cuándo abrirlo">Para enseñarlo a terceros.</td>
 </tr>
 </tbody>
-</table></div></details><details class="seccion" id="documentos-del-plugin"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">04</span> Documentos del plugin</h2></summary><div class="seccion-cuerpo"><div class="tarjetas cols-3">
-<article class="tarjeta con-cabecera con-color" style="--c:#1f7a7a;--c-oscuro:#144f4f;--c-borde:#bcd7d7;--c-suave:#e9f2f2;--c-oscuro-o:#579b9b;--c-borde-o:#3c6269;--c-suave-o:#2b394a">
-<div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="7" r="2.2"/><path d="M6 7.2v9.6M18 9.2c0 5-12 3-12 7.6"/></svg><h3 class="tarjeta-titulo">Orquestación</h3></div>
-<div class="tarjeta-cuerpo">
-<p><a href="../plugins/sf/skills/orquestacion/SKILL.md">orquestacion</a>: reglas del agente principal en cada mensaje.</p>
-</div>
-</article>
-<article class="tarjeta con-cabecera con-color" style="--c:#1f7a7a;--c-oscuro:#144f4f;--c-borde:#bcd7d7;--c-suave:#e9f2f2;--c-oscuro-o:#579b9b;--c-borde-o:#3c6269;--c-suave-o:#2b394a">
-<div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="7" r="2.2"/><path d="M6 7.2v9.6M18 9.2c0 5-12 3-12 7.6"/></svg><h3 class="tarjeta-titulo">Flujo de tareas</h3></div>
-<div class="tarjeta-cuerpo">
-<p><a href="../plugins/sf/skills/flujo_tareas/SKILL.md">flujo_tareas</a>: ciclo de vida de la cola y <code>cola.py</code>.</p>
-</div>
-</article>
-<article class="tarjeta con-cabecera con-color" style="--c:#1f7a7a;--c-oscuro:#144f4f;--c-borde:#bcd7d7;--c-suave:#e9f2f2;--c-oscuro-o:#579b9b;--c-borde-o:#3c6269;--c-suave-o:#2b394a">
-<div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="7" r="2.2"/><path d="M6 7.2v9.6M18 9.2c0 5-12 3-12 7.6"/></svg><h3 class="tarjeta-titulo">Método</h3></div>
-<div class="tarjeta-cuerpo">
-<p><a href="../plugins/sf/skills/metodologia/SKILL.md">metodologia</a>: fases, kanban y estructura documental.</p>
-</div>
-</article>
-<article class="tarjeta con-cabecera con-color" style="--c:#a6501a;--c-oscuro:#6c3411;--c-borde:#e4caba;--c-suave:#f6eee8;--c-oscuro-o:#be8059;--c-borde-o:#755345;--c-suave-o:#3c343f">
-<div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><h3 class="tarjeta-titulo">Incorporar proyecto</h3></div>
-<div class="tarjeta-cuerpo">
-<p><a href="../plugins/sf/skills/incorporar_proyecto_a_sf/SKILL.md">incorporar_proyecto_a_sf</a>: incorporar, poner al día o diagnosticar un proyecto.</p>
-</div>
-</article>
-<article class="tarjeta con-cabecera con-color" style="--c:#a6501a;--c-oscuro:#6c3411;--c-borde:#e4caba;--c-suave:#f6eee8;--c-oscuro-o:#be8059;--c-borde-o:#755345;--c-suave-o:#3c343f">
-<div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><h3 class="tarjeta-titulo">Configurar proyecto</h3></div>
-<div class="tarjeta-cuerpo">
-<p><a href="../plugins/sf/skills/configurar_proyecto/SKILL.md">configurar_proyecto</a>: cambiar <code>.sf/proyecto.json</code>.</p>
-</div>
-</article>
-<article class="tarjeta con-cabecera con-color" style="--c:#a6501a;--c-oscuro:#6c3411;--c-borde:#e4caba;--c-suave:#f6eee8;--c-oscuro-o:#be8059;--c-borde-o:#755345;--c-suave-o:#3c343f">
-<div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><h3 class="tarjeta-titulo">Comprobar instalación</h3></div>
-<div class="tarjeta-cuerpo">
-<p><a href="../plugins/sf/skills/comprobar_instalacion/SKILL.md">comprobar_instalacion</a>: revisar y arreglar el plugin y sus requisitos.</p>
-</div>
-</article>
-<article class="tarjeta con-cabecera con-color" style="--c:#1f812d;--c-oscuro:#14541d;--c-borde:#bcd9c0;--c-suave:#e9f2ea;--c-oscuro-o:#57a062;--c-borde-o:#3c654a;--c-suave-o:#2b3a40">
-<div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M8 13h8M8 17h6"/></svg><h3 class="tarjeta-titulo">Crear documentos</h3></div>
-<div class="tarjeta-cuerpo">
-<p><a href="../plugins/sf/skills/crear_documentos/SKILL.md">crear_documentos</a>: generador .md a HTML, recursos, temas y respaldo.</p>
-</div>
-</article>
-<article class="tarjeta con-cabecera con-color" style="--c:#1f812d;--c-oscuro:#14541d;--c-borde:#bcd9c0;--c-suave:#e9f2ea;--c-oscuro-o:#57a062;--c-borde-o:#3c654a;--c-suave-o:#2b3a40">
-<div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M8 13h8M8 17h6"/></svg><h3 class="tarjeta-titulo">Documento de visión</h3></div>
-<div class="tarjeta-cuerpo">
-<p><a href="../plugins/sf/skills/documento_vision/SKILL.md">documento_vision</a>: visión de primer nivel, en cuatro fases.</p>
-</div>
-</article>
-<article class="tarjeta con-cabecera con-color" style="--c:#1f812d;--c-oscuro:#14541d;--c-borde:#bcd9c0;--c-suave:#e9f2ea;--c-oscuro-o:#57a062;--c-borde-o:#3c654a;--c-suave-o:#2b3a40">
-<div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M8 13h8M8 17h6"/></svg><h3 class="tarjeta-titulo">Documento fundacional</h3></div>
-<div class="tarjeta-cuerpo">
-<p><a href="../plugins/sf/skills/documento_fundacional/SKILL.md">documento_fundacional</a>: presentación formal con evidencias.</p>
-</div>
-</article>
-<article class="tarjeta con-cabecera con-color" style="--c:#1f812d;--c-oscuro:#14541d;--c-borde:#bcd9c0;--c-suave:#e9f2ea;--c-oscuro-o:#57a062;--c-borde-o:#3c654a;--c-suave-o:#2b3a40">
-<div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M8 13h8M8 17h6"/></svg><h3 class="tarjeta-titulo">Informe deliberativo</h3></div>
-<div class="tarjeta-cuerpo">
-<p><a href="../plugins/sf/skills/informe_deliberativa/SKILL.md">informe_deliberativa</a>: informe con preguntas y respuestas en la página.</p>
-</div>
-</article>
-<article class="tarjeta con-cabecera con-color" style="--c:#1f812d;--c-oscuro:#14541d;--c-borde:#bcd9c0;--c-suave:#e9f2ea;--c-oscuro-o:#57a062;--c-borde-o:#3c654a;--c-suave-o:#2b3a40">
-<div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M8 13h8M8 17h6"/></svg><h3 class="tarjeta-titulo">Fijar estilo</h3></div>
-<div class="tarjeta-cuerpo">
-<p><a href="../plugins/sf/skills/fijar_estilo/SKILL.md">fijar_estilo</a>: estilo de los documentos de un proyecto.</p>
-</div>
-</article>
-<article class="tarjeta con-cabecera con-color" style="--c:#1f812d;--c-oscuro:#14541d;--c-borde:#bcd9c0;--c-suave:#e9f2ea;--c-oscuro-o:#57a062;--c-borde-o:#3c654a;--c-suave-o:#2b3a40">
-<div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M8 13h8M8 17h6"/></svg><h3 class="tarjeta-titulo">Diagramas</h3></div>
-<div class="tarjeta-cuerpo">
-<p><a href="../plugins/sf/skills/diagramas/SKILL.md">diagramas</a>: diagramas SVG con ficha por nodo.</p>
-</div>
-</article>
-<article class="tarjeta con-cabecera con-color" style="--c:#be185d;--c-oscuro:#7c103c;--c-borde:#ecbace;--c-suave:#f8e8ef;--c-oscuro-o:#d66f9a;--c-borde-o:#824a68;--c-suave-o:#403249">
-<div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg><h3 class="tarjeta-titulo">Diseño de interfaz</h3></div>
-<div class="tarjeta-cuerpo">
-<p><a href="../plugins/sf/skills/diseno_interfaz/SKILL.md">diseno_interfaz</a>: recorridos, pantallas y estados antes de la técnica.</p>
-</div>
-</article>
-<article class="tarjeta con-cabecera con-color" style="--c:#be185d;--c-oscuro:#7c103c;--c-borde:#ecbace;--c-suave:#f8e8ef;--c-oscuro-o:#d66f9a;--c-borde-o:#824a68;--c-suave-o:#403249">
-<div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg><h3 class="tarjeta-titulo">Definición técnica</h3></div>
-<div class="tarjeta-cuerpo">
-<p><a href="../plugins/sf/skills/definicion_tecnica/SKILL.md">definicion_tecnica</a>: arquitectura, stack y decisiones.</p>
-</div>
-</article>
-<article class="tarjeta con-cabecera con-color" style="--c:#be185d;--c-oscuro:#7c103c;--c-borde:#ecbace;--c-suave:#f8e8ef;--c-oscuro-o:#d66f9a;--c-borde-o:#824a68;--c-suave-o:#403249">
-<div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg><h3 class="tarjeta-titulo">Infografía técnica</h3></div>
-<div class="tarjeta-cuerpo">
-<p><a href="../plugins/sf/skills/infografia_tecnica/SKILL.md">infografia_tecnica</a>: infografías 3D con three.js.</p>
-</div>
-</article>
-</div>
-<table>
+</table></div></details><details class="seccion" id="documentos-del-plugin-22"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">04</span> Documentos del plugin (22)</h2></summary><div class="seccion-cuerpo"><table>
 <thead>
 <tr>
 <th>Documento</th>
@@ -1396,6 +1174,81 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </tr>
 </thead>
 <tbody>
+<tr>
+<td data-label="Documento"><a href="../plugins/sf/skills/orquestacion/SKILL.md">Orquestación</a></td>
+<td data-label="Qué es">Reglas del agente principal en cada mensaje.</td>
+<td data-label="Cuándo abrirlo">Al usar o cambiar la skill <code>orquestacion</code>.</td>
+</tr>
+<tr>
+<td data-label="Documento"><a href="../plugins/sf/skills/flujo_tareas/SKILL.md">Flujo de tareas</a></td>
+<td data-label="Qué es">Ciclo de vida de la cola y <code>cola.py</code>.</td>
+<td data-label="Cuándo abrirlo">Al usar o cambiar la skill <code>flujo_tareas</code>.</td>
+</tr>
+<tr>
+<td data-label="Documento"><a href="../plugins/sf/skills/metodologia/SKILL.md">Método</a></td>
+<td data-label="Qué es">Fases, kanban y estructura documental.</td>
+<td data-label="Cuándo abrirlo">Al usar o cambiar la skill <code>metodologia</code>.</td>
+</tr>
+<tr>
+<td data-label="Documento"><a href="../plugins/sf/skills/incorporar_proyecto_a_sf/SKILL.md">Incorporar proyecto</a></td>
+<td data-label="Qué es">Incorporar, poner al día o diagnosticar un proyecto.</td>
+<td data-label="Cuándo abrirlo">Al usar o cambiar la skill <code>incorporar_proyecto_a_sf</code>.</td>
+</tr>
+<tr>
+<td data-label="Documento"><a href="../plugins/sf/skills/configurar_proyecto/SKILL.md">Configurar proyecto</a></td>
+<td data-label="Qué es">Cambiar <code>.sf/proyecto.json</code>.</td>
+<td data-label="Cuándo abrirlo">Al usar o cambiar la skill <code>configurar_proyecto</code>.</td>
+</tr>
+<tr>
+<td data-label="Documento"><a href="../plugins/sf/skills/comprobar_instalacion/SKILL.md">Comprobar instalación</a></td>
+<td data-label="Qué es">Revisar y arreglar el plugin y sus requisitos.</td>
+<td data-label="Cuándo abrirlo">Al usar o cambiar la skill <code>comprobar_instalacion</code>.</td>
+</tr>
+<tr>
+<td data-label="Documento"><a href="../plugins/sf/skills/crear_documentos/SKILL.md">Crear documentos</a></td>
+<td data-label="Qué es">Generador .md a HTML, recursos, temas y respaldo.</td>
+<td data-label="Cuándo abrirlo">Al usar o cambiar la skill <code>crear_documentos</code>.</td>
+</tr>
+<tr>
+<td data-label="Documento"><a href="../plugins/sf/skills/documento_vision/SKILL.md">Documento de visión</a></td>
+<td data-label="Qué es">Visión de primer nivel, en cuatro fases.</td>
+<td data-label="Cuándo abrirlo">Al usar o cambiar la skill <code>documento_vision</code>.</td>
+</tr>
+<tr>
+<td data-label="Documento"><a href="../plugins/sf/skills/documento_fundacional/SKILL.md">Documento fundacional</a></td>
+<td data-label="Qué es">Presentación formal con evidencias.</td>
+<td data-label="Cuándo abrirlo">Al usar o cambiar la skill <code>documento_fundacional</code>.</td>
+</tr>
+<tr>
+<td data-label="Documento"><a href="../plugins/sf/skills/informe_deliberativa/SKILL.md">Informe deliberativo</a></td>
+<td data-label="Qué es">Informe con preguntas y respuestas en la página.</td>
+<td data-label="Cuándo abrirlo">Al usar o cambiar la skill <code>informe_deliberativa</code>.</td>
+</tr>
+<tr>
+<td data-label="Documento"><a href="../plugins/sf/skills/fijar_estilo/SKILL.md">Fijar estilo</a></td>
+<td data-label="Qué es">Estilo de los documentos de un proyecto.</td>
+<td data-label="Cuándo abrirlo">Al usar o cambiar la skill <code>fijar_estilo</code>.</td>
+</tr>
+<tr>
+<td data-label="Documento"><a href="../plugins/sf/skills/diagramas/SKILL.md">Diagramas</a></td>
+<td data-label="Qué es">Diagramas SVG con ficha por nodo.</td>
+<td data-label="Cuándo abrirlo">Al usar o cambiar la skill <code>diagramas</code>.</td>
+</tr>
+<tr>
+<td data-label="Documento"><a href="../plugins/sf/skills/diseno_interfaz/SKILL.md">Diseño de interfaz</a></td>
+<td data-label="Qué es">Recorridos, pantallas y estados antes de la técnica.</td>
+<td data-label="Cuándo abrirlo">Al usar o cambiar la skill <code>diseno_interfaz</code>.</td>
+</tr>
+<tr>
+<td data-label="Documento"><a href="../plugins/sf/skills/definicion_tecnica/SKILL.md">Definición técnica</a></td>
+<td data-label="Qué es">Arquitectura, stack y decisiones.</td>
+<td data-label="Cuándo abrirlo">Al usar o cambiar la skill <code>definicion_tecnica</code>.</td>
+</tr>
+<tr>
+<td data-label="Documento"><a href="../plugins/sf/skills/infografia_tecnica/SKILL.md">Infografía técnica</a></td>
+<td data-label="Qué es">Infografías 3D con three.js.</td>
+<td data-label="Cuándo abrirlo">Al usar o cambiar la skill <code>infografia_tecnica</code>.</td>
+</tr>
 <tr>
 <td data-label="Documento"><a href="../plugins/sf/README.md">README del plugin</a></td>
 <td data-label="Qué es">Instalación y uso del plugin.</td>
@@ -1432,7 +1285,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <td data-label="Cuándo abrirlo">Al empezar uno de esos documentos.</td>
 </tr>
 </tbody>
-</table></div></details><details class="seccion" id="documentos-de-registro"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">05</span> Documentos de registro</h2></summary><div class="seccion-cuerpo"><table>
+</table></div></details><details class="seccion" id="documentos-de-registro-3"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">05</span> Documentos de registro (3)</h2></summary><div class="seccion-cuerpo"><table>
 <thead>
 <tr>
 <th>Carpeta</th>
@@ -1458,150 +1311,157 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </tr>
 </tbody>
 </table>
-<details id="informes" class="subseccion" open><summary class="subseccion-summary">Informes</summary>
-<!-- informes:inicio -->
-<table>
+<!-- informes:inicio --></div></details><details class="seccion" id="informe-de-analisis-9"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">06</span> Informe de análisis (9)</h2></summary><div class="seccion-cuerpo"><table>
 <thead>
 <tr>
 <th>Informe</th>
-<th>Tipo</th>
+<th>Fecha</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Informe"><a href="../sf/informes/Trabajo%20con%20la%20SF%20y%20sin%20ella.md">El trabajo con la SF</a></td>
+<td data-label="Fecha">Octubre 2026</td>
+</tr>
+<tr>
+<td data-label="Informe"><a href="../sf/informes/Incorporar%20sin%20cambiar%20el%20proyecto.md">Incorporar sin cambiar el proyecto</a></td>
+<td data-label="Fecha">Noviembre 2026</td>
+</tr>
+<tr>
+<td data-label="Informe"><a href="../sf/informes/Normas%20y%20CLAUDE.md%20en%20los%20proyectos.md">Normas y CLAUDE.md en los proyectos</a></td>
+<td data-label="Fecha">Octubre 2026</td>
+</tr>
+<tr>
+<td data-label="Informe"><a href="../sf/informes/Plugin%20en%20otros%20proyectos.md">Plugin en otros proyectos</a></td>
+<td data-label="Fecha">Octubre 2026</td>
+</tr>
+<tr>
+<td data-label="Informe"><a href="../sf/informes/Poner%20al%20d%C3%ADa%20las%20decisiones.md">Poner al día las decisiones</a></td>
+<td data-label="Fecha">Noviembre 2026</td>
+</tr>
+<tr>
+<td data-label="Informe"><a href="../sf/informes/Liberar%20al%20agente%20principal.md">Que la cola no frene al principal: subagente de la cola u órdenes compuestas</a></td>
+<td data-label="Fecha">Noviembre 2026</td>
+</tr>
+<tr>
+<td data-label="Informe"><a href="../sf/informes/Sprints%20con%20objetivo.md">Sprints con objetivo</a></td>
+<td data-label="Fecha">Noviembre 2026</td>
+</tr>
+<tr>
+<td data-label="Informe"><a href="../sf/informes/Tareas%20de%20documentos%20de%20punta%20a%20punta.md">Tareas de documentos de punta a punta</a></td>
+<td data-label="Fecha">Noviembre 2026</td>
+</tr>
+<tr>
+<td data-label="Informe"><a href="../sf/informes/Tipos%20de%20tarea.md">Tipos de tarea</a></td>
+<td data-label="Fecha">Noviembre 2026</td>
+</tr>
+</tbody>
+</table></div></details><details class="seccion" id="informe-de-diagnostico-1"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">07</span> Informe de diagnóstico (1)</h2></summary><div class="seccion-cuerpo"><table>
+<thead>
+<tr>
+<th>Informe</th>
+<th>Fecha</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Informe"><a href="../sf/informes/Primeros%20cinco%20minutos.md">Primeros cinco minutos</a></td>
+<td data-label="Fecha">Noviembre 2026</td>
+</tr>
+</tbody>
+</table></div></details><details class="seccion" id="informe-de-dise-o-5"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">08</span> Informe de diseño (5)</h2></summary><div class="seccion-cuerpo"><table>
+<thead>
+<tr>
+<th>Informe</th>
+<th>Fecha</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Informe"><a href="../sf/informes/Configuraci%C3%B3n%20inicial.md">Configuración inicial</a></td>
+<td data-label="Fecha">Noviembre 2026</td>
+</tr>
+<tr>
+<td data-label="Informe"><a href="../sf/informes/Cuidar%20lo%20que%20se%20publica.md">Cuidar lo que se publica</a></td>
+<td data-label="Fecha">Noviembre 2026</td>
+</tr>
+<tr>
+<td data-label="Informe"><a href="../sf/informes/Muestras%20de%20estilo%20y%20estilo%20de%20la%20SF.md">Muestras de estilo y estilo de partida de la SF</a></td>
+<td data-label="Fecha">Noviembre 2026</td>
+</tr>
+<tr>
+<td data-label="Informe"><a href="../sf/informes/Par%C3%A1metros%20del%20estilo%20de%20un%20proyecto.md">Parámetros del estilo de un proyecto: qué lleva, dónde vive y cómo evoluciona</a></td>
+<td data-label="Fecha">Noviembre 2026</td>
+</tr>
+<tr>
+<td data-label="Informe"><a href="../sf/informes/Responder%20a%20un%20informe%20desde%20la%20p%C3%A1gina.md">Responder a un informe desde la página</a></td>
+<td data-label="Fecha">Noviembre 2026</td>
+</tr>
+</tbody>
+</table></div></details><details class="seccion" id="informe-de-investigacion-5"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">09</span> Informe de investigación (5)</h2></summary><div class="seccion-cuerpo"><table>
+<thead>
+<tr>
+<th>Informe</th>
 <th>Fecha</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td data-label="Informe"><a href="../sf/informes/Atenci%C3%B3n%20en%20tiempo%20real%20a%20las%20p%C3%A1ginas.md">Atención en tiempo real a las páginas</a></td>
-<td data-label="Tipo">Informe de investigación</td>
-<td data-label="Fecha">Noviembre 2026</td>
-</tr>
-<tr>
-<td data-label="Informe"><a href="../sf/informes/Auditor%C3%ADa%20de%20la%20orquestaci%C3%B3n.md">Auditoría de la orquestación</a></td>
-<td data-label="Tipo">—</td>
-<td data-label="Fecha">—</td>
-</tr>
-<tr>
-<td data-label="Informe"><a href="../sf/informes/Configuraci%C3%B3n%20inicial.md">Configuración inicial</a></td>
-<td data-label="Tipo">Informe de diseño</td>
-<td data-label="Fecha">Noviembre 2026</td>
-</tr>
-<tr>
-<td data-label="Informe"><a href="../sf/informes/Recursos%20para%20la%20SoftwareFactory.md">Copiar piezas sueltas, construir la cartera propia</a></td>
-<td data-label="Tipo">—</td>
-<td data-label="Fecha">—</td>
-</tr>
-<tr>
-<td data-label="Informe"><a href="../sf/informes/Cuidar%20lo%20que%20se%20publica.md">Cuidar lo que se publica</a></td>
-<td data-label="Tipo">Informe de diseño</td>
 <td data-label="Fecha">Noviembre 2026</td>
 </tr>
 <tr>
 <td data-label="Informe"><a href="../sf/informes/El%20off-topic%20con%20una%20tarea%20en%20foco.md">El off-topic con una tarea en foco</a></td>
-<td data-label="Tipo">Informe de investigación</td>
-<td data-label="Fecha">Noviembre 2026</td>
-</tr>
-<tr>
-<td data-label="Informe"><a href="../sf/informes/Trabajo%20con%20la%20SF%20y%20sin%20ella.md">El trabajo con la SF</a></td>
-<td data-label="Tipo">Informe de análisis</td>
-<td data-label="Fecha">Octubre 2026</td>
-</tr>
-<tr>
-<td data-label="Informe"><a href="../sf/informes/En%20observaci%C3%B3n.md">En observación: inventario de lo que habla de Testing</a></td>
-<td data-label="Tipo">—</td>
-<td data-label="Fecha">—</td>
-</tr>
-<tr>
-<td data-label="Informe"><a href="../sf/informes/Incorporar%20sin%20cambiar%20el%20proyecto.md">Incorporar sin cambiar el proyecto</a></td>
-<td data-label="Tipo">Informe de análisis</td>
-<td data-label="Fecha">Noviembre 2026</td>
-</tr>
-<tr>
-<td data-label="Informe"><a href="../sf/informes/Fricciones%20humanas%20del%20desarrollo%20con%20IA.md">La persona, no el agente, es el cuello de botella</a></td>
-<td data-label="Tipo">—</td>
-<td data-label="Fecha">—</td>
-</tr>
-<tr>
-<td data-label="Informe"><a href="../sf/informes/Muestras%20de%20estilo%20y%20estilo%20de%20la%20SF.md">Muestras de estilo y estilo de partida de la SF</a></td>
-<td data-label="Tipo">Informe de diseño</td>
-<td data-label="Fecha">Noviembre 2026</td>
-</tr>
-<tr>
-<td data-label="Informe"><a href="../sf/informes/Normas%20y%20CLAUDE.md%20en%20los%20proyectos.md">Normas y CLAUDE.md en los proyectos</a></td>
-<td data-label="Tipo">Informe de análisis</td>
-<td data-label="Fecha">Octubre 2026</td>
-</tr>
-<tr>
-<td data-label="Informe"><a href="../sf/informes/Par%C3%A1metros%20del%20estilo%20de%20un%20proyecto.md">Parámetros del estilo de un proyecto: qué lleva, dónde vive y cómo evoluciona</a></td>
-<td data-label="Tipo">Informe de diseño</td>
-<td data-label="Fecha">Noviembre 2026</td>
-</tr>
-<tr>
-<td data-label="Informe"><a href="../sf/informes/Plugin%20en%20otros%20proyectos.md">Plugin en otros proyectos</a></td>
-<td data-label="Tipo">Informe de análisis</td>
-<td data-label="Fecha">Octubre 2026</td>
-</tr>
-<tr>
-<td data-label="Informe"><a href="../sf/informes/Poner%20al%20d%C3%ADa%20las%20decisiones.md">Poner al día las decisiones</a></td>
-<td data-label="Tipo">Informe de análisis</td>
-<td data-label="Fecha">Noviembre 2026</td>
-</tr>
-<tr>
-<td data-label="Informe"><a href="../sf/informes/Primeros%20cinco%20minutos.md">Primeros cinco minutos</a></td>
-<td data-label="Tipo">Informe de diagnóstico</td>
 <td data-label="Fecha">Noviembre 2026</td>
 </tr>
 <tr>
 <td data-label="Informe"><a href="../sf/informes/Prueba%20de%20diagramas%20con%20el%20flujo%20de%20audio%20de%20LupDub.md">Prueba de diagramas: el flujo de audio de LupDub</a></td>
-<td data-label="Tipo">Informe de investigación</td>
-<td data-label="Fecha">Noviembre 2026</td>
-</tr>
-<tr>
-<td data-label="Informe"><a href="../sf/informes/Liberar%20al%20agente%20principal.md">Que la cola no frene al principal: subagente de la cola u órdenes compuestas</a></td>
-<td data-label="Tipo">Informe de análisis</td>
-<td data-label="Fecha">Noviembre 2026</td>
-</tr>
-<tr>
-<td data-label="Informe"><a href="../sf/informes/Reauditor%C3%ADa%20de%20la%20orquestaci%C3%B3n.md">Reauditoría de la orquestación</a></td>
-<td data-label="Tipo">—</td>
-<td data-label="Fecha">—</td>
-</tr>
-<tr>
-<td data-label="Informe"><a href="../sf/informes/Responder%20a%20un%20informe%20desde%20la%20p%C3%A1gina.md">Responder a un informe desde la página</a></td>
-<td data-label="Tipo">Informe de diseño</td>
-<td data-label="Fecha">Noviembre 2026</td>
-</tr>
-<tr>
-<td data-label="Informe"><a href="../sf/informes/Skills%20externas%20de%20la%20SF.md">Skills externas de la SF</a></td>
-<td data-label="Tipo">—</td>
-<td data-label="Fecha">—</td>
-</tr>
-<tr>
-<td data-label="Informe"><a href="../sf/informes/Sprints%20con%20objetivo.md">Sprints con objetivo</a></td>
-<td data-label="Tipo">Informe de análisis</td>
-<td data-label="Fecha">Noviembre 2026</td>
-</tr>
-<tr>
-<td data-label="Informe"><a href="../sf/informes/Tareas%20de%20documentos%20de%20punta%20a%20punta.md">Tareas de documentos de punta a punta</a></td>
-<td data-label="Tipo">Informe de análisis</td>
 <td data-label="Fecha">Noviembre 2026</td>
 </tr>
 <tr>
 <td data-label="Informe"><a href="../sf/informes/Gastar%20menos%20tokens%20al%20probar.md">Testear con una sola orden</a></td>
-<td data-label="Tipo">Informe de investigación</td>
-<td data-label="Fecha">Noviembre 2026</td>
-</tr>
-<tr>
-<td data-label="Informe"><a href="../sf/informes/Tipos%20de%20tarea.md">Tipos de tarea</a></td>
-<td data-label="Tipo">Informe de análisis</td>
 <td data-label="Fecha">Noviembre 2026</td>
 </tr>
 <tr>
 <td data-label="Informe"><a href="../sf/informes/Un%20estilo%20de%20documentos%20por%20proyecto.md">Un estilo de documentos por proyecto: un generador único con el estilo del proyecto</a></td>
-<td data-label="Tipo">Informe de investigación</td>
 <td data-label="Fecha">Noviembre 2026</td>
 </tr>
 </tbody>
+</table></div></details><details class="seccion" id="otros-6"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">10</span> Otros (6)</h2></summary><div class="seccion-cuerpo"><table>
+<thead>
+<tr>
+<th>Informe</th>
+<th class="corta">Fecha</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Informe"><a href="../sf/informes/Auditor%C3%ADa%20de%20la%20orquestaci%C3%B3n.md">Auditoría de la orquestación</a></td>
+<td class="corta" data-label="Fecha">—</td>
+</tr>
+<tr>
+<td data-label="Informe"><a href="../sf/informes/Recursos%20para%20la%20SoftwareFactory.md">Copiar piezas sueltas, construir la cartera propia</a></td>
+<td class="corta" data-label="Fecha">—</td>
+</tr>
+<tr>
+<td data-label="Informe"><a href="../sf/informes/En%20observaci%C3%B3n.md">En observación: inventario de lo que habla de Testing</a></td>
+<td class="corta" data-label="Fecha">—</td>
+</tr>
+<tr>
+<td data-label="Informe"><a href="../sf/informes/Fricciones%20humanas%20del%20desarrollo%20con%20IA.md">La persona, no el agente, es el cuello de botella</a></td>
+<td class="corta" data-label="Fecha">—</td>
+</tr>
+<tr>
+<td data-label="Informe"><a href="../sf/informes/Reauditor%C3%ADa%20de%20la%20orquestaci%C3%B3n.md">Reauditoría de la orquestación</a></td>
+<td class="corta" data-label="Fecha">—</td>
+</tr>
+<tr>
+<td data-label="Informe"><a href="../sf/informes/Skills%20externas%20de%20la%20SF.md">Skills externas de la SF</a></td>
+<td class="corta" data-label="Fecha">—</td>
+</tr>
+</tbody>
 </table>
-<!-- informes:fin --></details></div></details><details class="seccion" id="documentos-de-referencia"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">06</span> Documentos de referencia</h2></summary><div class="seccion-cuerpo"><table>
+<!-- informes:fin --></div></details><details class="seccion" id="documentos-de-referencia-3"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">11</span> Documentos de referencia (3)</h2></summary><div class="seccion-cuerpo"><table>
 <thead>
 <tr>
 <th>Documento</th>
@@ -1627,7 +1487,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </tr>
 </tbody>
 </table></div></details></main>
-  <footer class="pie"><p>SoftwareFactory · Índice · 29/11/2026 · v3</p><p class="procedencia">Generado el 29/11/2026 13:30 · fuente indice-de-la-documentacion.md · huella 962469f3ee30 · commit 6e799c0 (con cambios sin commit) · estilo v6</p></footer>
+  <footer class="pie"><p>SoftwareFactory · Índice · 29/11/2026 · v3</p><p class="procedencia">Generado el 29/11/2026 14:08 · fuente indice-de-la-documentacion.md · huella faf997dfa1ff · commit ffe577d (con cambios sin commit) · estilo v8</p></footer>
 </div>
 <script data-kit="skills/crear_documentos/assets/plegado.js">
 /* Secciones y tarjetas plegables de los documentos del generador común (skill crear_documentos).
@@ -3778,7 +3638,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   window.sfActualizar = { VERSION, trabajo, piezas, planear, cambios, aplicar: ejecutar, ofrecer, aviso, irA, get porVer() { return porVer.length; }, get conectada() { return conectada; }, get pendiente() { return pendiente; } };
 })();
 </script>
-<script type="application/json" id="sf-documento">{"titulo": "Índice de la documentación", "tipo": "Índice", "version": "29", "tarea": "", "fuente": "indice-de-la-documentacion.md", "huella": "962469f3ee30", "skill": "documento_vision", "alResponder": ""}</script>
+<script type="application/json" id="sf-documento">{"titulo": "Índice de la documentación", "tipo": "Índice", "version": "29", "tarea": "", "fuente": "indice-de-la-documentacion.md", "huella": "faf997dfa1ff", "skill": "documento_vision", "alResponder": ""}</script>
 <script data-kit="tools/kit_documentos/comentarios.js">
 /* Comentarios en la página (kit de la SF, tarea 475): en una página conectada, Ctrl+Mayús+clic (o Cmd+Mayús+clic) sobre cualquier punto
  * abre una ventana para escribir un comentario; al enviarlo, llega a Claude por sf_proxy como un mensaje del propietario

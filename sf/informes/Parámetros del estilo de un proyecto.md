@@ -4,7 +4,6 @@ lema: Un archivo de estilo por proyecto; // lo que falta es lo de hoy, lo nuevo 
 subtitulo: Qué parámetros forman el estilo de un proyecto, con sus valores, su valor por defecto y su efecto; dónde se guardan y cómo los lee el generador; cómo se registra cada afinado y cómo entra un parámetro nuevo.
 version: Versión 1.1 · 06/11/2026
 estado: Decidido · Tarea 387
-portada: oscura
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
 menu: secciones

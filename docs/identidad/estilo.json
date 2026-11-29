@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 8,
   "origen": "tinta",
   "historial": [
     {
@@ -37,6 +37,18 @@
       "fecha": "2026-11-28",
       "cambio": "diagramas.marco: \"no\"",
       "motivo": "el propietario prefiere los diagramas sin el borde exterior; el aire con el texto se queda (tarea 483)"
+    },
+    {
+      "version": 7,
+      "fecha": "2026-11-29",
+      "cambio": "tarjetas.color: \"unico\"",
+      "motivo": "el propietario quiere las tarjetas de un solo color, el del tema (decisión 490)"
+    },
+    {
+      "version": 8,
+      "fecha": "2026-11-29",
+      "cambio": "tarjetas.tono: \"segundo\"",
+      "motivo": "el dorado en todas las tarjetas pesa demasiado: van en el azul del tema, con texto blanco a 7,3:1 (decisión 502)"
     }
   ],
   "identidad": {
@@ -148,5 +160,9 @@
     "escenario": "derivado",
     "hud": "primario"
   },
-  "nombre": "Áureo"
+  "nombre": "Áureo",
+  "tarjetas": {
+    "color": "unico",
+    "tono": "segundo"
+  }
 }

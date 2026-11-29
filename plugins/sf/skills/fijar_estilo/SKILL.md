@@ -31,7 +31,7 @@ El aspecto de los documentos es del proyecto, no de cada documento: lo guarda `d
 
 ## Procedimiento
 
-1. **Lo que hay.** `ver`. Si el proyecto tiene `identidad.json`, sus colores y su logo; si no tiene estilo, el tema que el generador usa ahora por su color (323).
+1. **Lo que hay.** `ver`. Si el proyecto tiene `identidad.json`, su logo; si no tiene estilo, el tema que el generador usa ahora por su color (323).
 2. **Cómo lo quiere.** Una pregunta corta con opciones: el carácter (sobrio, editorial, desenfadado, técnico, institucional) y si hay color o logo de marca. Si el proyecto tiene marca (una web, un logo), sus colores pasados a `#rrggbb`; un primario claro, como un amarillo, lleva `sobre-primario` y `primario-texto` (319).
 3. **Muestras para elegir.** Se ofrece el catálogo de temas (`catalogo`), con su ruta, para ver todos en claro y en oscuro de un vistazo. Después, `muestras <doc>.md <origen> <origen> …` con los orígenes que encajan con la respuesta, y se enseñan las páginas lado a lado (escritorio y móvil). Cada muestra dice su origen y su carácter en una línea; las que no pasan el contraste se dicen como tales y no se ofrecen sin arreglo.
 4. **Partir.** Con la que elige: `partir <origen>` y sus colores de marca si los hay (`partir tinta colores.primario=#… colores.sobre-primario=#…`).

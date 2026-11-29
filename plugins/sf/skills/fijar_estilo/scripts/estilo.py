@@ -526,14 +526,7 @@ def orden_catalogo(args) -> None:
 
 
 def _color_del_proyecto(ident: Path) -> str | None:
-    """El color del proyecto sin estilo.json, para la séptima muestra: el del tema de su identidad.json o su color de
-    sesión (.sf/proyecto.json)."""
-    identidad = ident / "identidad.json"
-    if identidad.is_file():
-        tema = json.loads(identidad.read_text(encoding="utf-8")).get("tema")
-        ruta = ident / tema if tema and tema.endswith(".json") else TEMAS / f"{tema}.json" if tema else None
-        if ruta and ruta.is_file():
-            return json.loads(ruta.read_text(encoding="utf-8"))["colores"]["primario"]
+    """El color del proyecto sin estilo.json, para la séptima muestra: su color de sesión (.sf/proyecto.json)."""
     color = ep.color_del_proyecto(ident / "x.md")
     color = ep.COLORES_SESION.get(color, color) if color else None
     return color if color and ep._hex(color) else None

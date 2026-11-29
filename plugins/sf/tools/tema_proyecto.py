@@ -8,8 +8,8 @@ las variables del tema del proyecto (claras y oscuras), los parámetros de su es
   python -I -X utf8 tema_proyecto.py --identidad <carpeta> [--proyecto <raíz>] archivo.html...
 
   --identidad  la carpeta donde se busca docs/identidad/ (o doc/identidad/): la copia temporal, con lo de la rama o de
-               develop, o la carpeta del proyecto. Con estilo.json, su tema; sin él, el de identidad.json o el del
-               color de sesión del proyecto (como el generador, decisión 323).
+               develop, o la carpeta del proyecto. Con estilo.json, su tema; sin él, el del color de sesión del
+               proyecto (como el generador, decisión 323).
   --proyecto   la carpeta del proyecto, para el color de sesión de .sf/proyecto.json; por omisión, --identidad.
 
 Cada .html se reescribe en su sitio; si ya lleva el tema puesto, se cambia por el nuevo. Salida: una línea JSON,
@@ -46,10 +46,8 @@ def tema_del_proyecto(carpeta: Path, proyecto: Path) -> tuple[dict, dict | None]
     if ruta_estilo:
         estilo = estilo_proyecto.cargar(ruta_estilo)
         return estilo_proyecto.tema_del_estilo(estilo, ruta_estilo), estilo
-    ruta_id = buscar(carpeta, 'identidad.json')
-    identidad = json.loads(ruta_id.read_text(encoding='utf-8')) if ruta_id else {}
     # tema_sin_estilo busca el color de sesión subiendo desde el .md: uno de mentira, en la carpeta del proyecto.
-    tema, _ = estilo_proyecto.tema_sin_estilo(proyecto / 'documento.md', identidad, ruta_id, None)
+    tema, _ = estilo_proyecto.tema_sin_estilo(proyecto / 'documento.md', None)
     return tema, None
 
 

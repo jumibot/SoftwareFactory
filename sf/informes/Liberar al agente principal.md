@@ -4,7 +4,6 @@ lema: Que la cola no haga esperar al propietario; // menos idas y vueltas, no un
 subtitulo: El principal hace esperar al propietario mientras lleva la cola. Cuánto espera de verdad, qué ganaría un subagente de la cola en segundo plano, qué ganan las órdenes compuestas y lo que decidió el propietario.
 version: Versión 3.1 · 04/11/2026
 estado: Decidido · Tarea 358
-portada: oscura
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
 menu: secciones

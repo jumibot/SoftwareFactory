@@ -4,7 +4,6 @@ lema: Seis días con la SF, // y lo que dicen los datos.
 subtitulo: Cómo se ha trabajado al desarrollar el panel, y una comparación con OncoCore, que no usa la SF.
 version: Versión 1.0 · 31/10/2026
 estado: Análisis · Tarea 194
-portada: oscura
 destino: proyecto
 herramientas: buscador lectura fuentes cabecera tablas
 tipo: Informe de análisis

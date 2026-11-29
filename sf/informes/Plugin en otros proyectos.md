@@ -4,7 +4,6 @@ lema: Lo de esta máquina, fuera; // cada caso, probado en su sesión.
 subtitulo: Qué tiene el plugin sf que solo vale en esta máquina o para el propietario, qué cambia en la incorporación con las tareas en marcha y el guion para probar cada caso en su proyecto.
 version: Versión 1.0 · 31/10/2026
 estado: Propuesta · Tarea 171
-portada: oscura
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
 tipo: Informe de análisis

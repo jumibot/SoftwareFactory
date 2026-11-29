@@ -4,7 +4,6 @@ lema: El plugin se adapta al proyecto; // el proyecto no se adapta al plugin.
 subtitulo: Qué impone hoy la SF a un proyecto que se incorpora, qué puede detectar y respetar, qué es lo mínimo que tiene que escribir y dónde, y cómo quedan las decisiones pendientes de la incorporación.
 version: Versión 1.1 · 02/11/2026
 estado: Decidido · Tarea 222
-portada: oscura
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
 tipo: Informe de análisis

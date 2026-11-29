@@ -1,5 +1,5 @@
 """Pruebas del estilo del proyecto en el generador único (docs/identidad/estilo.json, decisiones 316 a 323):
-lectura y validación de los diez grupos, «sin cambios con el valor por defecto», logo, aviso del aspecto en la cabecera
+lectura y validación de los once grupos, «sin cambios con el valor por defecto», logo, aviso del aspecto en la cabecera
 y conversor, roles del primario claro, contraste, forma de la cabecera de sección, versión en el pie, tema por defecto
 sin estilo y enlace legible en la portada oscura.
 
@@ -95,13 +95,23 @@ class SinEstilo(Base):
         self.assertIn('color de sesión del proyecto, red', self.stderr)
         self.assertIn('--primario: #c62a1f', h)  # rojo
 
-    def test_tema_de_la_identidad_manda_sobre_el_color(self):
+    def test_el_tema_de_la_identidad_ya_no_se_usa_y_avisa(self):
         (self.raiz / '.sf').mkdir()
         (self.raiz / '.sf' / 'proyecto.json').write_text('{"color": "red"}', encoding='utf-8')
         (self.ident / 'identidad.json').write_text('{"tema": "teal"}', encoding='utf-8')
         h = self.generar()
-        self.assertIn('--primario: #00726b', h)
-        self.assertIn("el de identidad.json", self.stderr)
+        self.assertIn('--primario: #c62a1f', h)  # el del color de sesión, no teal
+        self.assertIn('«tema» de', self.stderr)
+        self.assertIn('ya no se usa', self.stderr)
+        self.assertIn('fijar_estilo', self.stderr)
+
+    def test_con_estilo_el_tema_de_la_identidad_avisa_y_no_cambia_nada(self):
+        self.escribir_estilo(estilo_morado())
+        sin = sin_procedencia(self.generar())
+        (self.ident / 'identidad.json').write_text('{"tema": "teal"}', encoding='utf-8')
+        con = sin_procedencia(self.generar())
+        self.assertEqual(sin, con)
+        self.assertIn('ya no se usa', self.stderr)
 
     def test_contraste_del_tema_no_bloquea(self):
         self.generar()
@@ -211,6 +221,39 @@ class Parametros(Base):
         self.assertEqual(self.css(pagina={'filetes': 'si'}, recuadros={'filete': 'si'}), '')
         self.escribir_estilo(estilo_morado(recuadros={'filete': 'tal vez'}))
         self.assertIn('«recuadros.filete: "tal vez"» no vale. Posibles: si | no.', self.generar(ok=False))
+
+    def test_tarjetas_de_un_solo_color(self):
+        md = ('---\ndestino: proyecto\nherramientas: ninguna\n---\n# Prueba\n\n## Uno\n\n::: tarjetas 2\n\n'
+              '### A {color=frambuesa}\n\nUno.\n\n### B {color=#123456}\n\nDos.\n\n### C {color=correcto}\n\nTres.\n\n:::\n')
+        self.escribir_estilo(estilo_morado())
+        variado = self.generar(md=md)
+        self.assertIn('--c:#be185d;', variado)
+        self.assertIn('--c:#123456;', variado)
+        self.escribir_estilo(estilo_morado(tarjetas={'color': 'variado'}))
+        self.assertEqual(sin_procedencia(variado), sin_procedencia(self.generar(md=md)))
+        self.escribir_estilo(estilo_morado(tarjetas={'color': 'unico'}))
+        unico = self.generar(md=md)
+        colores = re.findall(r'class="tarjeta con-cabecera con-color" style="--c:([^;]+);', unico)
+        self.assertEqual(len(colores), 3)
+        self.assertEqual(colores[0], colores[1])
+        self.assertEqual(colores[0], 'rgb(123 44 191)')  # el primario-texto del morado, sin pasar a variable
+        self.assertEqual(colores[2], '#1f812d')  # la de significado conserva el suyo
+        self.escribir_estilo(estilo_morado(tarjetas={'color': 'gris'}))
+        self.assertIn('Posibles: variado | unico.', self.generar(md=md, ok=False))
+
+    def test_tono_de_las_tarjetas_de_un_solo_color(self):
+        md = ('---\ndestino: proyecto\nherramientas: ninguna\n---\n# Prueba\n\n## Uno\n\n::: tarjetas 2\n\n'
+              '### A {color=frambuesa}\n\nUno.\n\n### B {color=turquesa}\n\nDos.\n\n:::\n')
+        estilo = estilo_morado(tarjetas={'color': 'unico', 'tono': 'segundo'})
+        estilo['colores']['segundo'] = '#2f5597'
+        self.escribir_estilo(estilo)
+        h = self.generar(md=md)
+        self.assertEqual(re.findall(r'con-color" style="--c:([^;]+);', h), ['rgb(47 85 151)'] * 2)
+        estilo['colores']['segundo'] = '#9bbcf0'  # un azul claro: el texto blanco no se lee
+        self.escribir_estilo(estilo)
+        self.assertIn('no lleva texto blanco a 4,5:1', self.generar(md=md, ok=False))
+        self.escribir_estilo(estilo_morado(tarjetas={'color': 'unico', 'tono': 'tenue'}))
+        self.assertIn('Posibles: primario-texto | segundo | acento | oscuro.', self.generar(md=md, ok=False))
 
     def test_portada_del_estilo_manda_sobre_el_md(self):
         self.escribir_estilo(estilo_morado(portada={'forma': 'oscura'}))
@@ -401,6 +444,12 @@ class Logo(Base):
 
 
 class Arreglos(Base):
+    def test_cada_cita_antes_de_la_primera_seccion_es_su_recuadro(self):
+        h = self.generar(md='---\ndestino: proyecto\nherramientas: ninguna\n---\n# Prueba\n\nEntrada.\n\n'
+                            '> **Uno**\n> Texto uno.\n\n> **Dos**\n> Texto dos.\n\n## Sección\n\nTexto.\n')
+        self.assertEqual(h.count('<aside class="recuadro"><p class="recuadro-etiqueta">'), 2)
+        self.assertIn('<p class="recuadro-etiqueta">Dos</p>', h)
+
     def test_enlace_legible_en_la_portada_oscura(self):
         h = self.generar('portada: oscura\n')
         self.assertIn('.portada.oscura a { color: #fff;', h)

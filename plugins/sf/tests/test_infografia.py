@@ -87,6 +87,13 @@ class EstiloInfografia(Base):
         self.estilo_inf()
         self.assertIn('color de sesión del proyecto, red', self.salida)
 
+    def test_el_tema_de_la_identidad_ya_no_se_usa_y_avisa(self):
+        (self.ident / 'identidad.json').write_text('{"tema": "teal"}', encoding='utf-8')
+        h = self.estilo_inf()
+        self.assertIn('ya no se usa', self.salida)
+        self.assertIn('«Morado»', self.salida)
+        self.assertEqual(variables(h)['--bg'], '#faf8fd')
+
     def test_repetir_no_cambia_y_comprobar(self):
         h1 = self.estilo_inf()
         h2 = self.estilo_inf()

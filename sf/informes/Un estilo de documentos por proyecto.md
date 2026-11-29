@@ -4,7 +4,6 @@ lema: Un estilo por proyecto, no por documento; // un generador único que maque
 subtitulo: Qué skills producen documentos HTML y con qué maqueta, qué documentos salieron de cada generador y cómo llegar a una base común de maquetación con el tema del proyecto, también en los diagramas.
 version: Versión 1.8 · 06/11/2026
 estado: Sin preguntas abiertas · Tarea 385
-portada: oscura
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
 menu: secciones

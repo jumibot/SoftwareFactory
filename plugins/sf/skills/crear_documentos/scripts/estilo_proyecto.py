@@ -1,7 +1,7 @@
 """El estilo del proyecto (docs/identidad/estilo.json) para el generador de documentos.
 
 Lo usa documento_a_html.py. El estilo es del proyecto y vale para todos sus documentos (decisiones 305, 316 y 317):
-diez grupos de parámetros con sus valores resueltos, la referencia a los archivos del logo, una versión y un historial.
+once grupos de parámetros con sus valores resueltos, la referencia a los archivos del logo, una versión y un historial.
 Cada parámetro que falta toma su valor por defecto, que es lo que el generador hacía antes de tenerlo: sin el parámetro,
 la salida no cambia. Un grupo, un parámetro o un valor desconocidos detienen el generador y enseñan los posibles.
 
@@ -24,6 +24,10 @@ HEX = re.compile(r"#[0-9a-fA-F]{6}")
 
 # Colores con significado de las tarjetas («{color=correcto}»): por defecto, los de las tarjetas de hoy.
 SIGNIFICADO = {"correcto": "#1f812d", "aviso": "#a6501a", "error": "#be185d", "info": "#1f7a7a"}
+
+
+# El rol del tema que toman las tarjetas con «tarjetas.color: unico»: su fondo lleva texto blanco a 4,5:1 o más.
+TONOS_TARJETA = ("primario-texto", "segundo", "acento", "oscuro")
 
 
 def _opciones(*valores):
@@ -102,7 +106,7 @@ def _diagramas():
     return selectores
 
 
-# Los diez grupos: parámetro → validación. El valor por defecto de cada uno es lo que el generador hacía sin él.
+# Los once grupos: parámetro → validación. El valor por defecto de cada uno es lo que el generador hacía sin él.
 CATALOGO = {
     "identidad": {"producto": _texto, "logo": _ruta_o_lista, "logo-oscuro": _texto, "enlace": _url},
     "colores": {**{rol: _hex for rol in sorted(ROLES_VALIDOS)}, "colores-oscuro": None, "serie": None,
@@ -118,6 +122,7 @@ CATALOGO = {
     "pagina": {"ancho": _numero(980, 1400, entero=True), "esquinas": _numero(0, 16), "codigo": _opciones("bloque", "linea"),
                "pie": _opciones("claro", "oscuro"), "filetes": _si_no},
     "recuadros": {"filete": _si_no},
+    "tarjetas": {"color": _opciones("variado", "unico"), "tono": _opciones(*TONOS_TARJETA)},
     "lectura": {"destino": _opciones("proyecto", "usuario"), "herramientas": _herramientas,
                 "menu": _opciones("botones", "secciones", "no")},
     "diagramas": None,  # se rellena al validar, con los selectores de la skill de diagramas
@@ -133,6 +138,7 @@ POR_DEFECTO = {
                   "plegado": "primera"},
     "pagina": {"ancho": 1240, "esquinas": "las de cada pieza", "codigo": "bloque", "pie": "claro", "filetes": "si"},
     "recuadros": {"filete": "si"},
+    "tarjetas": {"color": "variado", "tono": "primario-texto"},
     "lectura": {"menu": "botones"},
     "aparte": {"escenario": "derivado", "hud": "primario"},
     "diagramas": {"marco": "si"},
@@ -259,26 +265,29 @@ def color_del_proyecto(md: Path) -> str | None:
     return None
 
 
-def tema_sin_estilo(src: Path, identidad: dict, ruta_id: Path | None, tema_indicado: str | None) -> tuple[dict, str]:
-    """Sin estilo.json, los valores por defecto de un tema (decisión 323) y el aviso que lo dice: el indicado (--tema),
-    el de identidad.json, el más cercano al color de sesión del proyecto o «morado». Lo usan el generador de documentos
-    y el estilo de la infografía técnica."""
-    tema_id = identidad.get("tema")
-    if tema_id and tema_id.endswith(".json") and ruta_id:
-        tema_id = str(ruta_id.parent / tema_id)
-    color = None if tema_indicado or tema_id else color_del_proyecto(src)
+def tema_sin_estilo(src: Path, tema_indicado: str | None) -> tuple[dict, str]:
+    """Sin estilo.json, los valores por defecto de un tema (decisión 323) y el aviso que lo dice: el indicado (--tema,
+    para muestras y pruebas), el más cercano al color de sesión del proyecto o «morado». El aspecto solo se ajusta en
+    estilo.json: identidad.json no elige tema. Lo usan el generador de documentos y el estilo de la infografía técnica."""
+    color = None if tema_indicado else color_del_proyecto(src)
     if tema_indicado:
         nombre, por = tema_indicado, "indicado con --tema"
-    elif tema_id:
-        nombre, por = tema_id, "el de identidad.json"
     elif color:
         nombre, por = tema_por_color(color), f"por el color de sesión del proyecto, {color}"
     else:
         nombre, por = "morado", "el de siempre"
     tema = cargar_tema(nombre)
     aviso = (f"Aviso: el proyecto no tiene estilo (docs/identidad/estilo.json): se genera con los valores por defecto "
-             f"del tema «{tema.get('nombre', nombre)}» ({por}).")
+             f"del tema «{tema.get('nombre', nombre)}» ({por}). Fíjalo con la skill fijar_estilo.")
     return tema, aviso
+
+
+def aviso_tema_identidad(identidad: dict, ruta_id: Path | None) -> str:
+    """identidad.json ya no elige tema: el aspecto solo se ajusta en estilo.json. Si aún trae «tema», un aviso."""
+    if "tema" not in identidad:
+        return ""
+    return (f"Aviso: «tema» de {ruta_id} ya no se usa: el aspecto solo se ajusta en estilo.json (skill fijar_estilo). "
+            f"Quítalo de identidad.json.")
 
 
 # --- Del estilo al tema ----------------------------------------------------------------------------

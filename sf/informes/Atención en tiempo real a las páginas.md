@@ -14,7 +14,7 @@ pie: Informe de la tarea «Mejorar la atención en tiempo real a los documentos 
 
 ## Resumen | Lo que falla y lo que se propone | Resumen {#resumen}
 
-Hoy, entre enviar un comentario y ver la página cambiada pasan de uno a diez minutos, y la página solo dice «Claude está con ello…» al principio. Peor: en cuanto el principal contesta con su aviso corto y acaba su turno, la página da el comentario por «Resuelto» y dice «Claude ha terminado», cuando el subagente aún no ha empezado. Lo lento no es regenerar (menos de un segundo) sino arrancar el subagente y lo que hace antes de regenerar.
+Hoy, entre enviar un comentario y ver la página cambiada pasan **de uno a diez minutos**, y la página solo dice «Claude está con ello…» al principio. Peor: en cuanto el principal contesta con su aviso corto y acaba su turno, la página da el comentario por «Resuelto» y dice «Claude ha terminado», cuando el subagente aún no ha empezado. Lo lento no es regenerar (menos de un segundo) sino **arrancar el subagente y lo que hace antes de regenerar**.
 
 **0,6 s**
 regenerar el HTML de un informe
@@ -28,11 +28,11 @@ comprobar_documento.py con diagramas
 del comentario a la página cambiada
 {: .metrica}
 
-Se propone que la tarjeta del comentario cuente sus estados (recibido, en cola, en ello, cambiando, regenerando, comprobando, hecho) con un reloj; que el mod deduzca lo que hace el subagente de sus propias herramientas, sin depender de que nadie se acuerde; que el aviso diga cuánto tardará; que los cambios pequeños vayan a un encargo rápido; que se regenere antes de comprobar; y que la página abierta desde una copia del panel se ponga al día igual. El propietario ha decidido las seis preguntas (decisiones 503 a 507 y 510), todas con la opción recomendada, también la [pregunta 1](#p1): el mod deduce lo que hace el subagente. No queda ninguna abierta. Falta aplicarlo: [las tareas](#tareas) lo recogen, pieza por pieza. [Ver lo decidido](#decidido){: .salto}
+Se propone que **la tarjeta del comentario cuente sus estados** (recibido, en cola, en ello, cambiando, regenerando, comprobando, hecho) con un reloj; que el mod deduzca lo que hace el subagente de sus propias herramientas, sin depender de que nadie se acuerde; que el aviso diga cuánto tardará; que los cambios pequeños vayan a un encargo rápido; que se regenere antes de comprobar; y que la página abierta desde una copia del panel se ponga al día igual. El propietario ha decidido las seis preguntas (decisiones 503 a 507 y 510), todas con la opción recomendada, también la [pregunta 1](#p1): el mod deduce lo que hace el subagente. No queda ninguna abierta. Falta aplicarlo: [las tareas](#tareas) lo recogen, pieza por pieza. [Ver lo decidido](#decidido){: .salto}
 
 ## El camino | Del comentario a la página cambiada, tramo a tramo | Camino {#camino}
 
-El camino tiene siete tramos y cuatro actores: la página (el kit), el mod con sf_proxy, el agente principal y el subagente de la tarea del documento. Los tramos con borde discontinuo son los que el propietario espera sin que la página le diga nada cierto.
+El camino tiene siete tramos y cuatro actores: la página (el kit), el mod con sf_proxy, el agente principal y el subagente de la tarea del documento. Los tramos con borde discontinuo son los que el propietario **espera sin que la página le diga nada cierto**.
 
 <figure class="vertical">
 <svg viewBox="0 0 560 560" width="100%" role="img" aria-label="Los siete tramos del camino de un comentario: enviar, esperar al principal, encargar, arrancar el subagente, cambiar el documento, regenerar y comprobar, y ponerse al día la página; esperar al principal, arrancar el subagente y cambiar el documento se esperan a ciegas" style="font-family:var(--fuente-texto);display:block">
@@ -96,19 +96,19 @@ Los seis puntos observados en la sesión se confirman, con matices, y salen tres
 
 ### 1 · Minutos con solo «Claude está con ello» {color=frambuesa icono=aviso} {: #f1}
 
-Confirmado. El kit solo tiene tres estados en la tarjeta (sin enviar, enviado, resuelto) y uno en la cabecera. El subagente no puede mandar avisos: la herramienta de páginas es solo del principal (decisión «La herramienta que abre páginas conectadas… solo para el principal», 456). Entre el aviso del principal y la regeneración, la página no sabe nada.
+Confirmado. El kit solo tiene tres estados en la tarjeta (sin enviar, enviado, resuelto) y uno en la cabecera. **El subagente no puede mandar avisos**: la herramienta de páginas es solo del principal (decisión «La herramienta que abre páginas conectadas… solo para el principal», 456). Entre el aviso del principal y la regeneración, la página no sabe nada.
 
 ### 2 · «Terminado» antes de empezar {color=frambuesa icono=aviso} {: #f2}
 
-Nuevo. El aviso corto del principal («se lo paso al subagente») marca la tarjeta como «Resuelto». Al acabar su turno, el mod manda «Claude ha acabado con lo que enviaste» y la cabecera dice «Claude ha terminado». Ninguno de los dos sabe que el trabajo sigue en el subagente.
+Nuevo. El aviso corto del principal («se lo paso al subagente») marca la tarjeta como «Resuelto». Al acabar su turno, el mod manda «Claude ha acabado con lo que enviaste» y la cabecera dice «Claude ha terminado». **Ninguno de los dos sabe que el trabajo sigue en el subagente.**
 
 ### 3 · Avisos sin cuándo {color=naranja icono=dialogo} {: #f3}
 
-Confirmado. La herramienta solo lleva texto libre, y la orquestación pide «un aviso corto» sin estimación. La página no cuenta el tiempo que lleva esperando.
+Confirmado. La herramienta solo lleva texto libre, y la orquestación pide «un aviso corto» sin estimación. **La página no cuenta el tiempo que lleva esperando.**
 
 ### 4 · Subagente no vivo {color=naranja icono=rama} {: #f4}
 
-Confirmado. Tras `/clear`, al reabrir la sesión o si la tarea no tenía subagente, hay que lanzarlo con su encargo, y lee crear_documentos (más de 400 líneas), la skill del tipo y el documento antes de tocar nada: de 1 a 3 min para un cambio de una frase.
+Confirmado. Tras `/clear`, al reabrir la sesión o si la tarea no tenía subagente, hay que lanzarlo con su encargo, y lee crear_documentos (más de 400 líneas), la skill del tipo y el documento antes de tocar nada: **de 1 a 3 min para un cambio de una frase**.
 
 ### 5 · El principal ocupado {color=naranja icono=dialogo} {: #f5}
 
@@ -120,11 +120,11 @@ Matizado. En las skills, regenerar va antes de comprobar (comprobar_documento.py
 
 ### 7 · Página de otra copia {color=turquesa icono=carpeta} {: #f7}
 
-Confirmado, y más amplio. sf_proxy vigila el archivo exacto que se abrió. Abrir y Activar rama del panel abren una copia temporal; un subagente con worktree regenera en el suyo; y la carpeta del proyecto puede estar en la rama de otra tarea (hoy lo está). En esos casos la página no cambia nunca. Además, el aviso del principal se busca por la ruta del proyecto, no por la de la copia: no llega (a confirmar con una prueba).
+Confirmado, y más amplio. sf_proxy vigila el archivo exacto que se abrió. Abrir y Activar rama del panel abren una copia temporal; un subagente con worktree regenera en el suyo; y la carpeta del proyecto puede estar en la rama de otra tarea (hoy lo está). En esos casos **la página no cambia nunca**. Además, el aviso del principal se busca por la ruta del proyecto, no por la de la copia: no llega (a confirmar con una prueba).
 
 ### 8 · La ventana de diez minutos {color=turquesa icono=documento} {: #f8}
 
-Nuevo. La página se pone al día sola si el comentario se envió hace menos de 10 min; si el cambio tarda más, sale el aviso «Actualizar / Más tarde» y, si el propietario no mira, se queda con la versión vieja.
+Nuevo. La página se pone al día sola si el comentario se envió hace menos de 10 min; si el cambio tarda más, sale el aviso «Actualizar / Más tarde» y, si el propietario no mira, **se queda con la versión vieja**.
 
 ### 9 · Un cambio ajeno se confunde con el pedido {color=frambuesa icono=documento} {: #f9}
 
@@ -173,7 +173,7 @@ Decisión
 
 ### Un aviso que diga cuándo {: #m-estimacion}
 
-El principal sabe el tamaño del cambio al encargarlo. Basta con que su aviso lleve una estimación en rango («unos 2 min», «5–10 min») y la página la ponga junto al reloj. Si se pasa, la tarjeta lo dice sin alarma («tarda más de lo previsto»).
+El principal sabe el tamaño del cambio al encargarlo. Basta con que **su aviso lleve una estimación en rango** («unos 2 min», «5–10 min») y la página la ponga junto al reloj. Si se pasa, la tarjeta lo dice sin alarma («tarda más de lo previsto»).
 
 ::: preguntas 1
 
@@ -200,7 +200,7 @@ Decisión
 
 ### Un encargo rápido para los cambios pequeños {: #m-rapido}
 
-Un cambio de una frase no necesita que un subagente nuevo lea todas las skills de documentos. Si el subagente de la tarea está vivo y parado, se le pasa a él, como hoy. Si no lo está, o está con otra cosa, un subagente rápido con un encargo mínimo: el .md, el cambio, respaldar, regenerar y una comprobación corta; la completa la hace después el de la tarea.
+Un cambio de una frase no necesita que un subagente nuevo lea todas las skills de documentos. Si el subagente de la tarea está vivo y parado, se le pasa a él, como hoy. Si no lo está, o está con otra cosa, **un subagente rápido con un encargo mínimo**: el .md, el cambio, respaldar, regenerar y una comprobación corta; la completa la hace después el de la tarea.
 
 | Opción | Pros | Contras |
 | --- | --- | --- |
@@ -233,7 +233,7 @@ Decisión
 
 ### Atender las páginas primero {: #m-primero}
 
-El propietario comenta con la página delante (decisión «Lo que pide un comentario de una página se resuelve en el momento», 478). Si el principal está a mitad de otra cosa, lo justo es que delegue el comentario en cuanto lo vea, entre dos herramientas, y siga después. La página lo cuenta: «en cola: Claude está con otra cosa» mientras no lo haya visto.
+El propietario comenta con la página delante (decisión «Lo que pide un comentario de una página se resuelve en el momento», 478). Si el principal está a mitad de otra cosa, lo justo es que **delegue el comentario en cuanto lo vea**, entre dos herramientas, y siga después. La página lo cuenta: «en cola: Claude está con otra cosa» mientras no lo haya visto.
 
 ::: preguntas 1
 
@@ -257,7 +257,7 @@ Decisión
 
 ### Regenerar antes, comprobar después {: #m-regenerar}
 
-En la página, el cambio se ve cuando el HTML cambia. La regla de cada vuelta puede decirlo así: tras el primer cambio del .md, regenerar ya; después, comprobar con la tarjeta en «comprobando»; si la comprobación obliga a arreglar algo, se regenera otra vez y la página se pone al día de nuevo.
+En la página, el cambio se ve cuando el HTML cambia. La regla de cada vuelta puede decirlo así: **tras el primer cambio del .md, regenerar ya**; después, comprobar con la tarjeta en «comprobando»; si la comprobación obliga a arreglar algo, se regenera otra vez y la página se pone al día de nuevo.
 
 ::: preguntas 1
 

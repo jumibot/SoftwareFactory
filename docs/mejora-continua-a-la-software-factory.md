@@ -2,11 +2,14 @@
 <!-- herramientas: -notas -nota-texto -nota-seccion -nota-global -->
 # Mejora continua a la Software Factory
 
-Este documento describe el ciclo de mejora continua de la SF. Cuenta cómo se usa, qué se observa y dónde se anota, y cómo lo decide el propietario de la Software Factory. Después sigue a la decisión hasta los proyectos: dónde se registra, con qué formato, en qué componentes se aplica y cuándo los lee Claude. No contiene reglas: están en la metodología (secciones 2, 6 y 11), en la plantilla de reglas `claude-sf.md`, que entrega el mod, y, lo propio de trabajar en el repositorio de la SF, en su `CLAUDE.md`. Aquí solo se dice dónde buscarlas.
+Este documento describe el ciclo de mejora continua de la SF.
 
-Las decisiones son la forma en que la SF evoluciona y se corrige. Cada una nace de usarla, en la propia SF o al desarrollar una aplicación. Puede responder a una necesidad nueva (evolutiva) o a algo que falla, sobra o estorba (correctiva). No son un trámite aparte, sino parte de su mejora continua (metodología, 11). Lo observado va a la cola, como tarea o como bug, o a las propuestas. Lo que decide el propietario de la Software Factory se registra en `sf/decisiones/`, con su porqué. Después se aplica a sus componentes y llega a los proyectos con la siguiente versión.
-
-**Estado:** 27 de noviembre de 2026, plugin `sf` 1.9.14.
+> **Sobre este documento**
+> Cuenta cómo se usa, qué se observa y dónde se anota, y cómo lo decide el propietario de la Software Factory. Después sigue a la decisión hasta los proyectos: dónde se registra, con qué formato, en qué componentes se aplica y cuándo los lee Claude. No contiene reglas: están en la metodología (secciones 2, 6 y 11), en la plantilla de reglas `claude-sf.md`, que entrega el mod, y, lo propio de trabajar en el repositorio de la SF, en su `CLAUDE.md`. Aquí solo se dice dónde buscarlas.
+>
+> Las decisiones son la forma en que la SF evoluciona y se corrige. Cada una nace de usarla, en la propia SF o al desarrollar una aplicación. Puede responder a una necesidad nueva (evolutiva) o a algo que falla, sobra o estorba (correctiva). No son un trámite aparte, sino parte de su mejora continua (metodología, 11). Lo observado va a la cola, como tarea o como bug, o a las propuestas. Lo que decide el propietario de la Software Factory se registra en `sf/decisiones/`, con su porqué. Después se aplica a sus componentes y llega a los proyectos con la siguiente versión.
+>
+> **Estado:** 27 de noviembre de 2026, plugin `sf` 1.9.14.
 
 ## El ciclo de mejora
 

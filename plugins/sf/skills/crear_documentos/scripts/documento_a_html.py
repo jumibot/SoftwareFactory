@@ -24,7 +24,7 @@ import markdown
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 from tema_identidad import (BASE, CLAVES_IDENTIDAD, bloque_kit, buscar_identidad, cargar_tema,  # noqa: E402
-                            colores_a_variables, destino_documento, diagramas_estilos, diagramas_scripts, enlaces_externos,
+                            colores_a_variables, contraste, destino_documento, diagramas_estilos, diagramas_scripts, enlaces_externos,
                             herramientas_activas, kit_estilos, kit_scripts, luminancia,
                             lector_estilos, lector_scripts,
                             logo_data_uri, oscuro_de, procedencia, traducir_colores, variables_css)
@@ -118,6 +118,11 @@ def trocear(hijos: list, por_titulo: bool) -> tuple[list, list[list]]:
 OSCURO = {}  # la paleta oscura del documento, para los colores de las tarjetas en oscuro (la fija main)
 COLORES = {"turquesa": "#1f7a7a", "naranja": "#a6501a", "verde": "#1f812d", "frambuesa": "#be185d",
            **estilo_proyecto.SIGNIFICADO}  # y los de significado (correcto, aviso, error, info), que fija el estilo
+# «tarjetas.color: unico» del estilo: las tarjetas con color van todas en un color del tema, el rol de «tarjetas.tono»
+# (primario-texto por defecto), con texto blanco a 4,5:1 o más en claro y en oscuro; los de significado se quedan,
+# porque dicen algo. La fija main; sin él, cada una el suyo. Va como rgb() para que no pase a variable del tema, que
+# en oscuro cambiaría y dejaría el texto blanco sin contraste.
+COLOR_UNICO = ""
 ICONOS = {  # trazos de 24 × 24, sin relleno
     "codigo": '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>',
     "dialogo": '<path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M19 9h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-3-3h-3"/>',
@@ -218,10 +223,13 @@ def tarjeta(clase: str, piezas: list, plegable: bool, pregunta: bool = False) ->
     estilo, clases, datos, marca = "", clase + " con-cabecera", "", ""
     color = opciones.get("color")
     if color:
+        if COLOR_UNICO and color not in estilo_proyecto.SIGNIFICADO:
+            color = COLOR_UNICO
         color = COLORES.get(color, color)
         if not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
             sys.exit(f"Color de tarjeta no válido: «{opciones['color']}». Posibles: {', '.join(COLORES)} o #rrggbb.")
-        estilo = (f' style="--c:{color};--c-oscuro:{mezclar(color, "#000000", .35)};'
+        fondo = f"rgb({' '.join(str(int(color[i:i + 2], 16)) for i in (1, 3, 5))})" if color == COLOR_UNICO else color
+        estilo = (f' style="--c:{fondo};--c-oscuro:{mezclar(color, "#000000", .35)};'
                   f'--c-borde:{mezclar(color, "#ffffff", .7)};--c-suave:{mezclar(color, "#ffffff", .9)}')
         if OSCURO:  # en oscuro, los campos y los chips con el color aclarado hasta 4,5:1 (decisión 350)
             claro = oscuro_de(color, OSCURO)
@@ -864,25 +872,25 @@ def imagen_logo(ruta: Path, placa: bool = False, modo: str = "") -> str:
 
 def elegir_tema(args, identidad: dict, ruta_id: Path | None, src: Path, ruta_estilo: Path | None, estilo: dict | None):
     """El tema del documento: el del estilo del proyecto o, sin estilo.json, los valores por defecto de un tema (323):
-    --tema, el de identidad.json, el más cercano al color de sesión del proyecto o «morado». Sin estilo, un aviso."""
+    --tema (muestras y pruebas), el más cercano al color de sesión del proyecto o «morado». Sin estilo, un aviso."""
     if estilo:
         if args.tema:
             print(f"Aviso: --tema {args.tema} no se usa: el aspecto lo fija el estilo del proyecto ({ruta_estilo}).",
                   file=sys.stderr)
         return estilo_proyecto.tema_del_estilo(estilo, ruta_estilo), ""
-    return estilo_proyecto.tema_sin_estilo(src, identidad, ruta_id, args.tema)
+    return estilo_proyecto.tema_sin_estilo(src, args.tema)
 
 
 def main():
-    global PERMITIDOS, NOMBRE_PERFIL, CARPETA_DOC, SUBSECCIONES, ANCLAS
+    global PERMITIDOS, NOMBRE_PERFIL, CARPETA_DOC, SUBSECCIONES, ANCLAS, COLOR_UNICO
     OCULTAS.clear()
     ap = argparse.ArgumentParser(description="Documento .md → HTML editorial (generador común de crear_documentos)")
     ap.add_argument("md")
     ap.add_argument("--perfil", default=None, help="perfil.json del tipo de documento (lo pasa el generador de cada skill de tipo)")
     ap.add_argument("--estilo", default=None, help="estilo.json del proyecto o 'ninguno'; por defecto, el de la carpeta de "
                     "--identidad o docs/identidad/estilo.json subiendo desde el .md")
-    ap.add_argument("--tema", default=None, help="sin estilo del proyecto: tema de crear_documentos (assets/temas/) o ruta a "
-                    "un .json; por defecto, el de la identidad o el del color de sesión del proyecto")
+    ap.add_argument("--tema", default=None, help="sin estilo del proyecto, para muestras y pruebas: tema de crear_documentos "
+                    "(assets/temas/) o ruta a un .json; por defecto, el del color de sesión del proyecto")
     ap.add_argument("--identidad", default=None, help="carpeta con identidad.json; por defecto se busca docs/identidad/ subiendo desde el .md")
     # El catálogo de temas (fijar_estilo) enseña cada tema tal cual: su contraste insuficiente se avisa sin detenerse.
     ap.add_argument("--contraste-avisa", action="store_true", help=argparse.SUPPRESS)
@@ -905,14 +913,22 @@ def main():
     desconocidas = set(identidad) - CLAVES_IDENTIDAD
     if desconocidas:
         sys.exit(f"{ruta_id} usa claves desconocidas: {', '.join(sorted(desconocidas))}")
+    if estilo_proyecto.aviso_tema_identidad(identidad, ruta_id):  # el aspecto solo se ajusta en estilo.json
+        print(estilo_proyecto.aviso_tema_identidad(identidad, ruta_id), file=sys.stderr)
     def archivos(clave):
         v = identidad.get(clave, [])
         return [ruta_id.parent / x for x in ([v] if isinstance(v, str) else v)]
-    # El estilo del proyecto (decisiones 316 y 317): diez grupos de parámetros con sus valores resueltos.
+    # El estilo del proyecto (decisiones 316 y 317): once grupos de parámetros con sus valores resueltos.
     ruta_estilo = estilo_proyecto.buscar_estilo(src, args.identidad, args.estilo)
     estilo = estilo_proyecto.cargar(ruta_estilo) if ruta_estilo else None
     tema, aviso_sin_estilo = elegir_tema(args, identidad, ruta_id, src, ruta_estilo, estilo)
     COLORES.update(estilo_proyecto.significado(estilo))
+    if estilo_proyecto.param(estilo, "tarjetas", "color", "variado") == "unico":
+        tono = estilo_proyecto.param(estilo, "tarjetas", "tono", "primario-texto")
+        COLOR_UNICO = tema["colores"].get(tono) or tema["colores"]["primario"]
+        if contraste("#ffffff", COLOR_UNICO) < 4.5:
+            sys.exit(f"tarjetas.tono «{tono}» ({COLOR_UNICO}) no lleva texto blanco a 4,5:1 "
+                     f"({contraste('#ffffff', COLOR_UNICO):.2f}:1). Elige otro: {', '.join(estilo_proyecto.TONOS_TARJETA)}.")
     OSCURO.update(tema["colores-oscuro"])
     # Contraste (decisión 320): un texto por debajo de 4,5:1 (3:1 el grande) detiene el generador; un borde o una línea
     # por debajo de 3:1, solo avisa. Sin estilo.json, el tema por defecto no bloquea (323): todo va en el aviso.
@@ -994,7 +1010,7 @@ def main():
                      for c, ((e, t, menu, i), md) in zip(partes[1::2], secciones)]
     # Las citas «>» antes de la primera sección son avisos de alcance global: van al principio, fuera de las secciones.
     bloques = re.split(r"\n\s*\n", portada_md.strip()) if portada_md.strip() else []
-    avisos_md = "\n\n".join(b for b in bloques if b.lstrip().startswith(">"))
+    avisos_md = [b for b in bloques if b.lstrip().startswith(">")]  # cada cita, su recuadro: juntas, Markdown las une
     # Un lector, una página de libro, una escena o un caso antes de la primera sección (el prólogo de una novela) no son
     # portada: van al principio del cuerpo, tras los avisos, para que la portada quepa sola en la primera página del A4.
     relato = [b for b in bloques if RELATO_ANTES.match(b.lstrip())]
@@ -1003,7 +1019,8 @@ def main():
         print(aviso_portada_larga(portada_md), file=sys.stderr)
     if aviso_estado_en_portada(portada_md):
         print(aviso_estado_en_portada(portada_md), file=sys.stderr)
-    avisos = f'<div class="avisos-globales">{recuadros(a_html(avisos_md))}</div>' if avisos_md else ""
+    avisos = (f'<div class="avisos-globales">{"".join(recuadros(a_html(x)) for x in avisos_md)}</div>'
+              if avisos_md else "")
     avisos += a_html("\n\n".join(relato)) if relato else ""
 
     # Portada. Con «antetitulo», el nombre es el titular y el lema va debajo; sin él, el lema es el titular.

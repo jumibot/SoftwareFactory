@@ -4,7 +4,6 @@ lema: Cada sprint, un objetivo; // cada sesión, su daily.
 subtitulo: Cómo se organiza el trabajo en sprints con objetivo, qué es la daily al abrir Claude Code, cómo se cierra un sprint y empieza el siguiente, lo decidido, lo que queda por decidir y las tareas que salen.
 version: Versión 1.13 · 04/11/2026
 estado: Validado · Tarea 347
-portada: oscura
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
 menu: secciones

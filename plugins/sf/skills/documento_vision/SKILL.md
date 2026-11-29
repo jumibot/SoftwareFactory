@@ -1,7 +1,7 @@
 ---
 name: documento_vision
 user-invocable: false
-description: "Crea o revisa un documento de visión — la explicación de primer nivel de un proyecto o especificación, pensada para personas que tienen que entender y decidir (un equipo, una dirección, un comité, un financiador) y no para desarrolladores, o para el propio autor como herramienta para definir su proyecto (más extensa y detallada). Úsala cuando pidan explicar, valorar o presentar un proyecto, una propuesta o una spec de alto nivel, o convertir un análisis en documento para compartir. Sigue un diálogo en fases: valorar la idea en conversación, proponer la visión y acordar las secciones, escribir, y afinar sobre el documento generado. Recoge el estilo narrativo, los gráficos escenográficos, el caso conductor, los temas visuales y la generación .md → .html. Lo propio de cada proyecto (tema, logo, componentes y reglas del dominio) está en su identidad.json."
+description: "Crea o revisa un documento de visión — la explicación de primer nivel de un proyecto o especificación, pensada para personas que tienen que entender y decidir (un equipo, una dirección, un comité, un financiador) y no para desarrolladores, o para el propio autor como herramienta para definir su proyecto (más extensa y detallada). Úsala cuando pidan explicar, valorar o presentar un proyecto, una propuesta o una spec de alto nivel, o convertir un análisis en documento para compartir. Sigue un diálogo en fases: valorar la idea en conversación, proponer la visión y acordar las secciones, escribir, y afinar sobre el documento generado. Recoge el estilo narrativo, los gráficos escenográficos, el caso conductor, los temas visuales y la generación .md → .html. Lo propio de cada proyecto (logo, componentes y reglas del dominio) está en su identidad.json; el aspecto, en su estilo.json."
 ---
 
 # Documento de visión
@@ -72,7 +72,6 @@ El caso conductor se cuenta de una de dos formas, y se elige al empezar (fase 2)
 
 Cada proyecto guarda su identidad en `doc/identidad/` o `docs/identidad/`, con un `identidad.json`. El script lo busca solo, subiendo carpetas desde el `.md`. Las rutas son relativas a esa carpeta. Claves:
 
-- `tema`: nombre de un tema de la skill o ruta a un tema propio del proyecto (`.json`).
 - `logo`: imagen de la cabecera.
 - `producto`: nombre completo del producto, para la cabecera y el pie.
 - `tipo`: tipo de documento, para el pie. Por defecto, «Documento de visión».
@@ -80,7 +79,7 @@ Cada proyecto guarda su identidad en `doc/identidad/` o `docs/identidad/`, con u
 - `reglas`: archivo Markdown con las reglas de redacción del dominio y del proyecto, y con la explicación de sus componentes.
 
 ```json
-{"tema": "rojo", "logo": "emblema.png", "producto": "Producto · Organización", "css": "componentes.css", "reglas": "reglas-vision.md"}
+{"logo": "emblema.png", "producto": "Producto · Organización", "css": "componentes.css", "reglas": "reglas-vision.md"}
 ```
 
 **Antes de proponer la visión, leer el `identidad.json` del proyecto y, si tiene `reglas`, leerlas enteras.** Se aplican junto con las de esta skill. Si chocan, mandan las del proyecto, porque conocen su dominio. Si el proyecto no tiene identidad, se crea al definirla con el autor (ver «Logo e identidad de cada proyecto»).
@@ -319,7 +318,7 @@ Otros componentes de la skill: `.aviso-ficcion` (aviso de ficción al principio)
 - **Tablas sin partir palabras:** las celdas usan `word-break: normal` con `overflow-wrap: anywhere` solo para lo que no cabe (rutas, código); una tabla nunca corta una palabra a media sílaba.
 - **Preguntas frecuentes:** un índice de consulta o unas FAQ (pregunta y dónde o respuesta) no van en tabla, sino en `<dl class="faq">`, con cada pregunta en `<dt>` y su respuesta en `<dd>` (el código, con `<code>`). Sin cabecera ni franjas.
 - **Bloques de código coloreados:** el generador colorea la sintaxis de los bloques con lenguaje (`json`, `bash` o `powershell`, `python`, `javascript` o `typescript`, `css`, `html` o `xml`, `sql`, `yaml`), sin dependencias (`scripts/resaltar_codigo.py` de `crear_documentos`). Un bloque sin lenguaje se colorea como JSON si lo es; `text` y los árboles de carpetas quedan sin color. Por eso cada bloque de órdenes o de datos lleva su lenguaje. Los colores, con significado fijo, están en `assets/estilo_documento.css` de `crear_documentos` (variables `--sx-…`).
-- **Opciones:** las de `documento_a_html.py` (`crear_documentos`, «Generar»): `--estilo`, `--tema` (solo sin estilo del proyecto; `--paleta` sigue valiendo como sinónimo), `--identidad`, `--logo`, `--producto`, `--tipo`, `--destino` y `--herramientas`. Sin estilo del proyecto (`docs/identidad/estilo.json`), el tema de la identidad o el del color de sesión, con un aviso (323); las opciones `estilo` de un tema (etiqueta sólida, marcador, esquinas) eran de la maqueta antigua y ya no se aplican: el aspecto lo fija el estilo del proyecto (318).
+- **Opciones:** las de `documento_a_html.py` (`crear_documentos`, «Generar»): `--estilo`, `--tema` (solo sin estilo del proyecto, para muestras y pruebas; `--paleta` sigue valiendo como sinónimo), `--identidad`, `--logo`, `--producto`, `--tipo`, `--destino` y `--herramientas`. Sin estilo del proyecto (`docs/identidad/estilo.json`), el tema del color de sesión, con un aviso (323); el aspecto solo se ajusta en `estilo.json`, no en `identidad.json`; las opciones `estilo` de un tema (etiqueta sólida, marcador, esquinas) eran de la maqueta antigua y ya no se aplican: el aspecto lo fija el estilo del proyecto (318).
 - **Temas, identidad y CSS del proyecto:** los temas disponibles, cómo se crea uno o una serie de colores, las opciones de `estilo`, el logo y la identidad de cada proyecto y su CSS están en `crear_documentos` («Temas e identidad»).
 
 ## Flujo de trabajo

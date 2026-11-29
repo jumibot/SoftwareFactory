@@ -1,7 +1,7 @@
 ---
 name: documento_fundacional
 user-invocable: false
-description: Crea o revisa el documento fundacional de un proyecto o de un producto — su presentación formal, más formal que el documento de visión y sin historia conductora — con la necesidad documentada, la tesis de desarrollo, qué es el producto, los escenarios de uso, las evidencias con lo que respaldan y lo que no, qué debe demostrar el piloto y las fuentes. Para el autor y para compartir con colaboradores, socios o financiadores. Úsala cuando pidan un documento fundacional, una presentación o justificación formal del proyecto, un manifiesto, un dossier o un caso de desarrollo, o convertir uno existente (PDF, HTML) a este formato. Genera .md → .html con el generador y los recursos comunes de crear_documentos (portada sobria, secciones plegables, tarjetas, fichas con buscador, referencias) y el tema de la identidad del proyecto; se imprime en A4.
+description: Crea o revisa el documento fundacional de un proyecto o de un producto — su presentación formal, más formal que el documento de visión y sin historia conductora — con la necesidad documentada, la tesis de desarrollo, qué es el producto, los escenarios de uso, las evidencias con lo que respaldan y lo que no, qué debe demostrar el piloto y las fuentes. Para el autor y para compartir con colaboradores, socios o financiadores. Úsala cuando pidan un documento fundacional, una presentación o justificación formal del proyecto, un manifiesto, un dossier o un caso de desarrollo, o convertir uno existente (PDF, HTML) a este formato. Genera .md → .html con el generador y los recursos comunes de crear_documentos (portada sobria, secciones plegables, tarjetas, fichas con buscador, referencias) y el estilo del proyecto; se imprime en A4.
 ---
 
 # Documento fundacional
@@ -119,7 +119,7 @@ Si el fundacional necesita un recurso que no está en su perfil, se añade al pe
 python -I -X utf8 <skills>/documento_fundacional/scripts/fundacional_to_html.py docs/specs/vision/fundacional-<proyecto>.md
 ```
 
-Es el generador común de `crear_documentos` con el perfil del fundacional; necesita esa skill instalada junto a esta. Usa el tema, el logo y el producto de `docs/identidad/identidad.json`, el mismo de la visión. Las opciones, el destino y las herramientas, en `crear_documentos` («Generar» y «Herramientas y opciones de lectura»). Al tocar el documento, se regenera con el kit actual, aunque el cambio sea pequeño; si su maqueta no lo admite, se dice (488).
+Es el generador común de `crear_documentos` con el perfil del fundacional; necesita esa skill instalada junto a esta. Usa el estilo del proyecto (`docs/identidad/estilo.json`) y el logo y el producto de `docs/identidad/identidad.json`, los mismos de la visión. Las opciones, el destino y las herramientas, en `crear_documentos` («Generar» y «Herramientas y opciones de lectura»). Al tocar el documento, se regenera con el kit actual, aunque el cambio sea pequeño; si su maqueta no lo admite, se dice (488).
 
 ## Comprobación
 

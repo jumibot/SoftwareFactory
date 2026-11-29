@@ -389,7 +389,7 @@ Las dos carpetas de la SF conviven con una regla clara: `.sf/` es la máquina y 
 - `specs/`: definición del producto y de su solución.
 - `specs/vision/`: los documentos fundacionales del proyecto, juntos. Son el documento de visión, el documento fundacional (`fundacional-<proyecto>.md`, y uno por producto si los hay) y las infografías técnicas, en `infografias/`. Los originales que se convirtieron (PDF, HTML) se conservan junto a ellos o en `_respaldo/`.
 - `guias/`: la guía de instalación desde cero (`instalacion.md`) y la de actualización (`actualizacion.md`). Cada una es un procedimiento que se sigue paso a paso: requisitos, órdenes en bloques de código con su lenguaje y una comprobación final de que funciona. La de actualización dice, para cada versión, qué cambia y qué hay que hacer (migraciones, configuración, datos).
-- `identidad/`: lo propio del proyecto que usan las skills de la SF: tema y logo, reglas del dominio para los documentos y las infografías.
+- `identidad/`: lo propio del proyecto que usan las skills de la SF: estilo (`estilo.json`) y logo, reglas del dominio para los documentos y las infografías.
 - `referencias/`: materiales importantes que considerar, conservando procedencia.
 - `devslices/`: especificación afinada y diseño de cada incremento.
 

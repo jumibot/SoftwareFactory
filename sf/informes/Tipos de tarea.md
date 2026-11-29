@@ -4,7 +4,6 @@ lema: Tres familias de tareas; // cada una, con su manejo y su agente.
 subtitulo: Qué es cada familia de tareas y cómo usa el repositorio, el ciclo de una tarea deliberativa y de una documental de principio a fin, lo decidido, lo que queda por decidir, las separaciones propuestas y las tareas que salen.
 version: Versión 2.6 · 02/11/2026
 estado: Decidido y separado · Tarea 274
-portada: oscura
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
 menu: secciones

@@ -4,7 +4,6 @@ lema: Revisar lo ya publicado // y decidir si develop se queda fuera.
 subtitulo: Cada cuánto, con qué y qué hacer al revisar los repositorios públicos del propietario, y si develop puede guardarse en uno privado.
 version: Versión 1.1 · 27/11/2026
 estado: Decidido · Tarea 331
-portada: oscura
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
 menu: secciones

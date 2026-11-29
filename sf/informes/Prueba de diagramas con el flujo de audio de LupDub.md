@@ -4,7 +4,6 @@ lema: Las 25 cajas caben y pasan el comprobador; // leerlas con fluidez pide las
 subtitulo: Cómo queda con la skill de diagramas el flujo de audio de LupDub hecho a mano, qué reglas de lectura salen del original, cómo se afinó en rondas y qué le falta a la skill.
 version: Versión 1.3 · 06/11/2026
 estado: Decidido · Tarea 398
-portada: oscura
 destino: proyecto
 herramientas: buscador lectura cabecera tablas diagramas
 menu: secciones

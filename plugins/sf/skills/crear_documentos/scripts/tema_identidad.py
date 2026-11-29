@@ -430,7 +430,7 @@ def logo_data_uri(ruta: Path, h: int = 128) -> str:
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
 # Claves de identidad.json. Las rutas son relativas a la carpeta del propio identidad.json.
-#   tema      nombre de un tema de la skill o ruta a un .json de tema del proyecto
+#   tema      ya no se usa (el aspecto solo se ajusta en estilo.json): se admite con un aviso, sin fallar
 #   logo      imagen de la cabecera
 #   producto  nombre del producto (cabecera y pie)
 #   tipo      tipo de documento (pie)
@@ -604,7 +604,7 @@ def procedencia(md: Path) -> str:
 
 
 def buscar_identidad(md: Path, indicada: str | None) -> Path | None:
-    """identidad.json del proyecto: todo lo propio del proyecto (tema, logo, producto, CSS, reglas)."""
+    """identidad.json del proyecto: todo lo propio del proyecto (logo, producto, CSS, reglas); el aspecto, en estilo.json."""
     if indicada == "ninguna":
         return None
     if indicada:

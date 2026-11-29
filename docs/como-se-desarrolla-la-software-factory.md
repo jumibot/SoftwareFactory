@@ -5,9 +5,12 @@ herramientas: recomendadas
 ---
 # Cómo se desarrolla la Software Factory
 
-Este documento es para quien desarrolla la propia Software Factory (SF): dónde se escribe, qué hay en el repositorio y dónde vive cada pieza, cómo se mejora, se prueba y se publica. Quien solo usa la SF en sus proyectos tiene [Cómo funciona la Software Factory](como-funciona-la-software-factory.html). No contiene reglas: están en la metodología, en la especificación y en las decisiones, y aquí solo se dice dónde buscarlas. Para empezar a trabajar en el repositorio, [el arranque](arranque-claude.md).
+Este documento es para quien desarrolla la propia Software Factory (SF): dónde se escribe, qué hay en el repositorio y dónde vive cada pieza, cómo se mejora, se prueba y se publica.
 
-**Estado:** 29 de noviembre de 2026, plugin sf 2.0.1.
+> **Sobre esta guía**
+> Quien solo usa la SF en sus proyectos tiene [Cómo funciona la Software Factory](como-funciona-la-software-factory.html). No contiene reglas: están en la metodología, en la especificación y en las decisiones, y aquí solo se dice dónde buscarlas. Para empezar a trabajar en el repositorio, [el arranque](arranque-claude.md).
+>
+> **Estado:** 29 de noviembre de 2026, plugin sf 2.0.1.
 
 ## Dónde se escribe la SF
 

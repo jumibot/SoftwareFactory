@@ -4,7 +4,6 @@ lema: El mecanismo, fijo; // las convenciones, detectadas.
 subtitulo: El diseño final de la configuración de un proyecto: qué es fijo, cada campo de .sf/proyecto.json con su valor por defecto, las preguntas de la incorporación y lo que debe implementar «Implementar la configuración inicial».
 version: Versión 3.3 · 02/11/2026
 estado: Diseño final · Tarea 263
-portada: oscura
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
 tipo: Informe de diseño

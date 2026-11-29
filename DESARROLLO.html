@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SoftwareFactory: guía de desarrollo y mejora de la fábrica de software · Documento</title>
+  <title>SoftwareFactory: guía de desarrollo y mejora de la fábrica de software · Documento de visión</title>
   <meta name="theme-color" content="#25283a">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -216,7 +216,8 @@ button:disabled { opacity: .45; cursor: default; }
 .metrica { font-size: .875rem !important; color: var(--texto-suave); }
 .metrica strong { display: block; font-family: var(--fuente-titulos); font-size: 2rem; line-height: 1.15; color: var(--primario-texto, var(--primario));
                   font-variant-numeric: tabular-nums; }
-.metricas { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .8rem 1.4rem; margin: .6rem 0 1rem; }
+.metricas { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 13rem)); justify-content: center; gap: 1rem 1.6rem;
+            margin: 1.75rem 0 2rem; text-align: center; }
 .metricas > .metrica { margin: 0; min-width: 0; }
 .columnas { display: grid; gap: 1rem; margin: .6rem 0 .8rem; }
 .columnas.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -479,7 +480,138 @@ pre code .sx-c { color: var(--sx-comentario); font-style: italic; }
 }
 
   </style>
-  <style data-estilo="v6">
+  <style data-kit="skills/crear_documentos/assets/narrativa.css">
+/* Recursos que vienen de la maqueta de la visión, en el catálogo común (decisión 308): los narrativos (escena con sus
+ * turnos, caso conductor, expediente, aviso de ficción) y los generales (ficha con <dl> y su estado acordado,
+ * comparativa de versiones, preguntas frecuentes, ejemplo narrado), las subsecciones plegables (### abiertas, ####
+ * plegadas) y los gráficos anchos que se desplazan en el móvil. El generador lo añade solo si el documento los usa.
+ * Colores y tipografías: variables del estilo o del tema del proyecto. */
+
+/* Tres niveles de lectura: la narración, en la letra de texto; las escenas dialogadas, en la letra de escena, con
+ * etiqueta, margen lateral y fondo suave; los datos del caso, fuentes y evidencias, compactos y con cifras tabulares. */
+.escena { font-family: var(--fuente-escena); background: var(--fondo-suave); border-left: 3px solid var(--tenue);
+          border-radius: 0 var(--esquinas, 12px) var(--esquinas, 12px) 0; padding: 1rem 1.4rem .9rem; margin: 1.8rem 0; }
+.escena p { margin: 0; }
+.escena-etiqueta { font-family: var(--fuente-texto); font-size: .8125rem; font-weight: 700; letter-spacing: .09em;
+                   text-transform: uppercase; color: var(--primario-texto, var(--primario)); margin-bottom: .35rem !important; }
+.escena-contexto { font-size: .95rem; color: var(--texto-suave); line-height: 1.5; margin-bottom: .6rem !important; }
+.turno { display: grid; grid-template-columns: 9.5rem 1fr; gap: .15rem 1.1rem; padding: .6rem 0; border-top: 1px solid var(--linea); }
+.ponente { font-family: var(--fuente-texto); font-size: .8125rem; font-weight: 700; color: var(--tinta-oscura); line-height: 1.35; padding-top: .2rem; }
+.ponente small { display: block; font-weight: 400; color: var(--texto-suave); font-size: .8125rem; }
+.turno > p:last-child { font-size: 1.04rem; line-height: 1.6; color: var(--texto); }
+.turno.sistema .ponente { color: var(--texto-suave); }
+.turno.sistema > p:last-child { font-family: var(--fuente-texto); font-size: .9rem; color: var(--texto-suave); font-variant-numeric: tabular-nums; }
+.escena-pie { font-family: var(--fuente-texto); font-size: .8125rem; color: var(--texto-suave); border-top: 1px solid var(--linea);
+              padding-top: .5rem; margin-top: .1rem !important; }
+
+/* Hilo conductor: la narración del caso, en cursiva, en un recuadro claro con la etiqueta «El caso». */
+.caso, .expediente { background: var(--fondo-suave); border: 1px solid var(--linea); border-radius: var(--esquinas, 10px);
+                     padding: .9rem 1.3rem 1rem; margin: 1.4rem 0 1.6rem; }
+.caso-etiqueta, .expediente b:first-child { display: block; font-size: .8125rem; font-weight: 700; letter-spacing: .09em;
+                                            text-transform: uppercase; color: var(--tinta-oscura); margin: 0 0 .35rem; font-style: normal; }
+.caso p { margin: 0; }
+.caso p + p { margin-top: .6rem; }
+.caso > p:not(.caso-etiqueta) { font-size: 1.08rem; line-height: 1.65; color: var(--texto); font-style: italic; }
+.expediente { font-size: .92rem; font-variant-numeric: tabular-nums; color: var(--texto); padding: .6rem 1.3rem .7rem; }
+
+/* Aviso de ficción: al principio del documento, antes del prólogo. */
+.aviso-ficcion { border-left: 4px solid #b91c1c; background: color-mix(in srgb, #b91c1c 7%, var(--pagina));
+                 border-radius: 0 var(--esquinas, 8px) var(--esquinas, 8px) 0; padding: .7rem 1.1rem; margin: .4rem 0 1.4rem;
+                 font-size: .92rem; line-height: 1.55; color: var(--texto); }
+.aviso-ficcion p { margin: 0; }
+.aviso-ficcion p + p { margin-top: .4rem; }
+
+/* Ficha de datos: <div class="ficha"> con una lista <dl>; dt.acordado marca el estado final y dt.evidencia la solidez
+ * de la evidencia. No es la tarjeta de «::: fichas» (.tarjeta.ficha). */
+div.ficha:not(.tarjeta) { border: 1px solid var(--borde); border-radius: var(--esquinas, 12px); padding: .9rem 1.2rem; margin: 1.6rem 0; font-size: .92rem; }
+.ficha-titulo { font-family: var(--fuente-titulos); font-weight: 600; color: var(--tinta-oscura); font-size: 1.02rem; margin: 0 0 .5rem; }
+div.ficha:not(.tarjeta) dl { display: grid; grid-template-columns: 11rem 1fr; margin: 0; }
+div.ficha:not(.tarjeta) dt, div.ficha:not(.tarjeta) dd { margin: 0; padding: .42rem 0; border-top: 1px solid var(--linea); }
+div.ficha:not(.tarjeta) dt { font-size: .8125rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--texto-suave); padding-top: .55rem; }
+div.ficha:not(.tarjeta) dt.acordado, div.ficha:not(.tarjeta) dd.acordado { border-top: 2px solid var(--primario); }
+div.ficha:not(.tarjeta) dt.acordado { color: var(--primario-texto, var(--primario)); }
+div.ficha:not(.tarjeta) dt.evidencia { color: var(--acento); }
+
+/* Comparativa de versiones en tarjetas: una por idea y, dentro, una subtarjeta por versión (data-version) con el texto
+ * y el comentario de lo que cambió. 4 columnas (o --cols) en escritorio, 2 en tableta y 1 en móvil. */
+.comparativa { margin: 1.6rem 0 1.4rem; font-size: .9rem; }
+.cmp-cab { display: none; }
+.cmp-fila { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: .7rem; background: var(--pagina);
+            border: 1px solid var(--linea); border-radius: var(--esquinas, 12px); padding: 1rem 1.05rem 1.05rem; margin-bottom: 1rem; }
+.cmp-idea { grid-column: 1 / -1; margin: 0 0 .1rem; font-family: var(--fuente-titulos); font-size: .8125rem; font-weight: 700;
+            letter-spacing: .07em; text-transform: uppercase; color: var(--primario-texto, var(--primario)); }
+.cmp-celda { background: var(--fondo); border-radius: 8px; padding: .7rem .8rem .75rem; min-width: 0; }
+.cmp-celda[data-version^="Original"] { background: transparent; border: 1px dashed var(--tenue); }
+.cmp-celda::before { content: attr(data-version); display: block; font-size: .8125rem; font-weight: 700; color: var(--tinta-oscura);
+                     margin-bottom: .35rem; letter-spacing: .02em; }
+.cmp-celda p { margin: 0; }
+.cmp-texto { font-size: .9rem; line-height: 1.5; color: var(--texto); }
+.cmp-texto + .cmp-texto { margin-top: .2rem !important; }
+.cmp-nota { margin-top: .6rem !important; padding-top: .5rem; border-top: 1px solid var(--linea); font-size: .8125rem;
+            line-height: 1.45; color: var(--texto-suave); }
+.cmp-vacia .cmp-texto { color: var(--texto-suave); font-style: italic; }
+.cmp-pie { background: var(--fondo); }
+.cmp-pie .cmp-celda { background: var(--pagina); }
+.cmp-pie .cmp-texto { font-variant-numeric: tabular-nums; font-weight: 700; font-size: .95rem; }
+@media (max-width: 1000px) { .cmp-fila { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .cmp-fila { grid-template-columns: 1fr; } }
+
+/* Preguntas frecuentes: <dl class="faq">, pregunta en <dt> y respuesta en <dd>, sin cabecera ni franjas. */
+dl.faq { margin: .6rem 0 1.2rem; }
+dl.faq dt { font-weight: 600; color: var(--tinta-oscura); margin: 1rem 0 .15rem; }
+dl.faq dt:first-child { margin-top: 0; }
+dl.faq dd { margin: 0; color: var(--texto); }
+
+/* Ejemplo narrado: un caso real contado en prosa, en un recuadro como el del código. */
+.ejemplo { background: var(--fondo-suave); border: 1px solid var(--linea); border-radius: var(--esquinas, 6px);
+           padding: 1rem 1.2rem; margin: 1rem 0 1.4rem; }
+.ejemplo p { margin: 0 0 .6rem; }
+.ejemplo p:last-child { margin-bottom: 0; }
+
+/* Subsecciones plegables (perfil con «subsecciones»: «plegables»): cada ### abierta y cada #### plegada, con la misma
+ * convención que las herramientas: ▸ plegado, ▾ abierto. El símbolo es un triángulo sólido en primario-linea, justo
+ * detrás de la última palabra del título (decisión 481). */
+.subseccion { margin: 2.4rem 0 0; }
+/* La primera, pegada a su sección: justo tras el título o tras la entradilla, con menos aire. */
+.seccion-cuerpo > .subseccion:first-child { margin-top: .6rem; }
+.seccion-cuerpo > .entradilla + .subseccion { margin-top: 1.6rem; }
+.subsubseccion { margin: .55rem 0 0; }
+.subseccion-summary, .subsubseccion-summary { display: flex; align-items: center; gap: .35rem; cursor: pointer; list-style: none;
+                                              user-select: none; text-wrap: balance; min-height: 44px; }
+.subseccion-summary { font-family: var(--fuente-titulos); font-size: 1.22rem; line-height: 1.3; font-weight: 650;
+                      color: var(--tinta-oscura); margin: .4rem 0 .3rem; }
+.subsubseccion-summary { font-size: 1rem; font-weight: 650; color: var(--tinta-oscura); margin: .2rem 0 .1rem; }
+.subseccion-summary::-webkit-details-marker, .subsubseccion-summary::-webkit-details-marker { display: none; }
+.subseccion-summary::marker, .subsubseccion-summary::marker { content: ''; }
+.subseccion-summary::after, .subsubseccion-summary::after {
+  content: ""; flex: none; width: .8rem; height: .62rem; background: var(--primario-linea, var(--primario));
+  clip-path: polygon(0 0, 100% 0, 50% 100%); transform: rotate(-90deg); transition: transform .2s; }
+.subsubseccion-summary::after { width: .66rem; height: .5rem; }
+.subseccion[open] > .subseccion-summary::after, .subsubseccion[open] > .subsubseccion-summary::after { transform: none; }
+.subseccion-summary:is(:hover, :focus-visible), .subsubseccion-summary:is(:hover, :focus-visible) { color: var(--primario-texto, var(--primario)); }
+.subseccion-summary:focus-visible, .subsubseccion-summary:focus-visible { outline: 3px solid var(--primario); outline-offset: 3px; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { .subseccion-summary::after, .subsubseccion-summary::after { transition: none; } }
+@media (forced-colors: active) { .subseccion-summary::after, .subsubseccion-summary::after { background: CanvasText; } }
+
+@media (max-width: 720px) {
+  .escena { padding: .9rem 1rem .8rem; }
+  .turno { grid-template-columns: 1fr; }
+  div.ficha:not(.tarjeta) dl { grid-template-columns: 1fr; }
+  div.ficha:not(.tarjeta) dd { border-top: none; padding-top: 0; }
+  /* Un gráfico ancho conserva un tamaño legible y se desplaza en horizontal, con su aviso; los verticales y las infografías caben. */
+  figure:not(.vertical):not(.diagrama):not(.infografia) { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  figure:not(.vertical):not(.diagrama):not(.infografia) > svg { min-width: 680px; }
+  figure:not(.vertical):not(.diagrama):not(.infografia)::before { content: 'Desliza para ver el gráfico completo →'; display: block;
+    font-size: .8125rem; color: var(--texto-suave); text-align: right; margin-bottom: .3rem; }
+  figure:not(.vertical):not(.diagrama):not(.infografia) figcaption { position: sticky; left: 0; max-width: calc(100vw - 2rem); text-align: left; }
+}
+@media print {
+  .subseccion-summary::after, .subsubseccion-summary::after { display: none; }
+  .escena, .caso, div.ficha:not(.tarjeta), .cmp-fila { break-inside: avoid; }
+  figure:not(.vertical):not(.diagrama):not(.infografia)::before { content: none; }
+}
+</style>
+  <style data-estilo="v8">
     code, pre, kbd, .formula { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; } .seccion-titulo::after { display: none; } :root { --esquinas: 6px; } .portada, .menu { border-bottom: 0; } .pie { border-top: 0; } .recuadro:not(.decision) { border-left: 0; border-radius: var(--esquinas, 8px); }
   </style>
   <style data-kit="tools/kit_documentos/herramientas.css">
@@ -1047,7 +1179,10 @@ body.sf-con-respuestas.sf-barra-dentro { padding-bottom: 0; }
 .sf-toast-logo { display: block; height: 3.4rem; width: auto; }
 .sf-toast-nota { margin-top: -.5rem !important; font-size: .9375rem !important; font-weight: 400 !important; opacity: .85; }
 /* La lista de lo que trae la versión nueva, en el aviso: a la izquierda, en letra normal y con un alto máximo. */
-.sf-toast-cambios { align-self: stretch; margin: -.3rem 0 0; padding: 0 0 0 1.1rem; max-height: 40vh; overflow-y: auto; text-align: left; font-size: .875rem; font-weight: 400; line-height: 1.4; }
+.sf-toast-cambios { align-self: stretch; margin: -.3rem 0 0; padding: 0 0 0 1.1rem; max-height: 55vh; overflow-y: auto; text-align: left; font-size: .9375rem; font-weight: 400; line-height: 1.4; }
+.sf-toast-pregunta { width: min(760px, 92vw); max-width: 92vw; }
+.sf-toast-pregunta p:first-child { text-align: center; text-wrap: balance; }
+.sf-toast-pregunta .sf-toast-cambios { max-height: 55vh; }
 .sf-toast-cambios[hidden] { display: none; }
 .sf-toast-cambios li + li { margin-top: .3rem; }
 .sf-toast-cambios strong { font-weight: 700; }
@@ -1137,14 +1272,14 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </head>
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
-<header class="portada oscura"><div class="portada-dentro"><p class="portada-estado">29-11-2026 · sf 2.0.1</p><p class="marca"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDggNjAiIHdpZHRoPSIxMDgiIGhlaWdodD0iNjAiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iU29mdHdhcmUgRmFjdG9yeSIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj4KPHJlY3QgeD0iMTIuMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTguMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIxOC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2YyZjJmMCIvPgo8cmVjdCB4PSIxMi4wIiB5PSIxMi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTguMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTIuMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjJmMmYwIi8+CjxyZWN0IHg9IjAuMCIgeT0iNDIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIzNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTIuMCIgeT0iMzYuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMzAuMCIgeT0iNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIzNi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0Mi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0OC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI1NC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3OC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI4NC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5MC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5Ni4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIxMDIuMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iMzAuMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjM2LjAiIHk9IjEyLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIxMi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzguMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjMwLjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iNi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjM2LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0Mi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNDguMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjU0LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIzMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzguMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9Ijg0LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5MC4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iOTYuMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjU0LjAiIHk9IjM2LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIzNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzIuMCIgeT0iMzYuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9Ijc4LjAiIHk9IjM2LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIzMC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iMzYuMCIgeT0iNDguMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjQyLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0OC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNTQuMCIgeT0iNDguMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjYwLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iNi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjcyLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3OC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPC9zdmc+Cg==" alt="" width="72" height="40">SoftwareFactory</p><h1 class="titular">SoftwareFactory: guía de desarrollo y mejora de la fábrica de software</h1><p class="tipo-doc">Documento</p><div class="idea"><p>Guía para quien desarrolla la SF. Presentación pública: <a href="README.md">README</a>, <a href="README.es.md">castellano</a> y <a href="https://jumibot.github.io/SoftwareFactory/" class="externo" target="_blank" rel="noopener noreferrer">web</a>.</p></div></div></header>
+<header class="portada oscura"><div class="portada-dentro"><p class="portada-estado">29-11-2026 · sf 2.0.1</p><p class="marca"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDggNjAiIHdpZHRoPSIxMDgiIGhlaWdodD0iNjAiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iU29mdHdhcmUgRmFjdG9yeSIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj4KPHJlY3QgeD0iMTIuMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTguMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIxOC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2YyZjJmMCIvPgo8cmVjdCB4PSIxMi4wIiB5PSIxMi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTguMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTIuMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjJmMmYwIi8+CjxyZWN0IHg9IjAuMCIgeT0iNDIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIzNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTIuMCIgeT0iMzYuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMzAuMCIgeT0iNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIzNi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0Mi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0OC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI1NC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3OC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI4NC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5MC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5Ni4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIxMDIuMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iMzAuMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjM2LjAiIHk9IjEyLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIxMi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzguMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjMwLjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iNi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjM2LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0Mi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNDguMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjU0LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIzMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzguMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9Ijg0LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5MC4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iOTYuMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjU0LjAiIHk9IjM2LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIzNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzIuMCIgeT0iMzYuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9Ijc4LjAiIHk9IjM2LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIzMC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iMzYuMCIgeT0iNDguMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjQyLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0OC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNTQuMCIgeT0iNDguMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjYwLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iNi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjcyLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3OC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPC9zdmc+Cg==" alt="" width="72" height="40">SoftwareFactory</p><h1 class="titular">SoftwareFactory: guía de desarrollo y mejora de la fábrica de software</h1><p class="tipo-doc">Documento de visión</p><div class="idea"><p>Guía para quien desarrolla la SF. Presentación pública: <a href="README.md">README</a>, <a href="README.es.md">castellano</a> y <a href="https://jumibot.github.io/SoftwareFactory/" class="externo" target="_blank" rel="noopener noreferrer">web</a>.</p></div></div></header>
 <nav class="menu" aria-label="Secciones del documento"><div class="menu-dentro"><span class="menu-botones"><button type="button" class="plegar">Plegar todo</button><button type="button" class="imprimir" onclick="window.print()">Imprimir / PDF</button></span></div></nav>
 <div class="hoja">
   <main id="contenido" tabindex="-1"><div class="avisos-globales"><aside class="recuadro"><p class="recuadro-etiqueta">Qué es</p><p>La SF es un método y unas herramientas sobre Claude Code para que una sola persona lleve varios proyectos a la vez.</p>
 <p>Su objetivo no es producir más, sino pedir menos atención.</p>
 <p>Los documentos distinguen acuerdos, propuestas y pendientes.</p>
 <p>Para leer esta guía en local con el estilo de la SF, abre <a href="DESARROLLO.html">DESARROLLO.html</a>: sus enlaces llevan a las versiones html.</p>
-<p><strong>Estado:</strong> en desarrollo. La SF se distribuye como el plugin <code>sf</code>, cuya versión publicada es la del último tag <code>vX.Y.Z</code> (y la <code>version</code> de <a href="plugins/sf/.claude-plugin/plugin.json"><code>plugin.json</code></a> en <code>main</code>); JKanban tiene MCP, pero aún no está instalado en la SF; varias propuestas esperan aprobación.</p></aside></div><details class="seccion" id="qué-te-aporta-la-sf" open><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">01</span> Qué te aporta la SF</h2></summary><div class="seccion-cuerpo"><ul>
+<p><strong>Estado:</strong> en desarrollo. La SF se distribuye como el plugin <code>sf</code>, cuya versión publicada es la del último tag <code>vX.Y.Z</code> (y la <code>version</code> de <a href="plugins/sf/.claude-plugin/plugin.json"><code>plugin.json</code></a> en <code>main</code>); JKanban tiene MCP, pero aún no está instalado en la SF; varias propuestas esperan aprobación.</p></aside></div><details class="seccion" id="que-te-aporta-la-sf" open><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">01</span> Qué te aporta la SF</h2></summary><div class="seccion-cuerpo"><ul>
 <li><strong>Varias tareas a la vez.</strong> Cada petición es una tarea con su ayudante de Claude y su rama, y todas avanzan en paralelo.</li>
 <li><strong>Todo a la vista.</strong> Un panel en vivo muestra qué está en curso, qué espera y qué puedes probar.</li>
 <li><strong>Sin perder el control.</strong> Antes de publicar se revisa que no se cuele ningún dato privado.</li>
@@ -1167,7 +1302,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <li><strong>Cambios en la SF:</strong> cada tarea, en su rama <code>feature/NN-nombre</code> desde <code>develop</code>; probada, entra en <code>develop</code> por squash y push. Publicar es pasar <code>develop</code> a <code>main</code> con el tag <code>vX.Y.Z</code> (<a href="plugins/sf/skills/metodologia/references/desarrollo-de-proyectos.md">metodología, 2</a>).</li>
 <li><strong>Mejoras:</strong> se registran en <a href="sf/propuestas.md">propuestas</a> con su origen, aunque surjan en otro proyecto, y se aplican solo con aprobación del propietario. Al decidirse, pasan a <a href="sf/decisiones/README.md">decisiones</a>.</li>
 <li><strong>Información que falta:</strong> se pide; no se inventan requisitos ni decisiones.</li>
-</ul></div></details><details class="seccion" id="documentación"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">04</span> Documentación</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Qué documentos hay, qué es cada uno y cuándo abrirlo está en el <a href="docs/indice-de-la-documentacion.md">Índice de la documentación</a>: las proyecciones de caso de uso, el mapa de las piezas, la metodología y la especificación, las quince skills del plugin, y las decisiones, las propuestas y los informes, estos tres últimos en <code>sf/</code>. La licencia MIT está en <a href="LICENSE">LICENSE</a>; lo que la SF toma de terceros, en <a href="plugins/sf/LICENCIAS-DE-TERCEROS.md"><code>plugins/sf/LICENCIAS-DE-TERCEROS.md</code></a>.</p>
+</ul></div></details><details class="seccion" id="documentacion"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">04</span> Documentación</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Qué documentos hay, qué es cada uno y cuándo abrirlo está en el <a href="docs/indice-de-la-documentacion.md">Índice de la documentación</a>: las proyecciones de caso de uso, el mapa de las piezas, la metodología y la especificación, las quince skills del plugin, y las decisiones, las propuestas y los informes, estos tres últimos en <code>sf/</code>. La licencia MIT está en <a href="LICENSE">LICENSE</a>; lo que la SF toma de terceros, en <a href="plugins/sf/LICENCIAS-DE-TERCEROS.md"><code>plugins/sf/LICENCIAS-DE-TERCEROS.md</code></a>.</p>
 <p>Las skills externas no viajan en el plugin: son dependencias de <code>sf</code> y se instalan con él (decisiones 175 y 176).</p>
 <ul>
 <li><code>oklch-skill</code>: color en OKLCH, paletas y contraste. Viene de <a href="https://github.com/jakubkrehel/oklch-skill" class="externo" target="_blank" rel="noopener noreferrer">jakubkrehel/oklch-skill</a>, fijada al commit <code>0e81f04</code>. La usa <code>crear_documentos</code> para crear las series de colores de los temas; se invoca como <code>oklch-skill:oklch-skill</code>.</li>
@@ -1182,7 +1317,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <li>Probar <code>diseno_interfaz</code> y <code>definicion_tecnica</code> en un proyecto real.</li>
 </ul>
 <p>El estado completo está en <a href="sf/propuestas.md">propuestas</a>, <a href="sf/decisiones/README.md">decisiones</a> y la sección de próximos pasos de la <a href="docs/specs/funcional/software-factory.md">especificación</a>.</p></div></details><details class="seccion" id="trucos"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">06</span> Trucos</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Órdenes que se lanzan directamente, sin pedírselas a Claude, para ir más rápido y gastar menos tokens. Ninguna cambia la cola: en la SF solo la escribe Claude.</p>
-<h3>Documentos</h3>
+<details id="documentos" class="subseccion" open><summary class="subseccion-summary">Documentos</summary>
 <ul>
 <li>Generar el HTML de una visión o de un informe. El script encuentra solo la identidad de <code>docs/identidad/</code>; el <code>.html</code> no se edita a mano.</li>
 </ul>
@@ -1208,7 +1343,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 - Regenerar el índice de decisiones (README, vigentes y deprecadas) tras añadir o editar una decisión a mano:</p>
 <p><code>bash
   python -I -X utf8 plugins/sf/tools/indice_decisiones.py sf/decisiones</code></p>
-<h3>Diagramas</h3>
+</details><details id="diagramas" class="subseccion" open><summary class="subseccion-summary">Diagramas</summary>
 <ul>
 <li>Generar un diagrama suelto desde sus datos, para verlo antes de meterlo en un documento:</li>
 </ul>
@@ -1217,7 +1352,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 - Comprobar los diagramas de una página a 375 y 1440 px: solapes, desbordes, letra mínima, contraste y fichas con teclado.</p>
 <p><code>bash
   python -I -X utf8 plugins/sf/skills/diagramas/scripts/comprobar_diagramas.py &lt;página&gt;.html --oscuro</code></p>
-<h3>Comprobar</h3>
+</details><details id="comprobar" class="subseccion" open><summary class="subseccion-summary">Comprobar</summary>
 <ul>
 <li>Comprobar lo que has cambiado con una sola orden, que elige los tests que tocan y salta los que ya pasaron:</li>
 </ul>
@@ -1233,7 +1368,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 - Ver la configuración de un proyecto con sus problemas, sin escribir nada:</p>
 <p><code>bash
   python -I -X utf8 plugins/sf/tools/configuracion.py ver</code></p>
-<h3>Cola y publicación</h3>
+</details><details id="cola-y-publicacion" class="subseccion" open><summary class="subseccion-summary">Cola y publicación</summary>
 <ul>
 <li>Ver la cola, la lista y una tarea, sin tocarla:</li>
 </ul>
@@ -1243,7 +1378,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 - Revisar antes de publicar que no se cuelen secretos, datos personales o archivos internos. Solo lee; sale con 3 si encuentra algo:</p>
 <p><code>bash
   python -I -X utf8 plugins/sf/tools/revision_publica.py</code></p>
-<h3>La web</h3>
+</details><details id="la-web" class="subseccion" open><summary class="subseccion-summary">La web</summary>
 <ul>
 <li>Regenerar los pantallazos de la página y del README (<code>site/img/</code>) cada vez que cambien sus textos o el panel:</li>
 </ul>
@@ -1251,8 +1386,8 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   python -I -X utf8 scripts/capturas_web.py</code>
 - Poner en la web el estilo de la SF (colores, letra y logos de <code>docs/identidad/estilo.json</code>) cada vez que cambie, y después regenerar los pantallazos; una prueba avisa si la web se queda atrás:</p>
 <p><code>bash
-  python -I -X utf8 scripts/estilo_web.py</code></p></div></details></main>
-  <footer class="pie"><p>SoftwareFactory · Documento · 29-11-2026 · sf 2.0.1</p><p class="procedencia">Generado el 29/11/2026 12:09 · fuente DESARROLLO.md · huella f1143d1089db · commit 902adde (con cambios sin commit) · estilo v6</p></footer>
+  python -I -X utf8 scripts/estilo_web.py</code></p></details></div></details></main>
+  <footer class="pie"><p>SoftwareFactory · Documento de visión · 29-11-2026 · sf 2.0.1</p><p class="procedencia">Generado el 29/11/2026 13:29 · fuente DESARROLLO.md · huella 0171a9b1f069 · commit 5762b4d · estilo v8</p></footer>
 </div>
 <script data-kit="skills/crear_documentos/assets/plegado.js">
 /* Secciones y tarjetas plegables de los documentos del generador común (skill crear_documentos).
@@ -3033,7 +3168,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   window.addEventListener('beforeprint', () => document.querySelectorAll('.sf-aura').forEach(e => e.remove()));
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
-  const VERSION = '1.2.0', CADA = 4000, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
+  const VERSION = '1.3.0', CADA = 4000, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
   const CLAVE_POS = 'sf-posicion:' + SF.ruta, CLAVE_REC = 'sf-recargada:' + SF.ruta, CLAVE_COM = 'sf-comentario-enviado:' + SF.ruta;
   // Lo que no se puede reinicializar sin más (scripts propios, lector de libros, escenas, lienzos): recarga entera.
   const SIN_REINICIO = 'script, .lector, .escena, canvas, iframe, video';
@@ -3092,7 +3227,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   function partesDe(cont, out) {
     for (const el of cont.children) {
       if (el.matches('div.tarjetas, details.subseccion, details.subsubseccion')) { partesDe(el, out); continue; }
-      if (el.matches('script, style')) continue;
+      if (el.matches('script, style, .pregunta-aplicada')) continue;  // el ancla de una pregunta que ya no sale (decisión 511)
       const tipo = tipoDe(el), c = el.cloneNode(true);
       c.removeAttribute('open'); c.querySelectorAll('[open]').forEach(x => x.removeAttribute('open'));
       const id = el.id || (el.tagName === 'SUMMARY' && el.parentElement.id ? el.parentElement.id : '');
@@ -3114,7 +3249,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     const emparejar = misma => { for (const x of n.slice()) { const y = v.find(z => misma(z, x)); if (y) { quitar(v, y); quitar(n, x); cambia.push(x); } } };
     emparejar((a, b) => a.id && a.id === b.id);
     emparejar((a, b) => a.tipo === b.tipo && a.nombre && a.nombre === b.nombre);
-    emparejar((a, b) => a.tipo === b.tipo);
+    emparejar((a, b) => a.tipo === b.tipo && !(a.id && b.id));  // dos con id distinto son dos cosas: una sale y otra entra
     cambia.sort((a, b) => nuevas.indexOf(a) - nuevas.indexOf(b));
     return { cambia, entra: n, sale: v };
   }
@@ -3530,7 +3665,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   window.sfActualizar = { VERSION, trabajo, piezas, planear, cambios, aplicar: ejecutar, ofrecer, aviso, irA, get porVer() { return porVer.length; }, get conectada() { return conectada; }, get pendiente() { return pendiente; } };
 })();
 </script>
-<script type="application/json" id="sf-documento">{"titulo": "SoftwareFactory: guía de desarrollo y mejora de la fábrica de software", "tipo": "Documento", "version": "2.0.1", "tarea": "", "fuente": "DESARROLLO.md", "huella": "f1143d1089db", "skill": "", "alResponder": ""}</script>
+<script type="application/json" id="sf-documento">{"titulo": "SoftwareFactory: guía de desarrollo y mejora de la fábrica de software", "tipo": "Documento de visión", "version": "2.0.1", "tarea": "", "fuente": "DESARROLLO.md", "huella": "0171a9b1f069", "skill": "documento_vision", "alResponder": ""}</script>
 <script data-kit="tools/kit_documentos/comentarios.js">
 /* Comentarios en la página (kit de la SF, tarea 475): en una página conectada, Ctrl+Mayús+clic (o Cmd+Mayús+clic) sobre cualquier punto
  * abre una ventana para escribir un comentario; al enviarlo, llega a Claude por sf_proxy como un mensaje del propietario
@@ -3951,6 +4086,8 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
  * · Cada pregunta abierta se contesta eligiendo una opción (su botón «Elegir», o pulsando la opción) y, si hace
  *   falta, un matiz. Lo elegido es un borrador del navegador (localStorage, por la ruta de la página sin el token):
  *   sigue ahí al abrirla otra vez. Una pregunta que el documento ya da por decidida o separada lo olvida.
+ * · Las decididas o separadas ya aplicadas no salen en el documento (decisión 511): tampoco en «Preguntas». Las que
+ *   están por aplicar salen con su marca y, en la lista, como «Por aplicar».
  * · Abierta por la SF (sf_proxy pone window.SF con el token), la barra fija lleva «Enviar todas»:
  *   manda todo lo elegido sin enviar en una sola petición numerada (POST api/respuestas, con el mensaje en «texto»),
  *   que llega al chat como mensaje del propietario. Lo ya enviado y sin cambios no se manda otra vez; lo cambiado
@@ -3973,7 +4110,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
  *   hay, la pregunta sale igual en «Preguntas», con el nombre de data-titulo o de su sección.
  * No sale al imprimir ni en la copia que guarda «Guardar» de las herramientas. Sin JavaScript, el documento se lee igual. */
 (function () {
-  const VERSION = '1.14.0';
+  const VERSION = '1.15.0';
   let tarjetas = [...document.querySelectorAll('.tarjeta.pregunta')];
   const abiertas = tarjetas.filter(t => t.classList.contains('abierta'));
   // Los puntos de las secciones de pendientes: cada ### (o su subsección plegable) o, sin ###, cada elemento de sus listas.
@@ -4292,7 +4429,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       let estado, texto;
       if (p && SF) { estado = estadoDe(p) || 'abierta'; texto = estado === 'abierta' ? 'Sin contestar' : ESTADOS[estado]; }
       else if (p) { estado = 'abierta'; texto = 'Sin contestar'; }
-      else { const m = t.querySelector('.estado-pregunta:not(.sf-estado)'); texto = m ? limpio(m.textContent).split('·')[0].trim() : 'Decidida'; estado = /separ/i.test(texto) ? 'separada' : 'decidida'; }
+      else { const m = t.querySelector('.estado-pregunta:not(.sf-estado)'); texto = t.classList.contains('por-aplicar') ? 'Por aplicar' : m ? limpio(m.textContent).split('·')[0].trim() : 'Decidida'; estado = t.classList.contains('separada') || /separ/i.test(texto) ? 'separada' : 'decidida'; }
       const li = document.createElement('li');
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'sf-ir';
@@ -4556,6 +4693,8 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       }
       const vivas = new Set(preguntas.map(p => p.clave));
       for (const k of Object.keys(borrador.preguntas)) if (k.startsWith('pendiente:') && !vivas.has(k)) delete borrador.preguntas[k];
+      // Una que la versión nueva ya no trae (decidida y aplicada, decisión 511) olvida lo elegido.
+      for (const v of viejas || []) if (!vivas.has(v.clave)) delete borrador.preguntas[v.clave];
       preguntas.sort(enOrden);
       guardar(); pintar();
     },

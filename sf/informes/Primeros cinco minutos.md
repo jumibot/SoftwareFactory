@@ -4,7 +4,6 @@ lema: Lo que solo vale aquí, a la vista; // lo que bloquea, antes de la prueba.
 subtitulo: Dónde se atasca un usuario nuevo al instalar el plugin sf, incorporar un proyecto y hacer su primera tarea, qué supone de esta máquina o del propietario, qué ha resuelto ya la 1.5.0 y qué decide el propietario antes de la prueba del colega.
 version: Versión 1.2 · 02/11/2026
 estado: Segunda vuelta con la 1.7.2 · Tarea 289
-portada: oscura
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
 tipo: Informe de diagnóstico

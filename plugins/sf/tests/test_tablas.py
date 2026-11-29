@@ -4,6 +4,7 @@ como la del número, queda estrecha y el ancho va a las de texto, sin desbordes 
 python -I -X utf8 -m unittest discover -s plugins/sf/tests -p "test_tablas.py"
 """
 import importlib.util
+import re
 import subprocess
 import sys
 import tempfile
@@ -110,3 +111,15 @@ class CifrasEnFila(unittest.TestCase):
     def test_el_css_las_reparte_en_el_ancho(self):
         css = (SCRIPTS.parent / 'assets' / 'estilo_documento.css').read_text(encoding='utf-8')
         self.assertIn('.metricas { display: grid; grid-template-columns: repeat(auto-fit', css)
+
+    def test_las_cifras_dejan_aire_arriba_y_abajo(self):
+        css = (SCRIPTS.parent / 'assets' / 'estilo_documento.css').read_text(encoding='utf-8')
+        arriba, abajo = map(float, re.search(r'\.metricas \{[^}]*margin: ([\d.]+)rem 0 ([\d.]+)rem', css).groups())
+        self.assertGreaterEqual(arriba, 1.5)
+        self.assertGreaterEqual(abajo, 1.5)
+
+    def test_las_cifras_van_centradas_en_el_ancho_del_texto(self):
+        css = (SCRIPTS.parent / 'assets' / 'estilo_documento.css').read_text(encoding='utf-8')
+        regla = re.search(r'\.metricas \{[^}]*\}', css).group(0)
+        self.assertIn('justify-content: center', regla)
+        self.assertIn('text-align: center', regla)

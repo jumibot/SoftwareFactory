@@ -1,6 +1,6 @@
 """Índice de la documentación de la SF (docs/indice-de-la-documentacion.md): lista los informes y comprueba los enlaces.
 
-La tabla de qué es cada documento y cuándo abrirlo se escribe a mano. Solo el listado de informes sale de sf/informes/,
+La tabla de qué es cada documento y cuándo abrirlo se escribe a mano. Solo el listado de informes sale de sf/informes/ (una sección por tipo, «Otros» para los que no lo declaran),
 entre las marcas «<!-- informes:inicio -->» y «<!-- informes:fin -->», como el índice de decisiones. Si cambia un documento de sitio,
 se actualiza a mano su fila.
 
@@ -20,6 +20,7 @@ from urllib.parse import quote, unquote
 RAIZ = Path(__file__).resolve().parent.parent
 INDICE = RAIZ / 'docs' / 'indice-de-la-documentacion.md'
 INFORMES = RAIZ / 'sf' / 'informes'
+OTROS = 'Otros'
 INICIO, FIN = '<!-- informes:inicio -->', '<!-- informes:fin -->'
 
 
@@ -42,18 +43,36 @@ def datos_informe(md: Path) -> tuple[str, str, str]:
 
 
 def listado() -> str:
-    filas = sorted((datos_informe(p) + (p.name,) for p in INFORMES.glob('*.md')), key=lambda f: f[0].lower())
-    lineas = ['| Informe | Tipo | Fecha |', '| --- | --- | --- |']
-    for titulo, tipo, fecha, nombre in filas:
-        lineas.append(f'| [{titulo}](../sf/informes/{quote(nombre)}) | {tipo} | {fecha} |')
-    return '\n'.join(lineas)
+    """Una sección de primer nivel por tipo de informe (el del antetítulo), en tabla; los que no declaran tipo, en «Otros», al final."""
+    porTipo: dict[str, list] = {}
+    for p in sorted(INFORMES.glob('*.md'), key=lambda p: datos_informe(p)[0].lower()):
+        titulo, tipo, fecha = datos_informe(p)
+        porTipo.setdefault(tipo if tipo != '—' else OTROS, []).append((titulo, fecha, p.name))
+    orden = sorted(porTipo, key=lambda t: (t == OTROS, t.lower()))
+    bloques = []
+    for tipo in orden:
+        lineas = [f'## {tipo}', '', '| Informe | Fecha |', '| --- | --- |']
+        for titulo, fecha, nombre in porTipo[tipo]:
+            lineas.append(f'| [{titulo}](../sf/informes/{quote(nombre)}) | {fecha} |')
+        bloques.append('\n'.join(lineas))
+    return '\n\n'.join(bloques)
 
 
 def con_listado(texto: str) -> str:
     i, f = texto.find(INICIO), texto.find(FIN)
     if i < 0 or f < i:
         raise SystemExit(f'Faltan las marcas {INICIO} y {FIN} en {INDICE.name}')
-    return texto[:i + len(INICIO)] + '\n' + listado() + '\n' + texto[f:]
+    return con_cifras(texto[:i + len(INICIO)] + '\n' + listado() + '\n' + texto[f:])
+
+
+def con_cifras(texto: str) -> str:
+    """Pone en el título de cada sección «## …» el número de documentos que engloba, entre paréntesis: las filas de su tabla."""
+    partes = re.split(r'^(## [^\r\n]+)', texto, flags=re.M)
+    for k in range(1, len(partes), 2):
+        filas = [l for l in partes[k + 1].split('\n') if l.startswith('| ')]
+        if len(filas) > 2:  # la cabecera y su raya no cuentan
+            partes[k] = re.sub(r' \(\d+\)$', '', partes[k]) + f' ({len(filas) - 2})'
+    return ''.join(partes)
 
 
 def enlaces_rotos(texto: str) -> list[str]:

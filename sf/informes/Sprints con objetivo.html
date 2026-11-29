@@ -4,12 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sprints con objetivo · Informe de análisis</title>
-  <meta name="theme-color" content="#124571">
+  <meta name="theme-color" content="#25283a">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
   <style>
-    :root { --primario: #1d6fb6; --oscuro: #124571; --primario-vivo: #5693c8; --fondo: #f1f5f9; --borde: #e2e8f0; --linea: #e2e8f0; --fondo-medio: #e2e8f0; --fondo-suave: #f8fafc; --tenue: #99bede; --pagina: #f8fafc; --texto: #1f2937; --texto-suave: #4b5563; --texto-tenue: #9ca3af; --acento: #be185d; --acento-fondo: #fbf1f5; --acento-borde: #edbed2; --primario-rgb: 29, 111, 182; --fuente-texto: 'DM Sans', Arial, sans-serif; --fuente-titulos: 'Outfit', 'DM Sans', sans-serif; --fuente-escena: 'Source Serif 4', Georgia, serif; }
+    :root { --primario: #f5c400; --oscuro: #25283a; --primario-vivo: #f8d340; --fondo: #fefcf2; --borde: #b9bcc4; --linea: #d8d8da; --fondo-medio: #ebeae7; --fondo-suave: #f5f5f4; --tenue: #fae48c; --pagina: #fbfbfa; --texto: #25283a; --texto-suave: #4f5871; --texto-tenue: #666e83; --acento: #876c00; --acento-fondo: #f8f6f0; --acento-borde: #ddd6b8; --segundo: #2f5597; --sobre-primario: #1a1a1a; --primario-texto: #806700; --tinta-oscura: #25283a; --superficie: #ffffff; --cabecera: #af8f13; --sobre-cabecera: #25283a; --primario-linea: #ac8900; --borde-campo: #8d909b; --primario-rgb: 245, 196, 0; --fuente-texto: 'DM Sans', system-ui, sans-serif; --fuente-titulos: 'Bricolage Grotesque', 'DM Sans', sans-serif; --fuente-escena: 'Source Serif 4', Georgia, serif; }
+    @media screen {
+    :root[data-theme="dark"] { --primario: #f5c400; --oscuro: #383a4c; --primario-vivo: #f8d340; --fondo: #3e3825; --borde: #575d75; --linea: #3c3e50; --fondo-medio: #2f3349; --fondo-suave: #23263a; --tenue: #77631a; --pagina: #1b1d2c; --texto: #f2f2f0; --texto-suave: #b8bdc9; --texto-tenue: #9aa1b2; --acento: #f5c400; --acento-fondo: #3e3825; --acento-borde: #937914; --segundo: #8fb0f0; --sobre-primario: #1b1d2c; --primario-texto: #f5c400; --tinta-oscura: #f2f2f0; --superficie: #23263a; --cabecera: #67571d; --sobre-cabecera: #f2f2f0; --primario-linea: #f5c400; --borde-campo: #6c7186; --primario-rgb: 245, 196, 0; --sx-cadena: #57a062; --sx-numero: #be8059; --sx-funcion: #579b9b; --sx-atributo: #be8059; --error: #d07772; color-scheme: dark; }
+    :root[data-theme="dark"] .lector { --primario: #f5c400; --oscuro: #25283a; --primario-vivo: #f8d340; --fondo: #fefcf2; --borde: #b9bcc4; --linea: #d8d8da; --fondo-medio: #ebeae7; --fondo-suave: #f5f5f4; --tenue: #fae48c; --pagina: #fbfbfa; --texto: #25283a; --texto-suave: #4f5871; --texto-tenue: #666e83; --acento: #876c00; --acento-fondo: #f8f6f0; --acento-borde: #ddd6b8; --segundo: #2f5597; --sobre-primario: #1a1a1a; --primario-texto: #806700; --tinta-oscura: #25283a; --superficie: #ffffff; --cabecera: #af8f13; --sobre-cabecera: #25283a; --primario-linea: #ac8900; --borde-campo: #8d909b; --primario-rgb: 245, 196, 0; color-scheme: light; }
+    }
   </style>
   <style data-kit="skills/crear_documentos/assets/estilo_documento.css">
 /* Maqueta editorial del documento fundacional (skill documento_fundacional).
@@ -78,7 +82,15 @@ strong { font-weight: 650; }
 .portada.compacta { padding: clamp(1rem, 2.4vw, 1.5rem) 0 1rem; }
 .compacta .titular { margin: 0 0 .45rem; }
 .compacta .portada-linea { margin: 0 0 .4rem; }
-.portada-datos { font-size: .8125rem; color: var(--texto-suave); margin: 0 0 .55rem; }
+/* El estado (decisión 486): la «version» de la cabecera, pequeña y tenue arriba a la derecha, en el aire de la portada
+ * y no en una línea suya; con el historial como enlace. El aire de arriba crece lo justo para que quepa (móvil, compacta). */
+.portada-dentro { position: relative; }
+.portada:has(.portada-estado), .portada.compacta:has(.portada-estado) { padding-top: max(1.65rem, clamp(1.4rem, 3vw, 2.2rem)); }
+.portada-estado { position: absolute; right: 0; bottom: calc(100% + .4rem); max-width: 100%; margin: 0; font-size: .75rem;
+                  line-height: 1; color: var(--texto-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+                  font-variant-numeric: tabular-nums; }
+.portada .portada-estado a { color: inherit; text-decoration: underline dotted; text-underline-offset: 2px; }
+.oscura .portada-estado { color: var(--tenue); }
 .compacta .idea p { margin: 0 0 .3rem; }
 .datos-version { margin: 1.4rem 0 0; font-size: .875rem; color: var(--texto-suave); }
 .datos-version span { display: block; color: var(--texto-tenue); font-size: .8125rem; margin-top: .15rem; }
@@ -204,10 +216,21 @@ button:disabled { opacity: .45; cursor: default; }
 .metrica { font-size: .875rem !important; color: var(--texto-suave); }
 .metrica strong { display: block; font-family: var(--fuente-titulos); font-size: 2rem; line-height: 1.15; color: var(--primario-texto, var(--primario));
                   font-variant-numeric: tabular-nums; }
-.metricas { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .8rem 1.4rem; margin: .6rem 0 1rem; }
+.metricas { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 13rem)); justify-content: center; gap: 1rem 1.6rem;
+            margin: 1.75rem 0 2rem; text-align: center; }
 .metricas > .metrica { margin: 0; min-width: 0; }
 .columnas { display: grid; gap: 1rem; margin: .6rem 0 .8rem; }
 .columnas.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Figura explicada (decisiones 491 y 520): dos columnas del mismo alto, la explicación a la izquierda (--explicacion, 45 % por
+   defecto) y la figura a la derecha, que nunca sale de su columna. Sin JavaScript, fija bajo la cabecera mientras se lee;
+   con él (assets/figura.js, clase figura-js), centrada en la parte visible de su columna. En pantalla estrecha y al
+   imprimir, apiladas, la figura primero. */
+.columnas.figura-explicada { grid-template-columns: minmax(0, var(--explicacion, 45%)) minmax(0, 1fr); gap: 1.6rem; align-items: stretch; }
+.figura-explicada > .figura-fija { display: flex; flex-direction: column; }
+.figura-explicada .figura-pegada { position: sticky; top: calc(var(--cabecera-fija, 3.5rem) + .75rem); }
+.figura-explicada.figura-js .figura-pegada { position: relative; top: 0; will-change: transform; }
+.figura-explicada .figura-pegada > :first-child { margin-top: 0; }
+.figura-explicada .figura-pegada > :last-child { margin-bottom: 0; }
 .columna { min-width: 0; }
 .fichas { display: grid; gap: 1.1rem; margin: 1rem 0 1.6rem; }
 .ficha { border-top: 4px solid var(--tenue); }
@@ -381,6 +404,7 @@ pre code .sx-c { color: var(--sx-comentario); font-style: italic; }
   :where(:root[data-theme="dark"]) :is(.oscura .marca, .oscura .tipo-doc, .oscura .cifras strong, .recuadro.decision .recuadro-etiqueta,
                                        .recuadro.decision h3) { color: var(--primario); }
   :root[data-theme="dark"] .portada.oscura a { text-decoration-color: var(--primario); }
+  :where(:root[data-theme="dark"]) .oscura .portada-estado { color: var(--primario); }  /* como la marca */
   :root[data-theme="dark"] .tarjeta.con-color dt { color: var(--c-oscuro-o, var(--c-oscuro)); border-top-color: var(--c-borde-o, var(--c-borde)); }
   :root[data-theme="dark"] .con-color dd > ul > li { color: var(--c-oscuro-o, var(--c-oscuro)); border-color: var(--c-borde-o, var(--c-borde));
                                                      background: var(--c-suave-o, var(--c-suave)); }
@@ -391,6 +415,9 @@ pre code .sx-c { color: var(--sx-comentario); font-style: italic; }
 
 @media (max-width: 860px) {
   .cols-3 { grid-template-columns: 1fr; }
+  .columnas.figura-explicada { grid-template-columns: 1fr; }
+  .figura-explicada > .figura-fija { order: -1; }
+  .figura-explicada .figura-pegada, .figura-explicada.figura-js .figura-pegada { position: static; transform: none !important; }
   .fuentes { grid-template-columns: 1fr; }
   .imprimir { display: none; }
 }
@@ -418,12 +445,18 @@ pre code .sx-c { color: var(--sx-comentario); font-style: italic; }
   .oscura .marca, .oscura .cifras strong { color: var(--primario-texto, var(--primario)); }
   .oscura .subtitulo, .oscura .idea p, .oscura .datos-version, .oscura .datos-version span, .oscura .cifras span { color: var(--texto); }
   .portada.oscura code { background: var(--fondo-suave); }
+  /* En el A4, el estado va discreto en la cabecera de la portada: su línea pequeña, a la derecha. */
+  .portada:has(.portada-estado), .portada.compacta:has(.portada-estado) { padding-top: 0; }
+  .portada-estado, .oscura .portada-estado { position: static; text-align: right; margin: 0 0 .5rem; color: var(--texto-suave); }
   .menu, .buscador, .sin-resultados, .imprimir, .saltar, .plegar-tarjetas { display: none !important; }
   .seccion-titulo::after { display: none; }
   details.seccion::details-content { content-visibility: visible; display: block; } /* abiertas aunque no haya JS */
   .ficha[hidden] { display: flex !important; }
   .seccion { padding-top: 1.4rem; }
   .cols-2, .cols-3, .columnas.cols-2 { display: block; }
+  .figura-explicada { display: flex !important; flex-direction: column; }
+  .figura-explicada > .figura-fija { order: -1; break-inside: avoid; margin-bottom: .6rem; }
+  .figura-explicada .figura-pegada, .figura-explicada.figura-js .figura-pegada { position: static; transform: none !important; }
   .tarjeta { break-inside: avoid; margin-bottom: .8rem; }
   details.tarjeta::details-content { content-visibility: visible; display: block; }
   summary.tarjeta-cabecera::after { display: none; }
@@ -445,7 +478,142 @@ pre code .sx-c { color: var(--sx-comentario); font-style: italic; }
   .codigo-barra, .codigo.plegado > .codigo-barra { min-height: 0; padding-bottom: 0; font-size: 7.5pt; }
   .codigo, pre { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+  </style>
+  <style data-kit="skills/crear_documentos/assets/narrativa.css">
+/* Recursos que vienen de la maqueta de la visión, en el catálogo común (decisión 308): los narrativos (escena con sus
+ * turnos, caso conductor, expediente, aviso de ficción) y los generales (ficha con <dl> y su estado acordado,
+ * comparativa de versiones, preguntas frecuentes, ejemplo narrado), las subsecciones plegables (### abiertas, ####
+ * plegadas) y los gráficos anchos que se desplazan en el móvil. El generador lo añade solo si el documento los usa.
+ * Colores y tipografías: variables del estilo o del tema del proyecto. */
+
+/* Tres niveles de lectura: la narración, en la letra de texto; las escenas dialogadas, en la letra de escena, con
+ * etiqueta, margen lateral y fondo suave; los datos del caso, fuentes y evidencias, compactos y con cifras tabulares. */
+.escena { font-family: var(--fuente-escena); background: var(--fondo-suave); border-left: 3px solid var(--tenue);
+          border-radius: 0 var(--esquinas, 12px) var(--esquinas, 12px) 0; padding: 1rem 1.4rem .9rem; margin: 1.8rem 0; }
+.escena p { margin: 0; }
+.escena-etiqueta { font-family: var(--fuente-texto); font-size: .8125rem; font-weight: 700; letter-spacing: .09em;
+                   text-transform: uppercase; color: var(--primario-texto, var(--primario)); margin-bottom: .35rem !important; }
+.escena-contexto { font-size: .95rem; color: var(--texto-suave); line-height: 1.5; margin-bottom: .6rem !important; }
+.turno { display: grid; grid-template-columns: 9.5rem 1fr; gap: .15rem 1.1rem; padding: .6rem 0; border-top: 1px solid var(--linea); }
+.ponente { font-family: var(--fuente-texto); font-size: .8125rem; font-weight: 700; color: var(--tinta-oscura); line-height: 1.35; padding-top: .2rem; }
+.ponente small { display: block; font-weight: 400; color: var(--texto-suave); font-size: .8125rem; }
+.turno > p:last-child { font-size: 1.04rem; line-height: 1.6; color: var(--texto); }
+.turno.sistema .ponente { color: var(--texto-suave); }
+.turno.sistema > p:last-child { font-family: var(--fuente-texto); font-size: .9rem; color: var(--texto-suave); font-variant-numeric: tabular-nums; }
+.escena-pie { font-family: var(--fuente-texto); font-size: .8125rem; color: var(--texto-suave); border-top: 1px solid var(--linea);
+              padding-top: .5rem; margin-top: .1rem !important; }
+
+/* Hilo conductor: la narración del caso, en cursiva, en un recuadro claro con la etiqueta «El caso». */
+.caso, .expediente { background: var(--fondo-suave); border: 1px solid var(--linea); border-radius: var(--esquinas, 10px);
+                     padding: .9rem 1.3rem 1rem; margin: 1.4rem 0 1.6rem; }
+.caso-etiqueta, .expediente b:first-child { display: block; font-size: .8125rem; font-weight: 700; letter-spacing: .09em;
+                                            text-transform: uppercase; color: var(--tinta-oscura); margin: 0 0 .35rem; font-style: normal; }
+.caso p { margin: 0; }
+.caso p + p { margin-top: .6rem; }
+.caso > p:not(.caso-etiqueta) { font-size: 1.08rem; line-height: 1.65; color: var(--texto); font-style: italic; }
+.expediente { font-size: .92rem; font-variant-numeric: tabular-nums; color: var(--texto); padding: .6rem 1.3rem .7rem; }
+
+/* Aviso de ficción: al principio del documento, antes del prólogo. */
+.aviso-ficcion { border-left: 4px solid #b91c1c; background: color-mix(in srgb, #b91c1c 7%, var(--pagina));
+                 border-radius: 0 var(--esquinas, 8px) var(--esquinas, 8px) 0; padding: .7rem 1.1rem; margin: .4rem 0 1.4rem;
+                 font-size: .92rem; line-height: 1.55; color: var(--texto); }
+.aviso-ficcion p { margin: 0; }
+.aviso-ficcion p + p { margin-top: .4rem; }
+
+/* Ficha de datos: <div class="ficha"> con una lista <dl>; dt.acordado marca el estado final y dt.evidencia la solidez
+ * de la evidencia. No es la tarjeta de «::: fichas» (.tarjeta.ficha). */
+div.ficha:not(.tarjeta) { border: 1px solid var(--borde); border-radius: var(--esquinas, 12px); padding: .9rem 1.2rem; margin: 1.6rem 0; font-size: .92rem; }
+.ficha-titulo { font-family: var(--fuente-titulos); font-weight: 600; color: var(--tinta-oscura); font-size: 1.02rem; margin: 0 0 .5rem; }
+div.ficha:not(.tarjeta) dl { display: grid; grid-template-columns: 11rem 1fr; margin: 0; }
+div.ficha:not(.tarjeta) dt, div.ficha:not(.tarjeta) dd { margin: 0; padding: .42rem 0; border-top: 1px solid var(--linea); }
+div.ficha:not(.tarjeta) dt { font-size: .8125rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--texto-suave); padding-top: .55rem; }
+div.ficha:not(.tarjeta) dt.acordado, div.ficha:not(.tarjeta) dd.acordado { border-top: 2px solid var(--primario); }
+div.ficha:not(.tarjeta) dt.acordado { color: var(--primario-texto, var(--primario)); }
+div.ficha:not(.tarjeta) dt.evidencia { color: var(--acento); }
+
+/* Comparativa de versiones en tarjetas: una por idea y, dentro, una subtarjeta por versión (data-version) con el texto
+ * y el comentario de lo que cambió. 4 columnas (o --cols) en escritorio, 2 en tableta y 1 en móvil. */
+.comparativa { margin: 1.6rem 0 1.4rem; font-size: .9rem; }
+.cmp-cab { display: none; }
+.cmp-fila { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: .7rem; background: var(--pagina);
+            border: 1px solid var(--linea); border-radius: var(--esquinas, 12px); padding: 1rem 1.05rem 1.05rem; margin-bottom: 1rem; }
+.cmp-idea { grid-column: 1 / -1; margin: 0 0 .1rem; font-family: var(--fuente-titulos); font-size: .8125rem; font-weight: 700;
+            letter-spacing: .07em; text-transform: uppercase; color: var(--primario-texto, var(--primario)); }
+.cmp-celda { background: var(--fondo); border-radius: 8px; padding: .7rem .8rem .75rem; min-width: 0; }
+.cmp-celda[data-version^="Original"] { background: transparent; border: 1px dashed var(--tenue); }
+.cmp-celda::before { content: attr(data-version); display: block; font-size: .8125rem; font-weight: 700; color: var(--tinta-oscura);
+                     margin-bottom: .35rem; letter-spacing: .02em; }
+.cmp-celda p { margin: 0; }
+.cmp-texto { font-size: .9rem; line-height: 1.5; color: var(--texto); }
+.cmp-texto + .cmp-texto { margin-top: .2rem !important; }
+.cmp-nota { margin-top: .6rem !important; padding-top: .5rem; border-top: 1px solid var(--linea); font-size: .8125rem;
+            line-height: 1.45; color: var(--texto-suave); }
+.cmp-vacia .cmp-texto { color: var(--texto-suave); font-style: italic; }
+.cmp-pie { background: var(--fondo); }
+.cmp-pie .cmp-celda { background: var(--pagina); }
+.cmp-pie .cmp-texto { font-variant-numeric: tabular-nums; font-weight: 700; font-size: .95rem; }
+@media (max-width: 1000px) { .cmp-fila { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .cmp-fila { grid-template-columns: 1fr; } }
+
+/* Preguntas frecuentes: <dl class="faq">, pregunta en <dt> y respuesta en <dd>, sin cabecera ni franjas. */
+dl.faq { margin: .6rem 0 1.2rem; }
+dl.faq dt { font-weight: 600; color: var(--tinta-oscura); margin: 1rem 0 .15rem; }
+dl.faq dt:first-child { margin-top: 0; }
+dl.faq dd { margin: 0; color: var(--texto); }
+
+/* Ejemplo narrado: un caso real contado en prosa, en un recuadro como el del código. */
+.ejemplo { background: var(--fondo-suave); border: 1px solid var(--linea); border-radius: var(--esquinas, 6px);
+           padding: 1rem 1.2rem; margin: 1rem 0 1.4rem; }
+.ejemplo p { margin: 0 0 .6rem; }
+.ejemplo p:last-child { margin-bottom: 0; }
+
+/* Subsecciones plegables (perfil con «subsecciones»: «plegables»): cada ### abierta y cada #### plegada, con la misma
+ * convención que las herramientas: ▸ plegado, ▾ abierto. El símbolo es un triángulo sólido en primario-linea, justo
+ * detrás de la última palabra del título (decisión 481). */
+.subseccion { margin: 2.4rem 0 0; }
+/* La primera, pegada a su sección: justo tras el título o tras la entradilla, con menos aire. */
+.seccion-cuerpo > .subseccion:first-child { margin-top: .6rem; }
+.seccion-cuerpo > .entradilla + .subseccion { margin-top: 1.6rem; }
+.subsubseccion { margin: .55rem 0 0; }
+.subseccion-summary, .subsubseccion-summary { display: flex; align-items: center; gap: .35rem; cursor: pointer; list-style: none;
+                                              user-select: none; text-wrap: balance; min-height: 44px; }
+.subseccion-summary { font-family: var(--fuente-titulos); font-size: 1.22rem; line-height: 1.3; font-weight: 650;
+                      color: var(--tinta-oscura); margin: .4rem 0 .3rem; }
+.subsubseccion-summary { font-size: 1rem; font-weight: 650; color: var(--tinta-oscura); margin: .2rem 0 .1rem; }
+.subseccion-summary::-webkit-details-marker, .subsubseccion-summary::-webkit-details-marker { display: none; }
+.subseccion-summary::marker, .subsubseccion-summary::marker { content: ''; }
+.subseccion-summary::after, .subsubseccion-summary::after {
+  content: ""; flex: none; width: .8rem; height: .62rem; background: var(--primario-linea, var(--primario));
+  clip-path: polygon(0 0, 100% 0, 50% 100%); transform: rotate(-90deg); transition: transform .2s; }
+.subsubseccion-summary::after { width: .66rem; height: .5rem; }
+.subseccion[open] > .subseccion-summary::after, .subsubseccion[open] > .subsubseccion-summary::after { transform: none; }
+.subseccion-summary:is(:hover, :focus-visible), .subsubseccion-summary:is(:hover, :focus-visible) { color: var(--primario-texto, var(--primario)); }
+.subseccion-summary:focus-visible, .subsubseccion-summary:focus-visible { outline: 3px solid var(--primario); outline-offset: 3px; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { .subseccion-summary::after, .subsubseccion-summary::after { transition: none; } }
+@media (forced-colors: active) { .subseccion-summary::after, .subsubseccion-summary::after { background: CanvasText; } }
+
+@media (max-width: 720px) {
+  .escena { padding: .9rem 1rem .8rem; }
+  .turno { grid-template-columns: 1fr; }
+  div.ficha:not(.tarjeta) dl { grid-template-columns: 1fr; }
+  div.ficha:not(.tarjeta) dd { border-top: none; padding-top: 0; }
+  /* Un gráfico ancho conserva un tamaño legible y se desplaza en horizontal, con su aviso; los verticales y las infografías caben. */
+  figure:not(.vertical):not(.diagrama):not(.infografia) { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  figure:not(.vertical):not(.diagrama):not(.infografia) > svg { min-width: 680px; }
+  figure:not(.vertical):not(.diagrama):not(.infografia)::before { content: 'Desliza para ver el gráfico completo →'; display: block;
+    font-size: .8125rem; color: var(--texto-suave); text-align: right; margin-bottom: .3rem; }
+  figure:not(.vertical):not(.diagrama):not(.infografia) figcaption { position: sticky; left: 0; max-width: calc(100vw - 2rem); text-align: left; }
+}
+@media print {
+  .subseccion-summary::after, .subsubseccion-summary::after { display: none; }
+  .escena, .caso, div.ficha:not(.tarjeta), .cmp-fila { break-inside: avoid; }
+  figure:not(.vertical):not(.diagrama):not(.infografia)::before { content: none; }
+}
 </style>
+  <style data-estilo="v8">
+    code, pre, kbd, .formula { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; } .seccion-titulo::after { display: none; } :root { --esquinas: 6px; } .portada, .menu { border-bottom: 0; } .pie { border-top: 0; } .recuadro:not(.decision) { border-left: 0; border-radius: var(--esquinas, 8px); }
+  </style>
   <style data-kit="tools/kit_documentos/herramientas.css">
 /* Columna de herramientas del documento (assets/herramientas.js): la usan documento_vision y documento_fundacional.
  * Solo usa las variables del tema (--primario, --oscuro, --fondo, --linea, --borde, --texto, --texto-suave,
@@ -822,10 +990,180 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 .dg-ajustes .lc-fila { margin: .3rem 0; min-height: 24px; }
 .dg-ajustes label:has(input:disabled) { opacity: .55; cursor: default; }
 </style>
+  <style data-kit="tools/kit_documentos/comentarios.css">
+/* Comentarios en la página (comentarios.js, tarea 475): la ventana para comentar con Ctrl+Mayús+clic, la marca del punto y la
+ * pastilla de los comentarios sin enviar. Mismo diseño que los avisos del centro. Solo usa las variables del tema; no sale al imprimir. */
+.sf-cm-marca { position: absolute; z-index: 59; width: 1rem; height: 1rem; margin: -.5rem 0 0 -.5rem; border-radius: 50%; pointer-events: none;
+  background: var(--primario); border: 2px solid var(--tinta-oscura, #222); box-shadow: 0 0 0 3px var(--superficie, #fff); }
+.sf-cm-ventana { position: fixed; z-index: 61; box-sizing: border-box; width: min(34rem, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto; padding: 1rem 1.2rem 1rem;
+  background: var(--tinta-oscura, #222); color: var(--superficie, #fff); border: 1.5px solid var(--primario); border-radius: calc(var(--esquinas, 6px) + 4px);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, .3); font-size: .9375rem; animation: sf-entra-cm .2s ease-out; }
+@keyframes sf-entra-cm { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sf-cm-ventana { animation: none; } }
+.sf-cm-ventana p { margin: 0; }
+.sf-cm-cabecera { display: flex; align-items: center; gap: .6rem; margin: -.25rem -.4rem 0; padding: .25rem .4rem; cursor: grab; touch-action: none; user-select: none; }
+.sf-cm-ventana.moviendo .sf-cm-cabecera { cursor: grabbing; }
+.sf-cm-asa { width: 1.1rem; height: .7rem; flex: none; background: radial-gradient(circle, currentColor 1.3px, transparent 1.6px) 0 0 / 6px 6px; opacity: .6; }
+.sf-cm-titulo { font-size: 1.0625rem; font-weight: 750; }
+.sf-cm-donde { margin-top: .2rem !important; font-size: .8125rem; line-height: 1.35; opacity: .85; overflow-wrap: anywhere; }
+.sf-cm-texto { display: block; box-sizing: border-box; width: 100%; margin-top: .7rem; padding: .55rem .65rem; font: inherit; font-size: .9375rem; line-height: 1.4; resize: vertical;
+  min-height: 9rem; background: var(--superficie, #fff); color: var(--texto, #111); border: 1.5px solid var(--borde, #888); border-radius: var(--esquinas, 6px); }
+.sf-cm-texto:focus-visible { outline: 3px solid var(--acento, var(--primario)); outline-offset: 1px; }
+.sf-cm-estado { min-height: 1.2em; margin-top: .45rem !important; font-size: .8125rem; font-weight: 700; }
+.sf-cm-botones { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .5rem; }
+.sf-cm-botones button, .sf-cm-pendientes button { font: inherit; font-size: .875rem; font-weight: 700; cursor: pointer; padding: .45rem 1rem; border-radius: var(--esquinas, 6px);
+  border: 1.5px solid var(--superficie, #fff); background: transparent; color: var(--superficie, #fff); }
+.sf-cm-botones .sf-cm-enviar { background: var(--primario); color: var(--sobre-primario, #fff); border-color: var(--primario); }
+.sf-cm-botones button:disabled { opacity: .5; cursor: default; }
+.sf-cm-botones button:focus-visible, .sf-cm-pendientes button:focus-visible { outline: 3px solid var(--acento, #fff); outline-offset: 2px; }
+.sf-cm-ayuda { margin-top: .6rem !important; font-size: .75rem; opacity: .7; }
+.sf-cm-pendientes { position: fixed; z-index: 58; left: 1rem; bottom: 1rem; max-width: calc(100vw - 2rem); display: flex; align-items: center; gap: .7rem; padding: .55rem .8rem;
+  background: var(--tinta-oscura, #222); color: var(--superficie, #fff); border: 1.5px solid var(--error, #b3261e); border-radius: calc(var(--esquinas, 6px) + 4px); font-size: .8125rem; font-weight: 700; }
+.sf-cm-pendientes button { padding: .25rem .7rem; font-size: .75rem; }
+/* La herramienta «Comentarios»: el botón sobre la selección y la lista de comentarios, con su sitio. */
+.herramienta .sf-cm-comentar { align-self: flex-start; }
+.sf-cm-tool-ayuda { font-size: .8125rem; color: var(--texto-suave); }
+.sf-cm-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+/* Cada comentario, una tarjeta plegable por su cabecera (estado y texto); los resueltos salen plegados, con el texto en una línea. */
+.sf-cm-fila { position: relative; background: var(--superficie); color: var(--texto); border: 1px solid var(--borde); border-radius: var(--esquinas, 6px); }
+.sf-cm-fila:hover { border-color: var(--primario); }
+.sf-cm-lista button.sf-cm-item-cab { display: grid; gap: .2rem; width: 100%; text-align: left; font-weight: 400; background: none; color: inherit; border: 0;
+  padding: .5rem 2rem .5rem .6rem; }
+.sf-cm-lista button.sf-cm-item-cab:hover { background: var(--fondo); color: var(--texto); }
+.sf-cm-item-linea { display: flex; align-items: center; gap: .5rem; }
+.sf-cm-fila .nt-flecha { width: .4rem; height: .4rem; }
+.sf-cm-fila.plegada .nt-flecha { transform: rotate(-45deg); }
+.sf-cm-item-texto { font-size: .8125rem; line-height: 1.35; overflow-wrap: anywhere; }
+.sf-cm-fila.plegada .sf-cm-item-texto { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; overflow-wrap: normal; }
+.sf-cm-item-cuerpo { display: grid; gap: .3rem; padding: 0 .6rem .5rem; }
+.sf-cm-fila.plegada > .sf-cm-item-cuerpo { display: none; }
+.sf-cm-lista button.sf-cm-item-donde { justify-self: start; padding: 0; background: none; border: 0; text-align: left; font-weight: 400; font-size: .6875rem;
+  color: var(--primario-texto, var(--primario)); text-decoration: underline; overflow-wrap: anywhere; }
+.sf-cm-item-estado { justify-self: start; font-size: .6875rem; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; padding: .05rem .5rem; border-radius: 999px; }
+.sf-cm-item-estado.enviado { background: var(--primario); color: var(--sobre-primario, #fff); }
+.sf-cm-item-estado.en-curso { background: color-mix(in srgb, var(--acento, #B36E1D) 14%, var(--superficie, #fff)); color: var(--texto); border: 1px solid color-mix(in srgb, var(--acento, #B36E1D) 55%, transparent); }
+.sf-cm-item-estado.resuelto { background: var(--fondo); color: var(--texto-suave); border: 1px solid var(--borde); }
+.sf-cm-item-estado.sin-enviar { background: var(--superficie); color: var(--error, #b3261e); border: 1.5px dashed var(--error, #b3261e); }
+.sf-cm-item-resp { font-size: .75rem; line-height: 1.35; font-weight: 700; color: var(--primario-texto, var(--primario)); overflow-wrap: anywhere; border-left: 3px solid var(--primario); padding-left: .45rem; }
+.sf-cm-item-resp[hidden] { display: none; }
+.sf-cm-fila .sf-cm-quitar { position: absolute; top: .3rem; right: .3rem; width: 1.5rem; height: 1.5rem; padding: 0; display: grid; place-items: center; font-size: 1rem; line-height: 1;
+  background: transparent; color: var(--texto-suave); border: 0; border-radius: 50%; }
+.sf-cm-fila .sf-cm-quitar:hover { background: var(--fondo); color: var(--error, #b3261e); }
+.sf-cm-pie { display: grid; gap: .4rem; }
+.sf-cm-pie[hidden], .sf-cm-pie [hidden] { display: none; }
+.sf-cm-deshacer { margin: 0; font-size: .75rem; font-weight: 700; color: var(--texto-suave); }
+.herramienta .sf-cm-limpiar, .herramienta .sf-cm-deshacer-b { align-self: flex-start; padding: .25rem .7rem; font-size: .75rem; background: var(--superficie); color: var(--primario-texto, var(--primario)); border: 1px solid var(--primario); }
+@keyframes sf-cm-destello { from { box-shadow: 0 0 0 4px var(--acento, var(--primario)); } to { box-shadow: 0 0 0 4px transparent; } }
+.sf-cm-destello { animation: sf-cm-destello 1.8s ease-out; }
+@media (prefers-reduced-motion: reduce) { .sf-cm-destello { animation: none; outline: 3px solid var(--acento, var(--primario)); } }
+@media print { .sf-cm { display: none !important; } }
+</style>
+  <style data-kit="tools/kit_documentos/actualizar.css">
+/* Poner al día la página abierta (actualizar.js, tarea 475): los avisos del centro («Hay una versión nueva…», «Página actualizada»),
+ * la marca «Versión nueva» y el aura de las secciones que cambian. Solo usa las variables del tema; no sale al imprimir. */
+/* El aviso flotante en el centro de la página («Versión nueva: recargando…», «Página actualizada»). */
+.sf-toast { position: fixed; z-index: 60; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: min(26rem, calc(100vw - 2rem)); box-sizing: border-box;
+  padding: .8rem 1.2rem; text-align: center; font-size: .9375rem; font-weight: 700; background: var(--tinta-oscura, #222); color: var(--superficie, #fff);
+  border: 1.5px solid var(--primario); border-radius: calc(var(--esquinas, 6px) + 4px); box-shadow: 0 10px 32px rgba(0, 0, 0, .3); animation: sf-entra .25s ease-out; }
+.sf-toast-grande { display: flex; flex-direction: column; align-items: center; gap: .9rem; padding: 1.6rem 2.4rem; min-width: min(18rem, calc(100vw - 2rem)); }
+.sf-toast-grande p { margin: 0; font-size: 1.375rem; font-weight: 750; }
+.sf-toast-logo { display: block; height: 3.4rem; width: auto; }
+.sf-toast-nota { margin-top: -.5rem !important; font-size: .9375rem !important; font-weight: 400 !important; opacity: .85; }
+/* La lista de lo que trae la versión nueva, en el aviso: a la izquierda, en letra normal y con un alto máximo. */
+.sf-toast-cambios { align-self: stretch; margin: -.3rem 0 0; padding: 0 0 0 1.1rem; max-height: 55vh; overflow-y: auto; text-align: left; font-size: .9375rem; font-weight: 400; line-height: 1.4; }
+.sf-toast-pregunta { width: min(760px, 92vw); max-width: 92vw; }
+.sf-toast-pregunta p:first-child { text-align: center; text-wrap: balance; }
+.sf-toast-pregunta .sf-toast-cambios { max-height: 55vh; }
+.sf-toast-cambios[hidden] { display: none; }
+.sf-toast-cambios li + li { margin-top: .3rem; }
+.sf-toast-cambios strong { font-weight: 700; }
+.sf-toast-cambios .sf-cambios-mas { list-style: none; margin-left: -1.1rem; opacity: .85; }
+.sf-toast-botones { display: flex; justify-content: center; gap: .8rem; margin-top: .2rem; }
+.sf-toast-botones button { font: inherit; font-size: .9375rem; font-weight: 700; cursor: pointer; padding: .45rem 1rem; border-radius: var(--esquinas, 6px); border: 1.5px solid var(--superficie, #fff); }
+.sf-toast-si { background: var(--primario); color: var(--sobre-primario, #fff); border-color: var(--primario) !important; }
+.sf-toast-luego { background: transparent; color: var(--superficie, #fff); }
+.sf-toast-botones button:focus-visible { outline: 3px solid var(--acento, #fff); outline-offset: 2px; }
+.herramienta .sf-recargar-marca { align-self: flex-start; margin-left: 0; padding: .15rem .55rem; font-size: .6875rem; font-weight: 700; line-height: 1.3; cursor: pointer; border-radius: 999px;
+  background: var(--superficie); color: var(--primario-texto, var(--primario)); border: 1.5px dashed var(--primario); }
+.herramienta .sf-recargar-marca[hidden] { display: none; }
+@keyframes sf-entra { from { opacity: 0; transform: translate(-50%, -46%); } to { opacity: 1; transform: translate(-50%, -50%); } }
+@media (prefers-reduced-motion: reduce) { .sf-toast { animation: none; } }
+
+.sf-recargar-flota { position: fixed; z-index: 58; left: 1rem; bottom: 1rem; padding: .3rem .8rem; font: inherit; font-size: .75rem; font-weight: 700; cursor: pointer; border-radius: 999px;
+  background: var(--superficie); color: var(--primario-texto, var(--primario)); border: 1.5px dashed var(--primario); }
+.sf-recargar-flota[hidden] { display: none; }
+/* Los cambios con enlace a su sección (en el aviso y en «Lo que ha cambiado») y lo cambiado fuera de la vista: la lista,
+ * discreta abajo a la derecha, y la pastilla en el borde de arriba o de abajo, según dónde quede lo que falta por ver. */
+.sf-cambio-ir { color: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.sf-cambios-hechos { position: fixed; z-index: 57; right: 1rem; bottom: 1rem; width: min(22rem, calc(100vw - 2rem)); box-sizing: border-box;
+  padding: .7rem 2rem .7rem .9rem; background: var(--superficie, #fff); color: var(--texto, #222); font-size: .875rem;
+  border: 1px solid var(--linea, #ddd); border-radius: calc(var(--esquinas, 6px) + 2px); box-shadow: 0 6px 20px rgba(0, 0, 0, .12); }
+.sf-cambios-hechos-titulo { margin: 0 0 .4rem; font-weight: 700; }
+.sf-cambios-hechos .sf-toast-cambios { margin: 0; max-height: 30vh; }
+.sf-cambios-cerrar { position: absolute; top: .3rem; right: .4rem; border: 0; background: none; font: inherit; font-size: 1.1rem; line-height: 1; cursor: pointer; color: inherit; }
+.sf-cambios-pastilla { position: fixed; z-index: 58; left: 50%; transform: translateX(-50%); padding: .3rem .9rem; font: inherit; font-size: .8125rem;
+  font-weight: 700; cursor: pointer; border-radius: 999px; background: var(--superficie, #fff); color: var(--primario-texto, var(--primario));
+  border: 1.5px solid var(--acento, #B36E1D); box-shadow: 0 4px 14px rgba(0, 0, 0, .12); }
+.sf-cambios-pastilla[data-lado="abajo"] { bottom: 1rem; }
+.sf-cambios-pastilla[data-lado="arriba"] { top: 1rem; }
+.sf-cambios-pastilla[hidden] { display: none; }
+@media print { .sf-cambios-hechos, .sf-cambios-pastilla { display: none !important; } }
+/* Lo que cambia al ponerse al día: un aura que es siempre un círculo de verdad, centrado en lo que cambia, de diámetro
+ * fijo (el lado mayor × 1,2; lo pone actualizar.js), con un degradado del dorado del tema (--acento) que llega a
+ * transparente bastante antes de su borde (al 82 % del radio): nunca un borde recto ni color en las esquinas. Respira en ondas: crece del centro afuera y se recoge, tres
+ * veces suaves (ease-in-out), y se desvanece al final (9 s; DESTELLO en actualizar.js). Va en .sf-auras, una capa
+ * detrás de todo el contenido (z-index -1, en <body>) del tamaño de la página, que no se pulsa y solo recorta en los
+ * bordes de la página (para no dar desplazamiento horizontal); ninguna sección ni sus padres la recortan. La sección
+ * lleva .sf-seccion-cambiada mientras dura. Si está fuera de la vista, el aura espera y empieza al verla. Con poco
+ * movimiento: sin ondas, solo el color que aparece y se va despacio. */
+.sf-auras { position: absolute; left: 0; top: 0; width: 100%; overflow: hidden; pointer-events: none; z-index: -1; }
+.sf-aura { position: absolute; border-radius: 50%; pointer-events: none; transform: scale(0); opacity: 0;
+  background: radial-gradient(circle closest-side, color-mix(in srgb, var(--acento, #B36E1D) 55%, transparent) 0%,
+    color-mix(in srgb, var(--acento, #B36E1D) 32%, transparent) 30%, color-mix(in srgb, var(--acento, #B36E1D) 10%, transparent) 58%, transparent 82%);
+  animation: sf-cambiada 9s ease-in-out both; }
+@keyframes sf-cambiada {
+  0% { transform: scale(0); opacity: .9; }
+  16% { transform: scale(1); opacity: 1; }
+  32% { transform: scale(.35); opacity: 1; }
+  50% { transform: scale(1); opacity: .9; }
+  66% { transform: scale(.35); opacity: .75; }
+  84% { transform: scale(1); opacity: .45; }
+  100% { transform: scale(1.05); opacity: 0; }
+}
+@keyframes sf-cambiada-suave {
+  0% { transform: scale(1); opacity: 0; }
+  30% { transform: scale(1); opacity: .8; }
+  100% { transform: scale(1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .sf-aura { animation: sf-cambiada-suave 9s ease-in-out both; } }
+@media print { .sf-toast, .sf-recargar-flota, .sf-auras { display: none !important; } }
+/* El led de conexión, junto al título de la herramienta: verde conectada; rojo sin conexión, y rojo que parpadea mientras reconecta. */
+.sf-led { display: inline-block; width: .7rem; height: .7rem; margin-left: .5rem; border-radius: 50%; vertical-align: middle; flex: none;
+  background: var(--ok, #1b7a3d); box-shadow: 0 0 0 2px var(--superficie), 0 0 0 3px var(--ok, #1b7a3d); }
+.sf-led[data-estado="sin-conexion"], .sf-led[data-estado="reconectando"], .sf-led[data-estado="desconectada"] { background: var(--error, #b3261e); box-shadow: 0 0 0 2px var(--superficie), 0 0 0 3px var(--error, #b3261e); }
+.sf-led[data-estado="reconectando"] { animation: sf-parpadeo 1s ease-in-out infinite; }
+@keyframes sf-parpadeo { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .sf-led[data-estado="reconectando"] { animation: none; outline: 2px dashed var(--error, #b3261e); outline-offset: 2px; } }
+
+/* «Claude está con ello…»: bajo el título de la herramienta (también plegada), con una barra indeterminada discreta. */
+.herramienta .herr-cabecera.con-trabajo { flex-wrap: wrap; row-gap: .35rem; }
+.herr-respuestas .herr-cabecera.con-trabajo { flex-wrap: wrap; }
+.sf-trabajo { flex: 1 0 100%; display: grid; gap: .3rem; font-size: .75rem; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--texto-suave); }
+.sf-trabajo[hidden] { display: none; }
+.sf-trabajo[data-estado="listo"], .sf-trabajo[data-estado="aviso"] { color: var(--primario-texto, var(--primario)); }
+.sf-trabajo-barra { display: none; position: relative; height: 3px; border-radius: 2px; overflow: hidden; background: var(--borde); }
+.sf-trabajo[data-estado="trabajando"] .sf-trabajo-barra { display: block; }
+.sf-trabajo-barra::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 35%; background: var(--primario); border-radius: 2px; animation: sf-trabaja 1.4s ease-in-out infinite; }
+@keyframes sf-trabaja { from { left: -35%; } to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .sf-trabajo-barra::before { animation: none; width: 100%; opacity: .5; } }
+
+/* Al ir a una sección o a una pregunta (menú, enlaces, listas), la cabecera fija no tapa su primera línea (--cabecera-fija la pone lectura.js). */
+html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
+</style>
 </head>
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
-<header class="portada oscura"><div class="portada-dentro"><p class="marca">Software Factory · Informe de análisis · Noviembre 2026</p><h1 class="titular">Sprints con objetivo<span class="lema">Cada sprint, un objetivo;<br>cada sesión, su daily.</span></h1><p class="subtitulo">Cómo se organiza el trabajo en sprints con objetivo, qué es la daily al abrir Claude Code, cómo se cierra un sprint y empieza el siguiente, lo decidido, lo que queda por decidir y las tareas que salen.</p></div></header>
+<header class="portada oscura"><div class="portada-dentro"><p class="portada-estado">Versión 1.13 · 04/11/2026</p><p class="marca"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDggNjAiIHdpZHRoPSIxMDgiIGhlaWdodD0iNjAiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iU29mdHdhcmUgRmFjdG9yeSIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj4KPHJlY3QgeD0iMTIuMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTguMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIxOC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2YyZjJmMCIvPgo8cmVjdCB4PSIxMi4wIiB5PSIxMi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTguMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTIuMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjJmMmYwIi8+CjxyZWN0IHg9IjAuMCIgeT0iNDIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIzNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTIuMCIgeT0iMzYuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMzAuMCIgeT0iNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIzNi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0Mi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0OC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI1NC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3OC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI4NC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5MC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5Ni4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIxMDIuMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iMzAuMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjM2LjAiIHk9IjEyLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIxMi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzguMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjMwLjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iNi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjM2LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0Mi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNDguMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjU0LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIzMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzguMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9Ijg0LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5MC4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iOTYuMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjU0LjAiIHk9IjM2LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIzNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzIuMCIgeT0iMzYuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9Ijc4LjAiIHk9IjM2LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIzMC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iMzYuMCIgeT0iNDguMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjQyLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0OC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNTQuMCIgeT0iNDguMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjYwLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iNi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjcyLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3OC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPC9zdmc+Cg==" alt="" width="72" height="40">Software Factory · Informe de análisis · Noviembre 2026</p><p class="tipo-doc portada-tarea">Tarea 347</p><h1 class="titular">Sprints con objetivo<span class="lema">Cada sprint, un objetivo;<br>cada sesión, su daily.</span></h1><p class="subtitulo">Cómo se organiza el trabajo en sprints con objetivo, qué es la daily al abrir Claude Code, cómo se cierra un sprint y empieza el siguiente, lo decidido, lo que queda por decidir y las tareas que salen.</p></div></header>
 <nav class="menu" aria-label="Secciones del documento"><div class="menu-dentro"><a href="#resumen">Resumen</a><a href="#partida">Partida</a><a href="#sprint">El sprint</a><a href="#hoy">Hoy</a><a href="#decidido">Decidido</a><a href="#por-decidir">Por decidir</a><a href="#tareas">Tareas</a><a href="#anexo">Anexo</a><span class="menu-botones"><button type="button" class="plegar">Plegar todo</button><button type="button" class="imprimir" onclick="window.print()">Imprimir / PDF</button></span></div></nav>
 <div class="hoja">
   <main id="contenido" tabindex="-1"><details class="seccion" id="resumen" open><summary class="seccion-titulo"><span class="etiqueta">01 / Resumen</span><h2>Un objetivo que orienta la cola</h2></summary><div class="seccion-cuerpo"><p class="entradilla">El trabajo se organiza en <strong>sprints</strong>, cada uno con un <strong>objetivo</strong> de una frase, visible en el panel. El objetivo decide qué se pone en curso y qué espera en cola. Un devslice puede tener muchos sprints (260).</p>
@@ -872,7 +1210,7 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 <p><strong>Lo que se pretende.</strong> Que el trabajo tenga un rumbo corto y visible (el objetivo del sprint), que situarse sea automático y barato (la daily), que cambiar de rumbo deje constancia de lo conseguido (la revisión y planificación) y que todo salga de la cola y las decisiones, sin trabajo a mano ni ceremonias que pesen.</p>
 <p><strong>Cómo usar este informe.</strong> Lo decidido está en <a href="#decidido">Decidido</a>, con su porqué; cada pregunta, en <a href="#por-decidir">Por decidir</a>, con sus opciones, la recomendación y lo elegido; y lo que hay que construir, en <a href="#tareas">Tareas</a>, listo para crear en la cola. Basta por sí solo para retomarlo sin la conversación.</p></div></details><details class="seccion" id="sprint"><summary class="seccion-titulo"><span class="etiqueta">03 / El sprint</span><h2>Qué es, cuándo empieza y cuándo acaba</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Se propone:</p>
 <div class="tarjetas cols-3">
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#1f7a7a;--c-oscuro:#144f4f;--c-borde:#bcd7d7;--c-suave:#e9f2f2">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><h4 class="tarjeta-titulo">Objetivo</h4></summary>
 <div class="tarjeta-cuerpo">
 <p>Una frase con lo que se quiere conseguir, del tamaño de unas sesiones de trabajo. Es una parte de lo que persigue el devslice en curso (260), o, sin metodología, lo que el developer quiera conseguir ahora.</p>
@@ -882,7 +1220,7 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 </dl>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#a6501a;--c-oscuro:#6c3411;--c-borde:#e4caba;--c-suave:#f6eee8">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M19 9h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-3-3h-3"/></svg><h4 class="tarjeta-titulo">Daily</h4></summary>
 <div class="tarjeta-cuerpo">
 <p>Al abrir Claude Code, sin pedirlo (261), y con <code>/sf_daily</code> (262, 264). Abre una conversación: tras el resumen, el developer pregunta o aporta.</p>
@@ -899,7 +1237,7 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 </dl>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#1f812d;--c-oscuro:#14541d;--c-borde:#bcd9c0;--c-suave:#e9f2ea">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="7" r="2.2"/><path d="M6 7.2v9.6M18 9.2c0 5-12 3-12 7.6"/></svg><h4 class="tarjeta-titulo">Revisión y planificación</h4></summary>
 <div class="tarjeta-cuerpo">
 <p>Al cerrar un sprint y abrir el siguiente.</p>
@@ -918,14 +1256,14 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 </div>
 <p><strong>Sin fechas.</strong> Un sprint acaba cuando se cumple su objetivo o cuando el developer lo cambia (pregunta <a href="#p1">1</a>). Así encaja con cómo se trabaja con Claude Code: por sesiones de duración irregular, no por semanas.</p>
 <p><strong>Encaje con el método.</strong> Fase → devslice → sprint → tarea. La fase y el devslice siguen en <code>.sf/estado.json</code>; el sprint es más corto que el devslice (260) y agrupa tareas de la cola. Sin metodología no hay fase ni devslice, pero sí cola, así que el sprint existe igual (pregunta <a href="#p13">13</a>, 275).</p></div></details><details class="seccion" id="hoy"><summary class="seccion-titulo"><span class="etiqueta">04 / Lo que hay hoy</span><h2>Qué se puede aprovechar</h2></summary><div class="seccion-cuerpo"><div class="tarjetas cols-2">
-<article class="tarjeta con-cabecera con-color" style="--c:#1f7a7a;--c-oscuro:#144f4f;--c-borde:#bcd7d7;--c-suave:#e9f2f2">
+<article class="tarjeta con-cabecera con-color" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg><h4 class="tarjeta-titulo">Lo que entrega el mod al empezar</h4></div>
 <div class="tarjeta-cuerpo">
 <p>En <code>SessionStart</code> (empezar, <code>/clear</code>, compactar), las reglas de la SF, la orquestación y la línea de Python (<code>contexto.ts</code>). Con el primer mensaje, los avisos de subagentes: las en curso sin subagente y los terminados sin recoger (<code>subagentes.ts</code>).</p>
 <p><strong>No hay ningún resumen del estado.</strong> La daily es nueva. El mod ya sabe encargar algo a Claude «como si lo escribiera el propietario» (<code>encargarAClaude</code>, el de TURBO): con eso puede lanzar la daily sola al abrir (pregunta <a href="#p2">2</a>).</p>
 </div>
 </article>
-<article class="tarjeta con-cabecera con-color" style="--c:#a6501a;--c-oscuro:#6c3411;--c-borde:#e4caba;--c-suave:#f6eee8">
+<article class="tarjeta con-cabecera con-color" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><h4 class="tarjeta-titulo">Lo que guarda la cola</h4></div>
 <div class="tarjeta-cuerpo">
 <p>Por tarea: número, texto, estado, tipo, descripción, pasos, rama, prueba, comprobado, commit e historial. No hay <strong>sprint</strong> ni <strong>prioridad</strong>: la posición en la cola es todo el orden que hay.</p>
@@ -936,7 +1274,7 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 <p>Lo que ya dice la orquestación encaja sin cambiarla: <strong>Cerrar antes que abrir</strong> es seguir el sprint mientras queden tareas del objetivo; <strong>Libre</strong> es el momento de proponer cerrarlo; <strong>Guiar, no solo ejecutar</strong> es sugerir el cierre y los candidatos, sin hacerlo sin el OK.</p></div></details><details class="seccion" id="decidido"><summary class="seccion-titulo"><span class="etiqueta">05 / Decidido</span><h2>Lo que ya está decidido</h2></summary><div class="seccion-cuerpo"><table>
 <thead>
 <tr>
-<th>Nº</th>
+<th class="corta">Nº</th>
 <th>Decisión</th>
 <th>Qué fija aquí</th>
 <th>Por qué</th>
@@ -944,85 +1282,85 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 </thead>
 <tbody>
 <tr>
-<td data-label="Nº">260</td>
+<td class="corta" data-label="Nº">260</td>
 <td data-label="Decisión">Un devslice puede tener muchos sprints</td>
 <td data-label="Qué fija aquí">El sprint es más corto que el devslice; su objetivo es una parte de lo que el devslice persigue.</td>
 <td data-label="Por qué">El devslice puede llevar días o semanas; el sprint es el tramo que se organiza con un objetivo concreto y se revisa al cambiarlo.</td>
 </tr>
 <tr>
-<td data-label="Nº">261</td>
+<td class="corta" data-label="Nº">261</td>
 <td data-label="Decisión">El resumen al abrir Claude Code es la daily del sprint</td>
 <td data-label="Qué fija aquí">Hay una daily cada vez que se abre Claude Code; se distingue de la revisión y planificación del cambio de sprint.</td>
 <td data-label="Por qué">Da nombre conocido al momento de situarse y lo separa de la revisión.</td>
 </tr>
 <tr>
-<td data-label="Nº">262</td>
+<td class="corta" data-label="Nº">262</td>
 <td data-label="Decisión">La daily se puede pedir en cualquier momento</td>
 <td data-label="Qué fija aquí">Además de la automática, cuando el developer quiera.</td>
 <td data-label="Por qué">Tras una pausa o con muchas tareas a la vez, situarse no debe exigir cerrar y abrir Claude Code.</td>
 </tr>
 <tr>
-<td data-label="Nº">264</td>
+<td class="corta" data-label="Nº">264</td>
 <td data-label="Decisión">La daily se pide con /sf_daily y es una conversación</td>
 <td data-label="Qué fija aquí">La orden es <code>/sf_daily</code>; la daily es un resumen introductorio y después el developer pregunta o aporta. Si lleva además botón, en la pregunta <a href="#p12">12</a>.</td>
 <td data-label="Por qué">Precisa la 262: la daily sitúa y abre el diálogo, no lo cierra.</td>
 </tr>
 <tr>
-<td data-label="Nº">265</td>
+<td class="corta" data-label="Nº">265</td>
 <td data-label="Decisión">Ciclo del sprint: cierre, daily, entrada de tareas y cambio de objetivo</td>
 <td data-label="Qué fija aquí">Preguntas <a href="#p1">1</a>, <a href="#p2">2</a>, <a href="#p4">4</a> y <a href="#p7">7</a>: sin fechas; la daily la encarga el mod al abrir; las tareas entran al ponerse en curso y cada daily revisa la cola; cambiar el objetivo abre otro sprint.</td>
 <td data-label="Por qué">El ritmo con Claude es irregular y las fechas se incumplirían; revisar la cola en cada daily evita que el sprint se cierre a lo que llega; cambiar de objetivo sin revisión borraría lo conseguido.</td>
 </tr>
 <tr>
-<td data-label="Nº">266</td>
+<td class="corta" data-label="Nº">266</td>
 <td data-label="Decisión">Dónde vive el sprint, cómo se ve y qué hace con lo de fuera</td>
 <td data-label="Qué fija aquí">Preguntas <a href="#p3">3</a>, <a href="#p5">5</a>, <a href="#p6">6</a> y <a href="#p8">8</a>: en la cola, y el panel solo enseña el sprint actual; objetivo bajo la cabecera y marca en sus tareas; las en observación no frenan el cierre, pero se intenta limpiarlas; lo urgente de fuera entra marcado.</td>
 <td data-label="Por qué">La cola ya es el estado del proyecto; ver solo el sprint actual mantiene el foco; las de observación no deben bloquear ni acumularse; lo urgente ocurre y debe verse.</td>
 </tr>
 <tr>
-<td data-label="Nº">269</td>
+<td class="corta" data-label="Nº">269</td>
 <td data-label="Decisión">TURBO, peso de la daily y orden sin botón</td>
 <td data-label="Qué fija aquí">Preguntas <a href="#p9">9</a>, <a href="#p10">10</a> y <a href="#p12">12</a>: TURBO solo con las del sprint; la daily, en la conversación, breve y sin documento; la revisión, también breve; solo <code>/sf_daily</code>, sin botón.</td>
 <td data-label="Por qué">Respetar el objetivo y que la daily sea una reunión de pie, no un informe.</td>
 </tr>
 <tr>
-<td data-label="Nº">271</td>
+<td class="corta" data-label="Nº">271</td>
 <td data-label="Decisión">Sin sprint, la SF propone crear uno</td>
 <td data-label="Qué fija aquí">Si no hay ningún sprint definido, Claude propone por iniciativa propia crear uno, con candidatos a objetivo sacados de lo que hay en curso y en cola.</td>
 <td data-label="Por qué">Centrar el tiro y no perder el foco desde el primer día.</td>
 </tr>
 <tr>
-<td data-label="Nº">272</td>
+<td class="corta" data-label="Nº">272</td>
 <td data-label="Decisión">La daily se hace siempre, haya sprint o no</td>
 <td data-label="Qué fija aquí">Sin sprint, la daily resume lo que hay y es el momento de fijar uno: Claude propone candidatos con recomendación y decide el developer. Precisa la 261 y la 271.</td>
 <td data-label="Por qué">Situarse hace falta siempre, y sin sprint es justo cuando más falta centrar el tiro.</td>
 </tr>
 <tr>
-<td data-label="Nº">273</td>
+<td class="corta" data-label="Nº">273</td>
 <td data-label="Decisión">Paréntesis fuera de tema, solo para anotar</td>
 <td data-label="Qué fija aquí">Durante un sprint se puede abrir un paréntesis fuera de tema, pero solo para anotar en la cola tareas o ideas nuevas, que quedan fuera del sprint; no para trabajarlas.</td>
 <td data-label="Por qué">Lo que llega no se pierde y el foco no se rompe: anotar cuesta un minuto, trabajarlo cuesta el sprint.</td>
 </tr>
 <tr>
-<td data-label="Nº">274</td>
+<td class="corta" data-label="Nº">274</td>
 <td data-label="Decisión">Los candidatos a objetivo, del criterio de Claude</td>
 <td data-label="Qué fija aquí">Pregunta <a href="#p11">11</a>: Claude propone los candidatos con su criterio (el devslice, lo bloqueado, los fallos, lo que más espera), cada uno con su porqué; el developer puede aportar otros y decide él. Sin campo de prioridad en las tareas.</td>
 <td data-label="Por qué">Sin trabajo a mano; quien decide sigue siendo el developer.</td>
 </tr>
 <tr>
-<td data-label="Nº">275</td>
+<td class="corta" data-label="Nº">275</td>
 <td data-label="Decisión">Sprints también sin metodología</td>
 <td data-label="Qué fija aquí">Pregunta <a href="#p13">13</a>: el sprint es de la cola, no del método; existe en todos los proyectos y se apaga con <code>automatizaciones.sprints</code> en <code>.sf/proyecto.json</code>.</td>
 <td data-label="Por qué">La metodología está todavía en pañales: los sprints no se atan a ella.</td>
 </tr>
 <tr>
-<td data-label="Nº">276</td>
+<td class="corta" data-label="Nº">276</td>
 <td data-label="Decisión">Con kanban, el sprint vive en el kanban</td>
 <td data-label="Qué fija aquí">Pregunta <a href="#p14">14</a>: con kanban, el sprint vive allí y <code>.sf/</code> es su copia; en el kanban, el sprint es una tarjeta con la lista de sus tareas. Sin kanban, <code>.sf/</code> es la fuente.</td>
 <td data-label="Por qué">Una sola fuente, como la cola.</td>
 </tr>
 <tr>
-<td data-label="Nº">277</td>
+<td class="corta" data-label="Nº">277</td>
 <td data-label="Decisión">La revisión, en el sprint; la cabecera del sprint, desplegable</td>
 <td data-label="Qué fija aquí">La revisión se guarda como texto breve en el sprint. En el panel, la cabecera con el sprint se despliega: plegada, el objetivo; desplegada, lo demás del sprint, como su revisión. Precisa la <a href="#p10">10</a> y la <a href="#p5">5</a>.</td>
 <td data-label="Por qué">Lo conseguido queda a mano sin ocupar sitio: el objetivo a la vista, y el resto a un toque.</td>
@@ -1031,263 +1369,37 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 </table></div></details><details class="seccion" id="por-decidir"><summary class="seccion-titulo"><span class="etiqueta">06 / Por decidir</span><h2>Lo que queda por decidir</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Catorce preguntas, numeradas por importancia, todas decididas (265, 266, 269, 274 a 276), en tres bloques: el sprint, la daily y la revisión, y dónde vive y cómo se ve. Las 1, 3 y 10 son las tres propuestas del principal.</p>
 <h3 id="por-decidir-sprint">El sprint | Cuándo acaba, qué entra y qué pasa con lo de fuera | El sprint</h3>
 <p>Las reglas del sprint, que irían a la orquestación y a la metodología.</p>
-<div class="tarjetas preguntas cols-2">
-<details class="tarjeta con-cabecera pregunta decidida plegable" data-elegida="A" data-recomendada="A" id="p1" open="open">
-<summary class="tarjeta-cabecera">
-<h3 class="tarjeta-titulo">1 · Qué cierra un sprint</h3><span class="estado-pregunta decidida">Decidida · A</span></summary>
-<div class="tarjeta-cuerpo">
-<dl>
-<dt class="opcion recomendada elegida">Opción A<span class="marca-opcion recomendada">Recomendada</span><span class="marca-opcion elegida">Elegida</span></dt>
-<dd class="opcion recomendada elegida">El objetivo cumplido o el developer, que lo cambia. Sin fechas. Claude sugiere cerrarlo cuando no quedan tareas del sprint en curso ni en cola.</dd>
-<dt class="opcion descartada">Opción B</dt>
-<dd class="opcion descartada">Una fecha fija (una semana, por ejemplo), como un sprint de Scrum.</dd>
-<dt class="opcion descartada">Opción C</dt>
-<dd class="opcion descartada">Como A, y la daily avisa si el sprint pasa de un número de días sin cerrarse.</dd>
-<dt class="recomendacion">Recomendación</dt>
-<dd class="recomendacion"><strong>A.</strong> Se trabaja por sesiones irregulares; una fecha obligaría a cerrar sprints a medias. El aviso de C se puede añadir si se ven sprints eternos.</dd>
-<dt class="decision">Decisión</dt>
-<dd class="decision">A: sin fechas; Claude sugiere cerrarlo cuando no quedan tareas del sprint (265).</dd>
-</dl>
-</div>
-</details>
-<details class="tarjeta con-cabecera pregunta decidida plegable" data-elegida="A" data-recomendada="A" id="p4" open="open">
-<summary class="tarjeta-cabecera">
-<h3 class="tarjeta-titulo">4 · Cómo entra una tarea en el sprint</h3><span class="estado-pregunta decidida">Decidida · A</span></summary>
-<div class="tarjeta-cuerpo">
-<dl>
-<dt class="opcion recomendada elegida">Opción A<span class="marca-opcion recomendada">Recomendada</span><span class="marca-opcion elegida">Elegida</span></dt>
-<dd class="opcion recomendada elegida">Al ponerse en curso, entra sola en el sprint abierto. Las en cola entran en la planificación, con una orden de <code>cola.py</code>, cuando el developer las elige.</dd>
-<dt class="opcion descartada">Opción B</dt>
-<dd class="opcion descartada">Siempre de forma explícita, con una orden, también las que se ponen en curso.</dd>
-<dt class="opcion descartada">Opción C</dt>
-<dd class="opcion descartada">Claude decide cuáles son del objetivo, sin guardarlo.</dd>
-<dt class="recomendacion">Recomendación</dt>
-<dd class="recomendacion"><strong>A.</strong> Lo que se pone en curso ya es una decisión del developer; no hace falta otra orden.</dd>
-<dt class="decision">Decisión</dt>
-<dd class="decision">A, y además en cada daily se revisa si alguna tarea en cola o petición nueva conviene añadirla al sprint (265).</dd>
-</dl>
-</div>
-</details>
-<details class="tarjeta con-cabecera pregunta decidida plegable" data-elegida="A" data-recomendada="A" id="p6" open="open">
-<summary class="tarjeta-cabecera">
-<h3 class="tarjeta-titulo">6 · Las tareas en observación</h3><span class="estado-pregunta decidida">Decidida · A</span></summary>
-<div class="tarjeta-cuerpo">
-<p>Una en observación ya está integrada; solo espera el OK. Hoy hay 22 en la SF.</p>
-<dl>
-<dt class="opcion recomendada elegida">Opción A<span class="marca-opcion recomendada">Recomendada</span><span class="marca-opcion elegida">Elegida</span></dt>
-<dd class="opcion recomendada elegida">No frenan el cierre del sprint. La daily las da en un número; la revisión las lista y pregunta por las dos o tres más antiguas («¿Cómo va la N?»).</dd>
-<dt class="opcion descartada">Opción B</dt>
-<dd class="opcion descartada">El sprint no se cierra mientras quede alguna suya en observación.</dd>
-<dt class="opcion descartada">Opción C</dt>
-<dd class="opcion descartada">Pasan solas al sprint siguiente, como pendientes.</dd>
-<dt class="recomendacion">Recomendación</dt>
-<dd class="recomendacion"><strong>A.</strong> Como en «Libre», no bloquean; preguntar por todas haría pesada cada revisión.</dd>
-<dt class="decision">Decisión</dt>
-<dd class="decision">A, con matiz: no frenan el cierre, pero se intenta limpiarlas; la daily las cuenta y la revisión pregunta por las más antiguas (266).</dd>
-</dl>
-</div>
-</details>
-<details class="tarjeta con-cabecera pregunta decidida plegable" data-elegida="A" data-recomendada="A" id="p7" open="open">
-<summary class="tarjeta-cabecera">
-<h3 class="tarjeta-titulo">7 · Si el objetivo cambia a mitad</h3><span class="estado-pregunta decidida">Decidida · A</span></summary>
-<div class="tarjeta-cuerpo">
-<dl>
-<dt class="opcion recomendada elegida">Opción A<span class="marca-opcion recomendada">Recomendada</span><span class="marca-opcion elegida">Elegida</span></dt>
-<dd class="opcion recomendada elegida">Cambiar el objetivo es cerrar el sprint: revisión corta y sprint nuevo. Las en curso pasan al nuevo si el developer las quiere; si no, a la cola.</dd>
-<dt class="opcion descartada">Opción B</dt>
-<dd class="opcion descartada">Se reescribe el objetivo en el mismo sprint, con el anterior en su historial.</dd>
-<dt class="recomendacion">Recomendación</dt>
-<dd class="recomendacion"><strong>A.</strong> Un sprint, un objetivo: la revisión queda limpia y el cambio se ve.</dd>
-<dt class="decision">Decisión</dt>
-<dd class="decision">A: cambiar el objetivo cierra el sprint con su revisión y abre otro (265).</dd>
-</dl>
-</div>
-</details>
-<details class="tarjeta con-cabecera pregunta decidida plegable" data-elegida="A" data-recomendada="A" id="p8" open="open">
-<summary class="tarjeta-cabecera">
-<h3 class="tarjeta-titulo">8 · Lo de fuera del objetivo que el developer pone en curso</h3><span class="estado-pregunta decidida">Decidida · A</span></summary>
-<div class="tarjeta-cuerpo">
-<p>Lo de fuera se anota y no se pone en curso sin el developer. Si él lo decide (un bug urgente, por ejemplo):</p>
-<dl>
-<dt class="opcion recomendada elegida">Opción A<span class="marca-opcion recomendada">Recomendada</span><span class="marca-opcion elegida">Elegida</span></dt>
-<dd class="opcion recomendada elegida">Entra en el sprint marcada «fuera del objetivo», y la revisión la cuenta aparte.</dd>
-<dt class="opcion descartada">Opción B</dt>
-<dd class="opcion descartada">Entra en el sprint como cualquier otra.</dd>
-<dt class="opcion descartada">Opción C</dt>
-<dd class="opcion descartada">Queda fuera de todo sprint.</dd>
-<dt class="recomendacion">Recomendación</dt>
-<dd class="recomendacion"><strong>A.</strong> Se hace sin fricción, y la revisión enseña cuánto se desvió el sprint.</dd>
-<dt class="decision">Decisión</dt>
-<dd class="decision">A: entra marcada «fuera del objetivo»; puede ser algo urgente (266).</dd>
-</dl>
-</div>
-</details>
-<details class="tarjeta con-cabecera pregunta decidida plegable" data-elegida="A" data-recomendada="A" id="p9" open="open">
-<summary class="tarjeta-cabecera">
-<h3 class="tarjeta-titulo">9 · TURBO dentro de un sprint</h3><span class="estado-pregunta decidida">Decidida · A</span></summary>
-<div class="tarjeta-cuerpo">
-<p>Hoy TURBO pone en curso todas las de la cola que no necesitan al developer.</p>
-<dl>
-<dt class="opcion recomendada elegida">Opción A<span class="marca-opcion recomendada">Recomendada</span><span class="marca-opcion elegida">Elegida</span></dt>
-<dd class="opcion recomendada elegida">Solo las del sprint. Avisa de cuántas de fuera podría hacer, sin ponerlas.</dd>
-<dt class="opcion descartada">Opción B</dt>
-<dd class="opcion descartada">Como hoy: todas.</dd>
-<dt class="recomendacion">Recomendación</dt>
-<dd class="recomendacion"><strong>A.</strong> Respeta el objetivo; pulsar TURBO no es decidir sobre lo de fuera.</dd>
-<dt class="decision">Decisión</dt>
-<dd class="decision">A: TURBO solo pone en curso las del sprint y avisa de cuántas de fuera podría hacer (269).</dd>
-</dl>
-</div>
-</details>
-</div>
+<div class="pregunta-aplicada" id="p1"></div>
+
+<div class="pregunta-aplicada" id="p4"></div>
+
+<div class="pregunta-aplicada" id="p6"></div>
+
+<div class="pregunta-aplicada" id="p7"></div>
+
+<div class="pregunta-aplicada" id="p8"></div>
+
+<div class="pregunta-aplicada" id="p9"></div>
+
 <h3 id="por-decidir-daily">La daily y la revisión | Cuándo salen, qué dicen y cuánto pesan | Daily</h3>
 <p>Cómo se produce cada resumen. Siguen «Comandos antes que inferencia»: los datos, de <code>cola.py</code>; Claude solo los cuenta.</p>
-<div class="tarjetas preguntas cols-2">
-<details class="tarjeta con-cabecera pregunta decidida plegable" data-elegida="A" data-recomendada="A" id="p2" open="open">
-<summary class="tarjeta-cabecera">
-<h3 class="tarjeta-titulo">2 · Cómo sale la daily al abrir</h3><span class="estado-pregunta decidida">Decidida · A</span></summary>
-<div class="tarjeta-cuerpo">
-<p>Claude Code no habla hasta que el developer escribe. Para que la daily salga «sin pedirlo» (261), alguien tiene que lanzarla.</p>
-<dl>
-<dt class="opcion recomendada elegida">Opción A<span class="marca-opcion recomendada">Recomendada</span><span class="marca-opcion elegida">Elegida</span></dt>
-<dd class="opcion recomendada elegida">El mod la encarga a Claude al empezar la sesión (no tras <code>/clear</code>, compactar ni reanudar), como hace TURBO, con los datos de una orden de <code>cola.py</code>. Gasta un turno corto.</dd>
-<dt class="opcion descartada">Opción B</dt>
-<dd class="opcion descartada">Sale con el primer mensaje del developer, antes de atenderlo.</dd>
-<dt class="opcion descartada">Opción C</dt>
-<dd class="opcion descartada">La pinta el mod sin Claude, en el panel o un emergente.</dd>
-<dt class="recomendacion">Recomendación</dt>
-<dd class="recomendacion"><strong>A.</strong> Es la única que cumple «al abrir» con Claude hablando; B la retrasa y C no permite preguntar después.</dd>
-<dt class="decision">Decisión</dt>
-<dd class="decision">A: el mod la encarga al empezar la sesión, y además <code>/sf_daily</code> cuando el developer quiera (265).</dd>
-</dl>
-</div>
-</details>
-<details class="tarjeta con-cabecera pregunta decidida plegable" data-elegida="A" data-recomendada="A" id="p10" open="open">
-<summary class="tarjeta-cabecera">
-<h3 class="tarjeta-titulo">10 · Que no pese</h3><span class="estado-pregunta decidida">Decidida · A</span></summary>
-<div class="tarjeta-cuerpo">
-<dl>
-<dt class="opcion recomendada elegida">Opción A<span class="marca-opcion recomendada">Recomendada</span><span class="marca-opcion elegida">Elegida</span></dt>
-<dd class="opcion recomendada elegida">Resumen introductorio de la daily en 3–4 líneas, y después conversación; revisión con una línea de números (cerradas, decisiones, en observación, siguen) y lo importante en tres viñetas como mucho; menú de 2–3 candidatos con recomendación. La revisión se guarda como texto en el sprint.</dd>
-<dt class="opcion descartada">Opción B</dt>
-<dd class="opcion descartada">Como A, sin guardar la revisión.</dd>
-<dt class="opcion descartada">Opción C</dt>
-<dd class="opcion descartada">La revisión como informe HTML en <code>sf/informes/</code>.</dd>
-<dt class="recomendacion">Recomendación</dt>
-<dd class="recomendacion"><strong>A.</strong> Corto en pantalla y, guardado, la siguiente revisión y la historia del proyecto lo tienen sin rehacerlo.</dd>
-<dt class="decision">Decisión</dt>
-<dd class="decision">A, en la conversación y sin documento: la daily, breve, «de pie como toca»; la revisión al cambiar de sprint, también breve (269), y guardada como texto breve en el sprint (277).</dd>
-</dl>
-</div>
-</details>
-<details class="tarjeta con-cabecera pregunta decidida plegable" data-elegida="A" data-recomendada="A" id="p11" open="open">
-<summary class="tarjeta-cabecera">
-<h3 class="tarjeta-titulo">11 · De dónde salen los candidatos</h3><span class="estado-pregunta decidida">Decidida · A</span></summary>
-<div class="tarjeta-cuerpo">
-<p>Al abrir un sprint nuevo, Claude propone 2–3 objetivos candidatos «por prioridad». Lo que se prioriza son esos candidatos: qué conviene perseguir ahora. Para ordenarlos hace falta un criterio, y la cola no guarda prioridad.</p>
-<dl>
-<dt class="opcion recomendada elegida">Opción A<span class="marca-opcion recomendada">Recomendada</span><span class="marca-opcion elegida">Elegida</span></dt>
-<dd class="opcion recomendada elegida">Del orden de la cola y del criterio de Claude: el devslice en curso, lo bloqueado, los bugs, lo que lleva más tiempo esperando. Cada candidato, con su porqué en una línea.</dd>
-<dt class="opcion descartada">Opción B</dt>
-<dd class="opcion descartada">Un campo de prioridad en cada tarea, que el developer pone.</dd>
-<dt class="recomendacion">Recomendación</dt>
-<dd class="recomendacion"><strong>A.</strong> Sin trabajo a mano; si los candidatos fallan a menudo, se añade B.</dd>
-<dt class="decision">Decisión</dt>
-<dd class="decision">A: los propone Claude con su criterio, y el developer puede aportar otros; decide él. Sin campo de prioridad (274).</dd>
-</dl>
-</div>
-</details>
-<details class="tarjeta con-cabecera pregunta decidida plegable" data-elegida="A" data-recomendada="A" id="p12" open="open">
-<summary class="tarjeta-cabecera">
-<h3 class="tarjeta-titulo">12 · Si <code>/sf_daily</code> lleva además un botón en el panel</h3><span class="estado-pregunta decidida">Decidida · A</span></summary>
-<div class="tarjeta-cuerpo">
-<p>La orden es <code>/sf_daily</code> (264); también se puede pedir con palabras.</p>
-<dl>
-<dt class="opcion recomendada elegida">Opción A<span class="marca-opcion recomendada">Recomendada</span><span class="marca-opcion elegida">Elegida</span></dt>
-<dd class="opcion recomendada elegida">Solo la orden y las palabras.</dd>
-<dt class="opcion descartada">Opción B</dt>
-<dd class="opcion descartada">También un botón DAILY en la cabecera del panel, junto a TURBO, que se la encarga a Claude.</dd>
-<dt class="recomendacion">Recomendación</dt>
-<dd class="recomendacion"><strong>A.</strong> La cabecera ya lleva ACTUALIZAR, RELEASE, TURBO y PRUEBA; el botón puede venir después si se usa mucho.</dd>
-<dt class="decision">Decisión</dt>
-<dd class="decision">A: solo <code>/sf_daily</code> y las palabras, sin botón (269).</dd>
-</dl>
-</div>
-</details>
-</div>
+<div class="pregunta-aplicada" id="p2"></div>
+
+<div class="pregunta-aplicada" id="p10"></div>
+
+<div class="pregunta-aplicada" id="p11"></div>
+
+<div class="pregunta-aplicada" id="p12"></div>
+
 <h3 id="por-decidir-donde">Dónde vive y cómo se ve | Guardado, panel, proyectos sin metodología y kanban | Dónde</h3>
 <p>Lo que necesita la implementación.</p>
-<div class="tarjetas preguntas cols-2">
-<details class="tarjeta con-cabecera pregunta decidida plegable" data-elegida="A" data-recomendada="A" id="p3" open="open">
-<summary class="tarjeta-cabecera">
-<h3 class="tarjeta-titulo">3 · Dónde se guarda el sprint</h3><span class="estado-pregunta decidida">Decidida · A</span></summary>
-<div class="tarjeta-cuerpo">
-<dl>
-<dt class="opcion recomendada elegida">Opción A<span class="marca-opcion recomendada">Recomendada</span><span class="marca-opcion elegida">Elegida</span></dt>
-<dd class="opcion recomendada elegida">En <code>.sf/peticiones.json</code>: una lista <code>sprints</code> (número, objetivo, inicio, fin, revisión) y, en cada tarea, el número de su sprint. Se escribe con <code>cola.py sprint …</code>, con las copias y el historial de la cola.</dd>
-<dt class="opcion descartada">Opción B</dt>
-<dd class="opcion descartada">En un archivo aparte, <code>.sf/sprint.json</code>.</dd>
-<dt class="opcion descartada">Opción C</dt>
-<dd class="opcion descartada">En <code>.sf/estado.json</code>, junto a la fase y el devslice.</dd>
-<dt class="recomendacion">Recomendación</dt>
-<dd class="recomendacion"><strong>A.</strong> Un solo archivo y un solo escritor; B duplica la mecánica de copias, y C solo existe con metodología.</dd>
-<dt class="decision">Decisión</dt>
-<dd class="decision">A: en <code>.sf/peticiones.json</code>, con <code>cola.py sprint</code>; además, el panel solo enseña el sprint actual (266).</dd>
-</dl>
-</div>
-</details>
-<details class="tarjeta con-cabecera pregunta decidida plegable" data-elegida="A" data-recomendada="A" id="p5" open="open">
-<summary class="tarjeta-cabecera">
-<h3 class="tarjeta-titulo">5 · Cómo lo enseña el panel</h3><span class="estado-pregunta decidida">Decidida · A</span></summary>
-<div class="tarjeta-cuerpo">
-<dl>
-<dt class="opcion recomendada elegida">Opción A<span class="marca-opcion recomendada">Recomendada</span><span class="marca-opcion elegida">Elegida</span></dt>
-<dd class="opcion recomendada elegida">El objetivo en una línea bajo la cabecera, y una marca en las tareas del sprint; las de fuera, sin marca.</dd>
-<dt class="opcion descartada">Opción B</dt>
-<dd class="opcion descartada">Solo el objetivo.</dd>
-<dt class="opcion descartada">Opción C</dt>
-<dd class="opcion descartada">Una sección «Sprint» que agrupa sus tareas, aparte de En curso y En cola.</dd>
-<dt class="recomendacion">Recomendación</dt>
-<dd class="recomendacion"><strong>A.</strong> Se ve qué es del objetivo sin cambiar las secciones que el developer ya conoce.</dd>
-<dt class="decision">Decisión</dt>
-<dd class="decision">A: el objetivo bajo la cabecera y una marca en las tareas del sprint (266). La cabecera con el sprint, desplegable: plegada, el objetivo; desplegada, lo demás, como su revisión (277).</dd>
-</dl>
-</div>
-</details>
-<details class="tarjeta con-cabecera pregunta decidida plegable" data-elegida="A" data-recomendada="A" id="p13" open="open">
-<summary class="tarjeta-cabecera">
-<h3 class="tarjeta-titulo">13 · En un proyecto sin metodología</h3><span class="estado-pregunta decidida">Decidida · A</span></summary>
-<div class="tarjeta-cuerpo">
-<dl>
-<dt class="opcion recomendada elegida">Opción A<span class="marca-opcion recomendada">Recomendada</span><span class="marca-opcion elegida">Elegida</span></dt>
-<dd class="opcion recomendada elegida">Igual que con ella: el sprint es de la cola, no del método. Se puede apagar con <code>automatizaciones.sprints</code> en <code>.sf/proyecto.json</code>.</dd>
-<dt class="opcion descartada">Opción B</dt>
-<dd class="opcion descartada">Solo con metodología.</dd>
-<dt class="recomendacion">Recomendación</dt>
-<dd class="recomendacion"><strong>A.</strong> La cola existe en todos los proyectos y el desorden también; el interruptor cubre a quien no lo quiera.</dd>
-<dt class="decision">Decisión</dt>
-<dd class="decision">A: sprints también sin metodología, con <code>automatizaciones.sprints</code>; la metodología está todavía en pañales y no se atan a ella (275).</dd>
-</dl>
-</div>
-</details>
-<details class="tarjeta con-cabecera pregunta decidida plegable" data-elegida="A" data-recomendada="A" id="p14" open="open">
-<summary class="tarjeta-cabecera">
-<h3 class="tarjeta-titulo">14 · Relación con el kanban</h3><span class="estado-pregunta decidida">Decidida · A</span></summary>
-<div class="tarjeta-cuerpo">
-<p>La metodología ya dice que, con JKanban, la cola vivirá en el kanban y <code>.sf/</code> será su copia sin conexión.</p>
-<dl>
-<dt class="opcion recomendada elegida">Opción A<span class="marca-opcion recomendada">Recomendada</span><span class="marca-opcion elegida">Elegida</span></dt>
-<dd class="opcion recomendada elegida">Lo mismo para el sprint: con kanban, vive allí (como sprint o etiqueta del tablero) y <code>.sf/</code> es su copia; hoy, sin kanban, <code>.sf/</code> es la fuente.</dd>
-<dt class="opcion descartada">Opción B</dt>
-<dd class="opcion descartada">El sprint siempre en <code>.sf/</code>; el kanban no sabe de sprints.</dd>
-<dt class="recomendacion">Recomendación</dt>
-<dd class="recomendacion"><strong>A.</strong> Una sola fuente, como la cola. Cómo se lleva a JKanban se decide al integrarlo.</dd>
-<dt class="decision">Decisión</dt>
-<dd class="decision">A: con kanban, el sprint vive allí y <code>.sf/</code> es su copia; en el kanban, el sprint es una tarjeta con la lista de sus tareas (276).</dd>
-</dl>
-</div>
-</details>
-</div></div></details><details class="seccion" id="tareas"><summary class="seccion-titulo"><span class="etiqueta">07 / Tareas</span><h2>Las tareas que salen</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Esta tarea se cierra con el informe validado; al cerrarla se ofrece crear estas tareas. Cada una se crea en cola con su título, su tipo y su descripción.</p>
+<div class="pregunta-aplicada" id="p3"></div>
+
+<div class="pregunta-aplicada" id="p5"></div>
+
+<div class="pregunta-aplicada" id="p13"></div>
+
+<div class="pregunta-aplicada" id="p14"></div></div></details><details class="seccion" id="tareas"><summary class="seccion-titulo"><span class="etiqueta">07 / Tareas</span><h2>Las tareas que salen</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Esta tarea se cierra con el informe validado; al cerrarla se ofrece crear estas tareas. Cada una se crea en cola con su título, su tipo y su descripción.</p>
 <p>Orden: primero «Guardar los sprints en la cola», del que dependen las demás; después la daily, el panel y la orquestación, en cualquier orden; los pasos de documentos, al cerrar cada una.</p>
 <table>
 <thead>
@@ -1336,7 +1448,7 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 </tbody>
 </table></div></details><details class="seccion" id="anexo"><summary class="seccion-titulo"><span class="etiqueta">08 / Anexo</span><h2>Texto propuesto para la metodología</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Para «Tareas y cola», en la tarea de las reglas del método:</p>
 <aside class="recuadro"><p class="recuadro-etiqueta">Sprints</p><p>El trabajo se organiza en sprints, cada uno con un objetivo de una frase, visible en el panel, que orienta qué se pone en curso y qué espera en cola. Un devslice puede tener muchos sprints (260). Al abrir Claude Code, y con <code>/sf_daily</code>, Claude hace la daily: un resumen introductorio del objetivo, lo que está en curso, lo que espera prueba o decisión y lo que hay en cola, en pocas líneas, tras el que el developer pregunta o aporta (261, 262, 264). Un sprint acaba al cumplirse su objetivo o al cambiarlo el developer; el siguiente empieza con la revisión y planificación del anterior. Lo que llega fuera del objetivo se anota, pero no se pone en curso sin que el developer lo decida. Los sprints no dependen de la metodología (275); con kanban, el sprint vive allí (276).</p></aside></div></details></main>
-  <footer class="pie"><p>SoftwareFactory · Informe de análisis · Versión 1.13 · 04/11/2026 · Validado · Tarea 347</p><p>Informe de la tarea «Que cada sprint tenga un objetivo y empiece con el resumen del anterior» (347). Parte de las decisiones 260 a 262, 264 a 266, 269 y 271 a 277, de la metodología, de sf:orquestacion, de cola.py y de lo que el mod entrega al empezar la sesión (contexto.ts, subagentes.ts). Todas las preguntas están decididas, y el propietario ha validado el informe. Las versiones anteriores, en _respaldo/.</p><p class="procedencia">Generado el 04/11/2026 12:07 · fuente Sprints con objetivo.md · huella 0f0d3f69ebb3 · commit 648bc4e (con cambios sin commit)</p></footer>
+  <footer class="pie"><p>SoftwareFactory · Informe de análisis · Versión 1.13 · 04/11/2026 · Validado · Tarea 347</p><p>Informe de la tarea «Que cada sprint tenga un objetivo y empiece con el resumen del anterior» (347). Parte de las decisiones 260 a 262, 264 a 266, 269 y 271 a 277, de la metodología, de sf:orquestacion, de cola.py y de lo que el mod entrega al empezar la sesión (contexto.ts, subagentes.ts). Todas las preguntas están decididas, y el propietario ha validado el informe. Las versiones anteriores, en _respaldo/.</p><p class="procedencia">Generado el 29/11/2026 13:33 · fuente Sprints con objetivo.md · huella 0e56c9524656 · commit 3976d6a · estilo v8</p></footer>
 </div>
 <script data-kit="skills/crear_documentos/assets/plegado.js">
 /* Secciones y tarjetas plegables de los documentos del generador común (skill crear_documentos).
@@ -2939,6 +3051,966 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
     c.querySelectorAll('.editable').forEach(p => { p.classList.remove('editable'); if (!p.className) p.removeAttribute('class'); });
     c.querySelectorAll('[contenteditable]').forEach(x => x.removeAttribute('contenteditable'));
   });
+})();
+</script>
+<script data-kit="tools/kit_documentos/actualizar.js">
+/* Poner al día la página abierta cuando Claude la regenera (kit de la SF, tarea 475, decisiones 462 y 471).
+ * Solo en una página conectada (window.SF, la abre sf_proxy). Pregunta a sf_proxy cada pocos segundos (GET sf/estado):
+ *   · «version» cambia cuando el archivo se regenera en el disco: se descarga la versión nueva y se comparan las
+ *     secciones por su id y su huella (el HTML de cada <details class="seccion">, sin su estado abierto). Se sustituyen
+ *     solo las que cambiaron, sin recargar, conservando la posición de lectura, las secciones abiertas y lo elegido sin
+ *     enviar; cada pieza del kit se reinicializa sobre la sección nueva (window.sfAlActualizar, ver abajo).
+ *   · «recargar» llega cuando Claude vuelve a abrir la página (token nuevo): se recarga entera en la dirección nueva.
+ * Si hay una sección nueva o quitada, cambia la portada o el menú, una pieza no puede reinicializarse o algo falla, se
+ * recarga la página entera guardando el sitio donde se leía (sección, desplazamiento y secciones abiertas).
+ * Si el propietario envió un comentario hace poco (comentarios.js), se aplica solo: la regeneración es la respuesta; si no,
+ * sale el aviso del centro con «Actualizar» y «Más tarde»; «Más tarde» deja la marca «Versión nueva». No se aplica solo
+ * mientras haya una ventana de comentario o un campo a medio escribir. Las secciones cambiadas llevan un aura dorada en ondas unos 9 s (esperan a verse).
+ * Antes de actualizar, el aviso lista lo que trae la versión nueva: las secciones que se añaden, se quitan o cambian, por su
+ * título, y en las cambiadas, qué partes (un título, un párrafo, una tabla, una tarjeta…), con un máximo y «y N más».
+ * También avisa del estado de la conexión (evento «sf-conexion» en document, con detail.conectada) y guarda el
+ * «Página actualizada» que se enseña tras recargar.
+ * Cada pieza del kit se registra en window.sfAlActualizar con {nombre, bloquea?, antes?(viva), reiniciar(nueva, ctx)}:
+ *   «reiniciar» vuelve a ponerle a la sección nueva lo que la pieza hizo al cargar (sin duplicar lo global); «antes» deja
+ *   leer la sección vieja y devuelve un contexto; «bloquea» es un selector: si lo lleva una sección que cambia, esa pieza
+ *   no sabe reinicializarse y se recarga entera. */
+(function () {
+  // ── El aura de lo cambiado (actualizar.css, .sf-aura): un círculo de diámetro fijo (el lado mayor × 1,2), centrado en
+  // el elemento, en una capa detrás del contenido que nada recorta salvo los bordes de la página. Dura DESTELLO ms; si el
+  // elemento está fuera de la vista, espera a verse. window.sfAura(el) la lanza (también sin conexión: páginas de prueba). ──
+  const DESTELLO = 9000;
+  function capaAuras() {
+    let c = document.querySelector('body > .sf-auras');
+    if (!c) { c = document.createElement('div'); c.className = 'sf-auras'; c.setAttribute('aria-hidden', 'true'); document.body.appendChild(c); }
+    return c;
+  }
+  function aura(el, fin) {
+    const lanzar = () => {
+      const capa = capaAuras(), r = el.getBoundingClientRect(), d = Math.max(r.width, r.height) * 1.2;
+      capa.style.height = document.documentElement.scrollHeight + 'px';
+      const a = document.createElement('div');
+      a.className = 'sf-aura';
+      Object.assign(a.style, { width: d + 'px', height: d + 'px', left: (r.left + scrollX + r.width / 2 - d / 2) + 'px', top: (r.top + scrollY + r.height / 2 - d / 2) + 'px' });
+      capa.appendChild(a);
+      setTimeout(() => { a.remove(); if (fin) fin(); }, DESTELLO);
+    };
+    if (typeof IntersectionObserver !== 'function') return lanzar();
+    const o = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { o.disconnect(); lanzar(); } }, { threshold: 0.1 });
+    o.observe(el);
+  }
+  window.sfAura = aura;
+  window.addEventListener('beforeprint', () => document.querySelectorAll('.sf-aura').forEach(e => e.remove()));
+  const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
+  if (!SF) return;
+  const VERSION = '1.3.0', CADA = 4000, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
+  const CLAVE_POS = 'sf-posicion:' + SF.ruta, CLAVE_REC = 'sf-recargada:' + SF.ruta, CLAVE_COM = 'sf-comentario-enviado:' + SF.ruta;
+  // Lo que no se puede reinicializar sin más (scripts propios, lector de libros, escenas, lienzos): recarga entera.
+  const SIN_REINICIO = 'script, .lector, .escena, canvas, iframe, video';
+  const piezas = window.sfAlActualizar = window.sfAlActualizar || [];
+  const principal = document.querySelector('main, .report-body') || document.body;
+  const suave = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  let urlRecarga = '', versionVista = SF.version || '', firmas = null, temporizador = null, enCurso = false, pendiente = null, marca = null, dialogo = null;
+
+  // ── Firmas de lo que hay en el servidor ──
+  const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return String(h); };
+  const firmaSeccion = d => { const c = d.cloneNode(true); c.removeAttribute('open'); return hash(c.outerHTML.replace(/\s+/g, ' ')); };
+  // Lo estático que cambia con cada versión (la portada y el pie llevan la versión y la fecha) se sustituye tal cual; de lo demás
+  // (el menú de secciones, lo que añaden los scripts) solo se comparan los enlaces del menú, y si cambia algo más, se recarga entera.
+  const ESTATICO = 'header.portada, footer';
+  const firmaEstatico = doc => hash([...doc.querySelectorAll(ESTATICO)].map(x => x.outerHTML).join('').replace(/\s+/g, ' '));
+  const firmaResto = doc => {
+    const c = doc.body.cloneNode(true);
+    c.querySelectorAll('script, style, details.seccion, ' + ESTATICO).forEach(x => x.remove());
+    c.querySelectorAll('nav.menu').forEach(m => m.replaceWith(doc.createTextNode([...m.querySelectorAll('a')].map(x => x.getAttribute('href') + x.textContent).join('|'))));
+    return hash(c.innerHTML.replace(/\s+/g, ' '));
+  };
+  const firmasDe = doc => ({ resto: firmaResto(doc), estatico: firmaEstatico(doc), secciones: new Map([...doc.querySelectorAll('details.seccion')].map(d => [d.id, firmaSeccion(d)])),
+    resumen: resumenDe(doc) });
+
+  // ── Qué cambia: la lista del aviso ──
+  // De cada sección se guarda su título y sus partes (título, párrafo, tabla, lista, tarjeta…), cada una con su huella; las
+  // tarjetas y las subsecciones se abren para ver sus partes. Al llegar una versión nueva se comparan con las de la que se
+  // ve: se emparejan primero las iguales, luego las del mismo id o nombre y luego las del mismo tipo por orden.
+  const NUM = /^\s*\d+\s*\/\s*/;
+  const textoLimpio = el => (el ? el.textContent : '').replace(/\s+/g, ' ').trim();
+  const corto = (t, n = 40) => (t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t);
+  function tituloSeccion(d) {
+    const h = d.querySelector(':scope > summary h2'), c = h ? h.cloneNode(true) : null;
+    if (c) c.querySelectorAll('.seccion-numero').forEach(x => x.remove());
+    return { titulo: textoLimpio(c), etiqueta: textoLimpio(d.querySelector(':scope > summary .etiqueta')).replace(NUM, '') };
+  }
+  function tipoDe(el) {
+    const t = el.tagName.toLowerCase(), cl = el.classList;
+    if (/^h[3-6]$/.test(t) || t === 'summary') return 'título';
+    if (cl.contains('tarjeta')) return cl.contains('pregunta') ? 'pregunta' : 'tarjeta';
+    if ([...cl].some(c => c.startsWith('recuadro'))) return 'recuadro';
+    if (t === 'table' || el.querySelector(':scope > table')) return 'tabla';
+    if (t === 'p') return 'párrafo';
+    if (/^(ul|ol|dl)$/.test(t)) return 'lista';
+    if (t === 'pre' || cl.contains('codigo')) return 'código';
+    if (cl.contains('diagrama') || t === 'svg' || el.querySelector('svg')) return 'diagrama';
+    if (cl.contains('fichas')) return 'fichas';
+    if (t === 'blockquote') return 'cita';
+    if (t === 'figure' || t === 'img') return 'figura';
+    return 'bloque';
+  }
+  function nombreDe(el, tipo) {
+    const sub = tipo === 'título' ? null : el.querySelector(tipo === 'tabla' ? 'th' : '.tarjeta-titulo, .recuadro-etiqueta');
+    return corto(textoLimpio(sub || el));
+  }
+  function partesDe(cont, out) {
+    for (const el of cont.children) {
+      if (el.matches('div.tarjetas, details.subseccion, details.subsubseccion')) { partesDe(el, out); continue; }
+      if (el.matches('script, style, .pregunta-aplicada')) continue;  // el ancla de una pregunta que ya no sale (decisión 511)
+      const tipo = tipoDe(el), c = el.cloneNode(true);
+      c.removeAttribute('open'); c.querySelectorAll('[open]').forEach(x => x.removeAttribute('open'));
+      const id = el.id || (el.tagName === 'SUMMARY' && el.parentElement.id ? el.parentElement.id : '');
+      out.push({ tipo, nombre: nombreDe(el, tipo), id, huella: hash(c.outerHTML.replace(/\s+/g, ' ')) });
+    }
+    return out;
+  }
+  function resumenDe(doc) {
+    return new Map([...doc.querySelectorAll('details.seccion')].map(d => {
+      const cuerpo = d.querySelector(':scope > .seccion-cuerpo');
+      return [d.id, Object.assign(tituloSeccion(d), { partes: cuerpo ? partesDe(cuerpo, []) : [] })];
+    }));
+  }
+  // Las partes que cambian, se añaden o se quitan en una sección.
+  function compararPartes(viejas, nuevas) {
+    const v = viejas.slice(), n = nuevas.slice(), cambia = [];
+    const quitar = (lista, x) => lista.splice(lista.indexOf(x), 1);
+    for (const x of nuevas) { const igual = v.find(y => y.huella === x.huella); if (igual) { quitar(v, igual); quitar(n, x); } }
+    const emparejar = misma => { for (const x of n.slice()) { const y = v.find(z => misma(z, x)); if (y) { quitar(v, y); quitar(n, x); cambia.push(x); } } };
+    emparejar((a, b) => a.id && a.id === b.id);
+    emparejar((a, b) => a.tipo === b.tipo && a.nombre && a.nombre === b.nombre);
+    emparejar((a, b) => a.tipo === b.tipo && !(a.id && b.id));  // dos con id distinto son dos cosas: una sale y otra entra
+    cambia.sort((a, b) => nuevas.indexOf(a) - nuevas.indexOf(b));
+    return { cambia, entra: n, sale: v };
+  }
+  // La lista de cambios entre lo que se ve y la versión nueva, en el orden de la nueva (las quitadas, al final). Un cambio
+  // solo de número (porque se añade o se quita otra sección antes) no cuenta.
+  function cambios(doc) {
+    if (!firmas || !firmas.resumen) return null;
+    const viejo = firmas.resumen, nuevo = resumenDe(doc), lista = [];
+    for (const [id, s] of nuevo) {
+      const antes = viejo.get(id), titulo = s.titulo || s.etiqueta || id;
+      if (!antes) { lista.push({ que: 'nueva', titulo, id }); continue; }
+      const partes = compararPartes(antes.partes, s.partes);
+      const retitulada = antes.titulo !== s.titulo || antes.etiqueta !== s.etiqueta;
+      if (retitulada || partes.cambia.length || partes.entra.length || partes.sale.length)
+        lista.push({ que: 'cambiada', titulo, id, antes: retitulada ? (antes.titulo || antes.etiqueta) : '', partes });
+    }
+    for (const [id, s] of viejo) if (!nuevo.has(id)) lista.push({ que: 'quitada', titulo: s.titulo || s.etiqueta || id });
+    return lista;
+  }
+  const MAX_SECCIONES = 5, MAX_PARTES = 3;
+  const parte = x => x.tipo + (x.nombre ? ' «' + x.nombre + '»' : '');
+  function textoCambio(c) {
+    if (c.que === 'nueva') return ['Se añade la sección', '«' + c.titulo + '»'];
+    if (c.que === 'quitada') return ['Se quita la sección', '«' + c.titulo + '»'];
+    const trozos = c.antes ? ['título cambiado, antes «' + c.antes + '»'] : [];
+    const todas = [['cambia', c.partes.cambia], ['se añade', c.partes.entra], ['se quita', c.partes.sale]].flatMap(([v, l]) => l.map(x => [v, x]));
+    let verbo = '';
+    for (const [v, x] of todas.slice(0, MAX_PARTES)) { trozos.push((v !== verbo ? v + ' ' : '') + parte(x)); verbo = v; }
+    const mas = todas.length > MAX_PARTES ? ' y ' + (todas.length - MAX_PARTES) + ' más' : '';
+    return ['«' + c.titulo + '»', trozos.join(', ') + mas];
+  }
+  // «ir»: cada cambio de una sección que sigue en la página es un enlace que salta a ella (ir(id) al pulsarlo).
+  function pintarCambios(ul, lista, ir) {
+    ul.textContent = '';
+    ul.hidden = !lista || !lista.length;
+    if (ul.hidden) return;
+    for (const c of lista.slice(0, MAX_SECCIONES)) {
+      const [a, b] = textoCambio(c), li = document.createElement('li'), fuerte = document.createElement('strong');
+      if (ir && c.id && c.que !== 'quitada') {
+        const enlace = document.createElement('a');
+        enlace.href = '#' + c.id; enlace.className = 'sf-cambio-ir'; enlace.textContent = a; enlace.title = 'Ir a esta sección';
+        enlace.addEventListener('click', ev => { ev.preventDefault(); ir(c.id); });
+        fuerte.appendChild(enlace);
+      } else fuerte.textContent = a;
+      li.appendChild(fuerte);
+      if (b) li.appendChild(document.createTextNode((c.que === 'cambiada' ? ': ' : ' ') + b));
+      li.dataset.que = c.que; ul.appendChild(li);
+    }
+    if (lista.length > MAX_SECCIONES) {
+      const li = document.createElement('li'); li.className = 'sf-cambios-mas';
+      li.textContent = 'y ' + (lista.length - MAX_SECCIONES) + ' secciones más'; ul.appendChild(li);
+    }
+  }
+  async function bajar() {
+    const r = await fetch(location.pathname, { cache: 'no-store' });
+    if (!r.ok) throw new Error('estado ' + r.status);
+    return new DOMParser().parseFromString(await r.text(), 'text/html');
+  }
+
+  // ── Avisos del centro: «Página actualizada», y el de la versión nueva con «Actualizar» y «Más tarde» ──
+  function logo() {
+    const orig = document.querySelector('.portada .marca img, .marca img');
+    if (!orig || !orig.src) return null;
+    const i = document.createElement('img'); i.src = orig.src; i.alt = ''; i.className = 'sf-toast-logo';
+    return i;
+  }
+  function aviso(texto, ms) {
+    const viejo = document.querySelector('.sf-toast'); if (viejo) viejo.remove();
+    const el = document.createElement('div');
+    el.className = 'sf-toast sf-toast-grande sf-resp'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
+    const l = logo(); if (l) el.appendChild(l);
+    const t = document.createElement('p'); t.textContent = texto; el.appendChild(t);
+    document.body.appendChild(el);
+    if (ms) setTimeout(() => el.remove(), ms);
+  }
+  function lugarDeLaMarca() {
+    if (marca) return marca;
+    marca = document.querySelector('.sf-recargar-marca');
+    if (!marca) {   // sin la herramienta «Respuestas»: una pastilla discreta abajo a la izquierda
+      marca = document.createElement('button'); marca.type = 'button'; marca.className = 'sf-recargar-marca sf-recargar-flota'; marca.hidden = true;
+      marca.textContent = 'Versión nueva'; document.body.appendChild(marca);
+    }
+    marca.title = 'Hay una versión nueva de esta página: actualizar'; marca.setAttribute('aria-label', marca.title);
+    marca.onclick = () => ejecutar();
+    return marca;
+  }
+  function cerrarDialogo() { if (!dialogo) return; dialogo.el.remove(); document.removeEventListener('keydown', dialogo.tecla); dialogo = null; }
+  // «lista»: los cambios que trae la versión nueva (cambios(doc)); sin ella, el aviso no enseña ninguno.
+  function ofrecer(modo, lista) {
+    pendiente = modo;
+    const m = lugarDeLaMarca();
+    // Antes de actualizar, un enlace aplica la versión nueva y lleva a su sección (solo si se pone al día por secciones).
+    const ir = modo === 'secciones' ? async id => { cerrarDialogo(); await ejecutar(); irA(id); } : null;
+    if (dialogo) { if (lista !== undefined) pintarCambios(dialogo.el.querySelector('.sf-toast-cambios'), lista, ir); return; }
+    m.hidden = true;
+    const el = document.createElement('div');
+    el.className = 'sf-toast sf-toast-grande sf-toast-pregunta sf-resp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Hay una versión nueva de esta página');
+    const l = logo(); if (l) el.appendChild(l);
+    const nota = modo === 'secciones' ? 'Se cambian solo las secciones que han cambiado; lo que has elegido se conserva.' : 'Se recarga la página; lo que has elegido se conserva.';
+    el.insertAdjacentHTML('beforeend', '<p>Hay una versión nueva de esta página.</p><ul class="sf-toast-cambios" aria-label="Qué cambia"></ul><p class="sf-toast-nota"></p><div class="sf-toast-botones"><button type="button" class="sf-toast-si"></button><button type="button" class="sf-toast-luego">Más tarde</button></div>');
+    el.querySelector('.sf-toast-nota').textContent = nota;
+    pintarCambios(el.querySelector('.sf-toast-cambios'), lista, ir);
+    el.querySelector('.sf-toast-si').textContent = modo === 'recargar' ? 'Recargar' : 'Actualizar';
+    const luego = () => { cerrarDialogo(); m.hidden = false; };
+    const tecla = ev => { if (ev.key === 'Escape') luego(); };
+    el.querySelector('.sf-toast-si').addEventListener('click', () => { cerrarDialogo(); ejecutar(); });
+    el.querySelector('.sf-toast-luego').addEventListener('click', luego);
+    document.addEventListener('keydown', tecla);
+    document.body.appendChild(el);
+    el.querySelector('.sf-toast-si').focus();
+    dialogo = { el, tecla };
+  }
+
+  // ── La posición de lectura ──
+  function ancla() {
+    const arriba = 0, abajo = innerHeight;
+    for (const el of principal.querySelectorAll('[id]')) {
+      if (el.closest('.sf-resp, .columna-herramientas, .herramienta')) continue;
+      const r = el.getBoundingClientRect();
+      if (r.bottom > arriba + 4 && r.top < abajo && r.height > 0) return { id: el.id, top: r.top };
+    }
+    return null;
+  }
+  function volverAlAncla(a) {
+    if (!a) return;
+    const el = document.getElementById(a.id);
+    if (el) window.scrollBy({ top: el.getBoundingClientRect().top - a.top, behavior: 'auto' });
+  }
+  function recargarEntera(url) {
+    const a = ancla();
+    try {
+      sessionStorage.setItem(CLAVE_POS, JSON.stringify({ ancla: a, abiertas: [...document.querySelectorAll('details[id]')].filter(d => d.open).map(d => d.id), t: Date.now() }));
+      sessionStorage.setItem(CLAVE_REC, '1');
+      if (vistaNueva) sessionStorage.setItem(CLAVE_VISTA, String(vistaNueva));
+    } catch (_) {}
+    if (url) location.replace(url); else location.reload();
+  }
+  // Tras recargar: las secciones que estaban abiertas, el sitio donde se leía y «Página actualizada».
+  (function alCargar() {
+    let pos = null, recargada = false;
+    try {
+      pos = JSON.parse(sessionStorage.getItem(CLAVE_POS)); sessionStorage.removeItem(CLAVE_POS);
+      recargada = !!sessionStorage.getItem(CLAVE_REC); sessionStorage.removeItem(CLAVE_REC);
+    } catch (_) {}
+    const hacer = () => {
+      if (pos && Date.now() - pos.t < 60000) {
+        for (const id of pos.abiertas || []) { const d = document.getElementById(id); if (d && d.tagName === 'DETAILS') d.open = true; }
+        if (pos.ancla) requestAnimationFrame(() => volverAlAncla(pos.ancla));
+      }
+      if (recargada) {
+        let t = 0; try { t = Number(sessionStorage.getItem(CLAVE_VISTA)) || 0; sessionStorage.removeItem(CLAVE_VISTA); } catch (_) {}
+        actualizada(t);
+        aviso('Página actualizada', 3500); if (window.sfTrabajo) window.sfTrabajo.terminar('listo', 'Claude ha terminado: página actualizada.'); }
+    };
+    if (pos || recargada) { if (document.readyState === 'complete') hacer(); else addEventListener('load', hacer, { once: true }); }
+  })();
+
+
+  // ── «Claude está con ello»: tras enviar un comentario o las respuestas, hasta que la página se pone al día o llega un aviso ──
+  // Lo enseñan las herramientas de la columna lateral (comentarios.js y respuestas.js llaman a sfTrabajo.montar), en su cabecera,
+  // para que se vea también plegadas. Termina cuando la página se actualiza (secciones o recarga entera) o cuando llega un aviso
+  // de Claude para esta página (mcp__sf__abrir_pagina con «aviso»). Sin nada tras unos minutos, «Sin respuesta todavía», sin alarma.
+  // No hace falta un id: es de la página, y una sola cosa a la vez.
+  const CLAVE_TRAB = 'sf-trabajo:' + SF.ruta, ESPERA_TRAB = 3 * 60 * 1000, VISTO_TRAB = 8000;
+  const AVISO_EMPIEZA = 'Claude está con lo que enviaste.';
+  let trab = null, tTrab = null, tFin = null, actual = { estado: '', origen: '', texto: '' };
+  const montados = [];
+  function emitirTrabajo(estado, texto) {
+    actual = { estado, origen: trab ? trab.origen : actual.origen, texto: texto || '' };
+    montados.forEach(m => m.pintar());
+    document.dispatchEvent(new CustomEvent('sf-trabajo', { detail: actual }));
+  }
+  function guardarTrab() { try { if (trab) sessionStorage.setItem(CLAVE_TRAB, JSON.stringify(trab)); else sessionStorage.removeItem(CLAVE_TRAB); } catch (_) {} }
+  function esperar(resto) {
+    clearTimeout(tTrab);
+    tTrab = setTimeout(() => emitirTrabajo('sin-respuesta', 'Sin respuesta todavía.'), Math.max(0, resto));
+  }
+  const trabajo = {
+    espera: ESPERA_TRAB,   // lo que se espera antes de «Sin respuesta todavía» (se puede cambiar en una prueba)
+    empezar(origen) {
+      clearTimeout(tFin); trab = { origen, t: Date.now() }; guardarTrab();
+      emitirTrabajo('trabajando', 'Claude está con ello…'); esperar(trabajo.espera);
+    },
+    terminar(motivo, texto) {
+      if (!trab) return;
+      clearTimeout(tTrab); trab = null; guardarTrab();
+      emitirTrabajo(motivo === 'aviso' ? 'aviso' : 'listo', texto || 'Claude ha terminado.');
+      clearTimeout(tFin); tFin = setTimeout(() => emitirTrabajo('', ''), motivo === 'aviso' ? 5 * VISTO_TRAB : VISTO_TRAB);
+    },
+    get estado() { return actual; },
+    // La cabecera de una herramienta enseña el estado cuando es la suya (o la primera, si la suya no está).
+    montar(cabecera, origen) {
+      const el = document.createElement('div');
+      el.className = 'sf-trabajo'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); el.hidden = true;
+      el.innerHTML = '<span class="sf-trabajo-texto"></span><span class="sf-trabajo-barra" aria-hidden="true"></span>';
+      cabecera.appendChild(el);
+      const m = { origen, el, cabecera, pintar() {
+        const dueno = montados.find(x => x.origen === actual.origen) || montados[0];
+        const ver = !!actual.estado && dueno === m;
+        el.hidden = !ver; cabecera.classList.toggle('con-trabajo', ver);
+        el.dataset.estado = actual.estado;
+        el.querySelector('.sf-trabajo-texto').textContent = actual.texto;
+      } };
+      montados.push(m); m.pintar();
+    },
+  };
+  window.sfTrabajo = trabajo;
+  // Si se recargó (o se volvió) con algo en marcha, sigue donde iba.
+  try {
+    const g = JSON.parse(sessionStorage.getItem(CLAVE_TRAB));
+    if (g && g.t && Date.now() - g.t < ESPERA_TRAB) { trab = g; emitirTrabajo('trabajando', 'Claude está con ello…'); esperar(ESPERA_TRAB - (Date.now() - g.t)); }
+    else if (g) sessionStorage.removeItem(CLAVE_TRAB);
+  } catch (_) {}
+  // Los avisos de Claude para esta página: el primero que llega tras enviar cierra el estado.
+  let ultimoAvisoA = null;
+  function avisosNuevos(lista) {
+    const todos = Array.isArray(lista) ? lista : [];
+    if (ultimoAvisoA === null) { ultimoAvisoA = todos.length ? todos[todos.length - 1].id : 0; return; }   // los de antes de abrir no cuentan
+    for (const av of todos.filter(x => x.id > ultimoAvisoA)) {
+      ultimoAvisoA = av.id;
+      // A qué herramienta va: la que dice el aviso («para»: comentario o respuestas) o, sin eso, la del último envío pendiente.
+      const destino = av.para === 'comentario' ? 'comentarios' : av.para === 'respuestas' ? 'respuestas' : (trab ? trab.origen : 'respuestas');
+      const automatico = av.texto === AVISO_EMPIEZA || /^Claude ha acabado/.test(av.texto);
+      document.dispatchEvent(new CustomEvent('sf-aviso', { detail: { destino, ref: av.ref || '', texto: av.texto, automatico, estado: av.estado || '' } }));
+      if (av.texto === AVISO_EMPIEZA) continue;                                   // «con lo que enviaste»: sigue en marcha
+      if (av.estado === 'en-curso') { trabajo.empezar(destino); continue; }   // viene un cambio: sigue en marcha
+      if (/^Claude ha acabado/.test(av.texto)) trabajo.terminar('listo', 'Claude ha terminado.');
+      else { if (trab) trab.origen = destino; trabajo.terminar('aviso', destino === 'comentarios' ? 'Claude ha respondido.' : 'Claude: ' + av.texto); }
+    }
+  }
+
+  // ── Aplicar la versión nueva ──
+  // vistaNueva: cuándo se vio la versión que espera a aplicarse. Al aplicarla (por secciones o recargando), «sf-actualizada»
+  // lo dice con esa hora: comentarios.js resuelve lo que estaba «En curso» desde antes (tarea 517).
+  let vistaNueva = 0;
+  const CLAVE_VISTA = 'sf-version-vista:' + SF.ruta;
+  function actualizada(t) { document.dispatchEvent(new CustomEvent('sf-actualizada', { detail: { vista: t || Date.now() } })); }
+  const reciente = () => { try { return Date.now() - Number(sessionStorage.getItem(CLAVE_COM) || 0) < RECIENTE; } catch (_) { return false; } };
+  const ocupado = () => {
+    if (document.querySelector('.sf-cm-ventana')) return true;
+    const a = document.activeElement;
+    return !!(a && /^(TEXTAREA|INPUT)$/.test(a.tagName) && !a.closest('.buscador, .bd-campo, .herramienta') && String(a.value || '').trim());
+  };
+  // Los estilos y los scripts de la página (el CSS del tema, el del kit y el de cada recurso, y los scripts del kit): si la versión
+  // nueva trae alguno que esta página no tiene (un diagrama nuevo pide su CSS y su script) o distinto (otra versión del kit), las
+  // secciones nuevas no se verían bien aquí: recarga entera. Se comparan por su texto; los datos JSON y la conexión no cuentan.
+  const BLOQUES = 'style, script:not([type="application/json"]):not(#sf-conexion)';
+  const textoDe = el => hash((el.textContent || '').replace(/\s+/g, ' '));
+  const faltaAlgo = doc => {
+    const mios = new Set([...document.querySelectorAll(BLOQUES)].filter(x => !x.src).map(textoDe));
+    return [...doc.querySelectorAll(BLOQUES)].some(x => !x.src && (x.textContent || '').trim() && !mios.has(textoDe(x)));
+  };
+  // Qué hay que hacer con la versión que hay en el servidor: 'nada', 'secciones' o 'entera' (y las cambiadas).
+  function planear(doc) {
+    const nuevas = [...doc.querySelectorAll('details.seccion')], vivas = [...document.querySelectorAll('details.seccion')];
+    if (!nuevas.length || nuevas.length !== vivas.length || nuevas.some((n, i) => !n.id || n.id !== vivas[i].id)) return { modo: 'entera' };
+    if (!firmas || firmaResto(doc) !== firmas.resto || faltaAlgo(doc)) return { modo: 'entera' };
+    const cambiadas = nuevas.filter(n => firmas.secciones.get(n.id) !== firmaSeccion(n));
+    const estatico = firmaEstatico(doc) !== firmas.estatico;
+    if (estatico && document.querySelector(ESTATICO.split(', ').map(x => x + ' .barra-doc').join(', '))) return { modo: 'entera' };
+    if (!cambiadas.length && !estatico) return { modo: 'nada', doc };
+    for (const n of cambiadas) {
+      const viva = document.getElementById(n.id);
+      if (n.querySelector(SIN_REINICIO) || viva.querySelector(SIN_REINICIO)) return { modo: 'entera' };
+      if (piezas.some(p => p.bloquea && (n.querySelector(p.bloquea) || viva.querySelector(p.bloquea)))) return { modo: 'entera' };
+    }
+    return { modo: 'secciones', cambiadas, estatico, doc };
+  }
+  // Marca la sección cambiada (sf-seccion-cambiada) mientras dura su aura, que espera a verse si está fuera de la vista.
+  function destacar(el) {
+    el.classList.add('sf-seccion-cambiada');
+    aura(el, () => el.classList.remove('sf-seccion-cambiada'));
+  }
+  // ── Lo cambiado fuera de la vista (tras aplicar): la lista de cambios con enlaces, y una pastilla en el borde («2 cambios ↓»)
+  // que lleva al siguiente y se apaga cuando ya se han visto todos. Nunca mueve la lectura sin que se pida. ──
+  let porVer = [], vigia = null, pastilla = null, hechos = null;
+  function irA(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (el.tagName === 'DETAILS' && !el.open) el.open = true;
+    el.scrollIntoView({ behavior: suave, block: 'start' });
+    if (!porVer.includes(el)) { el.classList.add('sf-seccion-cambiada'); aura(el, () => el.classList.remove('sf-seccion-cambiada')); }
+  }
+  // El siguiente por ver: el primero por debajo de lo que se lee; si no hay, el más cercano por encima.
+  function siguiente() {
+    const arriba = el => el.getBoundingClientRect().top;
+    const abajo = porVer.filter(el => arriba(el) > 0).sort((a, b) => arriba(a) - arriba(b));
+    return abajo[0] || porVer.slice().sort((a, b) => arriba(b) - arriba(a))[0];
+  }
+  function pintarPastilla() {
+    porVer = porVer.filter(el => el.isConnected);
+    if (!porVer.length) { if (pastilla) pastilla.hidden = true; if (vigia) { vigia.disconnect(); vigia = null; } return; }
+    if (!pastilla) {
+      pastilla = document.createElement('button'); pastilla.type = 'button'; pastilla.className = 'sf-cambios-pastilla';
+      pastilla.addEventListener('click', () => { const s = siguiente(); if (s) irA(s.id); });
+      document.body.appendChild(pastilla);
+    }
+    const abajo = porVer.some(el => el.getBoundingClientRect().top > 0), n = porVer.length;
+    pastilla.hidden = false; pastilla.dataset.lado = abajo ? 'abajo' : 'arriba';
+    pastilla.textContent = n + (n === 1 ? ' cambio ' : ' cambios ') + (abajo ? '↓' : '↑');
+    pastilla.title = (n === 1 ? 'Hay un cambio' : 'Hay ' + n + ' cambios') + ' fuera de la vista: ir al siguiente';
+  }
+  function vigilar(secciones) {
+    porVer = secciones.filter(el => { const r = el.getBoundingClientRect(); return r.bottom <= 0 || r.top >= innerHeight; });
+    if (vigia) { vigia.disconnect(); vigia = null; }
+    if (typeof IntersectionObserver === 'function') {
+      vigia = new IntersectionObserver(es => {
+        for (const e of es) if (e.isIntersecting) { porVer = porVer.filter(x => x !== e.target); vigia.unobserve(e.target); }
+        pintarPastilla();
+      }, { threshold: 0.1 });
+      porVer.forEach(el => vigia.observe(el));
+    }
+    pintarPastilla();
+  }
+  addEventListener('scroll', () => { if (porVer.length) pintarPastilla(); }, { passive: true });
+  // La lista de lo que ha cambiado, tras aplicar: discreta, abajo a la derecha, con un enlace a cada sección; se cierra con ×.
+  function ensenarHechos(lista) {
+    if (hechos) { hechos.remove(); hechos = null; }
+    if (!lista || !lista.length) return;
+    hechos = document.createElement('div');
+    hechos.className = 'sf-cambios-hechos sf-resp'; hechos.setAttribute('role', 'region'); hechos.setAttribute('aria-label', 'Lo que ha cambiado');
+    hechos.innerHTML = '<p class="sf-cambios-hechos-titulo">Lo que ha cambiado</p><button type="button" class="sf-cambios-cerrar" aria-label="Cerrar">×</button><ul class="sf-toast-cambios"></ul>';
+    pintarCambios(hechos.querySelector('ul'), lista, irA);
+    hechos.querySelector('.sf-cambios-cerrar').addEventListener('click', () => { hechos.remove(); hechos = null; });
+    document.body.appendChild(hechos);
+  }
+  function aplicarSecciones(plan, lista) {
+    const a = ancla(), nuevas = [];
+    try {
+      if (plan.estatico) {   // la portada y el pie, con su versión y su fecha, se sustituyen tal cual
+        const nuevos = [...plan.doc.querySelectorAll(ESTATICO)], vivos = [...document.querySelectorAll(ESTATICO)];
+        if (nuevos.length !== vivos.length) throw new Error('la portada o el pie han cambiado de forma');
+        nuevos.forEach((n, i) => vivos[i].replaceWith(document.importNode(n, true)));
+      }
+      for (const n of plan.cambiadas) {
+        const viva = document.getElementById(n.id);
+        const ctx = piezas.map(p => (p.antes ? p.antes(viva) : undefined));
+        const nueva = document.importNode(n, true);
+        if (viva.open) nueva.setAttribute('open', ''); else nueva.removeAttribute('open');
+        viva.replaceWith(nueva);
+        piezas.forEach((p, i) => { if (p.reiniciar) p.reiniciar(nueva, ctx[i]); });
+        destacar(nueva);
+        nuevas.push(nueva);
+      }
+    } catch (err) {
+      try { console.error('sf: no se pudo poner al día por secciones', err); } catch (_) {}
+      recargarEntera();
+      return;
+    }
+    firmas = firmasDe(plan.doc);
+    volverAlAncla(a);
+    vigilar(nuevas);
+    ensenarHechos(lista);
+    actualizada(vistaNueva); vistaNueva = 0;
+    trabajo.terminar('listo', 'Claude ha terminado: página actualizada.');
+  }
+  // Lo que hace el botón «Actualizar» (o el aviso solo): baja lo que hay ahora y lo aplica por secciones o entero.
+  async function ejecutar(porAviso) {
+    if (enCurso) return;
+    enCurso = true;
+    try {
+      if (pendiente === 'recargar' && urlRecarga) { recargarEntera(urlRecarga); return; }
+      const doc = await bajar();
+      const plan = planear(doc);
+      if (plan.modo === 'nada') { firmas = firmasDe(doc); if (marca) marca.hidden = true; pendiente = null; return; }
+      if (plan.modo === 'entera') { recargarEntera(); return; }
+      aplicarSecciones(plan, cambios(doc));
+      if (marca) marca.hidden = true;
+      pendiente = null;
+    } catch (_) {
+      if (!porAviso) recargarEntera();
+    } finally { enCurso = false; }
+  }
+  // Una versión nueva en el servidor: se aplica sola si acaba de enviarse un comentario y no hay nada a medias; si no, se ofrece.
+  async function hayVersionNueva() {
+    vistaNueva = vistaNueva || Date.now();
+    try {
+      const doc = await bajar();
+      const plan = planear(doc);
+      if (plan.modo === 'nada') { firmas = firmasDe(doc); return; }
+      if (reciente()) { if (ocupado()) { setTimeout(hayVersionNueva, 2000); return; } pendiente = plan.modo; await ejecutar(true); return; }
+      ofrecer(plan.modo, cambios(doc));
+    } catch (_) { ofrecer('entera'); }
+  }
+
+  // ── Preguntar a sf_proxy ──
+  let conectada = null;
+  function emitir(c, motivo) {
+    if (c === conectada) return;
+    conectada = c;
+    document.dispatchEvent(new CustomEvent('sf-conexion', { detail: { conectada: c, motivo: motivo || '' } }));
+  }
+  async function consultar() {
+    clearTimeout(temporizador);
+    let espera = CADA;
+    try {
+      const r = await fetch(SF.estado || '/sf/estado', { headers: { 'X-SF-Token': SF.token }, cache: 'no-store' });
+      if (r.status === 401) { emitir(false, 'token'); return; }
+      const e = r.ok ? await r.json() : {};
+      emitir(true);
+      avisosNuevos(e.avisos);
+      if (e.recargar) { const nuevo = e.recargar !== urlRecarga; urlRecarga = e.recargar; if (nuevo) { vistaNueva = vistaNueva || Date.now(); if (dialogo) pendiente = 'recargar'; else ofrecer('recargar'); } }
+      else if (e.version && versionVista && e.version !== versionVista) { versionVista = e.version; await hayVersionNueva(); }
+    } catch (_) { emitir(false); espera = REINTENTO; }
+    temporizador = setTimeout(consultar, espera);
+  }
+  // La huella de lo que se cargó: se baja una vez, al empezar, para poder comparar cuando cambie.
+  // Solo vale si es la misma versión que se cargó (la del window.SF que lleva dentro); si el archivo cambió entre medias,
+  // no hay con qué comparar y la primera versión nueva recarga la página entera.
+  const versionDe = doc => { const m = /"version":\s*"([^"]*)"/.exec((doc.getElementById('sf-conexion') || {}).textContent || ''); return m ? m[1] : null; };
+  setTimeout(() => { bajar().then(doc => { if (!firmas && versionDe(doc) === (SF.version || '')) firmas = firmasDe(doc); }).catch(() => undefined); }, 50);
+  temporizador = setTimeout(consultar, 900);
+  window.sfActualizar = { VERSION, trabajo, piezas, planear, cambios, aplicar: ejecutar, ofrecer, aviso, irA, get porVer() { return porVer.length; }, get conectada() { return conectada; }, get pendiente() { return pendiente; } };
+})();
+</script>
+<script type="application/json" id="sf-documento">{"titulo": "Sprints con objetivo", "tipo": "Informe de análisis", "version": "1.13", "tarea": "347", "fuente": "Sprints con objetivo.md", "huella": "0e56c9524656", "skill": "informe_deliberativa", "alResponder": ""}</script>
+<script data-kit="tools/kit_documentos/comentarios.js">
+/* Comentarios en la página (kit de la SF, tarea 475): en una página conectada, Ctrl+Mayús+clic (o Cmd+Mayús+clic) sobre cualquier punto
+ * abre una ventana para escribir un comentario; al enviarlo, llega a Claude por sf_proxy como un mensaje del propietario
+ * con el sitio exacto: la sección (título y ancla), el elemento (ficha de pregunta, diagrama, tabla, párrafo…, con su texto
+ * corto) y el texto cercano. Escape cierra; Ctrl+Intro envía. Mientras la ventana está abierta, una marca discreta señala
+ * el punto. Sin conexión, el comentario se guarda en el navegador (clave sf-comentarios:<página>) y se envía solo al
+ * reconectar; también se puede copiar. Desde el disco (sin window.SF) no hace nada. No sale al imprimir.
+ * Usa los datos del documento de #sf-documento si están (título, tipo, versión) y la numeración de peticiones de sf_proxy
+ * (X-SF-N): si coincide con la de las respuestas, reintenta con el número que le dice el servidor. */
+(function () {
+  const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
+  if (!SF) return;
+  const VERSION = '1.6.0', REINTENTO = 5000, MAX = 4000;
+  const limpio = s => String(s || '').replace(/\s+/g, ' ').trim();
+  const corto = (s, n) => { s = limpio(s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
+  let meta = {};
+  try { meta = JSON.parse(document.getElementById('sf-documento').textContent) || {}; } catch (_) {}
+  const titulo = meta.titulo || document.title;
+  const CLAVE = 'sf-comentarios:' + SF.ruta;
+  const leer = () => { try { const v = JSON.parse(localStorage.getItem(CLAVE)); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
+  let pendientes = leer();
+  const CLAVE_ENV = 'sf-comentarios-enviados:' + SF.ruta;
+  let enviados = (() => { try { const v = JSON.parse(localStorage.getItem(CLAVE_ENV)); return Array.isArray(v) ? v : []; } catch (_) { return []; } })();
+  const guardarEnviados = () => { try { localStorage.setItem(CLAVE_ENV, JSON.stringify(enviados.slice(-30))); } catch (_) {} };
+  const alCambiar = [];  // lo que se repinta al cambiar los comentarios (la herramienta «Comentarios»)
+  const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(pendientes)); } catch (_) {} };
+  let numero = SF.ultimo || 0, abierta = null, enviando = false, temporizador = null;
+
+  // ── Dónde se ha comentado ──
+  const TIPOS = [
+    ['.tarjeta.pregunta', 'ficha de pregunta', e => (e.querySelector('.tarjeta-titulo') || e).textContent],
+    ['.tarjeta', 'tarjeta', e => (e.querySelector('.tarjeta-titulo') || e).textContent],
+    ['svg', 'diagrama', e => e.getAttribute('aria-label') || (e.querySelector('title') || {}).textContent || 'diagrama'],
+    ['table', 'tabla', e => (e.querySelector('caption') || e.querySelector('tr') || e).textContent],
+    ['figure', 'figura', e => (e.querySelector('figcaption') || e).textContent],
+    ['pre', 'bloque de código', e => e.textContent],
+    ['blockquote', 'cita', e => e.textContent],
+    ['dt, dd', 'opción', e => e.textContent],
+    ['li', 'elemento de lista', e => e.textContent],
+    ['h1, h2, h3, h4, h5', 'título', e => e.textContent],
+    ['p', 'párrafo', e => e.textContent],
+  ];
+  function seccionDe(el) {
+    if (el.closest('header.portada, .portada')) return { titulo: 'Portada', ancla: '' };
+    const d = el.closest('details.seccion, section.seccion, section[id]');
+    if (!d) return { titulo: '', ancla: '' };
+    const enlace = d.id && document.querySelector('nav.menu a[href="#' + d.id + '"]');
+    const h = d.querySelector('.etiqueta, .seccion-titulo h2, h2');
+    return { titulo: limpio(enlace ? enlace.textContent : h ? h.textContent : '').replace(/^\d+\s*\/\s*/, ''), ancla: d.id ? '#' + d.id : '' };
+  }
+  const CONTENEDORES = ['.tarjeta.pregunta', '.tarjeta', 'svg', 'table', 'figure'];
+  // El contenedor mayor en que está el elemento (la ficha, el diagrama, la tabla…), si lo hay.
+  function dentroDe(el) {
+    for (let e = el && el.parentElement; e && e !== document.body; e = e.parentElement) {
+      for (const sel of CONTENEDORES) if (e.matches(sel)) return elementoDe(e, true);
+    }
+    return null;
+  }
+  function elementoDe(el, soloEste) {
+    for (let e = el; e && e !== document.body; e = e.parentElement) {
+      for (const [sel, tipo, texto] of TIPOS) {
+        if (!e.matches || !e.matches(sel)) continue;
+        let t = texto(e);
+        if (tipo === 'diagrama') {   // la caja o el rótulo pulsado dentro del diagrama
+          const nodo = el.closest && el.closest('svg g, svg text');
+          const dentro = nodo && limpio(nodo.textContent);
+          t = dentro && dentro.length < 120 ? dentro + ' (' + limpio(t) + ')' : t;
+        }
+        return { tipo, texto: corto(t, 90), id: e.id ? '#' + e.id : '' };
+      }
+    }
+    return { tipo: 'zona', texto: corto(el.textContent, 90), id: '' };
+  }
+  function cercaDe(x, y, el) {
+    const sel = limpio(String(window.getSelection ? window.getSelection() : ''));
+    if (sel) return corto(sel, 240);
+    let nodo = null, desplazamiento = 0;
+    try {
+      if (document.caretPositionFromPoint) { const p = document.caretPositionFromPoint(x, y); if (p) { nodo = p.offsetNode; desplazamiento = p.offset; } }
+      else if (document.caretRangeFromPoint) { const r = document.caretRangeFromPoint(x, y); if (r) { nodo = r.startContainer; desplazamiento = r.startOffset; } }
+    } catch (_) {}
+    if (nodo && nodo.nodeType === 3 && nodo.parentElement && !nodo.parentElement.closest('.sf-cm')) {
+      const t = nodo.textContent;
+      const a = Math.max(0, desplazamiento - 110), b = Math.min(t.length, desplazamiento + 110);
+      const trozo = (a ? '…' : '') + t.slice(a, b).trim() + (b < t.length ? '…' : '');
+      if (limpio(trozo).length > 3) return limpio(trozo);
+    }
+    return corto(el.textContent, 220);
+  }
+  // Cómo volver a un punto: la ruta por nth-child desde el ancestro con id más cercano (y, si falla, la sección).
+  function rutaDe(el) {
+    const partes = [];
+    for (let e = el; e && e !== document.body; e = e.parentElement) {
+      if (e.id) { partes.unshift('#' + CSS.escape(e.id)); break; }
+      const i = e.parentElement ? [...e.parentElement.children].indexOf(e) + 1 : 1;
+      partes.unshift(e.tagName.toLowerCase() + ':nth-child(' + i + ')');
+    }
+    return partes.join(' > ');
+  }
+  function sitioDe(ev, cerca) {
+    const elemento = elementoDe(ev.target);
+    const dentro = dentroDe(ev.target.closest(TIPOS.map(t => t[0]).join(',')) || ev.target);
+    return { seccion: seccionDe(ev.target), dentro: dentro && dentro.tipo !== elemento.tipo ? dentro : null, elemento,
+      cerca: cerca || cercaDe(ev.clientX, ev.clientY, ev.target), ruta: rutaDe(ev.target) };
+  }
+
+  // La referencia de cada comentario («c3»): va en el mensaje a Claude, que la devuelve en su aviso (para = comentario, ref = c3).
+  const CLAVE_SEC = 'sf-comentarios-sec:' + SF.ruta;
+  function nuevaRef() {
+    let n = 0;
+    try { n = Number(localStorage.getItem(CLAVE_SEC)) || 0; localStorage.setItem(CLAVE_SEC, String(n + 1)); } catch (_) { n = Date.now() % 100000; }
+    return 'c' + (n + 1);
+  }
+  // ── El mensaje ──
+  function mensaje(c) {
+    const datos = [meta.tipo ? meta.tipo.toLowerCase() + (meta.tarea ? ' de la tarea ' + meta.tarea : '') : meta.tarea ? 'tarea ' + meta.tarea : '',
+      meta.version ? 'versión ' + meta.version : ''].filter(Boolean).join(', ');
+    const s = c.sitio, sec = s.seccion.titulo ? '«' + s.seccion.titulo + '»' + (s.seccion.ancla ? ' (' + s.seccion.ancla + ')' : '') : '';
+    const como = x => '«' + x.tipo + (x.texto ? ': ' + x.texto : '') + '»' + (x.id ? ' (' + x.id + ')' : '');
+    const el = (s.dentro ? como(s.dentro) + ' › ' : '') + como(s.elemento);
+    const lineas = ['Comentario desde la página «' + titulo + '»' + (datos ? ' (' + datos + ')' : '') + ', en ' + (sec ? sec + ' › ' : '') + el + ':', '',
+      c.texto, ''];
+    if (s.cerca) lineas.push('Texto cercano: «' + s.cerca + '»');
+    lineas.push('Es un comentario del propietario sobre ese punto de la página (referencia ' + (c.ref || '?') + '): respóndele o, si pide un cambio, aplícalo.');
+    if (c.ref) lineas.push('Para contestarle en la página, usa mcp__sf__abrir_pagina con la ruta «' + SF.ruta + '», un «aviso» corto, «para» = comentario y «ref» = ' + c.ref + '.');
+    return lineas.join('\n');
+  }
+
+  // ── Enviar: 'ok', 'sin-conexion', 'caducada' o 'error' ──
+  async function enviarUno(c, otraVez) {
+    let r = null, datos = {};
+    try {
+      r = await fetch(SF.api + 'comentarios', { method: 'POST', cache: 'no-store',
+        headers: { 'Content-Type': 'application/json', 'X-SF-Token': SF.token, 'X-SF-N': String(numero + 1) },
+        body: JSON.stringify({ texto: mensaje(c), documento: titulo, ruta: SF.ruta, sitio: c.sitio, comentario: c.texto }) });
+      try { datos = await r.json(); } catch (_) {}
+    } catch (_) { return 'sin-conexion'; }
+    if (r.status === 202) { numero = datos.n || numero + 1; try { sessionStorage.setItem('sf-comentario-enviado:' + SF.ruta, String(Date.now())); } catch (_) {} if (window.sfTrabajo) window.sfTrabajo.empezar('comentarios'); return 'ok'; }
+    if (r.status === 409 && !otraVez) { numero = Math.max(numero, datos.ultimo || 0); return enviarUno(c, true); }
+    if (r.status === 401) return 'caducada';
+    return r.status === 429 ? 'sin-conexion' : 'error';
+  }
+  async function vaciar() {
+    clearTimeout(temporizador);
+    if (enviando || !pendientes.length) { pintarPendientes(); return; }
+    enviando = true;
+    let estado = 'ok';
+    while (pendientes.length && (estado = await enviarUno(pendientes[0])) === 'ok') { enviados.push(pendientes.shift()); guardar(); guardarEnviados(); }
+    enviando = false;
+    pintarPendientes();
+    if (pendientes.length && estado !== 'caducada') temporizador = setTimeout(vaciar, REINTENTO);
+  }
+
+  // ── La marca de los comentarios sin enviar, con «Copiar» ──
+  let pastilla = null;
+  function pintarPendientes() {
+    alCambiar.forEach(f => f());
+    if (!pendientes.length) { if (pastilla) { pastilla.remove(); pastilla = null; } return; }
+    if (!pastilla) {
+      pastilla = document.createElement('div');
+      pastilla.className = 'sf-cm sf-cm-pendientes'; pastilla.setAttribute('role', 'status');
+      pastilla.innerHTML = '<span class="sf-cm-pend-texto"></span><button type="button" class="sf-cm-copiar-todo">Copiar</button>';
+      pastilla.querySelector('button').addEventListener('click', () => copiar(pendientes.map(mensaje).join('\n\n---\n\n'), pastilla.querySelector('.sf-cm-pend-texto')));
+      document.body.appendChild(pastilla);
+    }
+    pastilla.querySelector('.sf-cm-pend-texto').textContent = pendientes.length === 1 ? '1 comentario sin enviar: se envía al reconectar.' : pendientes.length + ' comentarios sin enviar: se envían al reconectar.';
+  }
+  async function copiar(texto, aviso) {
+    let ok = false;
+    try { await navigator.clipboard.writeText(texto); ok = true; } catch (_) {
+      const a = document.createElement('textarea'); a.value = texto; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select();
+      try { ok = document.execCommand('copy'); } catch (_) {} a.remove();
+    }
+    if (aviso) aviso.textContent = ok ? 'Copiado: pégalo en el chat de Claude.' : 'No se ha podido copiar.';
+  }
+
+  // ── La ventana ──
+  function cerrar() {
+    if (!abierta) return;
+    abierta.ventana.remove(); abierta.marca.remove(); document.removeEventListener('keydown', abierta.teclas, true);
+    const volver = abierta.volver; abierta = null;
+    if (volver && volver.focus) volver.focus({ preventScroll: true });
+  }
+  function abrir(ev, cerca) {
+    cerrar();
+    const sitio = sitioDe(ev, cerca);
+    const marca = document.createElement('span');
+    marca.className = 'sf-cm sf-cm-marca'; marca.setAttribute('aria-hidden', 'true');
+    marca.style.left = ev.pageX + 'px'; marca.style.top = ev.pageY + 'px';
+    document.body.appendChild(marca);
+    const v = document.createElement('div');
+    v.className = 'sf-cm sf-cm-ventana'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', 'Comentar este punto de la página');
+    const parte = x => x.tipo + (x.texto ? ': ' + x.texto : '');
+    const donde = (sitio.seccion.titulo ? sitio.seccion.titulo + ' › ' : '') + (sitio.dentro ? parte(sitio.dentro) + ' › ' : '') + parte(sitio.elemento);
+    v.innerHTML = '<div class="sf-cm-cabecera" title="Arrastra para mover la ventana"><span class="sf-cm-asa" aria-hidden="true"></span><p class="sf-cm-titulo">Comentar</p></div><p class="sf-cm-donde"></p><textarea class="sf-cm-texto" rows="8" maxlength="' + MAX + '" aria-label="Tu comentario" placeholder="Escribe tu comentario para Claude"></textarea>' +
+      '<p class="sf-cm-estado" role="status" aria-live="polite"></p>' +
+      '<div class="sf-cm-botones"><button type="button" class="sf-cm-enviar">Enviar</button><button type="button" class="sf-cm-copiar" hidden>Copiar</button><button type="button" class="sf-cm-cerrar">Cancelar</button></div>' +
+      '<p class="sf-cm-ayuda">Ctrl+Intro envía · Esc cierra</p>';
+    v.querySelector('.sf-cm-donde').textContent = donde;
+    document.body.appendChild(v);
+    // Cerca del punto, sin salirse de la pantalla.
+    const ancho = v.offsetWidth, alto = v.offsetHeight;
+    v.style.left = Math.max(8, Math.min(ev.clientX - 24, innerWidth - ancho - 8)) + 'px';
+    v.style.top = Math.max(8, Math.min(ev.clientY + 18, innerHeight - alto - 8)) + 'px';
+    // Se mueve arrastrando su cabecera, con ratón o con el dedo, y no sale de la pantalla (el teclado no la mueve ni la estorba).
+    const cab = v.querySelector('.sf-cm-cabecera');
+    const dentro = (x, y) => { v.style.left = Math.max(8, Math.min(x, innerWidth - v.offsetWidth - 8)) + 'px'; v.style.top = Math.max(8, Math.min(y, innerHeight - v.offsetHeight - 8)) + 'px'; };
+    cab.addEventListener('pointerdown', e => {
+      if (e.button !== undefined && e.button !== 0) return;
+      const r = v.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+      cab.setPointerCapture(e.pointerId); v.classList.add('moviendo');
+      const mover = ev => dentro(ev.clientX - dx, ev.clientY - dy);
+      const soltar = () => { v.classList.remove('moviendo'); cab.removeEventListener('pointermove', mover); };
+      cab.addEventListener('pointermove', mover);
+      cab.addEventListener('pointerup', soltar, { once: true });
+      cab.addEventListener('pointercancel', soltar, { once: true });
+    });
+    addEventListener('resize', () => { if (abierta && abierta.ventana === v) dentro(v.getBoundingClientRect().left, v.getBoundingClientRect().top); });
+    const area = v.querySelector('textarea'), estado = v.querySelector('.sf-cm-estado');
+    const enviarB = v.querySelector('.sf-cm-enviar'), copiarB = v.querySelector('.sf-cm-copiar');
+    let comentario = null;
+    async function enviar() {
+      const texto = area.value.trim();
+      if (!texto || enviarB.disabled) { if (!texto) estado.textContent = 'Escribe algo antes de enviar.'; return; }
+      comentario = { texto, sitio, ts: Date.now(), ref: nuevaRef() };
+      enviarB.disabled = true; area.readOnly = true; estado.textContent = 'Enviando…';
+      const r = await enviarUno(comentario);
+      if (r === 'ok') { enviados.push(comentario); guardarEnviados(); alCambiar.forEach(f => f()); estado.textContent = 'Enviado a Claude.'; setTimeout(cerrar, 900); return; }
+      pendientes.push(comentario); guardar(); pintarPendientes(); alCambiar.forEach(f => f());
+      copiarB.hidden = false;
+      estado.textContent = r === 'caducada' ? 'Esta página ya no está conectada: ábrela de nuevo desde Claude. Tu comentario queda guardado aquí; cópialo si quieres.'
+        : r === 'error' ? 'No se ha podido enviar. Tu comentario queda guardado aquí y se reintenta.'
+        : 'Sin conexión con la sesión de Claude: tu comentario queda guardado y se envía al reconectar.';
+      if (r !== 'caducada') temporizador = setTimeout(vaciar, REINTENTO);
+    }
+    enviarB.addEventListener('click', enviar);
+    copiarB.addEventListener('click', () => copiar(mensaje(comentario), estado));
+    v.querySelector('.sf-cm-cerrar').addEventListener('click', cerrar);
+    const teclas = e => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrar(); return; }
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); enviar(); return; }
+      if (e.key === 'Tab') {   // el foco se queda dentro de la ventana
+        const f = [...v.querySelectorAll('textarea, button:not([hidden]):not(:disabled)')];
+        if (!f.length) return;
+        const i = f.indexOf(document.activeElement);
+        if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+      }
+    };
+    document.addEventListener('keydown', teclas, true);
+    abierta = { ventana: v, marca, teclas, volver: document.activeElement };
+    area.focus();
+  }
+
+  // ── La herramienta «Comentarios» de la columna lateral (decisión 472): «Comentar» sobre el texto seleccionado (también en el
+  // móvil y para quien no use Ctrl+Mayús+clic), la lista de los comentarios de esta página, enviados y sin enviar, con su sitio
+  // (se pulsa para ir a él), y el estado de la conexión ──
+  const api = window.herramientasDocumento;
+  if (api && typeof api.herramienta === 'function') {
+    const t = api.herramienta('comentarios', 'Comentarios', 'Comentarios',
+      '<button type="button" class="sf-cm-comentar" disabled title="Selecciona un texto de la página para comentarlo (o Ctrl+Mayús+clic sobre cualquier punto)">Comentar la selección</button>' +
+      '<p class="sf-cm-tool-ayuda">Selecciona un texto y pulsa «Comentar», o Ctrl+Mayús+clic sobre cualquier punto de la página.</p>' +
+      '<ol class="sf-cm-lista" aria-label="Comentarios de esta página"></ol>' +
+      '<div class="sf-cm-pie" hidden><p class="sf-cm-deshacer" role="status" aria-live="polite" hidden><span class="sf-cm-deshacer-texto"></span> <button type="button" class="sf-cm-deshacer-b">Deshacer</button></p>' +
+      '<button type="button" class="sf-cm-limpiar" title="Quita todos los comentarios de esta lista y de este navegador; no deshace nada en Claude">Limpiar todos</button></div>');
+    const led = document.createElement('span'); led.className = 'sf-led'; led.setAttribute('role', 'img');
+    t.el.querySelector('.herr-titulo').after(led);
+    if (window.sfTrabajo) window.sfTrabajo.montar(t.cab, 'comentarios');   // «Claude está con ello…», en su cabecera
+    const boton = t.q('.sf-cm-comentar'), lista = t.q('.sf-cm-lista'), ayuda = t.q('.sf-cm-tool-ayuda');
+    const pie = t.q('.sf-cm-pie'), limpiarB = t.q('.sf-cm-limpiar'), deshacerEl = t.q('.sf-cm-deshacer'), deshacerB = t.q('.sf-cm-deshacer-b');
+    const pintarLed = () => {
+      const c = window.sfActualizar ? window.sfActualizar.conectada : null;
+      const e = c === false ? 'reconectando' : 'conectada';
+      const texto = c === false ? 'Sin conexión con la sesión de Claude: los comentarios se guardan y se envían al reconectar' : 'Conectada a la sesión de Claude';
+      led.dataset.estado = e; led.title = texto; led.setAttribute('aria-label', texto);
+    };
+    pintarLed();
+    document.addEventListener('sf-conexion', pintarLed);
+    // La selección: el botón se activa con un texto seleccionado en el documento; se recuerda porque pulsar el botón puede quitarla.
+    let seleccion = null;
+    const leerSeleccion = () => {
+      const s = window.getSelection ? window.getSelection() : null;
+      if (!s || s.isCollapsed || !s.rangeCount) return null;
+      const r = s.getRangeAt(0), texto = limpio(String(s));
+      const base = r.commonAncestorContainer.nodeType === 1 ? r.commonAncestorContainer : r.commonAncestorContainer.parentElement;
+      if (!texto || !base || base.closest('.sf-cm, .sf-barra, .sf-toast, .herramienta, .columna-herramientas')) return null;
+      const caja = r.getBoundingClientRect();
+      return { texto, base, x: caja.left + caja.width / 2, y: caja.bottom };
+    };
+    document.addEventListener('selectionchange', () => {
+      const s = leerSeleccion();
+      if (s) seleccion = s;
+      boton.disabled = !seleccion;
+    });
+    boton.addEventListener('mousedown', ev => ev.preventDefault());   // no quita la selección
+    boton.addEventListener('click', () => {
+      const s = seleccion || leerSeleccion();
+      if (!s) { ayuda.hidden = false; ayuda.textContent = 'Primero selecciona un texto de la página.'; return; }
+      abrir({ clientX: s.x, clientY: s.y, pageX: s.x + scrollX, pageY: s.y + scrollY, target: s.base }, corto(s.texto, 240));
+      seleccion = null; boton.disabled = true;
+    });
+    // Ir al sitio de un comentario: abre lo plegado, se desplaza y lo destaca un momento.
+    function irA(c) {
+      let el = null;
+      try { if (c.sitio && c.sitio.ruta) el = document.querySelector(c.sitio.ruta); } catch (_) {}
+      if (!el && c.sitio && c.sitio.seccion && c.sitio.seccion.ancla) el = document.querySelector(c.sitio.seccion.ancla);
+      if (!el) return;
+      for (let d = el; d; d = d.parentElement && d.parentElement.closest('details')) if (d.tagName === 'DETAILS') d.open = true;
+      el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      el.classList.add('sf-cm-destello'); setTimeout(() => el.classList.remove('sf-cm-destello'), 1800);
+    }
+    // La respuesta de Claude a un comentario (su aviso con para = comentario): junto a él en la lista, y apaga su indicador.
+    document.addEventListener('sf-aviso', ev => {
+      const d = ev.detail;
+      if (d.destino !== 'comentarios' || d.automatico) return;
+      const todos = [...enviados, ...pendientes];
+      const c = (d.ref && todos.find(x => x.ref === d.ref)) || [...todos].reverse().find(x => !x.respuesta) || [...todos].reverse().find(x => x.estado === 'en-curso');
+      if (!c) return;
+      c.respuesta = d.texto; plegado.delete(claveDe(c));   // resuelto: sale plegado; en curso, abierto
+      // en-curso: viene un cambio; resuelto, o sin estado, resuelto, salvo que ya esté en curso (el aviso con la lista de
+      // cambios no lo resuelve: lo resuelve aplicar la versión nueva).
+      if (d.estado === 'en-curso') { c.estado = 'en-curso'; c.tCurso = Date.now(); } else if (d.estado === 'resuelto' || c.estado !== 'en-curso') delete c.estado;
+      guardar(); guardarEnviados(); pintarLista();
+    });
+    // Una versión nueva aplicada (actualizar.js, «sf-actualizada»): lo que estaba «En curso» desde antes de verse esa
+    // versión pasa a «Resuelto». Si llegó y aún no se ha aplicado, sigue «En curso» (tarea 517).
+    document.addEventListener('sf-actualizada', ev => {
+      const vista = (ev.detail && ev.detail.vista) || Date.now();
+      let cambia = false;
+      for (const c of [...enviados, ...pendientes]) if (c.estado === 'en-curso' && (c.tCurso || 0) <= vista) { delete c.estado; plegado.delete(claveDe(c)); cambia = true; }
+      if (cambia) { guardar(); guardarEnviados(); pintarLista(); }
+    });
+    const donde = c => (c.sitio.seccion.titulo ? c.sitio.seccion.titulo + ' › ' : '') + c.sitio.elemento.tipo + (c.sitio.elemento.texto ? ': ' + corto(c.sitio.elemento.texto, 40) : '');
+    // Cada comentario es una tarjeta plegable por su cabecera (estado y texto), como las de las notas: plegada, deja el texto en
+    // una línea; desplegada, su sitio (se pulsa para ir a él) y la respuesta de Claude. Los resueltos (con respuesta de Claude)
+    // salen plegados, también al recargar o al llegar su respuesta; lo que el lector abra o pliegue se recuerda mientras dure la página.
+    const plegado = new Map();   // ref (o ts) → plegada, si el lector la ha tocado
+    const claveDe = c => c.ref || String(c.ts);
+    function pintarLista() {
+      lista.replaceChildren();
+      const todos = [...pendientes.map(c => ({ c, estado: 'Sin enviar' })), ...enviados.slice().reverse().map(c => ({ c, estado: !c.respuesta ? 'Enviado' : c.estado === 'en-curso' ? 'En curso' : 'Resuelto' }))];
+      ayuda.hidden = todos.length > 0;
+      for (const { c, estado } of todos) {
+        const li = document.createElement('li'), cab = document.createElement('button'), cuerpo = document.createElement('div');
+        li.className = 'sf-cm-fila';
+        const clave = claveDe(c), plegada = plegado.has(clave) ? plegado.get(clave) : !!c.respuesta && c.estado !== 'en-curso';
+        li.classList.toggle('plegada', plegada);
+        cab.type = 'button'; cab.className = 'sf-cm-item sf-cm-item-cab';
+        cab.setAttribute('aria-expanded', String(!plegada));
+        cab.title = 'Plegar o desplegar este comentario';
+        cab.innerHTML = '<span class="sf-cm-item-linea"><span class="sf-cm-item-estado"></span><span class="nt-flecha" aria-hidden="true"></span></span><span class="sf-cm-item-texto"></span>';
+        const chip = cab.querySelector('.sf-cm-item-estado');
+        chip.textContent = estado; chip.classList.add(estado === 'Sin enviar' ? 'sin-enviar' : estado === 'Resuelto' ? 'resuelto' : estado === 'En curso' ? 'en-curso' : 'enviado');
+        cab.querySelector('.sf-cm-item-texto').textContent = corto(c.texto, 90);
+        cab.addEventListener('click', () => {
+          const v = li.classList.toggle('plegada'); plegado.set(clave, v); cab.setAttribute('aria-expanded', String(!v));
+        });
+        cuerpo.className = 'sf-cm-item-cuerpo';
+        cuerpo.innerHTML = '<button type="button" class="sf-cm-item-donde"></button><span class="sf-cm-item-resp"></span>';
+        const ir = cuerpo.children[0], resp = cuerpo.children[1];
+        ir.textContent = donde(c); ir.title = 'Ir a este punto de la página';
+        ir.setAttribute('aria-label', 'Ir a ' + donde(c));
+        ir.addEventListener('click', () => irA(c));
+        resp.textContent = c.respuesta ? 'Claude: ' + c.respuesta : ''; resp.hidden = !c.respuesta;
+        const x = document.createElement('button');
+        x.type = 'button'; x.className = 'sf-cm-quitar'; x.textContent = '×';
+        x.title = 'Quitar este comentario de la lista (no deshace nada en Claude)';
+        x.setAttribute('aria-label', 'Quitar el comentario: ' + corto(c.texto, 60));
+        x.addEventListener('click', () => quitar([c]));
+        li.append(cab, cuerpo, x); lista.appendChild(li);
+      }
+      pie.hidden = todos.length === 0 && deshacerEl.hidden;
+      limpiarB.hidden = todos.length === 0;
+    }
+    // Quitar uno o todos: solo de la lista y del navegador. Se puede deshacer unos segundos, también con lo sin enviar.
+    let quitados = [], tDeshacer = null;
+    function quitar(cs) {
+      const mios = new Set(cs);
+      const sinEnviar = cs.filter(c => pendientes.includes(c)).length;
+      quitados = [...cs.map(c => ({ c, enviado: !pendientes.includes(c) }))];
+      enviados = enviados.filter(c => !mios.has(c)); pendientes = pendientes.filter(c => !mios.has(c));
+      guardar(); guardarEnviados(); pintarPendientes();
+      deshacerEl.querySelector('.sf-cm-deshacer-texto').textContent = (cs.length === 1 ? 'Comentario quitado' : cs.length + ' comentarios quitados') + (sinEnviar ? ' (' + sinEnviar + ' sin enviar)' : '') + '.';
+      deshacerEl.hidden = false;
+      clearTimeout(tDeshacer); tDeshacer = setTimeout(cerrarDeshacer, 8000);
+      pintarLista();
+    }
+    function cerrarDeshacer() { clearTimeout(tDeshacer); quitados = []; deshacerEl.hidden = true; pintarLista(); }
+    deshacerB.addEventListener('click', () => {
+      for (const { c, enviado } of quitados) (enviado ? enviados : pendientes).push(c);
+      enviados.sort((a, b) => (a.ts || 0) - (b.ts || 0)); pendientes.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+      guardar(); guardarEnviados(); pintarPendientes();
+      cerrarDeshacer();
+      if (pendientes.length) temporizador = setTimeout(vaciar, 1500);
+    });
+    limpiarB.addEventListener('click', () => { const todos = [...pendientes, ...enviados]; if (todos.length) quitar(todos); });
+    alCambiar.push(pintarLista);
+    pintarLista();
+    api.aplicar();   // la herramienta entra en la columna (o en su botón, en pantalla pequeña)
+  }
+
+  document.addEventListener('click', ev => {
+    if (!(ev.ctrlKey || ev.metaKey) || !ev.shiftKey || ev.button !== 0) return;   // Ctrl+Mayús+clic (Cmd+Mayús+clic)
+    if (ev.target.closest('.sf-cm, .sf-barra, .sf-toast, .herramienta, .columna-herramientas, .botones-herramientas, .menu-botones')) return;
+    ev.preventDefault(); ev.stopPropagation();
+    abrir(ev);
+  }, true);
+
+  pintarPendientes();
+  if (pendientes.length) temporizador = setTimeout(vaciar, 1500);
+  window.comentariosDocumento = { VERSION, abrir, enviar: vaciar, mensaje, get pendientes() { return pendientes; } };
 })();
 </script>
 </body>

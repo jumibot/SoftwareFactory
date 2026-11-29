@@ -82,7 +82,15 @@ strong { font-weight: 650; }
 .portada.compacta { padding: clamp(1rem, 2.4vw, 1.5rem) 0 1rem; }
 .compacta .titular { margin: 0 0 .45rem; }
 .compacta .portada-linea { margin: 0 0 .4rem; }
-.portada-datos { font-size: .8125rem; color: var(--texto-suave); margin: 0 0 .55rem; }
+/* El estado (decisión 486): la «version» de la cabecera, pequeña y tenue arriba a la derecha, en el aire de la portada
+ * y no en una línea suya; con el historial como enlace. El aire de arriba crece lo justo para que quepa (móvil, compacta). */
+.portada-dentro { position: relative; }
+.portada:has(.portada-estado), .portada.compacta:has(.portada-estado) { padding-top: max(1.65rem, clamp(1.4rem, 3vw, 2.2rem)); }
+.portada-estado { position: absolute; right: 0; bottom: calc(100% + .4rem); max-width: 100%; margin: 0; font-size: .75rem;
+                  line-height: 1; color: var(--texto-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+                  font-variant-numeric: tabular-nums; }
+.portada .portada-estado a { color: inherit; text-decoration: underline dotted; text-underline-offset: 2px; }
+.oscura .portada-estado { color: var(--tenue); }
 .compacta .idea p { margin: 0 0 .3rem; }
 .datos-version { margin: 1.4rem 0 0; font-size: .875rem; color: var(--texto-suave); }
 .datos-version span { display: block; color: var(--texto-tenue); font-size: .8125rem; margin-top: .15rem; }
@@ -208,10 +216,21 @@ button:disabled { opacity: .45; cursor: default; }
 .metrica { font-size: .875rem !important; color: var(--texto-suave); }
 .metrica strong { display: block; font-family: var(--fuente-titulos); font-size: 2rem; line-height: 1.15; color: var(--primario-texto, var(--primario));
                   font-variant-numeric: tabular-nums; }
-.metricas { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .8rem 1.4rem; margin: .6rem 0 1rem; }
+.metricas { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 13rem)); justify-content: center; gap: 1rem 1.6rem;
+            margin: 1.75rem 0 2rem; text-align: center; }
 .metricas > .metrica { margin: 0; min-width: 0; }
 .columnas { display: grid; gap: 1rem; margin: .6rem 0 .8rem; }
 .columnas.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Figura explicada (decisiones 491 y 520): dos columnas del mismo alto, la explicación a la izquierda (--explicacion, 45 % por
+   defecto) y la figura a la derecha, que nunca sale de su columna. Sin JavaScript, fija bajo la cabecera mientras se lee;
+   con él (assets/figura.js, clase figura-js), centrada en la parte visible de su columna. En pantalla estrecha y al
+   imprimir, apiladas, la figura primero. */
+.columnas.figura-explicada { grid-template-columns: minmax(0, var(--explicacion, 45%)) minmax(0, 1fr); gap: 1.6rem; align-items: stretch; }
+.figura-explicada > .figura-fija { display: flex; flex-direction: column; }
+.figura-explicada .figura-pegada { position: sticky; top: calc(var(--cabecera-fija, 3.5rem) + .75rem); }
+.figura-explicada.figura-js .figura-pegada { position: relative; top: 0; will-change: transform; }
+.figura-explicada .figura-pegada > :first-child { margin-top: 0; }
+.figura-explicada .figura-pegada > :last-child { margin-bottom: 0; }
 .columna { min-width: 0; }
 .fichas { display: grid; gap: 1.1rem; margin: 1rem 0 1.6rem; }
 .ficha { border-top: 4px solid var(--tenue); }
@@ -385,6 +404,7 @@ pre code .sx-c { color: var(--sx-comentario); font-style: italic; }
   :where(:root[data-theme="dark"]) :is(.oscura .marca, .oscura .tipo-doc, .oscura .cifras strong, .recuadro.decision .recuadro-etiqueta,
                                        .recuadro.decision h3) { color: var(--primario); }
   :root[data-theme="dark"] .portada.oscura a { text-decoration-color: var(--primario); }
+  :where(:root[data-theme="dark"]) .oscura .portada-estado { color: var(--primario); }  /* como la marca */
   :root[data-theme="dark"] .tarjeta.con-color dt { color: var(--c-oscuro-o, var(--c-oscuro)); border-top-color: var(--c-borde-o, var(--c-borde)); }
   :root[data-theme="dark"] .con-color dd > ul > li { color: var(--c-oscuro-o, var(--c-oscuro)); border-color: var(--c-borde-o, var(--c-borde));
                                                      background: var(--c-suave-o, var(--c-suave)); }
@@ -395,6 +415,9 @@ pre code .sx-c { color: var(--sx-comentario); font-style: italic; }
 
 @media (max-width: 860px) {
   .cols-3 { grid-template-columns: 1fr; }
+  .columnas.figura-explicada { grid-template-columns: 1fr; }
+  .figura-explicada > .figura-fija { order: -1; }
+  .figura-explicada .figura-pegada, .figura-explicada.figura-js .figura-pegada { position: static; transform: none !important; }
   .fuentes { grid-template-columns: 1fr; }
   .imprimir { display: none; }
 }
@@ -422,12 +445,18 @@ pre code .sx-c { color: var(--sx-comentario); font-style: italic; }
   .oscura .marca, .oscura .cifras strong { color: var(--primario-texto, var(--primario)); }
   .oscura .subtitulo, .oscura .idea p, .oscura .datos-version, .oscura .datos-version span, .oscura .cifras span { color: var(--texto); }
   .portada.oscura code { background: var(--fondo-suave); }
+  /* En el A4, el estado va discreto en la cabecera de la portada: su línea pequeña, a la derecha. */
+  .portada:has(.portada-estado), .portada.compacta:has(.portada-estado) { padding-top: 0; }
+  .portada-estado, .oscura .portada-estado { position: static; text-align: right; margin: 0 0 .5rem; color: var(--texto-suave); }
   .menu, .buscador, .sin-resultados, .imprimir, .saltar, .plegar-tarjetas { display: none !important; }
   .seccion-titulo::after { display: none; }
   details.seccion::details-content { content-visibility: visible; display: block; } /* abiertas aunque no haya JS */
   .ficha[hidden] { display: flex !important; }
   .seccion { padding-top: 1.4rem; }
   .cols-2, .cols-3, .columnas.cols-2 { display: block; }
+  .figura-explicada { display: flex !important; flex-direction: column; }
+  .figura-explicada > .figura-fija { order: -1; break-inside: avoid; margin-bottom: .6rem; }
+  .figura-explicada .figura-pegada, .figura-explicada.figura-js .figura-pegada { position: static; transform: none !important; }
   .tarjeta { break-inside: avoid; margin-bottom: .8rem; }
   details.tarjeta::details-content { content-visibility: visible; display: block; }
   summary.tarjeta-cabecera::after { display: none; }
@@ -540,10 +569,14 @@ dl.faq dd { margin: 0; color: var(--texto); }
 .ejemplo p:last-child { margin-bottom: 0; }
 
 /* Subsecciones plegables (perfil con «subsecciones»: «plegables»): cada ### abierta y cada #### plegada, con la misma
- * convención que las herramientas: ▸ plegado, ▾ abierto. */
-.subseccion { margin: 1.4rem 0 0; }
+ * convención que las herramientas: ▸ plegado, ▾ abierto. El símbolo es un triángulo sólido en primario-linea, justo
+ * detrás de la última palabra del título (decisión 481). */
+.subseccion { margin: 2.4rem 0 0; }
+/* La primera, pegada a su sección: justo tras el título o tras la entradilla, con menos aire. */
+.seccion-cuerpo > .subseccion:first-child { margin-top: .6rem; }
+.seccion-cuerpo > .entradilla + .subseccion { margin-top: 1.6rem; }
 .subsubseccion { margin: .55rem 0 0; }
-.subseccion-summary, .subsubseccion-summary { display: flex; align-items: center; gap: .45rem; cursor: pointer; list-style: none;
+.subseccion-summary, .subsubseccion-summary { display: flex; align-items: center; gap: .35rem; cursor: pointer; list-style: none;
                                               user-select: none; text-wrap: balance; min-height: 44px; }
 .subseccion-summary { font-family: var(--fuente-titulos); font-size: 1.22rem; line-height: 1.3; font-weight: 650;
                       color: var(--tinta-oscura); margin: .4rem 0 .3rem; }
@@ -551,12 +584,14 @@ dl.faq dd { margin: 0; color: var(--texto); }
 .subseccion-summary::-webkit-details-marker, .subsubseccion-summary::-webkit-details-marker { display: none; }
 .subseccion-summary::marker, .subsubseccion-summary::marker { content: ''; }
 .subseccion-summary::after, .subsubseccion-summary::after {
-  content: ""; flex: none; margin-left: auto; width: .5rem; height: .5rem; border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .2s; opacity: .7; }
-.subseccion[open] > .subseccion-summary::after, .subsubseccion[open] > .subsubseccion-summary::after { transform: translateY(-2px) rotate(45deg); }
-.subseccion-summary:hover, .subsubseccion-summary:hover { color: var(--primario-texto, var(--primario)); }
+  content: ""; flex: none; width: .8rem; height: .62rem; background: var(--primario-linea, var(--primario));
+  clip-path: polygon(0 0, 100% 0, 50% 100%); transform: rotate(-90deg); transition: transform .2s; }
+.subsubseccion-summary::after { width: .66rem; height: .5rem; }
+.subseccion[open] > .subseccion-summary::after, .subsubseccion[open] > .subsubseccion-summary::after { transform: none; }
+.subseccion-summary:is(:hover, :focus-visible), .subsubseccion-summary:is(:hover, :focus-visible) { color: var(--primario-texto, var(--primario)); }
 .subseccion-summary:focus-visible, .subsubseccion-summary:focus-visible { outline: 3px solid var(--primario); outline-offset: 3px; border-radius: 4px; }
 @media (prefers-reduced-motion: reduce) { .subseccion-summary::after, .subsubseccion-summary::after { transition: none; } }
+@media (forced-colors: active) { .subseccion-summary::after, .subsubseccion-summary::after { background: CanvasText; } }
 
 @media (max-width: 720px) {
   .escena { padding: .9rem 1rem .8rem; }
@@ -576,7 +611,7 @@ dl.faq dd { margin: 0; color: var(--texto); }
   figure:not(.vertical):not(.diagrama):not(.infografia)::before { content: none; }
 }
 </style>
-  <style data-estilo="v6">
+  <style data-estilo="v8">
     code, pre, kbd, .formula { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; } .seccion-titulo::after { display: none; } :root { --esquinas: 6px; } .portada, .menu { border-bottom: 0; } .pie { border-top: 0; } .recuadro:not(.decision) { border-left: 0; border-radius: var(--esquinas, 8px); }
   </style>
   <style data-kit="tools/kit_documentos/herramientas.css">
@@ -1006,6 +1041,7 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
   color: var(--primario-texto, var(--primario)); text-decoration: underline; overflow-wrap: anywhere; }
 .sf-cm-item-estado { justify-self: start; font-size: .6875rem; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; padding: .05rem .5rem; border-radius: 999px; }
 .sf-cm-item-estado.enviado { background: var(--primario); color: var(--sobre-primario, #fff); }
+.sf-cm-item-estado.en-curso { background: color-mix(in srgb, var(--acento, #B36E1D) 14%, var(--superficie, #fff)); color: var(--texto); border: 1px solid color-mix(in srgb, var(--acento, #B36E1D) 55%, transparent); }
 .sf-cm-item-estado.resuelto { background: var(--fondo); color: var(--texto-suave); border: 1px solid var(--borde); }
 .sf-cm-item-estado.sin-enviar { background: var(--superficie); color: var(--error, #b3261e); border: 1.5px dashed var(--error, #b3261e); }
 .sf-cm-item-resp { font-size: .75rem; line-height: 1.35; font-weight: 700; color: var(--primario-texto, var(--primario)); overflow-wrap: anywhere; border-left: 3px solid var(--primario); padding-left: .45rem; }
@@ -1024,7 +1060,7 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 </style>
   <style data-kit="tools/kit_documentos/actualizar.css">
 /* Poner al día la página abierta (actualizar.js, tarea 475): los avisos del centro («Hay una versión nueva…», «Página actualizada»),
- * la marca «Versión nueva» y el destello de las secciones que cambian. Solo usa las variables del tema; no sale al imprimir. */
+ * la marca «Versión nueva» y el aura de las secciones que cambian. Solo usa las variables del tema; no sale al imprimir. */
 /* El aviso flotante en el centro de la página («Versión nueva: recargando…», «Página actualizada»). */
 .sf-toast { position: fixed; z-index: 60; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: min(26rem, calc(100vw - 2rem)); box-sizing: border-box;
   padding: .8rem 1.2rem; text-align: center; font-size: .9375rem; font-weight: 700; background: var(--tinta-oscura, #222); color: var(--superficie, #fff);
@@ -1034,7 +1070,10 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 .sf-toast-logo { display: block; height: 3.4rem; width: auto; }
 .sf-toast-nota { margin-top: -.5rem !important; font-size: .9375rem !important; font-weight: 400 !important; opacity: .85; }
 /* La lista de lo que trae la versión nueva, en el aviso: a la izquierda, en letra normal y con un alto máximo. */
-.sf-toast-cambios { align-self: stretch; margin: -.3rem 0 0; padding: 0 0 0 1.1rem; max-height: 40vh; overflow-y: auto; text-align: left; font-size: .875rem; font-weight: 400; line-height: 1.4; }
+.sf-toast-cambios { align-self: stretch; margin: -.3rem 0 0; padding: 0 0 0 1.1rem; max-height: 55vh; overflow-y: auto; text-align: left; font-size: .9375rem; font-weight: 400; line-height: 1.4; }
+.sf-toast-pregunta { width: min(760px, 92vw); max-width: 92vw; }
+.sf-toast-pregunta p:first-child { text-align: center; text-wrap: balance; }
+.sf-toast-pregunta .sf-toast-cambios { max-height: 55vh; }
 .sf-toast-cambios[hidden] { display: none; }
 .sf-toast-cambios li + li { margin-top: .3rem; }
 .sf-toast-cambios strong { font-weight: 700; }
@@ -1053,10 +1092,51 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 .sf-recargar-flota { position: fixed; z-index: 58; left: 1rem; bottom: 1rem; padding: .3rem .8rem; font: inherit; font-size: .75rem; font-weight: 700; cursor: pointer; border-radius: 999px;
   background: var(--superficie); color: var(--primario-texto, var(--primario)); border: 1.5px dashed var(--primario); }
 .sf-recargar-flota[hidden] { display: none; }
-@keyframes sf-cambiada { from { box-shadow: inset 0 0 0 3px var(--acento, var(--primario)); } to { box-shadow: inset 0 0 0 3px transparent; } }
-details.seccion.sf-seccion-cambiada { animation: sf-cambiada 3.2s ease-out; }
-@media (prefers-reduced-motion: reduce) { details.seccion.sf-seccion-cambiada { animation: none; outline: 3px solid var(--acento, var(--primario)); outline-offset: -3px; } }
-@media print { .sf-toast, .sf-recargar-flota { display: none !important; } }
+/* Los cambios con enlace a su sección (en el aviso y en «Lo que ha cambiado») y lo cambiado fuera de la vista: la lista,
+ * discreta abajo a la derecha, y la pastilla en el borde de arriba o de abajo, según dónde quede lo que falta por ver. */
+.sf-cambio-ir { color: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.sf-cambios-hechos { position: fixed; z-index: 57; right: 1rem; bottom: 1rem; width: min(22rem, calc(100vw - 2rem)); box-sizing: border-box;
+  padding: .7rem 2rem .7rem .9rem; background: var(--superficie, #fff); color: var(--texto, #222); font-size: .875rem;
+  border: 1px solid var(--linea, #ddd); border-radius: calc(var(--esquinas, 6px) + 2px); box-shadow: 0 6px 20px rgba(0, 0, 0, .12); }
+.sf-cambios-hechos-titulo { margin: 0 0 .4rem; font-weight: 700; }
+.sf-cambios-hechos .sf-toast-cambios { margin: 0; max-height: 30vh; }
+.sf-cambios-cerrar { position: absolute; top: .3rem; right: .4rem; border: 0; background: none; font: inherit; font-size: 1.1rem; line-height: 1; cursor: pointer; color: inherit; }
+.sf-cambios-pastilla { position: fixed; z-index: 58; left: 50%; transform: translateX(-50%); padding: .3rem .9rem; font: inherit; font-size: .8125rem;
+  font-weight: 700; cursor: pointer; border-radius: 999px; background: var(--superficie, #fff); color: var(--primario-texto, var(--primario));
+  border: 1.5px solid var(--acento, #B36E1D); box-shadow: 0 4px 14px rgba(0, 0, 0, .12); }
+.sf-cambios-pastilla[data-lado="abajo"] { bottom: 1rem; }
+.sf-cambios-pastilla[data-lado="arriba"] { top: 1rem; }
+.sf-cambios-pastilla[hidden] { display: none; }
+@media print { .sf-cambios-hechos, .sf-cambios-pastilla { display: none !important; } }
+/* Lo que cambia al ponerse al día: un aura que es siempre un círculo de verdad, centrado en lo que cambia, de diámetro
+ * fijo (el lado mayor × 1,2; lo pone actualizar.js), con un degradado del dorado del tema (--acento) que llega a
+ * transparente bastante antes de su borde (al 82 % del radio): nunca un borde recto ni color en las esquinas. Respira en ondas: crece del centro afuera y se recoge, tres
+ * veces suaves (ease-in-out), y se desvanece al final (9 s; DESTELLO en actualizar.js). Va en .sf-auras, una capa
+ * detrás de todo el contenido (z-index -1, en <body>) del tamaño de la página, que no se pulsa y solo recorta en los
+ * bordes de la página (para no dar desplazamiento horizontal); ninguna sección ni sus padres la recortan. La sección
+ * lleva .sf-seccion-cambiada mientras dura. Si está fuera de la vista, el aura espera y empieza al verla. Con poco
+ * movimiento: sin ondas, solo el color que aparece y se va despacio. */
+.sf-auras { position: absolute; left: 0; top: 0; width: 100%; overflow: hidden; pointer-events: none; z-index: -1; }
+.sf-aura { position: absolute; border-radius: 50%; pointer-events: none; transform: scale(0); opacity: 0;
+  background: radial-gradient(circle closest-side, color-mix(in srgb, var(--acento, #B36E1D) 55%, transparent) 0%,
+    color-mix(in srgb, var(--acento, #B36E1D) 32%, transparent) 30%, color-mix(in srgb, var(--acento, #B36E1D) 10%, transparent) 58%, transparent 82%);
+  animation: sf-cambiada 9s ease-in-out both; }
+@keyframes sf-cambiada {
+  0% { transform: scale(0); opacity: .9; }
+  16% { transform: scale(1); opacity: 1; }
+  32% { transform: scale(.35); opacity: 1; }
+  50% { transform: scale(1); opacity: .9; }
+  66% { transform: scale(.35); opacity: .75; }
+  84% { transform: scale(1); opacity: .45; }
+  100% { transform: scale(1.05); opacity: 0; }
+}
+@keyframes sf-cambiada-suave {
+  0% { transform: scale(1); opacity: 0; }
+  30% { transform: scale(1); opacity: .8; }
+  100% { transform: scale(1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .sf-aura { animation: sf-cambiada-suave 9s ease-in-out both; } }
+@media print { .sf-toast, .sf-recargar-flota, .sf-auras { display: none !important; } }
 /* El led de conexión, junto al título de la herramienta: verde conectada; rojo sin conexión, y rojo que parpadea mientras reconecta. */
 .sf-led { display: inline-block; width: .7rem; height: .7rem; margin-left: .5rem; border-radius: 50%; vertical-align: middle; flex: none;
   background: var(--ok, #1b7a3d); box-shadow: 0 0 0 2px var(--superficie), 0 0 0 3px var(--ok, #1b7a3d); }
@@ -1340,7 +1420,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </ul>
 <hr />
 <p><em>Documento de visión de SoftwareFactory: Software Factory — 2026-10-27.</em></p></details></div></details></main>
-  <footer class="pie"><p>SoftwareFactory · Documento de visión</p><p class="procedencia">Generado el 29/11/2026 11:00 · fuente claude-code-commander.md · huella b1792944ab04 · commit 448f12a · estilo v6</p></footer>
+  <footer class="pie"><p>SoftwareFactory · Documento de visión</p><p class="procedencia">Generado el 29/11/2026 13:29 · fuente claude-code-commander.md · huella 26bda95d0f39 · commit 70bd97f · estilo v8</p></footer>
 </div>
 <script data-kit="skills/crear_documentos/assets/plegado.js">
 /* Secciones y tarjetas plegables de los documentos del generador común (skill crear_documentos).
@@ -2957,7 +3037,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
  * recarga la página entera guardando el sitio donde se leía (sección, desplazamiento y secciones abiertas).
  * Si el propietario envió un comentario hace poco (comentarios.js), se aplica solo: la regeneración es la respuesta; si no,
  * sale el aviso del centro con «Actualizar» y «Más tarde»; «Más tarde» deja la marca «Versión nueva». No se aplica solo
- * mientras haya una ventana de comentario o un campo a medio escribir. Las secciones cambiadas destellan un momento.
+ * mientras haya una ventana de comentario o un campo a medio escribir. Las secciones cambiadas llevan un aura dorada en ondas unos 9 s (esperan a verse).
  * Antes de actualizar, el aviso lista lo que trae la versión nueva: las secciones que se añaden, se quitan o cambian, por su
  * título, y en las cambiadas, qué partes (un título, un párrafo, una tabla, una tarjeta…), con un máximo y «y N más».
  * También avisa del estado de la conexión (evento «sf-conexion» en document, con detail.conectada) y guarda el
@@ -2967,9 +3047,34 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
  *   leer la sección vieja y devuelve un contexto; «bloquea» es un selector: si lo lleva una sección que cambia, esa pieza
  *   no sabe reinicializarse y se recarga entera. */
 (function () {
+  // ── El aura de lo cambiado (actualizar.css, .sf-aura): un círculo de diámetro fijo (el lado mayor × 1,2), centrado en
+  // el elemento, en una capa detrás del contenido que nada recorta salvo los bordes de la página. Dura DESTELLO ms; si el
+  // elemento está fuera de la vista, espera a verse. window.sfAura(el) la lanza (también sin conexión: páginas de prueba). ──
+  const DESTELLO = 9000;
+  function capaAuras() {
+    let c = document.querySelector('body > .sf-auras');
+    if (!c) { c = document.createElement('div'); c.className = 'sf-auras'; c.setAttribute('aria-hidden', 'true'); document.body.appendChild(c); }
+    return c;
+  }
+  function aura(el, fin) {
+    const lanzar = () => {
+      const capa = capaAuras(), r = el.getBoundingClientRect(), d = Math.max(r.width, r.height) * 1.2;
+      capa.style.height = document.documentElement.scrollHeight + 'px';
+      const a = document.createElement('div');
+      a.className = 'sf-aura';
+      Object.assign(a.style, { width: d + 'px', height: d + 'px', left: (r.left + scrollX + r.width / 2 - d / 2) + 'px', top: (r.top + scrollY + r.height / 2 - d / 2) + 'px' });
+      capa.appendChild(a);
+      setTimeout(() => { a.remove(); if (fin) fin(); }, DESTELLO);
+    };
+    if (typeof IntersectionObserver !== 'function') return lanzar();
+    const o = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { o.disconnect(); lanzar(); } }, { threshold: 0.1 });
+    o.observe(el);
+  }
+  window.sfAura = aura;
+  window.addEventListener('beforeprint', () => document.querySelectorAll('.sf-aura').forEach(e => e.remove()));
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
-  const VERSION = '1.1.0', CADA = 4000, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000, DESTELLO = 3200;
+  const VERSION = '1.3.0', CADA = 4000, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
   const CLAVE_POS = 'sf-posicion:' + SF.ruta, CLAVE_REC = 'sf-recargada:' + SF.ruta, CLAVE_COM = 'sf-comentario-enviado:' + SF.ruta;
   // Lo que no se puede reinicializar sin más (scripts propios, lector de libros, escenas, lienzos): recarga entera.
   const SIN_REINICIO = 'script, .lector, .escena, canvas, iframe, video';
@@ -3028,7 +3133,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   function partesDe(cont, out) {
     for (const el of cont.children) {
       if (el.matches('div.tarjetas, details.subseccion, details.subsubseccion')) { partesDe(el, out); continue; }
-      if (el.matches('script, style')) continue;
+      if (el.matches('script, style, .pregunta-aplicada')) continue;  // el ancla de una pregunta que ya no sale (decisión 511)
       const tipo = tipoDe(el), c = el.cloneNode(true);
       c.removeAttribute('open'); c.querySelectorAll('[open]').forEach(x => x.removeAttribute('open'));
       const id = el.id || (el.tagName === 'SUMMARY' && el.parentElement.id ? el.parentElement.id : '');
@@ -3050,7 +3155,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     const emparejar = misma => { for (const x of n.slice()) { const y = v.find(z => misma(z, x)); if (y) { quitar(v, y); quitar(n, x); cambia.push(x); } } };
     emparejar((a, b) => a.id && a.id === b.id);
     emparejar((a, b) => a.tipo === b.tipo && a.nombre && a.nombre === b.nombre);
-    emparejar((a, b) => a.tipo === b.tipo);
+    emparejar((a, b) => a.tipo === b.tipo && !(a.id && b.id));  // dos con id distinto son dos cosas: una sale y otra entra
     cambia.sort((a, b) => nuevas.indexOf(a) - nuevas.indexOf(b));
     return { cambia, entra: n, sale: v };
   }
@@ -3061,11 +3166,11 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     const viejo = firmas.resumen, nuevo = resumenDe(doc), lista = [];
     for (const [id, s] of nuevo) {
       const antes = viejo.get(id), titulo = s.titulo || s.etiqueta || id;
-      if (!antes) { lista.push({ que: 'nueva', titulo }); continue; }
+      if (!antes) { lista.push({ que: 'nueva', titulo, id }); continue; }
       const partes = compararPartes(antes.partes, s.partes);
       const retitulada = antes.titulo !== s.titulo || antes.etiqueta !== s.etiqueta;
       if (retitulada || partes.cambia.length || partes.entra.length || partes.sale.length)
-        lista.push({ que: 'cambiada', titulo, antes: retitulada ? (antes.titulo || antes.etiqueta) : '', partes });
+        lista.push({ que: 'cambiada', titulo, id, antes: retitulada ? (antes.titulo || antes.etiqueta) : '', partes });
     }
     for (const [id, s] of viejo) if (!nuevo.has(id)) lista.push({ que: 'quitada', titulo: s.titulo || s.etiqueta || id });
     return lista;
@@ -3082,13 +3187,20 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     const mas = todas.length > MAX_PARTES ? ' y ' + (todas.length - MAX_PARTES) + ' más' : '';
     return ['«' + c.titulo + '»', trozos.join(', ') + mas];
   }
-  function pintarCambios(ul, lista) {
+  // «ir»: cada cambio de una sección que sigue en la página es un enlace que salta a ella (ir(id) al pulsarlo).
+  function pintarCambios(ul, lista, ir) {
     ul.textContent = '';
     ul.hidden = !lista || !lista.length;
     if (ul.hidden) return;
     for (const c of lista.slice(0, MAX_SECCIONES)) {
       const [a, b] = textoCambio(c), li = document.createElement('li'), fuerte = document.createElement('strong');
-      fuerte.textContent = a; li.appendChild(fuerte);
+      if (ir && c.id && c.que !== 'quitada') {
+        const enlace = document.createElement('a');
+        enlace.href = '#' + c.id; enlace.className = 'sf-cambio-ir'; enlace.textContent = a; enlace.title = 'Ir a esta sección';
+        enlace.addEventListener('click', ev => { ev.preventDefault(); ir(c.id); });
+        fuerte.appendChild(enlace);
+      } else fuerte.textContent = a;
+      li.appendChild(fuerte);
       if (b) li.appendChild(document.createTextNode((c.que === 'cambiada' ? ': ' : ' ') + b));
       li.dataset.que = c.que; ul.appendChild(li);
     }
@@ -3135,7 +3247,9 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   function ofrecer(modo, lista) {
     pendiente = modo;
     const m = lugarDeLaMarca();
-    if (dialogo) { if (lista !== undefined) pintarCambios(dialogo.el.querySelector('.sf-toast-cambios'), lista); return; }
+    // Antes de actualizar, un enlace aplica la versión nueva y lleva a su sección (solo si se pone al día por secciones).
+    const ir = modo === 'secciones' ? async id => { cerrarDialogo(); await ejecutar(); irA(id); } : null;
+    if (dialogo) { if (lista !== undefined) pintarCambios(dialogo.el.querySelector('.sf-toast-cambios'), lista, ir); return; }
     m.hidden = true;
     const el = document.createElement('div');
     el.className = 'sf-toast sf-toast-grande sf-toast-pregunta sf-resp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Hay una versión nueva de esta página');
@@ -3143,7 +3257,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     const nota = modo === 'secciones' ? 'Se cambian solo las secciones que han cambiado; lo que has elegido se conserva.' : 'Se recarga la página; lo que has elegido se conserva.';
     el.insertAdjacentHTML('beforeend', '<p>Hay una versión nueva de esta página.</p><ul class="sf-toast-cambios" aria-label="Qué cambia"></ul><p class="sf-toast-nota"></p><div class="sf-toast-botones"><button type="button" class="sf-toast-si"></button><button type="button" class="sf-toast-luego">Más tarde</button></div>');
     el.querySelector('.sf-toast-nota').textContent = nota;
-    pintarCambios(el.querySelector('.sf-toast-cambios'), lista);
+    pintarCambios(el.querySelector('.sf-toast-cambios'), lista, ir);
     el.querySelector('.sf-toast-si').textContent = modo === 'recargar' ? 'Recargar' : 'Actualizar';
     const luego = () => { cerrarDialogo(); m.hidden = false; };
     const tecla = ev => { if (ev.key === 'Escape') luego(); };
@@ -3175,6 +3289,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     try {
       sessionStorage.setItem(CLAVE_POS, JSON.stringify({ ancla: a, abiertas: [...document.querySelectorAll('details[id]')].filter(d => d.open).map(d => d.id), t: Date.now() }));
       sessionStorage.setItem(CLAVE_REC, '1');
+      if (vistaNueva) sessionStorage.setItem(CLAVE_VISTA, String(vistaNueva));
     } catch (_) {}
     if (url) location.replace(url); else location.reload();
   }
@@ -3190,7 +3305,10 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
         for (const id of pos.abiertas || []) { const d = document.getElementById(id); if (d && d.tagName === 'DETAILS') d.open = true; }
         if (pos.ancla) requestAnimationFrame(() => volverAlAncla(pos.ancla));
       }
-      if (recargada) { aviso('Página actualizada', 3500); if (window.sfTrabajo) window.sfTrabajo.terminar('listo', 'Claude ha terminado: página actualizada.'); }
+      if (recargada) {
+        let t = 0; try { t = Number(sessionStorage.getItem(CLAVE_VISTA)) || 0; sessionStorage.removeItem(CLAVE_VISTA); } catch (_) {}
+        actualizada(t);
+        aviso('Página actualizada', 3500); if (window.sfTrabajo) window.sfTrabajo.terminar('listo', 'Claude ha terminado: página actualizada.'); }
     };
     if (pos || recargada) { if (document.readyState === 'complete') hacer(); else addEventListener('load', hacer, { once: true }); }
   })();
@@ -3261,14 +3379,20 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       // A qué herramienta va: la que dice el aviso («para»: comentario o respuestas) o, sin eso, la del último envío pendiente.
       const destino = av.para === 'comentario' ? 'comentarios' : av.para === 'respuestas' ? 'respuestas' : (trab ? trab.origen : 'respuestas');
       const automatico = av.texto === AVISO_EMPIEZA || /^Claude ha acabado/.test(av.texto);
-      document.dispatchEvent(new CustomEvent('sf-aviso', { detail: { destino, ref: av.ref || '', texto: av.texto, automatico } }));
+      document.dispatchEvent(new CustomEvent('sf-aviso', { detail: { destino, ref: av.ref || '', texto: av.texto, automatico, estado: av.estado || '' } }));
       if (av.texto === AVISO_EMPIEZA) continue;                                   // «con lo que enviaste»: sigue en marcha
+      if (av.estado === 'en-curso') { trabajo.empezar(destino); continue; }   // viene un cambio: sigue en marcha
       if (/^Claude ha acabado/.test(av.texto)) trabajo.terminar('listo', 'Claude ha terminado.');
       else { if (trab) trab.origen = destino; trabajo.terminar('aviso', destino === 'comentarios' ? 'Claude ha respondido.' : 'Claude: ' + av.texto); }
     }
   }
 
   // ── Aplicar la versión nueva ──
+  // vistaNueva: cuándo se vio la versión que espera a aplicarse. Al aplicarla (por secciones o recargando), «sf-actualizada»
+  // lo dice con esa hora: comentarios.js resuelve lo que estaba «En curso» desde antes (tarea 517).
+  let vistaNueva = 0;
+  const CLAVE_VISTA = 'sf-version-vista:' + SF.ruta;
+  function actualizada(t) { document.dispatchEvent(new CustomEvent('sf-actualizada', { detail: { vista: t || Date.now() } })); }
   const reciente = () => { try { return Date.now() - Number(sessionStorage.getItem(CLAVE_COM) || 0) < RECIENTE; } catch (_) { return false; } };
   const ocupado = () => {
     if (document.querySelector('.sf-cm-ventana')) return true;
@@ -3300,8 +3424,66 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     }
     return { modo: 'secciones', cambiadas, estatico, doc };
   }
-  function aplicarSecciones(plan) {
-    const a = ancla();
+  // Marca la sección cambiada (sf-seccion-cambiada) mientras dura su aura, que espera a verse si está fuera de la vista.
+  function destacar(el) {
+    el.classList.add('sf-seccion-cambiada');
+    aura(el, () => el.classList.remove('sf-seccion-cambiada'));
+  }
+  // ── Lo cambiado fuera de la vista (tras aplicar): la lista de cambios con enlaces, y una pastilla en el borde («2 cambios ↓»)
+  // que lleva al siguiente y se apaga cuando ya se han visto todos. Nunca mueve la lectura sin que se pida. ──
+  let porVer = [], vigia = null, pastilla = null, hechos = null;
+  function irA(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (el.tagName === 'DETAILS' && !el.open) el.open = true;
+    el.scrollIntoView({ behavior: suave, block: 'start' });
+    if (!porVer.includes(el)) { el.classList.add('sf-seccion-cambiada'); aura(el, () => el.classList.remove('sf-seccion-cambiada')); }
+  }
+  // El siguiente por ver: el primero por debajo de lo que se lee; si no hay, el más cercano por encima.
+  function siguiente() {
+    const arriba = el => el.getBoundingClientRect().top;
+    const abajo = porVer.filter(el => arriba(el) > 0).sort((a, b) => arriba(a) - arriba(b));
+    return abajo[0] || porVer.slice().sort((a, b) => arriba(b) - arriba(a))[0];
+  }
+  function pintarPastilla() {
+    porVer = porVer.filter(el => el.isConnected);
+    if (!porVer.length) { if (pastilla) pastilla.hidden = true; if (vigia) { vigia.disconnect(); vigia = null; } return; }
+    if (!pastilla) {
+      pastilla = document.createElement('button'); pastilla.type = 'button'; pastilla.className = 'sf-cambios-pastilla';
+      pastilla.addEventListener('click', () => { const s = siguiente(); if (s) irA(s.id); });
+      document.body.appendChild(pastilla);
+    }
+    const abajo = porVer.some(el => el.getBoundingClientRect().top > 0), n = porVer.length;
+    pastilla.hidden = false; pastilla.dataset.lado = abajo ? 'abajo' : 'arriba';
+    pastilla.textContent = n + (n === 1 ? ' cambio ' : ' cambios ') + (abajo ? '↓' : '↑');
+    pastilla.title = (n === 1 ? 'Hay un cambio' : 'Hay ' + n + ' cambios') + ' fuera de la vista: ir al siguiente';
+  }
+  function vigilar(secciones) {
+    porVer = secciones.filter(el => { const r = el.getBoundingClientRect(); return r.bottom <= 0 || r.top >= innerHeight; });
+    if (vigia) { vigia.disconnect(); vigia = null; }
+    if (typeof IntersectionObserver === 'function') {
+      vigia = new IntersectionObserver(es => {
+        for (const e of es) if (e.isIntersecting) { porVer = porVer.filter(x => x !== e.target); vigia.unobserve(e.target); }
+        pintarPastilla();
+      }, { threshold: 0.1 });
+      porVer.forEach(el => vigia.observe(el));
+    }
+    pintarPastilla();
+  }
+  addEventListener('scroll', () => { if (porVer.length) pintarPastilla(); }, { passive: true });
+  // La lista de lo que ha cambiado, tras aplicar: discreta, abajo a la derecha, con un enlace a cada sección; se cierra con ×.
+  function ensenarHechos(lista) {
+    if (hechos) { hechos.remove(); hechos = null; }
+    if (!lista || !lista.length) return;
+    hechos = document.createElement('div');
+    hechos.className = 'sf-cambios-hechos sf-resp'; hechos.setAttribute('role', 'region'); hechos.setAttribute('aria-label', 'Lo que ha cambiado');
+    hechos.innerHTML = '<p class="sf-cambios-hechos-titulo">Lo que ha cambiado</p><button type="button" class="sf-cambios-cerrar" aria-label="Cerrar">×</button><ul class="sf-toast-cambios"></ul>';
+    pintarCambios(hechos.querySelector('ul'), lista, irA);
+    hechos.querySelector('.sf-cambios-cerrar').addEventListener('click', () => { hechos.remove(); hechos = null; });
+    document.body.appendChild(hechos);
+  }
+  function aplicarSecciones(plan, lista) {
+    const a = ancla(), nuevas = [];
     try {
       if (plan.estatico) {   // la portada y el pie, con su versión y su fecha, se sustituyen tal cual
         const nuevos = [...plan.doc.querySelectorAll(ESTATICO)], vivos = [...document.querySelectorAll(ESTATICO)];
@@ -3315,8 +3497,8 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
         if (viva.open) nueva.setAttribute('open', ''); else nueva.removeAttribute('open');
         viva.replaceWith(nueva);
         piezas.forEach((p, i) => { if (p.reiniciar) p.reiniciar(nueva, ctx[i]); });
-        nueva.classList.add('sf-seccion-cambiada');
-        setTimeout(() => nueva.classList.remove('sf-seccion-cambiada'), DESTELLO);
+        destacar(nueva);
+        nuevas.push(nueva);
       }
     } catch (err) {
       try { console.error('sf: no se pudo poner al día por secciones', err); } catch (_) {}
@@ -3325,6 +3507,9 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     }
     firmas = firmasDe(plan.doc);
     volverAlAncla(a);
+    vigilar(nuevas);
+    ensenarHechos(lista);
+    actualizada(vistaNueva); vistaNueva = 0;
     trabajo.terminar('listo', 'Claude ha terminado: página actualizada.');
   }
   // Lo que hace el botón «Actualizar» (o el aviso solo): baja lo que hay ahora y lo aplica por secciones o entero.
@@ -3337,7 +3522,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       const plan = planear(doc);
       if (plan.modo === 'nada') { firmas = firmasDe(doc); if (marca) marca.hidden = true; pendiente = null; return; }
       if (plan.modo === 'entera') { recargarEntera(); return; }
-      aplicarSecciones(plan);
+      aplicarSecciones(plan, cambios(doc));
       if (marca) marca.hidden = true;
       pendiente = null;
     } catch (_) {
@@ -3346,6 +3531,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   }
   // Una versión nueva en el servidor: se aplica sola si acaba de enviarse un comentario y no hay nada a medias; si no, se ofrece.
   async function hayVersionNueva() {
+    vistaNueva = vistaNueva || Date.now();
     try {
       const doc = await bajar();
       const plan = planear(doc);
@@ -3371,7 +3557,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       const e = r.ok ? await r.json() : {};
       emitir(true);
       avisosNuevos(e.avisos);
-      if (e.recargar) { const nuevo = e.recargar !== urlRecarga; urlRecarga = e.recargar; if (nuevo) { if (dialogo) pendiente = 'recargar'; else ofrecer('recargar'); } }
+      if (e.recargar) { const nuevo = e.recargar !== urlRecarga; urlRecarga = e.recargar; if (nuevo) { vistaNueva = vistaNueva || Date.now(); if (dialogo) pendiente = 'recargar'; else ofrecer('recargar'); } }
       else if (e.version && versionVista && e.version !== versionVista) { versionVista = e.version; await hayVersionNueva(); }
     } catch (_) { emitir(false); espera = REINTENTO; }
     temporizador = setTimeout(consultar, espera);
@@ -3382,10 +3568,10 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   const versionDe = doc => { const m = /"version":\s*"([^"]*)"/.exec((doc.getElementById('sf-conexion') || {}).textContent || ''); return m ? m[1] : null; };
   setTimeout(() => { bajar().then(doc => { if (!firmas && versionDe(doc) === (SF.version || '')) firmas = firmasDe(doc); }).catch(() => undefined); }, 50);
   temporizador = setTimeout(consultar, 900);
-  window.sfActualizar = { VERSION, trabajo, piezas, planear, cambios, aplicar: ejecutar, ofrecer, aviso, get conectada() { return conectada; }, get pendiente() { return pendiente; } };
+  window.sfActualizar = { VERSION, trabajo, piezas, planear, cambios, aplicar: ejecutar, ofrecer, aviso, irA, get porVer() { return porVer.length; }, get conectada() { return conectada; }, get pendiente() { return pendiente; } };
 })();
 </script>
-<script type="application/json" id="sf-documento">{"titulo": "Software Factory: quien dirige tu orquesta", "tipo": "Documento de visión", "version": "", "tarea": "", "fuente": "claude-code-commander.md", "huella": "b1792944ab04", "skill": "documento_vision", "alResponder": ""}</script>
+<script type="application/json" id="sf-documento">{"titulo": "Software Factory: quien dirige tu orquesta", "tipo": "Documento de visión", "version": "", "tarea": "", "fuente": "claude-code-commander.md", "huella": "26bda95d0f39", "skill": "documento_vision", "alResponder": ""}</script>
 <script data-kit="tools/kit_documentos/comentarios.js">
 /* Comentarios en la página (kit de la SF, tarea 475): en una página conectada, Ctrl+Mayús+clic (o Cmd+Mayús+clic) sobre cualquier punto
  * abre una ventana para escribir un comentario; al enviarlo, llega a Claude por sf_proxy como un mensaje del propietario
@@ -3398,7 +3584,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 (function () {
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
-  const VERSION = '1.5.0', REINTENTO = 5000, MAX = 4000;
+  const VERSION = '1.6.0', REINTENTO = 5000, MAX = 4000;
   const limpio = s => String(s || '').replace(/\s+/g, ' ').trim();
   const corto = (s, n) => { s = limpio(s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
   let meta = {};
@@ -3702,10 +3888,21 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       const d = ev.detail;
       if (d.destino !== 'comentarios' || d.automatico) return;
       const todos = [...enviados, ...pendientes];
-      const c = (d.ref && todos.find(x => x.ref === d.ref)) || [...todos].reverse().find(x => !x.respuesta);
+      const c = (d.ref && todos.find(x => x.ref === d.ref)) || [...todos].reverse().find(x => !x.respuesta) || [...todos].reverse().find(x => x.estado === 'en-curso');
       if (!c) return;
-      c.respuesta = d.texto; plegado.delete(claveDe(c));   // resuelto: sale plegado
+      c.respuesta = d.texto; plegado.delete(claveDe(c));   // resuelto: sale plegado; en curso, abierto
+      // en-curso: viene un cambio; resuelto, o sin estado, resuelto, salvo que ya esté en curso (el aviso con la lista de
+      // cambios no lo resuelve: lo resuelve aplicar la versión nueva).
+      if (d.estado === 'en-curso') { c.estado = 'en-curso'; c.tCurso = Date.now(); } else if (d.estado === 'resuelto' || c.estado !== 'en-curso') delete c.estado;
       guardar(); guardarEnviados(); pintarLista();
+    });
+    // Una versión nueva aplicada (actualizar.js, «sf-actualizada»): lo que estaba «En curso» desde antes de verse esa
+    // versión pasa a «Resuelto». Si llegó y aún no se ha aplicado, sigue «En curso» (tarea 517).
+    document.addEventListener('sf-actualizada', ev => {
+      const vista = (ev.detail && ev.detail.vista) || Date.now();
+      let cambia = false;
+      for (const c of [...enviados, ...pendientes]) if (c.estado === 'en-curso' && (c.tCurso || 0) <= vista) { delete c.estado; plegado.delete(claveDe(c)); cambia = true; }
+      if (cambia) { guardar(); guardarEnviados(); pintarLista(); }
     });
     const donde = c => (c.sitio.seccion.titulo ? c.sitio.seccion.titulo + ' › ' : '') + c.sitio.elemento.tipo + (c.sitio.elemento.texto ? ': ' + corto(c.sitio.elemento.texto, 40) : '');
     // Cada comentario es una tarjeta plegable por su cabecera (estado y texto), como las de las notas: plegada, deja el texto en
@@ -3715,19 +3912,19 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     const claveDe = c => c.ref || String(c.ts);
     function pintarLista() {
       lista.replaceChildren();
-      const todos = [...pendientes.map(c => ({ c, estado: 'Sin enviar' })), ...enviados.slice().reverse().map(c => ({ c, estado: c.respuesta ? 'Resuelto' : 'Enviado' }))];
+      const todos = [...pendientes.map(c => ({ c, estado: 'Sin enviar' })), ...enviados.slice().reverse().map(c => ({ c, estado: !c.respuesta ? 'Enviado' : c.estado === 'en-curso' ? 'En curso' : 'Resuelto' }))];
       ayuda.hidden = todos.length > 0;
       for (const { c, estado } of todos) {
         const li = document.createElement('li'), cab = document.createElement('button'), cuerpo = document.createElement('div');
         li.className = 'sf-cm-fila';
-        const clave = claveDe(c), plegada = plegado.has(clave) ? plegado.get(clave) : !!c.respuesta;
+        const clave = claveDe(c), plegada = plegado.has(clave) ? plegado.get(clave) : !!c.respuesta && c.estado !== 'en-curso';
         li.classList.toggle('plegada', plegada);
         cab.type = 'button'; cab.className = 'sf-cm-item sf-cm-item-cab';
         cab.setAttribute('aria-expanded', String(!plegada));
         cab.title = 'Plegar o desplegar este comentario';
         cab.innerHTML = '<span class="sf-cm-item-linea"><span class="sf-cm-item-estado"></span><span class="nt-flecha" aria-hidden="true"></span></span><span class="sf-cm-item-texto"></span>';
         const chip = cab.querySelector('.sf-cm-item-estado');
-        chip.textContent = estado; chip.classList.add(estado === 'Sin enviar' ? 'sin-enviar' : estado === 'Resuelto' ? 'resuelto' : 'enviado');
+        chip.textContent = estado; chip.classList.add(estado === 'Sin enviar' ? 'sin-enviar' : estado === 'Resuelto' ? 'resuelto' : estado === 'En curso' ? 'en-curso' : 'enviado');
         cab.querySelector('.sf-cm-item-texto').textContent = corto(c.texto, 90);
         cab.addEventListener('click', () => {
           const v = li.classList.toggle('plegada'); plegado.set(clave, v); cab.setAttribute('aria-expanded', String(!v));

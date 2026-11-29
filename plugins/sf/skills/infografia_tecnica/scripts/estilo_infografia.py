@@ -17,8 +17,8 @@ estilo da el mismo archivo.
   detiene.
 - Esquinas del marco: «pagina.esquinas», si está.
 
-Sin estilo.json, los valores por defecto de un tema, como el generador (decisión 323): --tema, el de identidad.json, el
-más cercano al color de sesión del proyecto o «morado», con un aviso.
+Sin estilo.json, los valores por defecto de un tema, como el generador (decisión 323): --tema, el más cercano al color
+de sesión del proyecto o «morado», con un aviso. identidad.json no elige tema: si aún trae «tema», un aviso.
 
 Los colores con significado del modelo (materiales, flujos, avisos, la pantalla del propio producto) no son del estilo y
 no se tocan.
@@ -163,13 +163,15 @@ def main():
         sys.exit(f"No encuentro la infografía: {ruta}")
     ruta_estilo = estilo_proyecto.buscar_estilo(ruta, args.identidad, args.estilo)
     estilo = estilo_proyecto.cargar(ruta_estilo) if ruta_estilo else None
+    ruta_id = buscar_identidad(ruta, args.identidad)
+    identidad = json.loads(ruta_id.read_text(encoding="utf-8")) if ruta_id else {}
+    if estilo_proyecto.aviso_tema_identidad(identidad, ruta_id):
+        print(estilo_proyecto.aviso_tema_identidad(identidad, ruta_id), file=sys.stderr)
     if estilo:
         tema, aviso = estilo_proyecto.tema_del_estilo(estilo, ruta_estilo), ""
         origen = f"el estilo del proyecto v{estilo['version']}"
     else:
-        ruta_id = buscar_identidad(ruta, args.identidad)
-        identidad = json.loads(ruta_id.read_text(encoding="utf-8")) if ruta_id else {}
-        tema, aviso = estilo_proyecto.tema_sin_estilo(ruta, identidad, ruta_id, args.tema)
+        tema, aviso = estilo_proyecto.tema_sin_estilo(ruta, args.tema)
         origen = f"el tema por defecto «{tema.get('nombre', '')}», sin estilo del proyecto"
     v, avisos, errores = valores(tema, estilo)
     if errores and estilo:

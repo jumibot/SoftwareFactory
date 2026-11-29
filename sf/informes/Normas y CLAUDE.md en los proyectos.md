@@ -4,7 +4,6 @@ lema: Las normas, en las skills; // las reglas, sin tocar el CLAUDE.md.
 subtitulo: Cómo se cargan las reglas y la orquestación en los proyectos con el menor cambio en su CLAUDE.md, dónde van las normas que aún están en la memoria y cómo pasa una norma nueva a su skill.
 version: Versión 1.2 · 01/11/2026
 estado: Propuesta · Tarea 211
-portada: oscura
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
 tipo: Informe de análisis

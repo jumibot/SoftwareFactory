@@ -216,7 +216,8 @@ button:disabled { opacity: .45; cursor: default; }
 .metrica { font-size: .875rem !important; color: var(--texto-suave); }
 .metrica strong { display: block; font-family: var(--fuente-titulos); font-size: 2rem; line-height: 1.15; color: var(--primario-texto, var(--primario));
                   font-variant-numeric: tabular-nums; }
-.metricas { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .8rem 1.4rem; margin: .6rem 0 1rem; }
+.metricas { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 13rem)); justify-content: center; gap: 1rem 1.6rem;
+            margin: 1.75rem 0 2rem; text-align: center; }
 .metricas > .metrica { margin: 0; min-width: 0; }
 .columnas { display: grid; gap: 1rem; margin: .6rem 0 .8rem; }
 .columnas.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -610,7 +611,7 @@ dl.faq dd { margin: 0; color: var(--texto); }
   figure:not(.vertical):not(.diagrama):not(.infografia)::before { content: none; }
 }
 </style>
-  <style data-estilo="v6">
+  <style data-estilo="v8">
     code, pre, kbd, .formula { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; } .seccion-titulo::after { display: none; } :root { --esquinas: 6px; } .portada, .menu { border-bottom: 0; } .pie { border-top: 0; } .recuadro:not(.decision) { border-left: 0; border-radius: var(--esquinas, 8px); }
   </style>
   <style data-kit="tools/kit_documentos/herramientas.css">
@@ -1540,7 +1541,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <p>Lo que ya existe resuelve otras partes. Spec Kit ordena el trabajo por especificaciones y funciona con 38 agentes <a class="ref" href="#src-T1" title="Spec Kit, historia">[T1]</a>. Superpowers trae diseño previo, pruebas primero y verificación antes de terminar <a class="ref" href="#src-T2" title="Superpowers">[T2]</a>. BMAD ajusta cuánto se planifica al tamaño del cambio <a class="ref" href="#src-T3" title="BMAD Method">[T3]</a>. Claude Code ya ve las sesiones en segundo plano <a class="ref" href="#src-A1" title="Anthropic · vista de agentes">[A1]</a>. <strong>Ninguno de ellos guarda las decisiones de cada proyecto</strong>, limita lo que se pide revisar a la persona ni lleva lo aprendido en un proyecto a los demás.</p>
 <p>La tesis es construir esa capa de método encima de Claude Code, reutilizando las técnicas de otros y no su flujo <a class="ref" href="#src-M5" title="Decisión «Método propio, técnicas reutilizadas» (9)">[M5]</a>. Se apoya en tres hechos. <strong>Los agentes multiplican el código, pero no las entregas</strong>: +240 % de commits y solo +30 % de versiones publicadas <a class="ref" href="#src-E2" title="NBER, Demirer, Musolff y Yang">[E2]</a>. Lo aprendido en los proyectos anteriores no viajaba: un inventario encontró unas 40 reglas y herramientas generales que se habían quedado en ellos <a class="ref" href="#src-M8" title="Propuesta «Incorporar lo aprendido en proyectos anteriores» (P01)">[M8]</a>. Y la SF ya funciona como plugin en siete proyectos <a class="ref" href="#src-M12" title="Datos del repositorio">[M12]</a>. Falta saber si el método completo lleva un producto de la visión al código con menos coste para la persona, y eso es lo que debe medir la primera fase de <a href="#fases">«Qué debe demostrar»</a>.</p>
 <div class="tarjetas cols-3">
-<article class="tarjeta con-cabecera con-color" style="--c:#be185d;--c-oscuro:#7c103c;--c-borde:#ecbace;--c-suave:#f8e8ef;--c-oscuro-o:#d66f9a;--c-borde-o:#824a68;--c-suave-o:#403249">
+<article class="tarjeta con-cabecera con-color" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/></svg><h3 class="tarjeta-titulo">El límite es la persona</h3></div>
 <div class="tarjeta-cuerpo">
 <p class="etiqueta-tarjeta">Problema medido</p>
@@ -1548,7 +1549,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <p><a class="ref" href="#src-E2" title="NBER, Demirer, Musolff y Yang">[E2]</a></p>
 </div>
 </article>
-<article class="tarjeta con-cabecera con-color" style="--c:#a6501a;--c-oscuro:#6c3411;--c-borde:#e4caba;--c-suave:#f6eee8;--c-oscuro-o:#be8059;--c-borde-o:#755345;--c-suave-o:#3c343f">
+<article class="tarjeta con-cabecera con-color" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><h3 class="tarjeta-titulo">Lo aprendido no viaja</h3></div>
 <div class="tarjeta-cuerpo">
 <p class="etiqueta-tarjeta">Problema observado</p>
@@ -1556,7 +1557,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <p><a class="ref" href="#src-M8" title="Propuesta «Incorporar lo aprendido en proyectos anteriores» (P01)">[M8]</a></p>
 </div>
 </article>
-<article class="tarjeta con-cabecera con-color" style="--c:#1f7a7a;--c-oscuro:#144f4f;--c-borde:#bcd7d7;--c-suave:#e9f2f2;--c-oscuro-o:#579b9b;--c-borde-o:#3c6269;--c-suave-o:#2b394a">
+<article class="tarjeta con-cabecera con-color" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="7" r="2.2"/><path d="M6 7.2v9.6M18 9.2c0 5-12 3-12 7.6"/></svg><h3 class="tarjeta-titulo">Retomar cuesta</h3></div>
 <div class="tarjeta-cuerpo">
 <p class="etiqueta-tarjeta">Consecuencia</p>
@@ -1580,19 +1581,19 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 
 <h3>Qué lleva el plugin</h3>
 <div class="tarjetas cols-3">
-<article class="tarjeta con-cabecera con-color" style="--c:#1f7a7a;--c-oscuro:#144f4f;--c-borde:#bcd7d7;--c-suave:#e9f2f2;--c-oscuro-o:#579b9b;--c-borde-o:#3c6269;--c-suave-o:#2b394a">
+<article class="tarjeta con-cabecera con-color" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M8 13h8M8 17h6"/></svg><h4 class="tarjeta-titulo">Skills</h4></div>
 <div class="tarjeta-cuerpo">
 <p>El método por fases, la orquestación del agente principal, el ciclo de las tareas, la incorporación de proyectos y una skill por tipo de documento y por fase: interfaz, definición técnica, diagramas e infografías.</p>
 </div>
 </article>
-<article class="tarjeta con-cabecera con-color" style="--c:#a6501a;--c-oscuro:#6c3411;--c-borde:#e4caba;--c-suave:#f6eee8;--c-oscuro-o:#be8059;--c-borde-o:#755345;--c-suave-o:#3c343f">
+<article class="tarjeta con-cabecera con-color" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M19 9h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-3-3h-3"/></svg><h4 class="tarjeta-titulo">Mod y panel</h4></div>
 <div class="tarjeta-cuerpo">
 <p>Una columna junto a la conversación con las tareas en curso, la cola, lo que espera prueba y las propuestas. Entrega las reglas a cada sesión y bloquea las escrituras en otro proyecto.</p>
 </div>
 </article>
-<article class="tarjeta con-cabecera con-color" style="--c:#1f812d;--c-oscuro:#14541d;--c-borde:#bcd9c0;--c-suave:#e9f2ea;--c-oscuro-o:#57a062;--c-borde-o:#3c654a;--c-suave-o:#2b3a40">
+<article class="tarjeta con-cabecera con-color" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg><h4 class="tarjeta-titulo">Herramientas</h4></div>
 <div class="tarjeta-cuerpo">
 <p><code>cola.py</code>, único escritor de la cola, con copia e historial; el generador de documentos con el estilo de cada proyecto; la revisión de datos privados antes de publicar.</p>
@@ -2061,7 +2062,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </tr>
 </tbody>
 </table></div></details></main>
-  <footer class="pie"><p>SoftwareFactory · Documento fundacional · Versión 0.6 · 29/11/2026 · Borrador sin preguntas abiertas · Documento de proyecto</p><p>Software Factory · Documento fundacional de SoftwareFactory. Diferencia hechos publicados, objetivos de diseño y supuestos. Las decisiones las toma el propietario de la Software Factory.</p><p class="procedencia">Generado el 29/11/2026 12:55 · fuente fundacional-softwarefactory.md · huella befd826fbd00 · commit a29b126 (con cambios sin commit) · estilo v6</p></footer>
+  <footer class="pie"><p>SoftwareFactory · Documento fundacional · Versión 0.6 · 29/11/2026 · Borrador sin preguntas abiertas · Documento de proyecto</p><p>Software Factory · Documento fundacional de SoftwareFactory. Diferencia hechos publicados, objetivos de diseño y supuestos. Las decisiones las toma el propietario de la Software Factory.</p><p class="procedencia">Generado el 29/11/2026 13:29 · fuente fundacional-softwarefactory.md · huella f2c73e629f6c · commit a6f6123 · estilo v8</p></footer>
 </div>
 <script data-kit="skills/crear_documentos/assets/plegado.js">
 /* Secciones y tarjetas plegables de los documentos del generador común (skill crear_documentos).
@@ -3715,7 +3716,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   window.addEventListener('beforeprint', () => document.querySelectorAll('.sf-aura').forEach(e => e.remove()));
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
-  const VERSION = '1.2.0', CADA = 4000, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
+  const VERSION = '1.3.0', CADA = 4000, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
   const CLAVE_POS = 'sf-posicion:' + SF.ruta, CLAVE_REC = 'sf-recargada:' + SF.ruta, CLAVE_COM = 'sf-comentario-enviado:' + SF.ruta;
   // Lo que no se puede reinicializar sin más (scripts propios, lector de libros, escenas, lienzos): recarga entera.
   const SIN_REINICIO = 'script, .lector, .escena, canvas, iframe, video';
@@ -3774,7 +3775,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   function partesDe(cont, out) {
     for (const el of cont.children) {
       if (el.matches('div.tarjetas, details.subseccion, details.subsubseccion')) { partesDe(el, out); continue; }
-      if (el.matches('script, style')) continue;
+      if (el.matches('script, style, .pregunta-aplicada')) continue;  // el ancla de una pregunta que ya no sale (decisión 511)
       const tipo = tipoDe(el), c = el.cloneNode(true);
       c.removeAttribute('open'); c.querySelectorAll('[open]').forEach(x => x.removeAttribute('open'));
       const id = el.id || (el.tagName === 'SUMMARY' && el.parentElement.id ? el.parentElement.id : '');
@@ -3796,7 +3797,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     const emparejar = misma => { for (const x of n.slice()) { const y = v.find(z => misma(z, x)); if (y) { quitar(v, y); quitar(n, x); cambia.push(x); } } };
     emparejar((a, b) => a.id && a.id === b.id);
     emparejar((a, b) => a.tipo === b.tipo && a.nombre && a.nombre === b.nombre);
-    emparejar((a, b) => a.tipo === b.tipo);
+    emparejar((a, b) => a.tipo === b.tipo && !(a.id && b.id));  // dos con id distinto son dos cosas: una sale y otra entra
     cambia.sort((a, b) => nuevas.indexOf(a) - nuevas.indexOf(b));
     return { cambia, entra: n, sale: v };
   }
@@ -4212,7 +4213,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   window.sfActualizar = { VERSION, trabajo, piezas, planear, cambios, aplicar: ejecutar, ofrecer, aviso, irA, get porVer() { return porVer.length; }, get conectada() { return conectada; }, get pendiente() { return pendiente; } };
 })();
 </script>
-<script type="application/json" id="sf-documento">{"titulo": "SoftwareFactory", "tipo": "Documento fundacional", "version": "0.6", "tarea": "", "fuente": "fundacional-softwarefactory.md", "huella": "befd826fbd00", "skill": "documento_fundacional", "alResponder": ""}</script>
+<script type="application/json" id="sf-documento">{"titulo": "SoftwareFactory", "tipo": "Documento fundacional", "version": "0.6", "tarea": "", "fuente": "fundacional-softwarefactory.md", "huella": "f2c73e629f6c", "skill": "documento_fundacional", "alResponder": ""}</script>
 <script data-kit="tools/kit_documentos/comentarios.js">
 /* Comentarios en la página (kit de la SF, tarea 475): en una página conectada, Ctrl+Mayús+clic (o Cmd+Mayús+clic) sobre cualquier punto
  * abre una ventana para escribir un comentario; al enviarlo, llega a Claude por sf_proxy como un mensaje del propietario

@@ -216,7 +216,8 @@ button:disabled { opacity: .45; cursor: default; }
 .metrica { font-size: .875rem !important; color: var(--texto-suave); }
 .metrica strong { display: block; font-family: var(--fuente-titulos); font-size: 2rem; line-height: 1.15; color: var(--primario-texto, var(--primario));
                   font-variant-numeric: tabular-nums; }
-.metricas { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .8rem 1.4rem; margin: .6rem 0 1rem; }
+.metricas { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 13rem)); justify-content: center; gap: 1rem 1.6rem;
+            margin: 1.75rem 0 2rem; text-align: center; }
 .metricas > .metrica { margin: 0; min-width: 0; }
 .columnas { display: grid; gap: 1rem; margin: .6rem 0 .8rem; }
 .columnas.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -610,7 +611,7 @@ dl.faq dd { margin: 0; color: var(--texto); }
   figure:not(.vertical):not(.diagrama):not(.infografia)::before { content: none; }
 }
 </style>
-  <style data-estilo="v6">
+  <style data-estilo="v8">
     code, pre, kbd, .formula { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; } .seccion-titulo::after { display: none; } :root { --esquinas: 6px; } .portada, .menu { border-bottom: 0; } .pie { border-top: 0; } .recuadro:not(.decision) { border-left: 0; border-radius: var(--esquinas, 8px); }
   </style>
   <style data-kit="tools/kit_documentos/herramientas.css">
@@ -1542,25 +1543,25 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <p>Las mejoras de la SF llegan en versiones nuevas del plugin: el panel avisa cuando hay una más nueva que la instalada, y ACTUALIZAR la instala (en «Actualizar la SF»).</p></div></details><details class="seccion" id="la-sf-el-claude-md-y-las-memorias"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">02</span> La SF, el CLAUDE.md y las memorias</h2></summary><div class="seccion-cuerpo"><p class="entradilla">La SF no interfiere en tu proyecto. Esto es lo que no toca, lo que solo añade y cómo se las apaña para no estorbar.</p>
 <details id="lo-que-no-hace" class="subseccion" open><summary class="subseccion-summary">Lo que no hace</summary>
 <div class="tarjetas cols-2">
-<article class="tarjeta con-cabecera con-color" style="--c:#1f7a7a;--c-oscuro:#144f4f;--c-borde:#bcd7d7;--c-suave:#e9f2f2;--c-oscuro-o:#579b9b;--c-borde-o:#3c6269;--c-suave-o:#2b394a">
+<article class="tarjeta con-cabecera con-color" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><h4 class="tarjeta-titulo">No añade nada de la SF a tu CLAUDE.md</h4></div>
 <div class="tarjeta-cuerpo">
 <p>Sus reglas no se copian ni se importan en él. Si el proyecto no tiene <code>CLAUDE.md</code>, se crea solo con el título y la descripción.</p>
 </div>
 </article>
-<article class="tarjeta con-cabecera con-color" style="--c:#1f7a7a;--c-oscuro:#144f4f;--c-borde:#bcd7d7;--c-suave:#e9f2f2;--c-oscuro-o:#579b9b;--c-borde-o:#3c6269;--c-suave-o:#2b394a">
+<article class="tarjeta con-cabecera con-color" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><h4 class="tarjeta-titulo">No toca el CLAUDE.md global ni lo demás de ~/.claude</h4></div>
 <div class="tarjeta-cuerpo">
 <p>No sin tu OK. Lo único que guarda ahí, en <code>~/.claude/sf/</code>, es su propio estado.</p>
 </div>
 </article>
-<article class="tarjeta con-cabecera con-color" style="--c:#1f7a7a;--c-oscuro:#144f4f;--c-borde:#bcd7d7;--c-suave:#e9f2f2;--c-oscuro-o:#579b9b;--c-borde-o:#3c6269;--c-suave-o:#2b394a">
+<article class="tarjeta con-cabecera con-color" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><h4 class="tarjeta-titulo">No escribe en las memorias de Claude</h4></div>
 <div class="tarjeta-cuerpo">
 <p>Lo que la SF recuerda entre sesiones está dentro del proyecto, en <code>.sf/</code> y <code>sf/</code>, no en las memorias.</p>
 </div>
 </article>
-<article class="tarjeta con-cabecera con-color" style="--c:#1f7a7a;--c-oscuro:#144f4f;--c-borde:#bcd7d7;--c-suave:#e9f2f2;--c-oscuro-o:#579b9b;--c-borde-o:#3c6269;--c-suave-o:#2b394a">
+<article class="tarjeta con-cabecera con-color" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><h4 class="tarjeta-titulo">Solo añade lo suyo, en sitios propios</h4></div>
 <div class="tarjeta-cuerpo">
 <p>Dos carpetas propias, <code>.sf/</code> y <code>sf/</code>, que viajan con el proyecto. Tu código y tus documentos se quedan donde están. La lista completa, en «Incorporación de un proyecto a la SF».</p>
@@ -1583,13 +1584,13 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </ul>
 <p><strong>Lo útil para otros va al plugin, no a las memorias.</strong> Una regla, preferencia o mejora que sirva a otros usuarios de la SF no se guarda en la memoria de Claude ni en tu <code>CLAUDE.md</code>, que solo se ven en esa carpeta y en esa máquina: va a una pieza del plugin o, desde otro proyecto, Claude dice en una línea que es de la SF. La memoria queda para lo propio del usuario o de la sesión.</p>
 <div class="tarjetas cols-2">
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#1f7a7a;--c-oscuro:#144f4f;--c-borde:#bcd7d7;--c-suave:#e9f2f2;--c-oscuro-o:#579b9b;--c-borde-o:#3c6269;--c-suave-o:#2b394a">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg><h4 class="tarjeta-titulo">Qué lee Claude antes de incorporar</h4></summary>
 <div class="tarjeta-cuerpo">
 <p>El <code>CLAUDE.md</code> entero, <code>.claude/CLAUDE.md</code> y <code>CLAUDE.local.md</code> si los hay; <code>AGENTS.md</code>, <code>CONTRIBUTING.md</code>, las reglas, los ganchos y los permisos de <code>.claude/</code> y de git; y lo que el README diga de cómo se trabaja. Solo lee: no cambia nada. El <code>CLAUDE.md</code> global no está en esa lista.</p>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#1f7a7a;--c-oscuro:#144f4f;--c-borde:#bcd7d7;--c-suave:#e9f2f2;--c-oscuro-o:#579b9b;--c-borde-o:#3c6269;--c-suave-o:#2b394a">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="7" r="2.2"/><path d="M6 7.2v9.6M18 9.2c0 5-12 3-12 7.6"/></svg><h4 class="tarjeta-titulo">Al poner al día un proyecto antiguo</h4></summary>
 <div class="tarjeta-cuerpo">
 <p>Se borra la copia <code>.sf/claude-sf.md</code> y se quita del <code>CLAUDE.md</code> su línea de importación <code>@.sf/claude-sf.md</code>, sin tocar lo demás. Mientras la línea siga, el mod entrega solo las reglas del agente principal, para no dar las reglas dos veces, y el panel avisa de que el proyecto va atrasado.</p>
@@ -1606,37 +1607,37 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <details id="skills" class="subseccion" open><summary class="subseccion-summary">Skills</summary>
 <p><strong>Finalidad común: que Claude trabaje según el método.</strong> Son conocimiento e instrucciones que Claude carga cuando la tarea lo pide: qué hacer en cada fase, cómo hacerlo y con qué plantillas y herramientas. No hacen nada por sí solas; actúan a través del trabajo de Claude. Salvo <code>sf:comprobar_instalacion</code>, son internas: no salen en el menú <code>/</code>, para no llenarlo, y Claude las carga cuando tocan.</p>
 <div class="tarjetas cols-2">
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#1f7a7a;--c-oscuro:#144f4f;--c-borde:#bcd7d7;--c-suave:#e9f2f2;--c-oscuro-o:#579b9b;--c-borde-o:#3c6269;--c-suave-o:#2b394a">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M8 13h8M8 17h6"/></svg><h4 class="tarjeta-titulo">Metodología</h4></summary>
 <div class="tarjeta-cuerpo">
 <p>Cómo se desarrolla un proyecto: fases, devslices, kanban, estructura, tipos de tarea y pruebas. Con ella viaja la guía común de los esquemas SVG.</p>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#1f7a7a;--c-oscuro:#144f4f;--c-borde:#bcd7d7;--c-suave:#e9f2f2;--c-oscuro-o:#579b9b;--c-borde-o:#3c6269;--c-suave-o:#2b394a">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M19 9h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-3-3h-3"/></svg><h4 class="tarjeta-titulo">Orquestación</h4></summary>
 <div class="tarjeta-cuerpo">
 <p>Las reglas del agente principal: qué hacer con cada mensaje del propietario, el foco, la cola, los subagentes, la prueba y el cierre, y cómo preguntar y escribir. La entrega el mod entera.</p>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#1f7a7a;--c-oscuro:#144f4f;--c-borde:#bcd7d7;--c-suave:#e9f2f2;--c-oscuro-o:#579b9b;--c-borde-o:#3c6269;--c-suave-o:#2b394a">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="7" r="2.2"/><path d="M6 7.2v9.6M18 9.2c0 5-12 3-12 7.6"/></svg><h4 class="tarjeta-titulo">Flujo, incorporación y configuración</h4></summary>
 <div class="tarjeta-cuerpo">
 <p><code>sf:flujo_tareas</code> lleva el ciclo de las tareas con <code>cola.py</code>; <code>sf:incorporar_proyecto_a_sf</code> prepara un proyecto; <code>sf:configurar_proyecto</code> cambia su configuración (<code>/sf_config</code>); <code>sf:comprobar_instalacion</code> revisa el equipo.</p>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#a6501a;--c-oscuro:#6c3411;--c-borde:#e4caba;--c-suave:#f6eee8;--c-oscuro-o:#be8059;--c-borde-o:#755345;--c-suave-o:#3c343f">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M8 13h8M8 17h6"/></svg><h4 class="tarjeta-titulo">Documentos</h4></summary>
 <div class="tarjeta-cuerpo">
 <p><code>sf:crear_documentos</code> es lo común: el generador único <code>.md</code> → HTML, el catálogo de recursos, el estilo del proyecto, el respaldo y la comprobación. Encima, una skill por tipo: <code>documento_vision</code> (también los explicativos), <code>documento_fundacional</code> e <code>informe_deliberativa</code>.</p>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#a6501a;--c-oscuro:#6c3411;--c-borde:#e4caba;--c-suave:#f6eee8;--c-oscuro-o:#be8059;--c-borde-o:#755345;--c-suave-o:#3c343f">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg><h4 class="tarjeta-titulo">Estilo y diagramas</h4></summary>
 <div class="tarjeta-cuerpo">
 <p><code>sf:fijar_estilo</code> fija y afina el estilo de los documentos del proyecto, con muestras. <code>sf:diagramas</code> dibuja los diagramas desde datos (<code>.diagrama</code>), con la estética de diagram-design y su comprobación.</p>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#1f7a7a;--c-oscuro:#144f4f;--c-borde:#bcd7d7;--c-suave:#e9f2f2;--c-oscuro-o:#579b9b;--c-borde-o:#3c6269;--c-suave-o:#2b394a">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg><h4 class="tarjeta-titulo">Fases del método</h4></summary>
 <div class="tarjeta-cuerpo">
 <p><code>sf:diseno_interfaz</code>, <code>sf:definicion_tecnica</code> e <code>sf:infografia_tecnica</code>, para la interfaz, la técnica y las infografías 3D de un producto.</p>
@@ -1651,19 +1652,19 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <p><strong>El repositorio no se elige</strong> («La SF gestiona el repositorio a su manera: la incorporación no lo deja a elección»). Las ramas <code>develop</code> y <code>main</code>, una rama por tarea, el remoto en GitHub, los commits de Claude y la versión con su tag son fijos. Claude lo explica una sola vez, en palabras llanas, y pregunta si se trabaja así; con un no, para sin cambiar nada. Lo demás se detecta y se confirma (idioma, formato y firma de los commits, remoto, rama de publicación y manifiestos) o se elige (metodología y kanban). El color no se pregunta.</p>
 <p><strong>Los pasos, en el panel.</strong> Mientras dura, el panel enseña bajo la bienvenida cada paso con su respuesta, el actual resaltado y los que faltan atenuados, desde «Plugin» hasta «Comprobación». Claude lo anota fuera del proyecto. Lo respondido no se pierde: si el turno acaba, queda en pausa con «Continuar» y «Abandonar»; si se borra a medias, se guarda aparte para recuperarlo.</p>
 <div class="tarjetas cols-3">
-<article class="tarjeta con-cabecera con-color" style="--c:#1f7a7a;--c-oscuro:#144f4f;--c-borde:#bcd7d7;--c-suave:#e9f2f2;--c-oscuro-o:#579b9b;--c-borde-o:#3c6269;--c-suave-o:#2b394a">
+<article class="tarjeta con-cabecera con-color" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><h4 class="tarjeta-titulo">Plugin</h4></div>
 <div class="tarjeta-cuerpo">
 <p>Antes de cualquier pregunta, Claude comprueba la versión del plugin: si hay una más nueva, la instala con el OK del propietario y, si basta recargar, el mod recarga los plugins solo y Claude sigue la incorporación sin que nadie escriba nada.</p>
 </div>
 </article>
-<article class="tarjeta con-cabecera con-color" style="--c:#1f7a7a;--c-oscuro:#144f4f;--c-borde:#bcd7d7;--c-suave:#e9f2f2;--c-oscuro-o:#579b9b;--c-borde-o:#3c6269;--c-suave-o:#2b394a">
+<article class="tarjeta con-cabecera con-color" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg><h4 class="tarjeta-titulo">Reglas del proyecto</h4></div>
 <div class="tarjeta-cuerpo">
 <p>Antes de los menús, Claude lee el <code>CLAUDE.md</code> y las demás reglas que el proyecto se da, y dice qué choca con cómo trabaja la SF. Lo del repositorio se adapta al aceptar; lo demás se propone después, una cosa cada vez.</p>
 </div>
 </article>
-<article class="tarjeta con-cabecera con-color" style="--c:#1f7a7a;--c-oscuro:#144f4f;--c-borde:#bcd7d7;--c-suave:#e9f2f2;--c-oscuro-o:#579b9b;--c-borde-o:#3c6269;--c-suave-o:#2b394a">
+<article class="tarjeta con-cabecera con-color" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M19 9h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-3-3h-3"/></svg><h4 class="tarjeta-titulo">Los menús</h4></div>
 <div class="tarjeta-cuerpo">
 <p>Repositorio, identidad y convenciones, por este orden y de hasta cuatro preguntas. Lo que se detecta sin duda no se pregunta: se enseña en el resumen antes del OK.</p>
@@ -1672,7 +1673,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </div>
 <p><strong>La SF interfiere lo mínimo en un proyecto ya empezado.</strong> Añade lo suyo en carpetas propias, cambia solo lo que no puede dejar como está, con tu OK, y no toca el resto. Antes de aplicar nada, Claude te enseña la lista, con para qué sirve cada cosa, y espera tu OK.</p>
 <div class="tarjetas cols-3">
-<article class="tarjeta con-cabecera con-color" style="--c:#1f7a7a;--c-oscuro:#144f4f;--c-borde:#bcd7d7;--c-suave:#e9f2f2;--c-oscuro-o:#579b9b;--c-borde-o:#3c6269;--c-suave-o:#2b394a">
+<article class="tarjeta con-cabecera con-color" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><h4 class="tarjeta-titulo">Lo que añade la SF</h4></div>
 <div class="tarjeta-cuerpo">
 <ul>
@@ -1686,7 +1687,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </ul>
 </div>
 </article>
-<article class="tarjeta con-cabecera con-color" style="--c:#1f7a7a;--c-oscuro:#144f4f;--c-borde:#bcd7d7;--c-suave:#e9f2f2;--c-oscuro-o:#579b9b;--c-borde-o:#3c6269;--c-suave-o:#2b394a">
+<article class="tarjeta con-cabecera con-color" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M8 13h8M8 17h6"/></svg><h4 class="tarjeta-titulo">Lo que cambia, con tu OK</h4></div>
 <div class="tarjeta-cuerpo">
 <ul>
@@ -1697,7 +1698,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </ul>
 </div>
 </article>
-<article class="tarjeta con-cabecera con-color" style="--c:#1f7a7a;--c-oscuro:#144f4f;--c-borde:#bcd7d7;--c-suave:#e9f2f2;--c-oscuro-o:#579b9b;--c-borde-o:#3c6269;--c-suave-o:#2b394a">
+<article class="tarjeta con-cabecera con-color" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><h4 class="tarjeta-titulo">Lo que no toca</h4></div>
 <div class="tarjeta-cuerpo">
 <ul>
@@ -1881,37 +1882,37 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <p><strong>Publicar una versión del proyecto.</strong> Se desarrolla en <code>develop</code>; <code>main</code>, o la rama de publicación que diga la configuración, es lo que se publica. <strong>RELEASE</strong> ofrece con el primer clic las tres versiones siguientes y confirma la elegida con el segundo, avisando de las tareas que quedan en observación. Antes de tocar nada revisa lo que sale: con el remoto público, algo nuevo con un secreto, un dato personal o un archivo interno para la publicación; lo ya subido se enseña y se publica si se vuelve a pulsar en 10 minutos. Después sube la versión de los manifiestos en un commit «vX.Y.Z» en <code>develop</code>, pasa <code>develop</code> a <code>main</code> por fast-forward, la marca con el tag y hace push de las dos ramas y el tag. Si algo no está en orden, no publica y dice cómo arreglarlo. Cómo se llevan las ramas, los commits y las versiones, con sus porqués, está en <a href="como-maneja-el-repositorio-la-software-factory.html">Cómo maneja el repositorio la Software Factory</a>.</p>
 <p><strong>Lo que es de la SF.</strong> En un proyecto solo se anotan propuestas de ese proyecto («Un proyecto solo anota propuestas suyas»). Si algo de la SF falla, sobra o falta, Claude lo dice en una línea y no lo anota en el proyecto: la mejora se lleva a la SF aparte, como se cuenta en <a href="como-se-desarrolla-la-software-factory.html">Cómo se desarrolla la Software Factory</a>.</p></div></details><details class="seccion" id="documentos-del-proyecto"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">10</span> Documentos del proyecto</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Todos los documentos de un proyecto bajo la SF salen de un <strong>generador único</strong> y determinista, con el <strong>estilo del proyecto</strong> («Un solo generador determinista con el estilo del proyecto»). Cada tipo de documento pone solo lo suyo en su skill: un <code>perfil.json</code> con los recursos que usa y un envoltorio de pocas líneas. También el índice de las decisiones sale de él.</p>
 <div class="tarjetas cols-2">
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#a6501a;--c-oscuro:#6c3411;--c-borde:#e4caba;--c-suave:#f6eee8;--c-oscuro-o:#be8059;--c-borde-o:#755345;--c-suave-o:#3c343f">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg><h4 class="tarjeta-titulo">El estilo del proyecto</h4></summary>
 <div class="tarjeta-cuerpo">
 <p>Todo el aspecto vive en <code>docs/identidad/estilo.json</code>, junto a <code>identidad.json</code>: identidad y logo, colores, letra, portada, secciones, página, recuadros, lectura, diagramas (sus ajustes y su marco, que <code>diagramas.marco: no</code> quita) y la infografía aparte. El <code>.md</code> no fija el aspecto: solo cómo se lee («El aspecto lo fija solo el estilo; cada documento fija cómo se lee»). Sin estilo, el generador sale del paso con un tema elegido por el color del proyecto y lo avisa.</p>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#a6501a;--c-oscuro:#6c3411;--c-borde:#e4caba;--c-suave:#f6eee8;--c-oscuro-o:#be8059;--c-borde-o:#755345;--c-suave-o:#3c343f">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><h4 class="tarjeta-titulo">Fijar el estilo</h4></summary>
 <div class="tarjeta-cuerpo">
 <p>Lo escribe solo <code>sf:fijar_estilo</code>: parte de una de las seis muestras con nombre (sereno, desenfadado, técnico, institucional, sobrio y editorial) o de una séptima, el estilo actual del proyecto (sin él, con su color), enseña muestras del mismo documento y afina en vueltas; cada vuelta aceptada respalda la anterior, sube la versión y anota el historial. También puede generar el catálogo de temas en miniatura, en claro y en oscuro.</p>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#a6501a;--c-oscuro:#6c3411;--c-borde:#e4caba;--c-suave:#f6eee8;--c-oscuro-o:#be8059;--c-borde-o:#755345;--c-suave-o:#3c343f">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/></svg><h4 class="tarjeta-titulo">Contraste y modo oscuro</h4></summary>
 <div class="tarjeta-cuerpo">
 <p>Antes de generar, el generador se detiene si un texto baja de 4,5:1 (3:1 el grande) y solo avisa de un borde o una línea por debajo de 3:1. Un color primario claro, como el amarillo, se sostiene con colores derivados. El modo oscuro de «Lectura» aplica la paleta oscura del estilo, derivada si el tema no la trae, sin invertir la página.</p>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#a6501a;--c-oscuro:#6c3411;--c-borde:#e4caba;--c-suave:#f6eee8;--c-oscuro-o:#be8059;--c-borde-o:#755345;--c-suave-o:#3c343f">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="7" r="2.2"/><path d="M6 7.2v9.6M18 9.2c0 5-12 3-12 7.6"/></svg><h4 class="tarjeta-titulo">Diagramas: lo que se pide</h4></summary>
 <div class="tarjeta-cuerpo">
 <p>Un diagrama se escribe como datos en un <code>.diagrama</code> y el <code>.md</code> lo nombra en una línea. Antes, quien conoce el tema escribe su petición, en un <code>.peticion.md</code> al lado: el objetivo, el concepto, los puntos clave, los actores, un glosario que inspira los rótulos sin obligar, lo exterior y las dudas. Después concreta las carpetas, lo que va en cada una y los flujos, sin pensar en el dibujo. Cada caja, un verbo y un objeto, con las palabras del lector. El generador protege la idea: avisa con más de ocho cajas o con un código o una cifra en un rótulo, que van a las fichas.</p>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#a6501a;--c-oscuro:#6c3411;--c-borde:#e4caba;--c-suave:#f6eee8;--c-oscuro-o:#be8059;--c-borde-o:#755345;--c-suave-o:#3c343f">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="7" r="2.2"/><path d="M6 7.2v9.6M18 9.2c0 5-12 3-12 7.6"/></svg><h4 class="tarjeta-titulo">Diagramas: cómo se dibujan</h4></summary>
 <div class="tarjeta-cuerpo">
 <p>El generador solo dibuja lo concretado: cada carpeta, caja y flecha una vez y en su carpeta; si no lo consigue, es un fallo de la skill, no se cambian los datos. Las carpetas empiezan cerradas y cada una se abre en su sitio sin mover las demás. La horizontal sale siempre que hay ancho; con carpetas, vista a vista, y si pasa de 960 px, con scroll lateral y la vertical por defecto. Lo exterior va junto a su caja, con flecha corta, y la entrada que arranca el flujo, encima de la primera. Una decisión lleva el «sí» recto o sus dos salidas centradas debajo. Las cajas de un tipo miden lo mismo, y las flechas no comparten tramo ni pasan bajo otra caja, con aire hasta los bordes.</p>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#a6501a;--c-oscuro:#6c3411;--c-borde:#e4caba;--c-suave:#f6eee8;--c-oscuro-o:#be8059;--c-borde-o:#755345;--c-suave-o:#3c343f">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg><h4 class="tarjeta-titulo">Diagramas: lectura y recorrido</h4></summary>
 <div class="tarjeta-cuerpo">
 <p>Al acabar, un subagente que solo ve el dibujo en texto lo explica en dos frases: la lectura en frío. Si no coincide con el concepto, se rehacen los rótulos. El comprobador mira solapes, flechas cortadas, contraste y letra mínima, a 375 y a 1440 px. En la página, cada nodo abre su ficha al pulsarlo, y «Recorrer paso a paso» lleva por el flujo con ← y →, contando qué pasa en cada paso.</p>
@@ -1940,7 +1941,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <dt>¿Cómo se dibuja un diagrama?</dt><dd>La skill <code>sf:diagramas</code>; nunca ASCII ni mermaid</dd>
 <dt>¿Cómo se desarrolla la propia SF?</dt><dd><a href="como-se-desarrolla-la-software-factory.html">Cómo se desarrolla la Software Factory</a></dd>
 </dl></div></details></main>
-  <footer class="pie"><p>SoftwareFactory · Documento explicativo · 29-11-2026 · sf 2.0.3</p><p class="procedencia">Generado el 29/11/2026 13:24 · fuente como-funciona-la-software-factory.md · huella 24e3293c55eb · commit 7d7bbca (con cambios sin commit) · estilo v6</p></footer>
+  <footer class="pie"><p>SoftwareFactory · Documento explicativo · 29-11-2026 · sf 2.0.3</p><p class="procedencia">Generado el 29/11/2026 13:29 · fuente como-funciona-la-software-factory.md · huella 24e3293c55eb · commit 7814f94 · estilo v8</p></footer>
 </div>
 <script data-kit="skills/crear_documentos/assets/plegado.js">
 /* Secciones y tarjetas plegables de los documentos del generador común (skill crear_documentos).
@@ -3721,7 +3722,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   window.addEventListener('beforeprint', () => document.querySelectorAll('.sf-aura').forEach(e => e.remove()));
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
-  const VERSION = '1.2.0', CADA = 4000, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
+  const VERSION = '1.3.0', CADA = 4000, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
   const CLAVE_POS = 'sf-posicion:' + SF.ruta, CLAVE_REC = 'sf-recargada:' + SF.ruta, CLAVE_COM = 'sf-comentario-enviado:' + SF.ruta;
   // Lo que no se puede reinicializar sin más (scripts propios, lector de libros, escenas, lienzos): recarga entera.
   const SIN_REINICIO = 'script, .lector, .escena, canvas, iframe, video';
@@ -3780,7 +3781,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   function partesDe(cont, out) {
     for (const el of cont.children) {
       if (el.matches('div.tarjetas, details.subseccion, details.subsubseccion')) { partesDe(el, out); continue; }
-      if (el.matches('script, style')) continue;
+      if (el.matches('script, style, .pregunta-aplicada')) continue;  // el ancla de una pregunta que ya no sale (decisión 511)
       const tipo = tipoDe(el), c = el.cloneNode(true);
       c.removeAttribute('open'); c.querySelectorAll('[open]').forEach(x => x.removeAttribute('open'));
       const id = el.id || (el.tagName === 'SUMMARY' && el.parentElement.id ? el.parentElement.id : '');
@@ -3802,7 +3803,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     const emparejar = misma => { for (const x of n.slice()) { const y = v.find(z => misma(z, x)); if (y) { quitar(v, y); quitar(n, x); cambia.push(x); } } };
     emparejar((a, b) => a.id && a.id === b.id);
     emparejar((a, b) => a.tipo === b.tipo && a.nombre && a.nombre === b.nombre);
-    emparejar((a, b) => a.tipo === b.tipo);
+    emparejar((a, b) => a.tipo === b.tipo && !(a.id && b.id));  // dos con id distinto son dos cosas: una sale y otra entra
     cambia.sort((a, b) => nuevas.indexOf(a) - nuevas.indexOf(b));
     return { cambia, entra: n, sale: v };
   }

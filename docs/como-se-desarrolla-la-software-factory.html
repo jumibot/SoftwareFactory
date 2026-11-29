@@ -82,7 +82,15 @@ strong { font-weight: 650; }
 .portada.compacta { padding: clamp(1rem, 2.4vw, 1.5rem) 0 1rem; }
 .compacta .titular { margin: 0 0 .45rem; }
 .compacta .portada-linea { margin: 0 0 .4rem; }
-.portada-datos { font-size: .8125rem; color: var(--texto-suave); margin: 0 0 .55rem; }
+/* El estado (decisión 486): la «version» de la cabecera, pequeña y tenue arriba a la derecha, en el aire de la portada
+ * y no en una línea suya; con el historial como enlace. El aire de arriba crece lo justo para que quepa (móvil, compacta). */
+.portada-dentro { position: relative; }
+.portada:has(.portada-estado), .portada.compacta:has(.portada-estado) { padding-top: max(1.65rem, clamp(1.4rem, 3vw, 2.2rem)); }
+.portada-estado { position: absolute; right: 0; bottom: calc(100% + .4rem); max-width: 100%; margin: 0; font-size: .75rem;
+                  line-height: 1; color: var(--texto-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+                  font-variant-numeric: tabular-nums; }
+.portada .portada-estado a { color: inherit; text-decoration: underline dotted; text-underline-offset: 2px; }
+.oscura .portada-estado { color: var(--tenue); }
 .compacta .idea p { margin: 0 0 .3rem; }
 .datos-version { margin: 1.4rem 0 0; font-size: .875rem; color: var(--texto-suave); }
 .datos-version span { display: block; color: var(--texto-tenue); font-size: .8125rem; margin-top: .15rem; }
@@ -208,10 +216,21 @@ button:disabled { opacity: .45; cursor: default; }
 .metrica { font-size: .875rem !important; color: var(--texto-suave); }
 .metrica strong { display: block; font-family: var(--fuente-titulos); font-size: 2rem; line-height: 1.15; color: var(--primario-texto, var(--primario));
                   font-variant-numeric: tabular-nums; }
-.metricas { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .8rem 1.4rem; margin: .6rem 0 1rem; }
+.metricas { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 13rem)); justify-content: center; gap: 1rem 1.6rem;
+            margin: 1.75rem 0 2rem; text-align: center; }
 .metricas > .metrica { margin: 0; min-width: 0; }
 .columnas { display: grid; gap: 1rem; margin: .6rem 0 .8rem; }
 .columnas.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Figura explicada (decisiones 491 y 520): dos columnas del mismo alto, la explicación a la izquierda (--explicacion, 45 % por
+   defecto) y la figura a la derecha, que nunca sale de su columna. Sin JavaScript, fija bajo la cabecera mientras se lee;
+   con él (assets/figura.js, clase figura-js), centrada en la parte visible de su columna. En pantalla estrecha y al
+   imprimir, apiladas, la figura primero. */
+.columnas.figura-explicada { grid-template-columns: minmax(0, var(--explicacion, 45%)) minmax(0, 1fr); gap: 1.6rem; align-items: stretch; }
+.figura-explicada > .figura-fija { display: flex; flex-direction: column; }
+.figura-explicada .figura-pegada { position: sticky; top: calc(var(--cabecera-fija, 3.5rem) + .75rem); }
+.figura-explicada.figura-js .figura-pegada { position: relative; top: 0; will-change: transform; }
+.figura-explicada .figura-pegada > :first-child { margin-top: 0; }
+.figura-explicada .figura-pegada > :last-child { margin-bottom: 0; }
 .columna { min-width: 0; }
 .fichas { display: grid; gap: 1.1rem; margin: 1rem 0 1.6rem; }
 .ficha { border-top: 4px solid var(--tenue); }
@@ -385,6 +404,7 @@ pre code .sx-c { color: var(--sx-comentario); font-style: italic; }
   :where(:root[data-theme="dark"]) :is(.oscura .marca, .oscura .tipo-doc, .oscura .cifras strong, .recuadro.decision .recuadro-etiqueta,
                                        .recuadro.decision h3) { color: var(--primario); }
   :root[data-theme="dark"] .portada.oscura a { text-decoration-color: var(--primario); }
+  :where(:root[data-theme="dark"]) .oscura .portada-estado { color: var(--primario); }  /* como la marca */
   :root[data-theme="dark"] .tarjeta.con-color dt { color: var(--c-oscuro-o, var(--c-oscuro)); border-top-color: var(--c-borde-o, var(--c-borde)); }
   :root[data-theme="dark"] .con-color dd > ul > li { color: var(--c-oscuro-o, var(--c-oscuro)); border-color: var(--c-borde-o, var(--c-borde));
                                                      background: var(--c-suave-o, var(--c-suave)); }
@@ -395,6 +415,9 @@ pre code .sx-c { color: var(--sx-comentario); font-style: italic; }
 
 @media (max-width: 860px) {
   .cols-3 { grid-template-columns: 1fr; }
+  .columnas.figura-explicada { grid-template-columns: 1fr; }
+  .figura-explicada > .figura-fija { order: -1; }
+  .figura-explicada .figura-pegada, .figura-explicada.figura-js .figura-pegada { position: static; transform: none !important; }
   .fuentes { grid-template-columns: 1fr; }
   .imprimir { display: none; }
 }
@@ -422,12 +445,18 @@ pre code .sx-c { color: var(--sx-comentario); font-style: italic; }
   .oscura .marca, .oscura .cifras strong { color: var(--primario-texto, var(--primario)); }
   .oscura .subtitulo, .oscura .idea p, .oscura .datos-version, .oscura .datos-version span, .oscura .cifras span { color: var(--texto); }
   .portada.oscura code { background: var(--fondo-suave); }
+  /* En el A4, el estado va discreto en la cabecera de la portada: su línea pequeña, a la derecha. */
+  .portada:has(.portada-estado), .portada.compacta:has(.portada-estado) { padding-top: 0; }
+  .portada-estado, .oscura .portada-estado { position: static; text-align: right; margin: 0 0 .5rem; color: var(--texto-suave); }
   .menu, .buscador, .sin-resultados, .imprimir, .saltar, .plegar-tarjetas { display: none !important; }
   .seccion-titulo::after { display: none; }
   details.seccion::details-content { content-visibility: visible; display: block; } /* abiertas aunque no haya JS */
   .ficha[hidden] { display: flex !important; }
   .seccion { padding-top: 1.4rem; }
   .cols-2, .cols-3, .columnas.cols-2 { display: block; }
+  .figura-explicada { display: flex !important; flex-direction: column; }
+  .figura-explicada > .figura-fija { order: -1; break-inside: avoid; margin-bottom: .6rem; }
+  .figura-explicada .figura-pegada, .figura-explicada.figura-js .figura-pegada { position: static; transform: none !important; }
   .tarjeta { break-inside: avoid; margin-bottom: .8rem; }
   details.tarjeta::details-content { content-visibility: visible; display: block; }
   summary.tarjeta-cabecera::after { display: none; }
@@ -540,10 +569,14 @@ dl.faq dd { margin: 0; color: var(--texto); }
 .ejemplo p:last-child { margin-bottom: 0; }
 
 /* Subsecciones plegables (perfil con «subsecciones»: «plegables»): cada ### abierta y cada #### plegada, con la misma
- * convención que las herramientas: ▸ plegado, ▾ abierto. */
-.subseccion { margin: 1.4rem 0 0; }
+ * convención que las herramientas: ▸ plegado, ▾ abierto. El símbolo es un triángulo sólido en primario-linea, justo
+ * detrás de la última palabra del título (decisión 481). */
+.subseccion { margin: 2.4rem 0 0; }
+/* La primera, pegada a su sección: justo tras el título o tras la entradilla, con menos aire. */
+.seccion-cuerpo > .subseccion:first-child { margin-top: .6rem; }
+.seccion-cuerpo > .entradilla + .subseccion { margin-top: 1.6rem; }
 .subsubseccion { margin: .55rem 0 0; }
-.subseccion-summary, .subsubseccion-summary { display: flex; align-items: center; gap: .45rem; cursor: pointer; list-style: none;
+.subseccion-summary, .subsubseccion-summary { display: flex; align-items: center; gap: .35rem; cursor: pointer; list-style: none;
                                               user-select: none; text-wrap: balance; min-height: 44px; }
 .subseccion-summary { font-family: var(--fuente-titulos); font-size: 1.22rem; line-height: 1.3; font-weight: 650;
                       color: var(--tinta-oscura); margin: .4rem 0 .3rem; }
@@ -551,12 +584,14 @@ dl.faq dd { margin: 0; color: var(--texto); }
 .subseccion-summary::-webkit-details-marker, .subsubseccion-summary::-webkit-details-marker { display: none; }
 .subseccion-summary::marker, .subsubseccion-summary::marker { content: ''; }
 .subseccion-summary::after, .subsubseccion-summary::after {
-  content: ""; flex: none; margin-left: auto; width: .5rem; height: .5rem; border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .2s; opacity: .7; }
-.subseccion[open] > .subseccion-summary::after, .subsubseccion[open] > .subsubseccion-summary::after { transform: translateY(-2px) rotate(45deg); }
-.subseccion-summary:hover, .subsubseccion-summary:hover { color: var(--primario-texto, var(--primario)); }
+  content: ""; flex: none; width: .8rem; height: .62rem; background: var(--primario-linea, var(--primario));
+  clip-path: polygon(0 0, 100% 0, 50% 100%); transform: rotate(-90deg); transition: transform .2s; }
+.subsubseccion-summary::after { width: .66rem; height: .5rem; }
+.subseccion[open] > .subseccion-summary::after, .subsubseccion[open] > .subsubseccion-summary::after { transform: none; }
+.subseccion-summary:is(:hover, :focus-visible), .subsubseccion-summary:is(:hover, :focus-visible) { color: var(--primario-texto, var(--primario)); }
 .subseccion-summary:focus-visible, .subsubseccion-summary:focus-visible { outline: 3px solid var(--primario); outline-offset: 3px; border-radius: 4px; }
 @media (prefers-reduced-motion: reduce) { .subseccion-summary::after, .subsubseccion-summary::after { transition: none; } }
+@media (forced-colors: active) { .subseccion-summary::after, .subsubseccion-summary::after { background: CanvasText; } }
 
 @media (max-width: 720px) {
   .escena { padding: .9rem 1rem .8rem; }
@@ -576,7 +611,7 @@ dl.faq dd { margin: 0; color: var(--texto); }
   figure:not(.vertical):not(.diagrama):not(.infografia)::before { content: none; }
 }
 </style>
-  <style data-estilo="v6">
+  <style data-estilo="v8">
     code, pre, kbd, .formula { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; } .seccion-titulo::after { display: none; } :root { --esquinas: 6px; } .portada, .menu { border-bottom: 0; } .pie { border-top: 0; } .recuadro:not(.decision) { border-left: 0; border-radius: var(--esquinas, 8px); }
   </style>
   <style data-kit="tools/kit_documentos/herramientas.css">
@@ -766,15 +801,14 @@ a.externo::after { content: " ↗"; font-size: .85em; }
 .herr-lectura .lc-tablas { margin-top: .4rem; font: inherit; font-size: .8125rem; padding: .3rem .6rem; border: 1px solid var(--borde); border-radius: 6px; background: var(--fondo-suave); color: var(--texto); cursor: pointer; }
 /* «Lectura» como modal: lo abre el engranaje junto a «Guardar». */
 /* Iconos de la barra (plegar, imprimir, lectura): solo el icono, sin fondo ni borde, pegados a la izquierda de «Guardar»
- * (margin-left: auto, también sin texto de estado). Los atajos de plegar e imprimir solo se ven con la columna. */
+ * (margin-left: auto, también sin texto de estado). Con la barra, plegar e imprimir van solo en ella, como iconos. */
 .dc-iconos { display: inline-flex; align-items: center; gap: .1rem; flex: 0 0 auto; margin-left: auto; margin-right: -.3rem; }
 .barra-doc .dc-icono { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 30px; height: 30px; min-height: 0; padding: 0;
   cursor: pointer; border: 0; border-radius: 50%; background: none; color: var(--texto-suave); }
 .barra-doc .dc-icono:hover { color: var(--tinta-oscura); background: none; }
 .barra-doc .dc-icono:focus-visible { outline: 2px solid var(--primario); outline-offset: 2px; }
-.dc-atajo { display: none !important; }
-html.con-columna .dc-atajo { display: inline-flex !important; }
-html.con-columna .menu-botones > .plegar, html.con-columna .menu-botones > .imprimir { display: none; }
+html.con-barra .menu-botones > .plegar, html.con-barra .menu-botones > .imprimir { display: none; }
+@media (max-width: 860px) { html:not(.con-columna) .dc-imprimir { display: none; } }  /* sin imprimir, como el menú */
 nav.menu.menu-vacio { display: none; }
 /* En la columna, el estado no ocupa sitio: está en el rótulo emergente de «Guardar» y, con cambios, en su led. */
 .columna-herramientas > .barra-doc .dc-estado { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -1328,7 +1362,7 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 }
   </style>
   <style data-kit="tools/kit_documentos/comentarios.css">
-/* Comentarios en la página (comentarios.js, tarea 475): la ventana para comentar con Ctrl+clic, la marca del punto y la
+/* Comentarios en la página (comentarios.js, tarea 475): la ventana para comentar con Ctrl+Mayús+clic, la marca del punto y la
  * pastilla de los comentarios sin enviar. Mismo diseño que los avisos del centro. Solo usa las variables del tema; no sale al imprimir. */
 .sf-cm-marca { position: absolute; z-index: 59; width: 1rem; height: 1rem; margin: -.5rem 0 0 -.5rem; border-radius: 50%; pointer-events: none;
   background: var(--primario); border: 2px solid var(--tinta-oscura, #222); box-shadow: 0 0 0 3px var(--superficie, #fff); }
@@ -1361,21 +1395,31 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 .herramienta .sf-cm-comentar { align-self: flex-start; }
 .sf-cm-tool-ayuda { font-size: .8125rem; color: var(--texto-suave); }
 .sf-cm-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
-.sf-cm-lista button.sf-cm-item { display: grid; gap: .2rem; width: 100%; text-align: left; font-weight: 400; background: var(--superficie); color: var(--texto);
-  border: 1px solid var(--borde); padding: .5rem .6rem; }
-.sf-cm-lista button.sf-cm-item:hover { background: var(--fondo); border-color: var(--primario); color: var(--texto); }
+/* Cada comentario, una tarjeta plegable por su cabecera (estado y texto); los resueltos salen plegados, con el texto en una línea. */
+.sf-cm-fila { position: relative; background: var(--superficie); color: var(--texto); border: 1px solid var(--borde); border-radius: var(--esquinas, 6px); }
+.sf-cm-fila:hover { border-color: var(--primario); }
+.sf-cm-lista button.sf-cm-item-cab { display: grid; gap: .2rem; width: 100%; text-align: left; font-weight: 400; background: none; color: inherit; border: 0;
+  padding: .5rem 2rem .5rem .6rem; }
+.sf-cm-lista button.sf-cm-item-cab:hover { background: var(--fondo); color: var(--texto); }
+.sf-cm-item-linea { display: flex; align-items: center; gap: .5rem; }
+.sf-cm-fila .nt-flecha { width: .4rem; height: .4rem; }
+.sf-cm-fila.plegada .nt-flecha { transform: rotate(-45deg); }
 .sf-cm-item-texto { font-size: .8125rem; line-height: 1.35; overflow-wrap: anywhere; }
-.sf-cm-item-donde { font-size: .6875rem; color: var(--texto-suave); overflow-wrap: anywhere; }
+.sf-cm-fila.plegada .sf-cm-item-texto { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; overflow-wrap: normal; }
+.sf-cm-item-cuerpo { display: grid; gap: .3rem; padding: 0 .6rem .5rem; }
+.sf-cm-fila.plegada > .sf-cm-item-cuerpo { display: none; }
+.sf-cm-lista button.sf-cm-item-donde { justify-self: start; padding: 0; background: none; border: 0; text-align: left; font-weight: 400; font-size: .6875rem;
+  color: var(--primario-texto, var(--primario)); text-decoration: underline; overflow-wrap: anywhere; }
 .sf-cm-item-estado { justify-self: start; font-size: .6875rem; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; padding: .05rem .5rem; border-radius: 999px; }
 .sf-cm-item-estado.enviado { background: var(--primario); color: var(--sobre-primario, #fff); }
+.sf-cm-item-estado.en-curso { background: color-mix(in srgb, var(--acento, #B36E1D) 14%, var(--superficie, #fff)); color: var(--texto); border: 1px solid color-mix(in srgb, var(--acento, #B36E1D) 55%, transparent); }
+.sf-cm-item-estado.resuelto { background: var(--fondo); color: var(--texto-suave); border: 1px solid var(--borde); }
 .sf-cm-item-estado.sin-enviar { background: var(--superficie); color: var(--error, #b3261e); border: 1.5px dashed var(--error, #b3261e); }
 .sf-cm-item-resp { font-size: .75rem; line-height: 1.35; font-weight: 700; color: var(--primario-texto, var(--primario)); overflow-wrap: anywhere; border-left: 3px solid var(--primario); padding-left: .45rem; }
 .sf-cm-item-resp[hidden] { display: none; }
-.sf-cm-fila { position: relative; }
-.sf-cm-fila .sf-cm-quitar { position: absolute; top: .25rem; right: .3rem; width: 1.5rem; height: 1.5rem; padding: 0; display: grid; place-items: center; font-size: 1rem; line-height: 1;
+.sf-cm-fila .sf-cm-quitar { position: absolute; top: .3rem; right: .3rem; width: 1.5rem; height: 1.5rem; padding: 0; display: grid; place-items: center; font-size: 1rem; line-height: 1;
   background: transparent; color: var(--texto-suave); border: 0; border-radius: 50%; }
 .sf-cm-fila .sf-cm-quitar:hover { background: var(--fondo); color: var(--error, #b3261e); }
-.sf-cm-fila .sf-cm-item { padding-right: 2rem; }
 .sf-cm-pie { display: grid; gap: .4rem; }
 .sf-cm-pie[hidden], .sf-cm-pie [hidden] { display: none; }
 .sf-cm-deshacer { margin: 0; font-size: .75rem; font-weight: 700; color: var(--texto-suave); }
@@ -1387,7 +1431,7 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 </style>
   <style data-kit="tools/kit_documentos/actualizar.css">
 /* Poner al día la página abierta (actualizar.js, tarea 475): los avisos del centro («Hay una versión nueva…», «Página actualizada»),
- * la marca «Versión nueva» y el destello de las secciones que cambian. Solo usa las variables del tema; no sale al imprimir. */
+ * la marca «Versión nueva» y el aura de las secciones que cambian. Solo usa las variables del tema; no sale al imprimir. */
 /* El aviso flotante en el centro de la página («Versión nueva: recargando…», «Página actualizada»). */
 .sf-toast { position: fixed; z-index: 60; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: min(26rem, calc(100vw - 2rem)); box-sizing: border-box;
   padding: .8rem 1.2rem; text-align: center; font-size: .9375rem; font-weight: 700; background: var(--tinta-oscura, #222); color: var(--superficie, #fff);
@@ -1396,6 +1440,15 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 .sf-toast-grande p { margin: 0; font-size: 1.375rem; font-weight: 750; }
 .sf-toast-logo { display: block; height: 3.4rem; width: auto; }
 .sf-toast-nota { margin-top: -.5rem !important; font-size: .9375rem !important; font-weight: 400 !important; opacity: .85; }
+/* La lista de lo que trae la versión nueva, en el aviso: a la izquierda, en letra normal y con un alto máximo. */
+.sf-toast-cambios { align-self: stretch; margin: -.3rem 0 0; padding: 0 0 0 1.1rem; max-height: 55vh; overflow-y: auto; text-align: left; font-size: .9375rem; font-weight: 400; line-height: 1.4; }
+.sf-toast-pregunta { width: min(760px, 92vw); max-width: 92vw; }
+.sf-toast-pregunta p:first-child { text-align: center; text-wrap: balance; }
+.sf-toast-pregunta .sf-toast-cambios { max-height: 55vh; }
+.sf-toast-cambios[hidden] { display: none; }
+.sf-toast-cambios li + li { margin-top: .3rem; }
+.sf-toast-cambios strong { font-weight: 700; }
+.sf-toast-cambios .sf-cambios-mas { list-style: none; margin-left: -1.1rem; opacity: .85; }
 .sf-toast-botones { display: flex; justify-content: center; gap: .8rem; margin-top: .2rem; }
 .sf-toast-botones button { font: inherit; font-size: .9375rem; font-weight: 700; cursor: pointer; padding: .45rem 1rem; border-radius: var(--esquinas, 6px); border: 1.5px solid var(--superficie, #fff); }
 .sf-toast-si { background: var(--primario); color: var(--sobre-primario, #fff); border-color: var(--primario) !important; }
@@ -1410,10 +1463,51 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 .sf-recargar-flota { position: fixed; z-index: 58; left: 1rem; bottom: 1rem; padding: .3rem .8rem; font: inherit; font-size: .75rem; font-weight: 700; cursor: pointer; border-radius: 999px;
   background: var(--superficie); color: var(--primario-texto, var(--primario)); border: 1.5px dashed var(--primario); }
 .sf-recargar-flota[hidden] { display: none; }
-@keyframes sf-cambiada { from { box-shadow: inset 0 0 0 3px var(--acento, var(--primario)); } to { box-shadow: inset 0 0 0 3px transparent; } }
-details.seccion.sf-seccion-cambiada { animation: sf-cambiada 3.2s ease-out; }
-@media (prefers-reduced-motion: reduce) { details.seccion.sf-seccion-cambiada { animation: none; outline: 3px solid var(--acento, var(--primario)); outline-offset: -3px; } }
-@media print { .sf-toast, .sf-recargar-flota { display: none !important; } }
+/* Los cambios con enlace a su sección (en el aviso y en «Lo que ha cambiado») y lo cambiado fuera de la vista: la lista,
+ * discreta abajo a la derecha, y la pastilla en el borde de arriba o de abajo, según dónde quede lo que falta por ver. */
+.sf-cambio-ir { color: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.sf-cambios-hechos { position: fixed; z-index: 57; right: 1rem; bottom: 1rem; width: min(22rem, calc(100vw - 2rem)); box-sizing: border-box;
+  padding: .7rem 2rem .7rem .9rem; background: var(--superficie, #fff); color: var(--texto, #222); font-size: .875rem;
+  border: 1px solid var(--linea, #ddd); border-radius: calc(var(--esquinas, 6px) + 2px); box-shadow: 0 6px 20px rgba(0, 0, 0, .12); }
+.sf-cambios-hechos-titulo { margin: 0 0 .4rem; font-weight: 700; }
+.sf-cambios-hechos .sf-toast-cambios { margin: 0; max-height: 30vh; }
+.sf-cambios-cerrar { position: absolute; top: .3rem; right: .4rem; border: 0; background: none; font: inherit; font-size: 1.1rem; line-height: 1; cursor: pointer; color: inherit; }
+.sf-cambios-pastilla { position: fixed; z-index: 58; left: 50%; transform: translateX(-50%); padding: .3rem .9rem; font: inherit; font-size: .8125rem;
+  font-weight: 700; cursor: pointer; border-radius: 999px; background: var(--superficie, #fff); color: var(--primario-texto, var(--primario));
+  border: 1.5px solid var(--acento, #B36E1D); box-shadow: 0 4px 14px rgba(0, 0, 0, .12); }
+.sf-cambios-pastilla[data-lado="abajo"] { bottom: 1rem; }
+.sf-cambios-pastilla[data-lado="arriba"] { top: 1rem; }
+.sf-cambios-pastilla[hidden] { display: none; }
+@media print { .sf-cambios-hechos, .sf-cambios-pastilla { display: none !important; } }
+/* Lo que cambia al ponerse al día: un aura que es siempre un círculo de verdad, centrado en lo que cambia, de diámetro
+ * fijo (el lado mayor × 1,2; lo pone actualizar.js), con un degradado del dorado del tema (--acento) que llega a
+ * transparente bastante antes de su borde (al 82 % del radio): nunca un borde recto ni color en las esquinas. Respira en ondas: crece del centro afuera y se recoge, tres
+ * veces suaves (ease-in-out), y se desvanece al final (9 s; DESTELLO en actualizar.js). Va en .sf-auras, una capa
+ * detrás de todo el contenido (z-index -1, en <body>) del tamaño de la página, que no se pulsa y solo recorta en los
+ * bordes de la página (para no dar desplazamiento horizontal); ninguna sección ni sus padres la recortan. La sección
+ * lleva .sf-seccion-cambiada mientras dura. Si está fuera de la vista, el aura espera y empieza al verla. Con poco
+ * movimiento: sin ondas, solo el color que aparece y se va despacio. */
+.sf-auras { position: absolute; left: 0; top: 0; width: 100%; overflow: hidden; pointer-events: none; z-index: -1; }
+.sf-aura { position: absolute; border-radius: 50%; pointer-events: none; transform: scale(0); opacity: 0;
+  background: radial-gradient(circle closest-side, color-mix(in srgb, var(--acento, #B36E1D) 55%, transparent) 0%,
+    color-mix(in srgb, var(--acento, #B36E1D) 32%, transparent) 30%, color-mix(in srgb, var(--acento, #B36E1D) 10%, transparent) 58%, transparent 82%);
+  animation: sf-cambiada 9s ease-in-out both; }
+@keyframes sf-cambiada {
+  0% { transform: scale(0); opacity: .9; }
+  16% { transform: scale(1); opacity: 1; }
+  32% { transform: scale(.35); opacity: 1; }
+  50% { transform: scale(1); opacity: .9; }
+  66% { transform: scale(.35); opacity: .75; }
+  84% { transform: scale(1); opacity: .45; }
+  100% { transform: scale(1.05); opacity: 0; }
+}
+@keyframes sf-cambiada-suave {
+  0% { transform: scale(1); opacity: 0; }
+  30% { transform: scale(1); opacity: .8; }
+  100% { transform: scale(1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .sf-aura { animation: sf-cambiada-suave 9s ease-in-out both; } }
+@media print { .sf-toast, .sf-recargar-flota, .sf-auras { display: none !important; } }
 /* El led de conexión, junto al título de la herramienta: verde conectada; rojo sin conexión, y rojo que parpadea mientras reconecta. */
 .sf-led { display: inline-block; width: .7rem; height: .7rem; margin-left: .5rem; border-radius: 50%; vertical-align: middle; flex: none;
   background: var(--ok, #1b7a3d); box-shadow: 0 0 0 2px var(--superficie), 0 0 0 3px var(--ok, #1b7a3d); }
@@ -1440,17 +1534,17 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </head>
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
-<header class="portada oscura"><div class="portada-dentro"><p class="marca"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDggNjAiIHdpZHRoPSIxMDgiIGhlaWdodD0iNjAiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iU29mdHdhcmUgRmFjdG9yeSIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj4KPHJlY3QgeD0iMTIuMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTguMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIxOC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2YyZjJmMCIvPgo8cmVjdCB4PSIxMi4wIiB5PSIxMi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTguMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTIuMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjJmMmYwIi8+CjxyZWN0IHg9IjAuMCIgeT0iNDIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIzNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTIuMCIgeT0iMzYuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMzAuMCIgeT0iNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIzNi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0Mi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0OC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI1NC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3OC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI4NC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5MC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5Ni4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIxMDIuMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iMzAuMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjM2LjAiIHk9IjEyLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIxMi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzguMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjMwLjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iNi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjM2LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0Mi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNDguMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjU0LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIzMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzguMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9Ijg0LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5MC4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iOTYuMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjU0LjAiIHk9IjM2LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIzNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzIuMCIgeT0iMzYuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9Ijc4LjAiIHk9IjM2LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIzMC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iMzYuMCIgeT0iNDguMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjQyLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0OC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNTQuMCIgeT0iNDguMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjYwLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iNi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjcyLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3OC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPC9zdmc+Cg==" alt="" width="72" height="40">SoftwareFactory</p><h1 class="titular">Cómo se desarrolla la Software Factory</h1><p class="tipo-doc">Documento explicativo</p><div class="idea"><p>Este documento es para quien desarrolla la propia Software Factory (SF): dónde se escribe, qué hay en el repositorio y dónde vive cada pieza, cómo se mejora, se prueba y se publica. Quien solo usa la SF en sus proyectos tiene <a href="como-funciona-la-software-factory.html">Cómo funciona la Software Factory</a>. No contiene reglas: están en la metodología, en la especificación y en las decisiones, y aquí solo se dice dónde buscarlas. Para empezar a trabajar en el repositorio, <a href="arranque-claude.md">el arranque</a>.</p>
-<p><strong>Estado:</strong> 29 de noviembre de 2026, plugin sf 2.0.1.</p></div></div></header>
+<header class="portada oscura"><div class="portada-dentro"><p class="marca"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDggNjAiIHdpZHRoPSIxMDgiIGhlaWdodD0iNjAiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iU29mdHdhcmUgRmFjdG9yeSIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj4KPHJlY3QgeD0iMTIuMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTguMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIxOC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2YyZjJmMCIvPgo8cmVjdCB4PSIxMi4wIiB5PSIxMi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTguMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTIuMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjJmMmYwIi8+CjxyZWN0IHg9IjAuMCIgeT0iNDIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIzNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTIuMCIgeT0iMzYuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMzAuMCIgeT0iNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIzNi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0Mi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0OC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI1NC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3OC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI4NC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5MC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5Ni4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIxMDIuMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iMzAuMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjM2LjAiIHk9IjEyLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIxMi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzguMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjMwLjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iNi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjM2LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0Mi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNDguMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjU0LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIzMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzguMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9Ijg0LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5MC4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iOTYuMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjU0LjAiIHk9IjM2LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIzNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzIuMCIgeT0iMzYuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9Ijc4LjAiIHk9IjM2LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIzMC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iMzYuMCIgeT0iNDguMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjQyLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0OC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNTQuMCIgeT0iNDguMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjYwLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iNi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjcyLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3OC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPC9zdmc+Cg==" alt="" width="72" height="40">SoftwareFactory</p><h1 class="titular">Cómo se desarrolla la Software Factory</h1><p class="tipo-doc">Documento explicativo</p><div class="idea"><p>Este documento es para quien desarrolla la propia Software Factory (SF): dónde se escribe, qué hay en el repositorio y dónde vive cada pieza, cómo se mejora, se prueba y se publica.</p></div></div></header>
 <nav class="menu" aria-label="Secciones del documento"><div class="menu-dentro"><span class="menu-botones"><button type="button" class="plegar">Plegar todo</button><button type="button" class="imprimir" onclick="window.print()">Imprimir / PDF</button></span></div></nav>
 <div class="hoja">
-  <main id="contenido" tabindex="-1"><details class="seccion" id="dónde-se-escribe-la-sf" open><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">01</span> Dónde se escribe la SF</h2></summary><div class="seccion-cuerpo"><p class="entradilla">La SF se escribe en un solo sitio, este repositorio. Llega a los proyectos de una sola forma: el plugin <code>sf</code> de Claude Code. La propia SF se lleva como los demás proyectos, con su <code>.sf/proyecto.json</code> y su <code>sf/</code> («La SF se lleva como los demás proyectos», 299); en ella las reglas y <code>sf:orquestacion</code> las entrega el mod igual que en cualquier otro («En la SF, las reglas y sf:orquestacion las entrega el mod, como en los demás proyectos»), y lo del plugin sí es del proyecto, así que la regla de «lo que es de la SF» no va.</p>
+  <main id="contenido" tabindex="-1"><div class="avisos-globales"><aside class="recuadro"><p class="recuadro-etiqueta">Sobre esta guía</p><p>Quien solo usa la SF en sus proyectos tiene <a href="como-funciona-la-software-factory.html">Cómo funciona la Software Factory</a>. No contiene reglas: están en la metodología, en la especificación y en las decisiones, y aquí solo se dice dónde buscarlas. Para empezar a trabajar en el repositorio, <a href="arranque-claude.md">el arranque</a>.</p>
+<p><strong>Estado:</strong> 29 de noviembre de 2026, plugin sf 2.0.1.</p></aside></div><details class="seccion" id="donde-se-escribe-la-sf" open><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">01</span> Dónde se escribe la SF</h2></summary><div class="seccion-cuerpo"><p class="entradilla">La SF se escribe en un solo sitio, este repositorio. Llega a los proyectos de una sola forma: el plugin <code>sf</code> de Claude Code. La propia SF se lleva como los demás proyectos, con su <code>.sf/proyecto.json</code> y su <code>sf/</code> («La SF se lleva como los demás proyectos», 299); en ella las reglas y <code>sf:orquestacion</code> las entrega el mod igual que en cualquier otro («En la SF, las reglas y sf:orquestacion las entrega el mod, como en los demás proyectos»), y lo del plugin sí es del proyecto, así que la regla de «lo que es de la SF» no va.</p>
 <p>El repositorio es la <strong>fuente</strong>: aquí se crea y se modifica todo, pero ningún proyecto lo usa directamente. Los proyectos usan la <strong>copia instalada</strong>: la versión publicada, que Claude Code descarga en su caché y que no se edita nunca. Para ver un cambio antes de publicarlo está el <strong>modo prueba</strong> (en «Publicación del plugin»).</p>
 <p>El circuito se cierra al revés. Lo que falla o falta en la SF se lleva a una sesión de la SF y allí se convierte en propuesta. Solo cuando el propietario la aprueba se aplica en la fuente y se publica una versión nueva. Hasta que no se publica, un cambio en la fuente no llega a los proyectos.</p>
 <figure class="diagrama d-gen d-no-carriles d-no-chips d-no-recuento d-no-letra d-hueco d-no-tarjeta" id="sf-mapa" data-diagrama data-d-cajas="desplegadas" data-d-forma="redondeada" data-d-borde="fino" data-d-fondo="papel" data-d-orientacion="auto" data-d-antetitulo="oculto" data-d-titulo="sans" data-d-desc="linea" data-d-pie="dos" data-d-ayuda="encima" data-d-recorrido="segundo" data-d-lienzo="papel" data-d-grosor="fino" data-d-punta="llena" data-d-esquinas="redondeadas" data-d-recuadro="sin" data-d-fondo-nota="tintado" data-d-tamano-nota="normal" data-d-lugar-nota="hueco" data-d-cabecera-nota="mono" data-d-detalle="sans" data-marca-on="auto"><div class="d-cabecera"><p class="d-antetitulo">PROCESO</p><p class="d-titulo">De la fuente a los proyectos</p><p class="d-desc"><span class="d-desc-1">Lo que se edita está arriba; lo que se usa, abajo.</span><span class="d-desc-resto"> Las mejoras vuelven a la fuente por un solo camino.</span></p></div><p class="d-ayuda">Pulsa un elemento para ver su ficha; pasa el ratón o llega con el tabulador para resaltar su recorrido. Escape la cierra.</p><div class="d-fila"><svg data-cajas="desplegadas" data-forma="redondeada" class="ancho solo-ancho" viewBox="0 0 960 258.1" style="--d-fe:8.0px" role="img" aria-labelledby="sf-mapa-h-t sf-mapa-h-d"><title id="sf-mapa-h-t">De la fuente a los proyectos</title><desc id="sf-mapa-h-d">Lo que se edita está arriba; lo que se usa, abajo. Las mejoras vuelven a la fuente por un solo camino.</desc><defs><marker id="sf-mapa-h-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8.4" markerHeight="8.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="d-punta d-pl"/><path d="M0,0.5 L10,5 L0,9.5 L0,7.6 L6.2,5 L0,2.4 z" class="d-punta d-pa"/></marker><marker id="sf-mapa-h-m-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8.4" markerHeight="8.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="d-punta-on d-pl"/><path d="M0,0.5 L10,5 L0,9.5 L0,7.6 L6.2,5 L0,2.4 z" class="d-punta-on d-pa"/></marker></defs><circle class="d-ini" cx="40" cy="34" r="6"/><g class="d-notas-g" data-tam="compacto"><g class="d-nota"><rect class="d-nota-c" x="16" y="188" width="928" height="38.4" rx="4"/><rect class="d-nota-b" x="16" y="188" width="3" height="38.4"/><text class="d-nota-t d-etiqueta" x="28" y="203" font-size="7.0">Hasta que no se publica</text><text class="d-nota-x" x="28" y="218.4" font-size="9.0">un cambio en la fuente no llega a los proyectos</text></g></g><g class="d-notas-g" data-tam="normal"><g class="d-nota"><rect class="d-nota-c" x="16" y="188" width="928" height="46" rx="4"/><rect class="d-nota-b" x="16" y="188" width="3" height="46"/><text class="d-nota-t d-etiqueta" x="28" y="206" font-size="8.0">Hasta que no se publica</text><text class="d-nota-x" x="28" y="224" font-size="10.0">un cambio en la fuente no llega a los proyectos</text></g></g><g class="d-notas-g" data-tam="amplio"><g class="d-nota"><rect class="d-nota-c" x="16" y="188" width="928" height="54.1" rx="4"/><rect class="d-nota-b" x="16" y="188" width="3" height="54.1"/><text class="d-nota-t d-etiqueta" x="28" y="209" font-size="9.0">Hasta que no se publica</text><text class="d-nota-x" x="28" y="230.1" font-size="11.5">un cambio en la fuente no llega a los proyectos</text></g></g><path class="d-fl" d="M40,40 L40,62" fill="none" marker-end="url(#sf-mapa-h-m)"/><path class="d-fl d-l-acento d-principal" data-de="fuente" data-a="pub" d="M210,92 L282.2,92" fill="none" marker-end="url(#sf-mapa-h-m)"/><path class="d-fl" data-de="pub" data-a="inst" d="M440.4,92 L527,92" fill="none" marker-end="url(#sf-mapa-h-m)"/><path class="d-fl" data-de="inst" data-a="proy" d="M724.6,64 L724.6,46 Q724.6,38 732.6,38 L805.2,38 Q813.2,38 813.2,46 L813.2,62" data-da="M724.6,64 L724.6,38 L813.2,38 L813.2,62" fill="none" marker-end="url(#sf-mapa-h-m)"/><path class="d-fl d-discontinua d-vuelta" data-de="proy" data-a="fuente" d="M868.6,120 L868.6,140 Q868.6,148 860.6,148 L121,148 Q113,148 113,140 L113,122" data-da="M868.6,120 L868.6,148 L113,148 L113,122" fill="none" marker-end="url(#sf-mapa-h-m)"/><g class="d-et" data-de="fuente" data-a="pub"><rect class="d-mascara" x="225.3" y="68" width="41.6" height="16" rx="2"/><text class="d-etiqueta" x="229.3" y="78.9" font-size="8.0">RELEASE</text></g><g class="d-et" data-de="pub" data-a="inst"><rect class="d-mascara" x="455.7" y="68" width="56" height="16" rx="2"/><text class="d-etiqueta d-b-rojo" x="459.7" y="78.9" font-size="8.0">ACTUALIZAR</text></g><g class="d-et" data-de="inst" data-a="proy"><rect class="d-mascara" x="738.5" y="14" width="60.8" height="16" rx="2"/><text class="d-etiqueta" x="742.5" y="24.9" font-size="8.0">CADA SESIÓN</text></g><g class="d-et" data-de="proy" data-a="fuente"><rect class="d-mascara" x="470" y="124" width="41.6" height="16" rx="2"/><text class="d-etiqueta" x="474" y="134.9" font-size="8.0">MEJORAS</text></g><g data-nodo="fuente" class="d-nodo foco"><rect class="d-caja" data-hd="56" data-hp="40" data-pn="15" data-ps="13" x="16" y="64" width="194" height="56" rx="6"/><text class="d-nn" x="113" y="88.1" font-size="12.0" text-anchor="middle">Fuente</text><text class="d-sb" x="113" y="103.1" font-size="9.0" text-anchor="middle">repositorio de la SF · develop</text></g><g data-nodo="pub" class="d-nodo "><rect class="d-caja" data-hd="56" data-hp="40" data-pn="15" data-ps="13" x="284.2" y="64" width="156.2" height="56" rx="6"/><text class="d-nn" x="362.3" y="88.1" font-size="12.0" text-anchor="middle">Versión publicada</text><text class="d-sb" x="362.3" y="103.1" font-size="9.0" text-anchor="middle">main, con su tag vX.Y.Z</text></g><g data-nodo="inst" class="d-nodo "><rect class="d-caja" data-hd="56" data-hp="40" data-pn="15" data-ps="13" x="529" y="64" width="215.6" height="56" rx="6"/><text class="d-nn" x="636.8" y="88.1" font-size="12.0" text-anchor="middle">Copia instalada</text><text class="d-sb" x="636.8" y="103.1" font-size="9.0" text-anchor="middle">caché de Claude Code · no se edita</text></g><g data-nodo="proy" class="d-nodo "><rect class="d-caja" data-hd="56" data-hp="40" data-pn="15" data-ps="13" x="793.2" y="64" width="150.8" height="56" rx="6"/><text class="d-nn" x="868.6" y="88.1" font-size="12.0" text-anchor="middle">Proyectos</text><text class="d-sb" x="868.6" y="103.1" font-size="9.0" text-anchor="middle">.sf/ y sf/ en cada uno</text></g><g class="d-plegar" data-plegar="fuente"><circle class="d-plegar-t" cx="27" cy="75" r="15"/><circle class="d-plegar-p" cx="27" cy="75" r="3.5"/></g><g class="d-plegar" data-plegar="pub"><circle class="d-plegar-t" cx="295.2" cy="75" r="15"/><circle class="d-plegar-p" cx="295.2" cy="75" r="3.5"/></g><g class="d-plegar" data-plegar="inst"><circle class="d-plegar-t" cx="540" cy="75" r="15"/><circle class="d-plegar-p" cx="540" cy="75" r="3.5"/></g><g class="d-plegar" data-plegar="proy"><circle class="d-plegar-t" cx="804.2" cy="75" r="15"/><circle class="d-plegar-p" cx="804.2" cy="75" r="3.5"/></g></svg><svg data-cajas="desplegadas" data-forma="croqueta" class="ancho solo-ancho" viewBox="0 0 960 258.1" style="--d-fe:8.0px" role="img" aria-labelledby="sf-mapa-h-c-t sf-mapa-h-c-d"><title id="sf-mapa-h-c-t">De la fuente a los proyectos</title><desc id="sf-mapa-h-c-d">Lo que se edita está arriba; lo que se usa, abajo. Las mejoras vuelven a la fuente por un solo camino.</desc><defs><marker id="sf-mapa-h-c-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8.4" markerHeight="8.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="d-punta d-pl"/><path d="M0,0.5 L10,5 L0,9.5 L0,7.6 L6.2,5 L0,2.4 z" class="d-punta d-pa"/></marker><marker id="sf-mapa-h-c-m-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8.4" markerHeight="8.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="d-punta-on d-pl"/><path d="M0,0.5 L10,5 L0,9.5 L0,7.6 L6.2,5 L0,2.4 z" class="d-punta-on d-pa"/></marker></defs><circle class="d-ini" cx="40" cy="34" r="6"/><g class="d-notas-g" data-tam="compacto"><g class="d-nota"><rect class="d-nota-c" x="16" y="188" width="928" height="38.4" rx="4"/><rect class="d-nota-b" x="16" y="188" width="3" height="38.4"/><text class="d-nota-t d-etiqueta" x="28" y="203" font-size="7.0">Hasta que no se publica</text><text class="d-nota-x" x="28" y="218.4" font-size="9.0">un cambio en la fuente no llega a los proyectos</text></g></g><g class="d-notas-g" data-tam="normal"><g class="d-nota"><rect class="d-nota-c" x="16" y="188" width="928" height="46" rx="4"/><rect class="d-nota-b" x="16" y="188" width="3" height="46"/><text class="d-nota-t d-etiqueta" x="28" y="206" font-size="8.0">Hasta que no se publica</text><text class="d-nota-x" x="28" y="224" font-size="10.0">un cambio en la fuente no llega a los proyectos</text></g></g><g class="d-notas-g" data-tam="amplio"><g class="d-nota"><rect class="d-nota-c" x="16" y="188" width="928" height="54.1" rx="4"/><rect class="d-nota-b" x="16" y="188" width="3" height="54.1"/><text class="d-nota-t d-etiqueta" x="28" y="209" font-size="9.0">Hasta que no se publica</text><text class="d-nota-x" x="28" y="230.1" font-size="11.5">un cambio en la fuente no llega a los proyectos</text></g></g><path class="d-fl" d="M40,40 L40,62.2872" fill="none" marker-end="url(#sf-mapa-h-c-m)"/><path class="d-fl d-l-acento d-principal" data-de="fuente" data-a="pub" d="M222,92 L291.533,92" fill="none" marker-end="url(#sf-mapa-h-c-m)"/><path class="d-fl" data-de="pub" data-a="inst" d="M441.733,65.1672 L441.733,46 Q441.733,38 449.733,38 L519.667,38 Q527.667,38 527.667,46 L527.667,63.1672" data-da="M441.733,65.1672 L441.733,38 L527.667,38 L527.667,63.1672" fill="none" marker-end="url(#sf-mapa-h-c-m)"/><path class="d-fl" data-de="inst" data-a="proy" d="M715.267,65.1672 L715.267,46 Q715.267,38 723.267,38 L793.2,38 Q801.2,38 801.2,46 L801.2,63.1672" data-da="M715.267,65.1672 L715.267,38 L801.2,38 L801.2,63.1672" fill="none" marker-end="url(#sf-mapa-h-c-m)"/><path class="d-fl d-discontinua d-vuelta" data-de="proy" data-a="fuente" d="M862.6,120 L862.6,140 Q862.6,148 854.6,148 L127,148 Q119,148 119,140 L119,122" data-da="M862.6,120 L862.6,148 L119,148 L119,122" fill="none" marker-end="url(#sf-mapa-h-c-m)"/><g class="d-et" data-de="fuente" data-a="pub"><rect class="d-mascara" x="235.967" y="68" width="41.6" height="16" rx="2"/><text class="d-etiqueta" x="239.967" y="78.9" font-size="8.0">RELEASE</text></g><g class="d-et" data-de="inst" data-a="proy"><rect class="d-mascara" x="727.833" y="14" width="60.8" height="16" rx="2"/><text class="d-etiqueta" x="731.833" y="24.9" font-size="8.0">CADA SESIÓN</text></g><g class="d-et" data-de="pub" data-a="inst"><rect class="d-mascara" x="456.7" y="14" width="56" height="16" rx="2"/><text class="d-etiqueta d-b-rojo" x="460.7" y="24.9" font-size="8.0">ACTUALIZAR</text></g><g class="d-et" data-de="proy" data-a="fuente"><rect class="d-mascara" x="470" y="124" width="41.6" height="16" rx="2"/><text class="d-etiqueta" x="474" y="134.9" font-size="8.0">MEJORAS</text></g><g data-nodo="fuente" class="d-nodo foco"><rect class="d-caja" data-hd="56" data-hp="40" data-pn="15" data-ps="13" x="16" y="64" width="206" height="56" rx="28"/><text class="d-nn" x="119" y="88.1" font-size="12.0" text-anchor="middle">Fuente</text><text class="d-sb" x="119" y="103.1" font-size="9.0" text-anchor="middle">repositorio de la SF · develop</text></g><g data-nodo="pub" class="d-nodo "><rect class="d-caja" data-hd="56" data-hp="40" data-pn="15" data-ps="13" x="293.533" y="64" width="168.2" height="56" rx="28"/><text class="d-nn" x="377.633" y="88.1" font-size="12.0" text-anchor="middle">Versión publicada</text><text class="d-sb" x="377.633" y="103.1" font-size="9.0" text-anchor="middle">main, con su tag vX.Y.Z</text></g><g data-nodo="inst" class="d-nodo "><rect class="d-caja" data-hd="56" data-hp="40" data-pn="15" data-ps="13" x="507.667" y="64" width="227.6" height="56" rx="28"/><text class="d-nn" x="621.467" y="88.1" font-size="12.0" text-anchor="middle">Copia instalada</text><text class="d-sb" x="621.467" y="103.1" font-size="9.0" text-anchor="middle">caché de Claude Code · no se edita</text></g><g data-nodo="proy" class="d-nodo "><rect class="d-caja" data-hd="56" data-hp="40" data-pn="15" data-ps="13" x="781.2" y="64" width="162.8" height="56" rx="28"/><text class="d-nn" x="862.6" y="88.1" font-size="12.0" text-anchor="middle">Proyectos</text><text class="d-sb" x="862.6" y="103.1" font-size="9.0" text-anchor="middle">.sf/ y sf/ en cada uno</text></g><g class="d-plegar" data-plegar="fuente"><circle class="d-plegar-t" cx="31.4" cy="79.4" r="15"/><circle class="d-plegar-p" cx="31.4" cy="79.4" r="3.5"/></g><g class="d-plegar" data-plegar="pub"><circle class="d-plegar-t" cx="308.933" cy="79.4" r="15"/><circle class="d-plegar-p" cx="308.933" cy="79.4" r="3.5"/></g><g class="d-plegar" data-plegar="inst"><circle class="d-plegar-t" cx="523.067" cy="79.4" r="15"/><circle class="d-plegar-p" cx="523.067" cy="79.4" r="3.5"/></g><g class="d-plegar" data-plegar="proy"><circle class="d-plegar-t" cx="796.6" cy="79.4" r="15"/><circle class="d-plegar-p" cx="796.6" cy="79.4" r="3.5"/></g></svg><svg data-cajas="plegadas" data-forma="redondeada" class="ancho solo-ancho" viewBox="0 0 960 242.1" style="--d-fe:8.0px" role="img" aria-labelledby="sf-mapa-h-p-t sf-mapa-h-p-d"><title id="sf-mapa-h-p-t">De la fuente a los proyectos</title><desc id="sf-mapa-h-p-d">Lo que se edita está arriba; lo que se usa, abajo. Las mejoras vuelven a la fuente por un solo camino.</desc><defs><marker id="sf-mapa-h-p-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8.4" markerHeight="8.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="d-punta d-pl"/><path d="M0,0.5 L10,5 L0,9.5 L0,7.6 L6.2,5 L0,2.4 z" class="d-punta d-pa"/></marker><marker id="sf-mapa-h-p-m-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8.4" markerHeight="8.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="d-punta-on d-pl"/><path d="M0,0.5 L10,5 L0,9.5 L0,7.6 L6.2,5 L0,2.4 z" class="d-punta-on d-pa"/></marker></defs><circle class="d-ini" cx="40" cy="34" r="6"/><g class="d-notas-g" data-tam="compacto"><g class="d-nota"><rect class="d-nota-c" x="16" y="172" width="928" height="38.4" rx="4"/><rect class="d-nota-b" x="16" y="172" width="3" height="38.4"/><text class="d-nota-t d-etiqueta" x="28" y="187" font-size="7.0">Hasta que no se publica</text><text class="d-nota-x" x="28" y="202.4" font-size="9.0">un cambio en la fuente no llega a los proyectos</text></g></g><g class="d-notas-g" data-tam="normal"><g class="d-nota"><rect class="d-nota-c" x="16" y="172" width="928" height="46" rx="4"/><rect class="d-nota-b" x="16" y="172" width="3" height="46"/><text class="d-nota-t d-etiqueta" x="28" y="190" font-size="8.0">Hasta que no se publica</text><text class="d-nota-x" x="28" y="208" font-size="10.0">un cambio en la fuente no llega a los proyectos</text></g></g><g class="d-notas-g" data-tam="amplio"><g class="d-nota"><rect class="d-nota-c" x="16" y="172" width="928" height="54.1" rx="4"/><rect class="d-nota-b" x="16" y="172" width="3" height="54.1"/><text class="d-nota-t d-etiqueta" x="28" y="193" font-size="9.0">Hasta que no se publica</text><text class="d-nota-x" x="28" y="214.1" font-size="11.5">un cambio en la fuente no llega a los proyectos</text></g></g><path class="d-fl" d="M40,40 L40,62" fill="none" marker-end="url(#sf-mapa-h-p-m)"/><path class="d-fl d-l-acento d-principal" data-de="fuente" data-a="pub" d="M210,84 L282.2,84" fill="none" marker-end="url(#sf-mapa-h-p-m)"/><path class="d-fl" data-de="pub" data-a="inst" d="M440.4,84 L527,84" fill="none" marker-end="url(#sf-mapa-h-p-m)"/><path class="d-fl" data-de="inst" data-a="proy" d="M724.6,64 L724.6,46 Q724.6,38 732.6,38 L805.2,38 Q813.2,38 813.2,46 L813.2,62" data-da="M724.6,64 L724.6,38 L813.2,38 L813.2,62" fill="none" marker-end="url(#sf-mapa-h-p-m)"/><path class="d-fl d-discontinua d-vuelta" data-de="proy" data-a="fuente" d="M868.6,104 L868.6,124 Q868.6,132 860.6,132 L121,132 Q113,132 113,124 L113,106" data-da="M868.6,104 L868.6,132 L113,132 L113,106" fill="none" marker-end="url(#sf-mapa-h-p-m)"/><g class="d-et" data-de="fuente" data-a="pub"><rect class="d-mascara" x="225.3" y="60" width="41.6" height="16" rx="2"/><text class="d-etiqueta" x="229.3" y="70.9" font-size="8.0">RELEASE</text></g><g class="d-et" data-de="pub" data-a="inst"><rect class="d-mascara" x="455.7" y="60" width="56" height="16" rx="2"/><text class="d-etiqueta d-b-rojo" x="459.7" y="70.9" font-size="8.0">ACTUALIZAR</text></g><g class="d-et" data-de="inst" data-a="proy"><rect class="d-mascara" x="738.5" y="14" width="60.8" height="16" rx="2"/><text class="d-etiqueta" x="742.5" y="24.9" font-size="8.0">CADA SESIÓN</text></g><g class="d-et" data-de="proy" data-a="fuente"><rect class="d-mascara" x="470" y="108" width="41.6" height="16" rx="2"/><text class="d-etiqueta" x="474" y="118.9" font-size="8.0">MEJORAS</text></g><g data-nodo="fuente" class="d-nodo foco"><rect class="d-caja" data-hd="56" data-hp="40" data-pn="15" data-ps="13" x="16" y="64" width="194" height="40" rx="6"/><text class="d-nn" x="113" y="87.6" font-size="12.0" text-anchor="middle">Fuente</text><text class="d-sb d-plegado" x="113" y="102.6" font-size="9.0" text-anchor="middle">repositorio de la SF · develop</text></g><g data-nodo="pub" class="d-nodo "><rect class="d-caja" data-hd="56" data-hp="40" data-pn="15" data-ps="13" x="284.2" y="64" width="156.2" height="40" rx="6"/><text class="d-nn" x="362.3" y="87.6" font-size="12.0" text-anchor="middle">Versión publicada</text><text class="d-sb d-plegado" x="362.3" y="102.6" font-size="9.0" text-anchor="middle">main, con su tag vX.Y.Z</text></g><g data-nodo="inst" class="d-nodo "><rect class="d-caja" data-hd="56" data-hp="40" data-pn="15" data-ps="13" x="529" y="64" width="215.6" height="40" rx="6"/><text class="d-nn" x="636.8" y="87.6" font-size="12.0" text-anchor="middle">Copia instalada</text><text class="d-sb d-plegado" x="636.8" y="102.6" font-size="9.0" text-anchor="middle">caché de Claude Code · no se edita</text></g><g data-nodo="proy" class="d-nodo "><rect class="d-caja" data-hd="56" data-hp="40" data-pn="15" data-ps="13" x="793.2" y="64" width="150.8" height="40" rx="6"/><text class="d-nn" x="868.6" y="87.6" font-size="12.0" text-anchor="middle">Proyectos</text><text class="d-sb d-plegado" x="868.6" y="102.6" font-size="9.0" text-anchor="middle">.sf/ y sf/ en cada uno</text></g><g class="d-plegar" data-plegar="fuente"><circle class="d-plegar-t" cx="27" cy="75" r="15"/><circle class="d-plegar-p" cx="27" cy="75" r="3.5"/></g><g class="d-plegar" data-plegar="pub"><circle class="d-plegar-t" cx="295.2" cy="75" r="15"/><circle class="d-plegar-p" cx="295.2" cy="75" r="3.5"/></g><g class="d-plegar" data-plegar="inst"><circle class="d-plegar-t" cx="540" cy="75" r="15"/><circle class="d-plegar-p" cx="540" cy="75" r="3.5"/></g><g class="d-plegar" data-plegar="proy"><circle class="d-plegar-t" cx="804.2" cy="75" r="15"/><circle class="d-plegar-p" cx="804.2" cy="75" r="3.5"/></g></svg><svg data-cajas="plegadas" data-forma="croqueta" class="ancho solo-ancho" viewBox="0 0 960 242.1" style="--d-fe:8.0px" role="img" aria-labelledby="sf-mapa-h-p-c-t sf-mapa-h-p-c-d"><title id="sf-mapa-h-p-c-t">De la fuente a los proyectos</title><desc id="sf-mapa-h-p-c-d">Lo que se edita está arriba; lo que se usa, abajo. Las mejoras vuelven a la fuente por un solo camino.</desc><defs><marker id="sf-mapa-h-p-c-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8.4" markerHeight="8.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="d-punta d-pl"/><path d="M0,0.5 L10,5 L0,9.5 L0,7.6 L6.2,5 L0,2.4 z" class="d-punta d-pa"/></marker><marker id="sf-mapa-h-p-c-m-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8.4" markerHeight="8.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="d-punta-on d-pl"/><path d="M0,0.5 L10,5 L0,9.5 L0,7.6 L6.2,5 L0,2.4 z" class="d-punta-on d-pa"/></marker></defs><circle class="d-ini" cx="40" cy="34" r="6"/><g class="d-notas-g" data-tam="compacto"><g class="d-nota"><rect class="d-nota-c" x="16" y="172" width="928" height="38.4" rx="4"/><rect class="d-nota-b" x="16" y="172" width="3" height="38.4"/><text class="d-nota-t d-etiqueta" x="28" y="187" font-size="7.0">Hasta que no se publica</text><text class="d-nota-x" x="28" y="202.4" font-size="9.0">un cambio en la fuente no llega a los proyectos</text></g></g><g class="d-notas-g" data-tam="normal"><g class="d-nota"><rect class="d-nota-c" x="16" y="172" width="928" height="46" rx="4"/><rect class="d-nota-b" x="16" y="172" width="3" height="46"/><text class="d-nota-t d-etiqueta" x="28" y="190" font-size="8.0">Hasta que no se publica</text><text class="d-nota-x" x="28" y="208" font-size="10.0">un cambio en la fuente no llega a los proyectos</text></g></g><g class="d-notas-g" data-tam="amplio"><g class="d-nota"><rect class="d-nota-c" x="16" y="172" width="928" height="54.1" rx="4"/><rect class="d-nota-b" x="16" y="172" width="3" height="54.1"/><text class="d-nota-t d-etiqueta" x="28" y="193" font-size="9.0">Hasta que no se publica</text><text class="d-nota-x" x="28" y="214.1" font-size="11.5">un cambio en la fuente no llega a los proyectos</text></g></g><path class="d-fl" d="M40,40 L40,62" fill="none" marker-end="url(#sf-mapa-h-p-c-m)"/><path class="d-fl d-l-acento d-principal" data-de="fuente" data-a="pub" d="M222,84 L291.533,84" fill="none" marker-end="url(#sf-mapa-h-p-c-m)"/><path class="d-fl" data-de="pub" data-a="inst" d="M441.733,64 L441.733,46 Q441.733,38 449.733,38 L519.667,38 Q527.667,38 527.667,46 L527.667,62" data-da="M441.733,64 L441.733,38 L527.667,38 L527.667,62" fill="none" marker-end="url(#sf-mapa-h-p-c-m)"/><path class="d-fl" data-de="inst" data-a="proy" d="M715.267,64 L715.267,46 Q715.267,38 723.267,38 L793.2,38 Q801.2,38 801.2,46 L801.2,62" data-da="M715.267,64 L715.267,38 L801.2,38 L801.2,62" fill="none" marker-end="url(#sf-mapa-h-p-c-m)"/><path class="d-fl d-discontinua d-vuelta" data-de="proy" data-a="fuente" d="M862.6,104 L862.6,124 Q862.6,132 854.6,132 L127,132 Q119,132 119,124 L119,106" data-da="M862.6,104 L862.6,132 L119,132 L119,106" fill="none" marker-end="url(#sf-mapa-h-p-c-m)"/><g class="d-et" data-de="fuente" data-a="pub"><rect class="d-mascara" x="235.967" y="60" width="41.6" height="16" rx="2"/><text class="d-etiqueta" x="239.967" y="70.9" font-size="8.0">RELEASE</text></g><g class="d-et" data-de="inst" data-a="proy"><rect class="d-mascara" x="727.833" y="14" width="60.8" height="16" rx="2"/><text class="d-etiqueta" x="731.833" y="24.9" font-size="8.0">CADA SESIÓN</text></g><g class="d-et" data-de="pub" data-a="inst"><rect class="d-mascara" x="456.7" y="14" width="56" height="16" rx="2"/><text class="d-etiqueta d-b-rojo" x="460.7" y="24.9" font-size="8.0">ACTUALIZAR</text></g><g class="d-et" data-de="proy" data-a="fuente"><rect class="d-mascara" x="470" y="108" width="41.6" height="16" rx="2"/><text class="d-etiqueta" x="474" y="118.9" font-size="8.0">MEJORAS</text></g><g data-nodo="fuente" class="d-nodo foco"><rect class="d-caja" data-hd="56" data-hp="40" data-pn="15" data-ps="13" x="16" y="64" width="206" height="40" rx="20"/><text class="d-nn" x="119" y="87.6" font-size="12.0" text-anchor="middle">Fuente</text><text class="d-sb d-plegado" x="119" y="102.6" font-size="9.0" text-anchor="middle">repositorio de la SF · develop</text></g><g data-nodo="pub" class="d-nodo "><rect class="d-caja" data-hd="56" data-hp="40" data-pn="15" data-ps="13" x="293.533" y="64" width="168.2" height="40" rx="20"/><text class="d-nn" x="377.633" y="87.6" font-size="12.0" text-anchor="middle">Versión publicada</text><text class="d-sb d-plegado" x="377.633" y="102.6" font-size="9.0" text-anchor="middle">main, con su tag vX.Y.Z</text></g><g data-nodo="inst" class="d-nodo "><rect class="d-caja" data-hd="56" data-hp="40" data-pn="15" data-ps="13" x="507.667" y="64" width="227.6" height="40" rx="20"/><text class="d-nn" x="621.467" y="87.6" font-size="12.0" text-anchor="middle">Copia instalada</text><text class="d-sb d-plegado" x="621.467" y="102.6" font-size="9.0" text-anchor="middle">caché de Claude Code · no se edita</text></g><g data-nodo="proy" class="d-nodo "><rect class="d-caja" data-hd="56" data-hp="40" data-pn="15" data-ps="13" x="781.2" y="64" width="162.8" height="40" rx="20"/><text class="d-nn" x="862.6" y="87.6" font-size="12.0" text-anchor="middle">Proyectos</text><text class="d-sb d-plegado" x="862.6" y="102.6" font-size="9.0" text-anchor="middle">.sf/ y sf/ en cada uno</text></g><g class="d-plegar" data-plegar="fuente"><circle class="d-plegar-t" cx="29.8" cy="77.8" r="15"/><circle class="d-plegar-p" cx="29.8" cy="77.8" r="3.5"/></g><g class="d-plegar" data-plegar="pub"><circle class="d-plegar-t" cx="307.333" cy="77.8" r="15"/><circle class="d-plegar-p" cx="307.333" cy="77.8" r="3.5"/></g><g class="d-plegar" data-plegar="inst"><circle class="d-plegar-t" cx="521.467" cy="77.8" r="15"/><circle class="d-plegar-p" cx="521.467" cy="77.8" r="3.5"/></g><g class="d-plegar" data-plegar="proy"><circle class="d-plegar-t" cx="795" cy="77.8" r="15"/><circle class="d-plegar-p" cx="795" cy="77.8" r="3.5"/></g></svg><svg class="d-notas-svg solo-ancho" data-lugar="lado" data-tam="compacto" viewBox="0 0 200 67.4" role="img" aria-labelledby="sf-mapa-nh-lado-compacto"><title id="sf-mapa-nh-lado-compacto">Notas</title><g class="d-nota"><rect class="d-nota-c" x="8" y="8" width="184" height="51.4" rx="4"/><rect class="d-nota-b" x="8" y="8" width="3" height="51.4"/><text class="d-nota-t d-etiqueta" x="20" y="23" font-size="7.0">Hasta que no se publica</text><text class="d-nota-x" x="20" y="38.4" font-size="9.0">un cambio en la fuente no llega a</text><text class="d-nota-x" x="20" y="51.4" font-size="9.0">los proyectos</text></g></svg><svg class="d-notas-svg solo-ancho" data-lugar="lado" data-tam="normal" viewBox="0 0 200 76" role="img" aria-labelledby="sf-mapa-nh-lado-normal"><title id="sf-mapa-nh-lado-normal">Notas</title><g class="d-nota"><rect class="d-nota-c" x="8" y="8" width="184" height="60" rx="4"/><rect class="d-nota-b" x="8" y="8" width="3" height="60"/><text class="d-nota-t d-etiqueta" x="20" y="26" font-size="8.0">Hasta que no se publica</text><text class="d-nota-x" x="20" y="44" font-size="10.0">un cambio en la fuente no</text><text class="d-nota-x" x="20" y="58" font-size="10.0">llega a los proyectos</text></g></svg><svg class="d-notas-svg solo-ancho" data-lugar="lado" data-tam="amplio" viewBox="0 0 200 87.1" role="img" aria-labelledby="sf-mapa-nh-lado-amplio"><title id="sf-mapa-nh-lado-amplio">Notas</title><g class="d-nota"><rect class="d-nota-c" x="8" y="8" width="184" height="71.1" rx="4"/><rect class="d-nota-b" x="8" y="8" width="3" height="71.1"/><text class="d-nota-t d-etiqueta" x="20" y="29" font-size="9.0">Hasta que no se publica</text><text class="d-nota-x" x="20" y="50.1" font-size="11.5">un cambio en la fuente no</text><text class="d-nota-x" x="20" y="67.1" font-size="11.5">llega a los proyectos</text></g></svg></div><svg class="d-notas-svg ancho solo-ancho" data-lugar="debajo" data-tam="compacto" viewBox="0 0 960 54.4" role="img" aria-labelledby="sf-mapa-nh-debajo-compacto"><title id="sf-mapa-nh-debajo-compacto">Notas</title><g class="d-nota"><rect class="d-nota-c" x="8" y="8" width="944" height="38.4" rx="4"/><rect class="d-nota-b" x="8" y="8" width="3" height="38.4"/><text class="d-nota-t d-etiqueta" x="20" y="23" font-size="7.0">Hasta que no se publica</text><text class="d-nota-x" x="20" y="38.4" font-size="9.0">un cambio en la fuente no llega a los proyectos</text></g></svg><svg class="d-notas-svg ancho solo-ancho" data-lugar="debajo" data-tam="normal" viewBox="0 0 960 62" role="img" aria-labelledby="sf-mapa-nh-debajo-normal"><title id="sf-mapa-nh-debajo-normal">Notas</title><g class="d-nota"><rect class="d-nota-c" x="8" y="8" width="944" height="46" rx="4"/><rect class="d-nota-b" x="8" y="8" width="3" height="46"/><text class="d-nota-t d-etiqueta" x="20" y="26" font-size="8.0">Hasta que no se publica</text><text class="d-nota-x" x="20" y="44" font-size="10.0">un cambio en la fuente no llega a los proyectos</text></g></svg><svg class="d-notas-svg ancho solo-ancho" data-lugar="debajo" data-tam="amplio" viewBox="0 0 960 70.1" role="img" aria-labelledby="sf-mapa-nh-debajo-amplio"><title id="sf-mapa-nh-debajo-amplio">Notas</title><g class="d-nota"><rect class="d-nota-c" x="8" y="8" width="944" height="54.1" rx="4"/><rect class="d-nota-b" x="8" y="8" width="3" height="54.1"/><text class="d-nota-t d-etiqueta" x="20" y="29" font-size="9.0">Hasta que no se publica</text><text class="d-nota-x" x="20" y="50.1" font-size="11.5">un cambio en la fuente no llega a los proyectos</text></g></svg><svg data-cajas="desplegadas" data-forma="redondeada" class="vertical solo-estrecho" viewBox="0 0 400 524" style="--d-fe:9.5px" role="img" aria-labelledby="sf-mapa-v-t sf-mapa-v-d"><title id="sf-mapa-v-t">De la fuente a los proyectos</title><desc id="sf-mapa-v-d">Lo que se edita está arriba; lo que se usa, abajo. Las mejoras vuelven a la fuente por un solo camino.</desc><defs><marker id="sf-mapa-v-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8.4" markerHeight="8.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="d-punta d-pl"/><path d="M0,0.5 L10,5 L0,9.5 L0,7.6 L6.2,5 L0,2.4 z" class="d-punta d-pa"/></marker><marker id="sf-mapa-v-m-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8.4" markerHeight="8.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="d-punta-on d-pl"/><path d="M0,0.5 L10,5 L0,9.5 L0,7.6 L6.2,5 L0,2.4 z" class="d-punta-on d-pa"/></marker></defs><circle class="d-ini" cx="139.1" cy="22" r="6"/><path class="d-fl" d="M139.1,28 L139.1,58" fill="none" marker-end="url(#sf-mapa-v-m)"/><path class="d-fl d-l-acento d-principal" data-de="fuente" data-a="pub" d="M139.1,125 L139.1,183" fill="none" marker-end="url(#sf-mapa-v-m)"/><path class="d-fl" data-de="pub" data-a="inst" d="M139.1,250 L139.1,308" fill="none" marker-end="url(#sf-mapa-v-m)"/><path class="d-fl" data-de="inst" data-a="proy" d="M139.1,375 L139.1,433" fill="none" marker-end="url(#sf-mapa-v-m)"/><path class="d-fl d-discontinua d-vuelta" data-de="proy" data-a="fuente" d="M262.2,467.5 L270.2,467.5 Q278.2,467.5 278.2,459.5 L278.2,99.5 Q278.2,92.5 271.2,92.5 L264.2,92.5" data-da="M262.2,467.5 L278.2,467.5 L278.2,92.5 L264.2,92.5" fill="none" marker-end="url(#sf-mapa-v-m)"/><g class="d-et" data-de="fuente" data-a="pub"><rect class="d-mascara" x="147.1" y="145.25" width="47.9" height="17.5" rx="2"/><text class="d-etiqueta" x="151.1" y="157.4" font-size="9.5">RELEASE</text></g><g class="d-et" data-de="pub" data-a="inst"><rect class="d-mascara" x="147.1" y="270.25" width="65" height="17.5" rx="2"/><text class="d-etiqueta d-b-rojo" x="151.1" y="282.4" font-size="9.5">ACTUALIZAR</text></g><g class="d-et" data-de="inst" data-a="proy"><rect class="d-mascara" x="147.1" y="395.25" width="70.7" height="17.5" rx="2"/><text class="d-etiqueta" x="151.1" y="407.4" font-size="9.5">CADA SESIÓN</text></g><g class="d-et" data-de="proy" data-a="fuente"><rect class="d-mascara" x="270.2" y="475.5" width="47.9" height="17.5" rx="2"/><text class="d-etiqueta" x="274.2" y="487.7" font-size="9.5">MEJORAS</text></g><g data-nodo="fuente" class="d-nodo foco"><rect class="d-caja" data-hd="65" data-hp="47" data-pn="18" data-ps="15" x="16" y="60" width="246.2" height="65" rx="6"/><text class="d-nn" x="139.1" y="87.7" font-size="14.0" text-anchor="middle">Fuente</text><text class="d-sb" x="139.1" y="105.7" font-size="10.5" text-anchor="middle">repositorio de la SF · develop</text></g><g data-nodo="pub" class="d-nodo "><rect class="d-caja" data-hd="65" data-hp="47" data-pn="18" data-ps="15" x="16" y="185" width="246.2" height="65" rx="6"/><text class="d-nn" x="139.1" y="212.7" font-size="14.0" text-anchor="middle">Versión publicada</text><text class="d-sb" x="139.1" y="230.7" font-size="10.5" text-anchor="middle">main, con su tag vX.Y.Z</text></g><g data-nodo="inst" class="d-nodo "><rect class="d-caja" data-hd="65" data-hp="47" data-pn="18" data-ps="15" x="16" y="310" width="246.2" height="65" rx="6"/><text class="d-nn" x="139.1" y="337.7" font-size="14.0" text-anchor="middle">Copia instalada</text><text class="d-sb" x="139.1" y="355.7" font-size="10.5" text-anchor="middle">caché de Claude Code · no se edita</text></g><g data-nodo="proy" class="d-nodo "><rect class="d-caja" data-hd="65" data-hp="47" data-pn="18" data-ps="15" x="16" y="435" width="246.2" height="65" rx="6"/><text class="d-nn" x="139.1" y="462.7" font-size="14.0" text-anchor="middle">Proyectos</text><text class="d-sb" x="139.1" y="480.7" font-size="10.5" text-anchor="middle">.sf/ y sf/ en cada uno</text></g><g class="d-plegar" data-plegar="fuente"><circle class="d-plegar-t" cx="27" cy="71" r="15"/><circle class="d-plegar-p" cx="27" cy="71" r="3.5"/></g><g class="d-plegar" data-plegar="pub"><circle class="d-plegar-t" cx="27" cy="196" r="15"/><circle class="d-plegar-p" cx="27" cy="196" r="3.5"/></g><g class="d-plegar" data-plegar="inst"><circle class="d-plegar-t" cx="27" cy="321" r="15"/><circle class="d-plegar-p" cx="27" cy="321" r="3.5"/></g><g class="d-plegar" data-plegar="proy"><circle class="d-plegar-t" cx="27" cy="446" r="15"/><circle class="d-plegar-p" cx="27" cy="446" r="3.5"/></g></svg><svg data-cajas="desplegadas" data-forma="croqueta" class="vertical solo-estrecho" viewBox="0 0 400 524" style="--d-fe:9.5px" role="img" aria-labelledby="sf-mapa-v-c-t sf-mapa-v-c-d"><title id="sf-mapa-v-c-t">De la fuente a los proyectos</title><desc id="sf-mapa-v-c-d">Lo que se edita está arriba; lo que se usa, abajo. Las mejoras vuelven a la fuente por un solo camino.</desc><defs><marker id="sf-mapa-v-c-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8.4" markerHeight="8.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="d-punta d-pl"/><path d="M0,0.5 L10,5 L0,9.5 L0,7.6 L6.2,5 L0,2.4 z" class="d-punta d-pa"/></marker><marker id="sf-mapa-v-c-m-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8.4" markerHeight="8.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="d-punta-on d-pl"/><path d="M0,0.5 L10,5 L0,9.5 L0,7.6 L6.2,5 L0,2.4 z" class="d-punta-on d-pa"/></marker></defs><circle class="d-ini" cx="145.1" cy="22" r="6"/><path class="d-fl" d="M145.1,28 L145.1,58" fill="none" marker-end="url(#sf-mapa-v-c-m)"/><path class="d-fl d-l-acento d-principal" data-de="fuente" data-a="pub" d="M145.1,125 L145.1,183" fill="none" marker-end="url(#sf-mapa-v-c-m)"/><path class="d-fl" data-de="pub" data-a="inst" d="M145.1,250 L145.1,308" fill="none" marker-end="url(#sf-mapa-v-c-m)"/><path class="d-fl" data-de="inst" data-a="proy" d="M145.1,375 L145.1,433" fill="none" marker-end="url(#sf-mapa-v-c-m)"/><path class="d-fl d-discontinua d-vuelta" data-de="proy" data-a="fuente" d="M274.2,467.5 L282.2,467.5 Q290.2,467.5 290.2,459.5 L290.2,99.5 Q290.2,92.5 283.2,92.5 L276.2,92.5" data-da="M274.2,467.5 L290.2,467.5 L290.2,92.5 L276.2,92.5" fill="none" marker-end="url(#sf-mapa-v-c-m)"/><g class="d-et" data-de="fuente" data-a="pub"><rect class="d-mascara" x="153.1" y="145.25" width="47.9" height="17.5" rx="2"/><text class="d-etiqueta" x="157.1" y="157.4" font-size="9.5">RELEASE</text></g><g class="d-et" data-de="pub" data-a="inst"><rect class="d-mascara" x="153.1" y="270.25" width="65" height="17.5" rx="2"/><text class="d-etiqueta d-b-rojo" x="157.1" y="282.4" font-size="9.5">ACTUALIZAR</text></g><g class="d-et" data-de="inst" data-a="proy"><rect class="d-mascara" x="153.1" y="395.25" width="70.7" height="17.5" rx="2"/><text class="d-etiqueta" x="157.1" y="407.4" font-size="9.5">CADA SESIÓN</text></g><g class="d-et" data-de="proy" data-a="fuente"><rect class="d-mascara" x="282.2" y="475.5" width="47.9" height="17.5" rx="2"/><text class="d-etiqueta" x="286.2" y="487.7" font-size="9.5">MEJORAS</text></g><g data-nodo="fuente" class="d-nodo foco"><rect class="d-caja" data-hd="65" data-hp="47" data-pn="18" data-ps="15" x="16" y="60" width="258.2" height="65" rx="32.5"/><text class="d-nn" x="145.1" y="87.7" font-size="14.0" text-anchor="middle">Fuente</text><text class="d-sb" x="145.1" y="105.7" font-size="10.5" text-anchor="middle">repositorio de la SF · develop</text></g><g data-nodo="pub" class="d-nodo "><rect class="d-caja" data-hd="65" data-hp="47" data-pn="18" data-ps="15" x="16" y="185" width="258.2" height="65" rx="32.5"/><text class="d-nn" x="145.1" y="212.7" font-size="14.0" text-anchor="middle">Versión publicada</text><text class="d-sb" x="145.1" y="230.7" font-size="10.5" text-anchor="middle">main, con su tag vX.Y.Z</text></g><g data-nodo="inst" class="d-nodo "><rect class="d-caja" data-hd="65" data-hp="47" data-pn="18" data-ps="15" x="16" y="310" width="258.2" height="65" rx="32.5"/><text class="d-nn" x="145.1" y="337.7" font-size="14.0" text-anchor="middle">Copia instalada</text><text class="d-sb" x="145.1" y="355.7" font-size="10.5" text-anchor="middle">caché de Claude Code · no se edita</text></g><g data-nodo="proy" class="d-nodo "><rect class="d-caja" data-hd="65" data-hp="47" data-pn="18" data-ps="15" x="16" y="435" width="258.2" height="65" rx="32.5"/><text class="d-nn" x="145.1" y="462.7" font-size="14.0" text-anchor="middle">Proyectos</text><text class="d-sb" x="145.1" y="480.7" font-size="10.5" text-anchor="middle">.sf/ y sf/ en cada uno</text></g><g class="d-plegar" data-plegar="fuente"><circle class="d-plegar-t" cx="32.3" cy="76.3" r="15"/><circle class="d-plegar-p" cx="32.3" cy="76.3" r="3.5"/></g><g class="d-plegar" data-plegar="pub"><circle class="d-plegar-t" cx="32.3" cy="201.3" r="15"/><circle class="d-plegar-p" cx="32.3" cy="201.3" r="3.5"/></g><g class="d-plegar" data-plegar="inst"><circle class="d-plegar-t" cx="32.3" cy="326.3" r="15"/><circle class="d-plegar-p" cx="32.3" cy="326.3" r="3.5"/></g><g class="d-plegar" data-plegar="proy"><circle class="d-plegar-t" cx="32.3" cy="451.3" r="15"/><circle class="d-plegar-p" cx="32.3" cy="451.3" r="3.5"/></g></svg><svg data-cajas="plegadas" data-forma="redondeada" class="vertical solo-estrecho" viewBox="0 0 400 452" style="--d-fe:9.5px" role="img" aria-labelledby="sf-mapa-v-p-t sf-mapa-v-p-d"><title id="sf-mapa-v-p-t">De la fuente a los proyectos</title><desc id="sf-mapa-v-p-d">Lo que se edita está arriba; lo que se usa, abajo. Las mejoras vuelven a la fuente por un solo camino.</desc><defs><marker id="sf-mapa-v-p-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8.4" markerHeight="8.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="d-punta d-pl"/><path d="M0,0.5 L10,5 L0,9.5 L0,7.6 L6.2,5 L0,2.4 z" class="d-punta d-pa"/></marker><marker id="sf-mapa-v-p-m-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8.4" markerHeight="8.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="d-punta-on d-pl"/><path d="M0,0.5 L10,5 L0,9.5 L0,7.6 L6.2,5 L0,2.4 z" class="d-punta-on d-pa"/></marker></defs><circle class="d-ini" cx="139.1" cy="22" r="6"/><path class="d-fl" d="M139.1,28 L139.1,58" fill="none" marker-end="url(#sf-mapa-v-p-m)"/><path class="d-fl d-l-acento d-principal" data-de="fuente" data-a="pub" d="M139.1,107 L139.1,165" fill="none" marker-end="url(#sf-mapa-v-p-m)"/><path class="d-fl" data-de="pub" data-a="inst" d="M139.1,214 L139.1,272" fill="none" marker-end="url(#sf-mapa-v-p-m)"/><path class="d-fl" data-de="inst" data-a="proy" d="M139.1,321 L139.1,379" fill="none" marker-end="url(#sf-mapa-v-p-m)"/><path class="d-fl d-discontinua d-vuelta" data-de="proy" data-a="fuente" d="M262.2,404.5 L270.2,404.5 Q278.2,404.5 278.2,396.5 L278.2,90.5 Q278.2,83.5 271.2,83.5 L264.2,83.5" data-da="M262.2,404.5 L278.2,404.5 L278.2,83.5 L264.2,83.5" fill="none" marker-end="url(#sf-mapa-v-p-m)"/><g class="d-et" data-de="fuente" data-a="pub"><rect class="d-mascara" x="147.1" y="127.25" width="47.9" height="17.5" rx="2"/><text class="d-etiqueta" x="151.1" y="139.4" font-size="9.5">RELEASE</text></g><g class="d-et" data-de="pub" data-a="inst"><rect class="d-mascara" x="147.1" y="234.25" width="65" height="17.5" rx="2"/><text class="d-etiqueta d-b-rojo" x="151.1" y="246.4" font-size="9.5">ACTUALIZAR</text></g><g class="d-et" data-de="inst" data-a="proy"><rect class="d-mascara" x="147.1" y="341.25" width="70.7" height="17.5" rx="2"/><text class="d-etiqueta" x="151.1" y="353.4" font-size="9.5">CADA SESIÓN</text></g><g class="d-et" data-de="proy" data-a="fuente"><rect class="d-mascara" x="270.2" y="412.5" width="47.9" height="17.5" rx="2"/><text class="d-etiqueta" x="274.2" y="424.7" font-size="9.5">MEJORAS</text></g><g data-nodo="fuente" class="d-nodo foco"><rect class="d-caja" data-hd="65" data-hp="47" data-pn="18" data-ps="15" x="16" y="60" width="246.2" height="47" rx="6"/><text class="d-nn" x="139.1" y="87.7" font-size="14.0" text-anchor="middle">Fuente</text><text class="d-sb d-plegado" x="139.1" y="105.7" font-size="10.5" text-anchor="middle">repositorio de la SF · develop</text></g><g data-nodo="pub" class="d-nodo "><rect class="d-caja" data-hd="65" data-hp="47" data-pn="18" data-ps="15" x="16" y="167" width="246.2" height="47" rx="6"/><text class="d-nn" x="139.1" y="194.7" font-size="14.0" text-anchor="middle">Versión publicada</text><text class="d-sb d-plegado" x="139.1" y="212.7" font-size="10.5" text-anchor="middle">main, con su tag vX.Y.Z</text></g><g data-nodo="inst" class="d-nodo "><rect class="d-caja" data-hd="65" data-hp="47" data-pn="18" data-ps="15" x="16" y="274" width="246.2" height="47" rx="6"/><text class="d-nn" x="139.1" y="301.7" font-size="14.0" text-anchor="middle">Copia instalada</text><text class="d-sb d-plegado" x="139.1" y="319.7" font-size="10.5" text-anchor="middle">caché de Claude Code · no se edita</text></g><g data-nodo="proy" class="d-nodo "><rect class="d-caja" data-hd="65" data-hp="47" data-pn="18" data-ps="15" x="16" y="381" width="246.2" height="47" rx="6"/><text class="d-nn" x="139.1" y="408.7" font-size="14.0" text-anchor="middle">Proyectos</text><text class="d-sb d-plegado" x="139.1" y="426.7" font-size="10.5" text-anchor="middle">.sf/ y sf/ en cada uno</text></g><g class="d-plegar" data-plegar="fuente"><circle class="d-plegar-t" cx="27" cy="71" r="15"/><circle class="d-plegar-p" cx="27" cy="71" r="3.5"/></g><g class="d-plegar" data-plegar="pub"><circle class="d-plegar-t" cx="27" cy="178" r="15"/><circle class="d-plegar-p" cx="27" cy="178" r="3.5"/></g><g class="d-plegar" data-plegar="inst"><circle class="d-plegar-t" cx="27" cy="285" r="15"/><circle class="d-plegar-p" cx="27" cy="285" r="3.5"/></g><g class="d-plegar" data-plegar="proy"><circle class="d-plegar-t" cx="27" cy="392" r="15"/><circle class="d-plegar-p" cx="27" cy="392" r="3.5"/></g></svg><svg data-cajas="plegadas" data-forma="croqueta" class="vertical solo-estrecho" viewBox="0 0 400 452" style="--d-fe:9.5px" role="img" aria-labelledby="sf-mapa-v-p-c-t sf-mapa-v-p-c-d"><title id="sf-mapa-v-p-c-t">De la fuente a los proyectos</title><desc id="sf-mapa-v-p-c-d">Lo que se edita está arriba; lo que se usa, abajo. Las mejoras vuelven a la fuente por un solo camino.</desc><defs><marker id="sf-mapa-v-p-c-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8.4" markerHeight="8.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="d-punta d-pl"/><path d="M0,0.5 L10,5 L0,9.5 L0,7.6 L6.2,5 L0,2.4 z" class="d-punta d-pa"/></marker><marker id="sf-mapa-v-p-c-m-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8.4" markerHeight="8.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="d-punta-on d-pl"/><path d="M0,0.5 L10,5 L0,9.5 L0,7.6 L6.2,5 L0,2.4 z" class="d-punta-on d-pa"/></marker></defs><circle class="d-ini" cx="145.1" cy="22" r="6"/><path class="d-fl" d="M145.1,28 L145.1,58" fill="none" marker-end="url(#sf-mapa-v-p-c-m)"/><path class="d-fl d-l-acento d-principal" data-de="fuente" data-a="pub" d="M145.1,107 L145.1,165" fill="none" marker-end="url(#sf-mapa-v-p-c-m)"/><path class="d-fl" data-de="pub" data-a="inst" d="M145.1,214 L145.1,272" fill="none" marker-end="url(#sf-mapa-v-p-c-m)"/><path class="d-fl" data-de="inst" data-a="proy" d="M145.1,321 L145.1,379" fill="none" marker-end="url(#sf-mapa-v-p-c-m)"/><path class="d-fl d-discontinua d-vuelta" data-de="proy" data-a="fuente" d="M274.2,404.5 L282.2,404.5 Q290.2,404.5 290.2,396.5 L290.2,90.5 Q290.2,83.5 283.2,83.5 L276.2,83.5" data-da="M274.2,404.5 L290.2,404.5 L290.2,83.5 L276.2,83.5" fill="none" marker-end="url(#sf-mapa-v-p-c-m)"/><g class="d-et" data-de="fuente" data-a="pub"><rect class="d-mascara" x="153.1" y="127.25" width="47.9" height="17.5" rx="2"/><text class="d-etiqueta" x="157.1" y="139.4" font-size="9.5">RELEASE</text></g><g class="d-et" data-de="pub" data-a="inst"><rect class="d-mascara" x="153.1" y="234.25" width="65" height="17.5" rx="2"/><text class="d-etiqueta d-b-rojo" x="157.1" y="246.4" font-size="9.5">ACTUALIZAR</text></g><g class="d-et" data-de="inst" data-a="proy"><rect class="d-mascara" x="153.1" y="341.25" width="70.7" height="17.5" rx="2"/><text class="d-etiqueta" x="157.1" y="353.4" font-size="9.5">CADA SESIÓN</text></g><g class="d-et" data-de="proy" data-a="fuente"><rect class="d-mascara" x="282.2" y="412.5" width="47.9" height="17.5" rx="2"/><text class="d-etiqueta" x="286.2" y="424.7" font-size="9.5">MEJORAS</text></g><g data-nodo="fuente" class="d-nodo foco"><rect class="d-caja" data-hd="65" data-hp="47" data-pn="18" data-ps="15" x="16" y="60" width="258.2" height="47" rx="23.5"/><text class="d-nn" x="145.1" y="87.7" font-size="14.0" text-anchor="middle">Fuente</text><text class="d-sb d-plegado" x="145.1" y="105.7" font-size="10.5" text-anchor="middle">repositorio de la SF · develop</text></g><g data-nodo="pub" class="d-nodo "><rect class="d-caja" data-hd="65" data-hp="47" data-pn="18" data-ps="15" x="16" y="167" width="258.2" height="47" rx="23.5"/><text class="d-nn" x="145.1" y="194.7" font-size="14.0" text-anchor="middle">Versión publicada</text><text class="d-sb d-plegado" x="145.1" y="212.7" font-size="10.5" text-anchor="middle">main, con su tag vX.Y.Z</text></g><g data-nodo="inst" class="d-nodo "><rect class="d-caja" data-hd="65" data-hp="47" data-pn="18" data-ps="15" x="16" y="274" width="258.2" height="47" rx="23.5"/><text class="d-nn" x="145.1" y="301.7" font-size="14.0" text-anchor="middle">Copia instalada</text><text class="d-sb d-plegado" x="145.1" y="319.7" font-size="10.5" text-anchor="middle">caché de Claude Code · no se edita</text></g><g data-nodo="proy" class="d-nodo "><rect class="d-caja" data-hd="65" data-hp="47" data-pn="18" data-ps="15" x="16" y="381" width="258.2" height="47" rx="23.5"/><text class="d-nn" x="145.1" y="408.7" font-size="14.0" text-anchor="middle">Proyectos</text><text class="d-sb d-plegado" x="145.1" y="426.7" font-size="10.5" text-anchor="middle">.sf/ y sf/ en cada uno</text></g><g class="d-plegar" data-plegar="fuente"><circle class="d-plegar-t" cx="30.5" cy="74.5" r="15"/><circle class="d-plegar-p" cx="30.5" cy="74.5" r="3.5"/></g><g class="d-plegar" data-plegar="pub"><circle class="d-plegar-t" cx="30.5" cy="181.5" r="15"/><circle class="d-plegar-p" cx="30.5" cy="181.5" r="3.5"/></g><g class="d-plegar" data-plegar="inst"><circle class="d-plegar-t" cx="30.5" cy="288.5" r="15"/><circle class="d-plegar-p" cx="30.5" cy="288.5" r="3.5"/></g><g class="d-plegar" data-plegar="proy"><circle class="d-plegar-t" cx="30.5" cy="395.5" r="15"/><circle class="d-plegar-p" cx="30.5" cy="395.5" r="3.5"/></g></svg><svg class="d-notas-svg vertical solo-estrecho" data-lugar="debajo" data-tam="compacto" viewBox="0 0 400 59.7" role="img" aria-labelledby="sf-mapa-nv-debajo-compacto"><title id="sf-mapa-nv-debajo-compacto">Notas</title><g class="d-nota"><rect class="d-nota-c" x="8" y="8" width="384" height="43.7" rx="4"/><rect class="d-nota-b" x="8" y="8" width="3" height="43.7"/><text class="d-nota-t d-etiqueta" x="20" y="25" font-size="8.0">Hasta que no se publica</text><text class="d-nota-x" x="20" y="42.7" font-size="10.5">un cambio en la fuente no llega a los proyectos</text></g></svg><svg class="d-notas-svg vertical solo-estrecho" data-lugar="debajo" data-tam="normal" viewBox="0 0 400 70.6" role="img" aria-labelledby="sf-mapa-nv-debajo-normal"><title id="sf-mapa-nv-debajo-normal">Notas</title><g class="d-nota"><rect class="d-nota-c" x="8" y="8" width="384" height="54.6" rx="4"/><rect class="d-nota-b" x="8" y="8" width="3" height="54.6"/><text class="d-nota-t d-etiqueta" x="20" y="29.5" font-size="9.5">Hasta que no se publica</text><text class="d-nota-x" x="20" y="50.6" font-size="11.5">un cambio en la fuente no llega a los proyectos</text></g></svg><svg class="d-notas-svg vertical solo-estrecho" data-lugar="debajo" data-tam="amplio" viewBox="0 0 400 79.2" role="img" aria-labelledby="sf-mapa-nv-debajo-amplio"><title id="sf-mapa-nv-debajo-amplio">Notas</title><g class="d-nota"><rect class="d-nota-c" x="8" y="8" width="384" height="63.2" rx="4"/><rect class="d-nota-b" x="8" y="8" width="3" height="63.2"/><text class="d-nota-t d-etiqueta" x="20" y="32.5" font-size="10.5">Hasta que no se publica</text><text class="d-nota-x" x="20" y="57.2" font-size="13.5">un cambio en la fuente no llega a los proyectos</text></g></svg><div class="d-pie d-pie-vacio"><span></span><span class="d-vacio"><span class="d-recuento">4 NODOS · 5 FLECHAS</span></span></div><div class="d-fichas" hidden><div data-ficha="fuente" data-nombre="Fuente"><p>Aquí se edita todo: el plugin en plugins/sf/ y lo propio de la SF en docs/ y sf/.</p></div><div data-ficha="pub" data-nombre="Versión publicada"><p>Cada versión del plugin, con su tag.</p><ul><li><b class="d-bt">RELEASE</b> sube la versión, pasa develop a main por fast-forward, pone el tag y sube main y el tag</li></ul></div><div data-ficha="inst" data-nombre="Copia instalada"><p>La versión que Claude Code descarga en su caché, para el usuario.</p><ul><li><b class="d-bt d-b-rojo">ACTUALIZAR</b> instala la versión publicada</li></ul></div><div data-ficha="proy" data-nombre="Proyectos"><p>Cada proyecto pone solo lo suyo: .sf/ y sf/. El kanban es opcional.</p><ul><li>Mejoras: el propietario las trae a una sesión de la SF</li></ul></div></div></figure></div></details><details class="seccion" id="componentes-del-plugin"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">02</span> Componentes del plugin</h2></summary><div class="seccion-cuerpo"><p class="entradilla">La fuente del plugin <code>sf</code> está en la carpeta <code>plugins/sf/</code> de este repositorio. Al publicar una versión, todo su contenido queda disponible en los proyectos. Las rutas son relativas a esa carpeta. Qué hace cada pieza, para quien la usa, está en «Qué lleva el plugin» de <a href="como-funciona-la-software-factory.html">Cómo funciona la Software Factory</a>.</p>
-<h3>Skills y dónde están</h3>
+<details id="skills-y-donde-estan" class="subseccion" open><summary class="subseccion-summary">Skills y dónde están</summary>
 <div class="tarjetas cols-2">
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#1f7a7a;--c-oscuro:#144f4f;--c-borde:#bcd7d7;--c-suave:#e9f2f2;--c-oscuro-o:#579b9b;--c-borde-o:#3c6269;--c-suave-o:#2b394a">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M8 13h8M8 17h6"/></svg><h4 class="tarjeta-titulo">Metodología</h4></summary>
 <div class="tarjeta-cuerpo">
 <p>La skill del método y su guía común de esquemas SVG.</p>
@@ -1460,7 +1554,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </dl>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#1f7a7a;--c-oscuro:#144f4f;--c-borde:#bcd7d7;--c-suave:#e9f2f2;--c-oscuro-o:#579b9b;--c-borde-o:#3c6269;--c-suave-o:#2b394a">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M19 9h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-3-3h-3"/></svg><h4 class="tarjeta-titulo">Orquestación</h4></summary>
 <div class="tarjeta-cuerpo">
 <p>Las reglas del agente principal, que entrega el mod.</p>
@@ -1470,7 +1564,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </dl>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#1f7a7a;--c-oscuro:#144f4f;--c-borde:#bcd7d7;--c-suave:#e9f2f2;--c-oscuro-o:#579b9b;--c-borde-o:#3c6269;--c-suave-o:#2b394a">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="7" r="2.2"/><path d="M6 7.2v9.6M18 9.2c0 5-12 3-12 7.6"/></svg><h4 class="tarjeta-titulo">Flujo, incorporación y configuración</h4></summary>
 <div class="tarjeta-cuerpo">
 <p><code>sf:flujo_tareas</code>, <code>sf:incorporar_proyecto_a_sf</code>, <code>sf:configurar_proyecto</code> y <code>sf:comprobar_instalacion</code>.</p>
@@ -1480,7 +1574,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </dl>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#a6501a;--c-oscuro:#6c3411;--c-borde:#e4caba;--c-suave:#f6eee8;--c-oscuro-o:#be8059;--c-borde-o:#755345;--c-suave-o:#3c343f">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M8 13h8M8 17h6"/></svg><h4 class="tarjeta-titulo">Documentos</h4></summary>
 <div class="tarjeta-cuerpo">
 <p><code>sf:crear_documentos</code> y, encima, una skill por tipo, cada una con su <code>perfil.json</code> y un envoltorio de pocas líneas: <code>documento_vision</code> (también los explicativos), <code>documento_fundacional</code> e <code>informe_deliberativa</code>.</p>
@@ -1490,7 +1584,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </dl>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#a6501a;--c-oscuro:#6c3411;--c-borde:#e4caba;--c-suave:#f6eee8;--c-oscuro-o:#be8059;--c-borde-o:#755345;--c-suave-o:#3c343f">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg><h4 class="tarjeta-titulo">Estilo y diagramas</h4></summary>
 <div class="tarjeta-cuerpo">
 <p><code>sf:fijar_estilo</code> (con <code>scripts/estilo.py</code>) y <code>sf:diagramas</code>.</p>
@@ -1500,7 +1594,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </dl>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#1f7a7a;--c-oscuro:#144f4f;--c-borde:#bcd7d7;--c-suave:#e9f2f2;--c-oscuro-o:#579b9b;--c-borde-o:#3c6269;--c-suave-o:#2b394a">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg><h4 class="tarjeta-titulo">Fases del método</h4></summary>
 <div class="tarjeta-cuerpo">
 <p><code>sf:diseno_interfaz</code>, <code>sf:definicion_tecnica</code> e <code>sf:infografia_tecnica</code>.</p>
@@ -1513,7 +1607,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </div>
 <p><strong>Las plantillas.</strong> Las comunes, en <code>templates/claude-sf.md</code>, y las del método, en <code>templates/claude-sf-metodologia.md</code>. Además, las estructuras de carpetas por perfil técnico (<code>templates/estructuras/</code>) y el <code>propuestas.md</code> vacío que crea la incorporación.</p>
 <p><strong>El generador de documentos.</strong> <code>crear_documentos/scripts/documento_a_html.py</code>, único y determinista, con el estilo del proyecto. La maqueta antigua de la visión se retiró: regenerar un documento hecho con ella ya lo migra, con los mismos enlaces («Cada documento se migra al generador único cuando se vuelve a tocar»). También el índice de las decisiones y <code>DESARROLLO.md</code> salen de él.</p>
-<h3>Herramientas</h3>
+</details><details id="herramientas" class="subseccion" open><summary class="subseccion-summary">Herramientas</summary>
 <p>Todas en <code>tools/</code>, en Python y sin Claude.</p>
 <table>
 <thead>
@@ -1557,7 +1651,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </tr>
 </tbody>
 </table>
-<h3>Mods</h3>
+</details><details id="mods" class="subseccion" open><summary class="subseccion-summary">Mods</summary>
 <p>Hay un solo mod, el <strong>mod de estado</strong>, en <code>hooks/</code>. Qué hace, desde el lado de quien lo usa, está en «El mod de estado» y «El panel de la SF» de <a href="como-funciona-la-software-factory.html">Cómo funciona la Software Factory</a>, y se detalla en <a href="como-funciona-el-panel.html">Cómo funciona el panel</a>. Aquí, sus módulos:</p>
 <table>
 <thead>
@@ -1632,7 +1726,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <td data-label="Qué hace">Colores, anchos, rutas y nombres comunes.</td>
 </tr>
 </tbody>
-</table></div></details><details class="seccion" id="componentes-de-la-sf-fuera-del-plugin"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">03</span> Componentes de la SF fuera del plugin</h2></summary><div class="seccion-cuerpo"><p class="entradilla">No se instala con el plugin: se queda en el repositorio de la SF, como en cualquier proyecto. Lo que sirve a los usuarios viaja en el plugin; lo propio de desarrollarla se queda aquí.</p>
+</table></details></div></details><details class="seccion" id="componentes-de-la-sf-fuera-del-plugin"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">03</span> Componentes de la SF fuera del plugin</h2></summary><div class="seccion-cuerpo"><p class="entradilla">No se instala con el plugin: se queda en el repositorio de la SF, como en cualquier proyecto. Lo que sirve a los usuarios viaja en el plugin; lo propio de desarrollarla se queda aquí.</p>
 <div class="tarjetas cols-3">
 <details class="tarjeta con-cabecera plegable" open="open">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M8 13h8M8 17h6"/></svg><h4 class="tarjeta-titulo">Especificación y visiones</h4></summary>
@@ -1701,7 +1795,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <p><strong>La propuesta.</strong> En <code>sf/propuestas.md</code> la mejora se convierte en una propuesta: el cambio concreto, su beneficio, su impacto y cómo se comprobará. Ahí se detiene hasta que el propietario la aprueba, la ajusta o la descarta. Registrar o preparar una propuesta no autoriza aplicarla; una instrucción directa del propietario sí, dentro de su alcance.</p>
 <p><strong>La decisión.</strong> Lo aprobado pasa a un archivo de <code>sf/decisiones/</code> con su porqué, registrado con <code>cola.py decision</code>. Lo descartado queda en «Descartadas», con el motivo.</p>
 <p><strong>La aplicación.</strong> Una decisión se aplica en su tarea, en la fuente: metodología, especificación, skills, plantillas o código. Si el cambio afecta al plugin, se publica una versión nueva (abajo). Si no lo toca, basta con el squash a <code>develop</code>, y llega a <code>main</code> con la siguiente publicación.</p>
-<h3>Publicación del plugin</h3>
+<details id="publicacion-del-plugin" class="subseccion" open><summary class="subseccion-summary">Publicación del plugin</summary>
 <p>Se desarrolla en <code>develop</code>; <code>main</code> es lo que instalan los proyectos.</p>
 <ol>
 <li>Cada cambio, en una tarea, con su rama <code>feature/NN-nombre</code> desde <code>develop</code> (el ciclo, en «Flujo de trabajo en un proyecto» de <a href="como-funciona-la-software-factory.html">Cómo funciona la Software Factory</a>).</li>
@@ -1712,12 +1806,12 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <li>Actualizar la copia instalada con ACTUALIZAR o REFRESCAR, como cualquier usuario («Actualizar la SF»).</li>
 </ol>
 <p><strong>Modo prueba</strong> (solo en la SF). Ver un cambio del plugin sin commit ni publicación. En este repositorio, la cabecera del panel lleva la etiqueta de prueba: atenuada, se usa el plugin publicado; en naranja, la copia de trabajo de <code>plugins/sf</code>. Un clic, o <code>/sf_prueba</code>, cambia de uno a otro: el mod escribe en <code>.claude/settings.local.json</code> (fuera de git) qué plugin está activo, <code>sf@softwarefactory-dev</code> o <code>sf@softwarefactory</code>, y lanza <code>/reload-plugins</code>. Al entrar en una sesión y al cerrarla, siempre desactivado: el mod lo apaga una vez por sesión y apunta en <code>.sf/prueba.json</code> la sesión que ya lo apagó. Fuera del repositorio de la SF, como en una carpeta de prueba con el catálogo local, no lo apaga: manda lo que diga su <code>.claude/settings.local.json</code>.</p>
-<p>Preparación, una vez por equipo: el catálogo local <code>softwarefactory-dev</code>, en <code>D:/Projectes/.claude-plugin/marketplace.json</code>, fuera del repositorio, con el plugin <code>sf</code> en <code>./SoftwareFactory/plugins/sf</code>. Claude Code carga en su sitio, sin copiarlo a la caché, el plugin de un catálogo de carpeta; no acepta la ruta absoluta, la que sube de carpeta ni un enlace, y dos catálogos no pueden llamarse igual: por eso está en la carpeta de arriba. Después, en el repositorio: <code>claude plugin marketplace add D:/Projectes --scope local</code> y <code>claude plugin install sf@softwarefactory-dev --scope local</code>. Sin el catálogo registrado, el panel no muestra la etiqueta.</p></div></details><details class="seccion" id="cómo-se-mantienen-los-documentos"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">05</span> Cómo se mantienen los documentos</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Si cambia una pieza de la SF o la forma de publicarla, se actualizan este documento y, si es del panel, <a href="como-funciona-el-panel.html">Cómo funciona el panel</a>; si cambia lo que de ella ve quien la usa, también <a href="como-funciona-la-software-factory.html">Cómo funciona la Software Factory</a>. Lo que hace falta para seguir desarrollando la SF está en <a href="arranque-claude.md">el arranque</a>. Cada documento se regenera con el generador único de <code>sf:crear_documentos</code> y se comprueba con <code>comprobar_documento.py</code>.</p></div></details><details class="seccion" id="decidido-y-aún-sin-aplicar"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">06</span> Decidido y aún sin aplicar</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Estas decisiones cambian piezas de este mapa, pero el código de la 2.0.1 aún no las lleva. Hasta que se apliquen, vale lo descrito arriba.</p>
+<p>Preparación, una vez por equipo: el catálogo local <code>softwarefactory-dev</code>, en <code>D:/Projectes/.claude-plugin/marketplace.json</code>, fuera del repositorio, con el plugin <code>sf</code> en <code>./SoftwareFactory/plugins/sf</code>. Claude Code carga en su sitio, sin copiarlo a la caché, el plugin de un catálogo de carpeta; no acepta la ruta absoluta, la que sube de carpeta ni un enlace, y dos catálogos no pueden llamarse igual: por eso está en la carpeta de arriba. Después, en el repositorio: <code>claude plugin marketplace add D:/Projectes --scope local</code> y <code>claude plugin install sf@softwarefactory-dev --scope local</code>. Sin el catálogo registrado, el panel no muestra la etiqueta.</p></details></div></details><details class="seccion" id="como-se-mantienen-los-documentos"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">05</span> Cómo se mantienen los documentos</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Si cambia una pieza de la SF o la forma de publicarla, se actualizan este documento y, si es del panel, <a href="como-funciona-el-panel.html">Cómo funciona el panel</a>; si cambia lo que de ella ve quien la usa, también <a href="como-funciona-la-software-factory.html">Cómo funciona la Software Factory</a>. Lo que hace falta para seguir desarrollando la SF está en <a href="arranque-claude.md">el arranque</a>. Cada documento se regenera con el generador único de <code>sf:crear_documentos</code> y se comprueba con <code>comprobar_documento.py</code>.</p></div></details><details class="seccion" id="decidido-y-aun-sin-aplicar"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">06</span> Decidido y aún sin aplicar</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Estas decisiones cambian piezas de este mapa, pero el código de la 2.0.1 aún no las lleva. Hasta que se apliquen, vale lo descrito arriba.</p>
 <ul>
 <li><strong>«Finalizar deliberación».</strong> Una deliberativa mostrará ese botón en lugar de Cerrar, con la misma orden («Las deliberativas se cierran con «Finalizar deliberación»»). Hoy se cierra con Cerrar.</li>
 <li><strong>Agentes por familia de tarea.</strong> Un agente del plugin por familia, con las reglas del encargo dentro, solo si la especialización aporta («Agentes del plugin por familia de tarea, solo si la especialización aporta»). Está por valorar en su tarea.</li>
 <li><strong>Una orden única para regenerar.</strong> Cada cambio de un <code>.md</code> regenera su HTML; falta una orden única que elija el generador de cada documento.</li>
-</ul></div></details><details class="seccion" id="índice-de-consulta"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">07</span> Índice de consulta</h2></summary><div class="seccion-cuerpo"><dl class="faq">
+</ul></div></details><details class="seccion" id="indice-de-consulta"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">07</span> Índice de consulta</h2></summary><div class="seccion-cuerpo"><dl class="faq">
 <dt>¿Qué falta por construir en la SF?</dt><dd>Especificación, próximos pasos</dd>
 <dt>¿Cómo se registra una decisión y dónde se aplica?</dt><dd><code>docs/mejora-continua-a-la-software-factory.md</code> y <code>cola.py decision</code></dd>
 <dt>¿Qué reglas recibe un proyecto?</dt><dd><code>plugins/sf/templates/claude-sf.md</code> y <code>claude-sf-metodologia.md</code>, que entrega el mod</dd>
@@ -1726,13 +1820,13 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <dt>¿Cómo se instala o se publica el plugin?</dt><dd><code>plugins/sf/README.md</code> y este documento</dd>
 <dt>¿Cómo empieza Claude a trabajar en la SF?</dt><dd>El <code>CLAUDE.md</code> del repositorio y el arranque, <code>docs/arranque-claude.md</code></dd>
 <dt>¿Cómo funciona la SF para quien la usa?</dt><dd><a href="como-funciona-la-software-factory.html">Cómo funciona la Software Factory</a></dd>
-</dl></div></details><details class="seccion" id="cuestiones-pendientes-de-decisión"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">08</span> Cuestiones pendientes de decisión</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Están en <a href="../sf/propuestas.md">propuestas</a>. Lo que más afecta a este mapa:</p>
+</dl></div></details><details class="seccion" id="cuestiones-pendientes-de-decision"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">08</span> Cuestiones pendientes de decisión</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Están en <a href="../sf/propuestas.md">propuestas</a>. Lo que más afecta a este mapa:</p>
 <ul>
 <li><strong>Procedimiento de instalación del plugin</strong>, más allá de las órdenes de <code>plugins/sf/README.md</code> (P12).</li>
 <li><strong>Historial de versiones del plugin</strong>, un CHANGELOG (P13).</li>
 <li><strong>Organización del repositorio de la SF</strong> (P14).</li>
 </ul></div></details></main>
-  <footer class="pie"><p>SoftwareFactory · Documento explicativo</p><p class="procedencia">Generado el 29/11/2026 09:37 · fuente como-se-desarrolla-la-software-factory.md · huella e67c59411190 · commit eae3bf9 (con cambios sin commit) · estilo v6</p></footer>
+  <footer class="pie"><p>SoftwareFactory · Documento explicativo</p><p class="procedencia">Generado el 29/11/2026 13:30 · fuente como-se-desarrolla-la-software-factory.md · huella d57ca8e027eb · commit 3cb8a8a (con cambios sin commit) · estilo v8</p></footer>
 </div>
 <script data-kit="skills/crear_documentos/assets/plegado.js">
 /* Secciones y tarjetas plegables de los documentos del generador común (skill crear_documentos).
@@ -1800,7 +1894,8 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 })();
 </script>
 <script data-kit="tools/kit_documentos/herramientas.js">
-/* Herramientas del documento: columna lateral con el buscador y las notas, y barra del documento con su versión.
+/* Herramientas del documento: columna lateral con el buscador y las notas, y barra del documento, la misma en todos:
+ * engranaje de «Lectura», chincheta, plegar o desplegar todo, imprimir y «Guardar».
  * Biblioteca de la SF (tools/kit_documentos/), con lectura.js (opciones de lectura) y edicion.js (párrafos editables).
  * Lo usan documento_vision (.report-body con bloques .bloque) y documento_fundacional (main con secciones .seccion);
  * el estilo está en herramientas.css. Al cambiar cualquiera de estos archivos, se sube VERSION (aquí).
@@ -1824,7 +1919,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
  *   #notas-documento) y sube la versión. Esa copia se puede pasar al autor: tools/kit_documentos/extraer_notas.py las lista.
  * Sin JavaScript no aparece nada; no se imprime. */
 (function () {
-  const VERSION = '1.10.1';
+  const VERSION = '1.11.0';
   const main = document.querySelector('main, .report-body');
   if (!main) return;
   const SECCION = 'details.seccion, details.bloque', TITULO = '.etiqueta, .bloque-title, .seccion-titulo h2';
@@ -2154,7 +2249,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   alCopiar.push(c => c.querySelectorAll('mark.bd-hit').forEach(m => m.replaceWith(...m.childNodes)));
   }
 
-  // ── Notas y barra del documento (la barra también sirve a la edición de párrafos) ──
+  // ── Notas y barra del documento ──
   const CON_NOTAS = ACTIVAS.has('notas');
   // Clases de nota. Un documento que no nombra ninguna (anterior a la 1.3.0) las tiene todas.
   const CLASES = ['nota-texto', 'nota-seccion', 'nota-global'];
@@ -2164,9 +2259,10 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   const ANTIGUO = TODAS && !ACTIVAS.has('nota-a-parrafo');
   const CONVIERTE = CON_NOTAS && (ACTIVAS.has('nota-a-parrafo') || (ANTIGUO && ACTIVAS.has('edicion')));
   let notasT = null, autorEl = null;
-  if (CON_NOTAS || ACTIVAS.has('edicion')) {
+  {
 
-  // ── Barra del documento: versión, estado de las notas, versión de las herramientas y «Guardar» ──
+  // ── Barra del documento, la misma en todos: engranaje (lectura.js), chincheta, plegar todo, imprimir y «Guardar» ──
+  // Va siempre, con notas o sin ellas, en la columna, en el menú o en la franja bajo la cabecera.
   let version = Number(datos.version) || 1;
   const TITULO_GUARDAR = ACTIVAS.has('mismo-archivo') ? 'Guarda el documento con tus cambios en el mismo archivo' : 'Guarda una copia del documento con tus notas y cambios, para conservarla o compartirla';
   const barra = document.createElement('div');
@@ -2176,9 +2272,10 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     '<span class="dc-estado" role="status" aria-live="polite"></span>' +
     '<button type="button" class="dc-guardar" title="' + TITULO_GUARDAR + '">Guardar</button>';
   barra.prepend(pinB);  // lectura.js pone el engranaje delante: queda engranaje, chincheta
+  raiz.classList.add('con-barra');
 
-  // Con la columna, «Plegar todo» e «Imprimir / PDF» del menú pasan a la barra como iconos, a la izquierda de «Guardar»
-  // (el menú se queda vacío y se oculta). Son atajos a los botones originales, que siguen en el menú sin columna.
+  // «Plegar todo» e «Imprimir / PDF» del menú pasan a la barra como iconos, a la izquierda de «Guardar»: son atajos a
+  // los botones originales, que el CSS oculta en el menú (html.con-barra). Con la columna y sin enlaces, el menú se oculta.
   const iconos = document.createElement('span');
   iconos.className = 'dc-iconos';
   barra.querySelector('.dc-guardar').before(iconos);
@@ -2201,7 +2298,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     rotular();
   }
   const aImprimir = atajo(oImprimir, SVG('<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>'));
-  if (aImprimir) { aImprimir.title = 'Imprimir / PDF'; aImprimir.setAttribute('aria-label', 'Imprimir o guardar como PDF'); }
+  if (aImprimir) { aImprimir.classList.add('dc-imprimir'); aImprimir.title = 'Imprimir / PDF'; aImprimir.setAttribute('aria-label', 'Imprimir o guardar como PDF'); }
   const menu = document.querySelector('.menu-dentro');
   // Sin columna, la barra va al menú o a la franja bajo la cabecera; si el documento no tiene franja (no lleva
   // línea de estado), se crea una para la barra, de modo que la chincheta y «Guardar» siguen arriba, a la vista.
@@ -2691,7 +2788,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     c.querySelectorAll('mark.nota-cita').forEach(m => m.replaceWith(...m.childNodes));
     c.querySelectorAll('.destello-seccion').forEach(x => x.classList.remove('destello-seccion'));
     for (const limpiar of alCopiar) { try { limpiar(c); } catch (_) {} }  // cada herramienta deja la copia sin su estado
-    c.classList.remove('js', 'con-columna', 'herr-estrecho', 'redimensionando');
+    c.classList.remove('js', 'con-columna', 'con-barra', 'herr-estrecho', 'redimensionando');
     if (!c.classList.length) c.removeAttribute('class');
     c.style.removeProperty('--ancho-columna');
     if (!c.getAttribute('style')) c.removeAttribute('style');
@@ -3346,7 +3443,9 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
  * recarga la página entera guardando el sitio donde se leía (sección, desplazamiento y secciones abiertas).
  * Si el propietario envió un comentario hace poco (comentarios.js), se aplica solo: la regeneración es la respuesta; si no,
  * sale el aviso del centro con «Actualizar» y «Más tarde»; «Más tarde» deja la marca «Versión nueva». No se aplica solo
- * mientras haya una ventana de comentario o un campo a medio escribir. Las secciones cambiadas destellan un momento.
+ * mientras haya una ventana de comentario o un campo a medio escribir. Las secciones cambiadas llevan un aura dorada en ondas unos 9 s (esperan a verse).
+ * Antes de actualizar, el aviso lista lo que trae la versión nueva: las secciones que se añaden, se quitan o cambian, por su
+ * título, y en las cambiadas, qué partes (un título, un párrafo, una tabla, una tarjeta…), con un máximo y «y N más».
  * También avisa del estado de la conexión (evento «sf-conexion» en document, con detail.conectada) y guarda el
  * «Página actualizada» que se enseña tras recargar.
  * Cada pieza del kit se registra en window.sfAlActualizar con {nombre, bloquea?, antes?(viva), reiniciar(nueva, ctx)}:
@@ -3354,9 +3453,34 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
  *   leer la sección vieja y devuelve un contexto; «bloquea» es un selector: si lo lleva una sección que cambia, esa pieza
  *   no sabe reinicializarse y se recarga entera. */
 (function () {
+  // ── El aura de lo cambiado (actualizar.css, .sf-aura): un círculo de diámetro fijo (el lado mayor × 1,2), centrado en
+  // el elemento, en una capa detrás del contenido que nada recorta salvo los bordes de la página. Dura DESTELLO ms; si el
+  // elemento está fuera de la vista, espera a verse. window.sfAura(el) la lanza (también sin conexión: páginas de prueba). ──
+  const DESTELLO = 9000;
+  function capaAuras() {
+    let c = document.querySelector('body > .sf-auras');
+    if (!c) { c = document.createElement('div'); c.className = 'sf-auras'; c.setAttribute('aria-hidden', 'true'); document.body.appendChild(c); }
+    return c;
+  }
+  function aura(el, fin) {
+    const lanzar = () => {
+      const capa = capaAuras(), r = el.getBoundingClientRect(), d = Math.max(r.width, r.height) * 1.2;
+      capa.style.height = document.documentElement.scrollHeight + 'px';
+      const a = document.createElement('div');
+      a.className = 'sf-aura';
+      Object.assign(a.style, { width: d + 'px', height: d + 'px', left: (r.left + scrollX + r.width / 2 - d / 2) + 'px', top: (r.top + scrollY + r.height / 2 - d / 2) + 'px' });
+      capa.appendChild(a);
+      setTimeout(() => { a.remove(); if (fin) fin(); }, DESTELLO);
+    };
+    if (typeof IntersectionObserver !== 'function') return lanzar();
+    const o = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { o.disconnect(); lanzar(); } }, { threshold: 0.1 });
+    o.observe(el);
+  }
+  window.sfAura = aura;
+  window.addEventListener('beforeprint', () => document.querySelectorAll('.sf-aura').forEach(e => e.remove()));
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
-  const VERSION = '1.0.0', CADA = 4000, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000, DESTELLO = 3200;
+  const VERSION = '1.3.0', CADA = 4000, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
   const CLAVE_POS = 'sf-posicion:' + SF.ruta, CLAVE_REC = 'sf-recargada:' + SF.ruta, CLAVE_COM = 'sf-comentario-enviado:' + SF.ruta;
   // Lo que no se puede reinicializar sin más (scripts propios, lector de libros, escenas, lienzos): recarga entera.
   const SIN_REINICIO = 'script, .lector, .escena, canvas, iframe, video';
@@ -3378,7 +3502,119 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     c.querySelectorAll('nav.menu').forEach(m => m.replaceWith(doc.createTextNode([...m.querySelectorAll('a')].map(x => x.getAttribute('href') + x.textContent).join('|'))));
     return hash(c.innerHTML.replace(/\s+/g, ' '));
   };
-  const firmasDe = doc => ({ resto: firmaResto(doc), estatico: firmaEstatico(doc), secciones: new Map([...doc.querySelectorAll('details.seccion')].map(d => [d.id, firmaSeccion(d)])) });
+  const firmasDe = doc => ({ resto: firmaResto(doc), estatico: firmaEstatico(doc), secciones: new Map([...doc.querySelectorAll('details.seccion')].map(d => [d.id, firmaSeccion(d)])),
+    resumen: resumenDe(doc) });
+
+  // ── Qué cambia: la lista del aviso ──
+  // De cada sección se guarda su título y sus partes (título, párrafo, tabla, lista, tarjeta…), cada una con su huella; las
+  // tarjetas y las subsecciones se abren para ver sus partes. Al llegar una versión nueva se comparan con las de la que se
+  // ve: se emparejan primero las iguales, luego las del mismo id o nombre y luego las del mismo tipo por orden.
+  const NUM = /^\s*\d+\s*\/\s*/;
+  const textoLimpio = el => (el ? el.textContent : '').replace(/\s+/g, ' ').trim();
+  const corto = (t, n = 40) => (t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t);
+  function tituloSeccion(d) {
+    const h = d.querySelector(':scope > summary h2'), c = h ? h.cloneNode(true) : null;
+    if (c) c.querySelectorAll('.seccion-numero').forEach(x => x.remove());
+    return { titulo: textoLimpio(c), etiqueta: textoLimpio(d.querySelector(':scope > summary .etiqueta')).replace(NUM, '') };
+  }
+  function tipoDe(el) {
+    const t = el.tagName.toLowerCase(), cl = el.classList;
+    if (/^h[3-6]$/.test(t) || t === 'summary') return 'título';
+    if (cl.contains('tarjeta')) return cl.contains('pregunta') ? 'pregunta' : 'tarjeta';
+    if ([...cl].some(c => c.startsWith('recuadro'))) return 'recuadro';
+    if (t === 'table' || el.querySelector(':scope > table')) return 'tabla';
+    if (t === 'p') return 'párrafo';
+    if (/^(ul|ol|dl)$/.test(t)) return 'lista';
+    if (t === 'pre' || cl.contains('codigo')) return 'código';
+    if (cl.contains('diagrama') || t === 'svg' || el.querySelector('svg')) return 'diagrama';
+    if (cl.contains('fichas')) return 'fichas';
+    if (t === 'blockquote') return 'cita';
+    if (t === 'figure' || t === 'img') return 'figura';
+    return 'bloque';
+  }
+  function nombreDe(el, tipo) {
+    const sub = tipo === 'título' ? null : el.querySelector(tipo === 'tabla' ? 'th' : '.tarjeta-titulo, .recuadro-etiqueta');
+    return corto(textoLimpio(sub || el));
+  }
+  function partesDe(cont, out) {
+    for (const el of cont.children) {
+      if (el.matches('div.tarjetas, details.subseccion, details.subsubseccion')) { partesDe(el, out); continue; }
+      if (el.matches('script, style, .pregunta-aplicada')) continue;  // el ancla de una pregunta que ya no sale (decisión 511)
+      const tipo = tipoDe(el), c = el.cloneNode(true);
+      c.removeAttribute('open'); c.querySelectorAll('[open]').forEach(x => x.removeAttribute('open'));
+      const id = el.id || (el.tagName === 'SUMMARY' && el.parentElement.id ? el.parentElement.id : '');
+      out.push({ tipo, nombre: nombreDe(el, tipo), id, huella: hash(c.outerHTML.replace(/\s+/g, ' ')) });
+    }
+    return out;
+  }
+  function resumenDe(doc) {
+    return new Map([...doc.querySelectorAll('details.seccion')].map(d => {
+      const cuerpo = d.querySelector(':scope > .seccion-cuerpo');
+      return [d.id, Object.assign(tituloSeccion(d), { partes: cuerpo ? partesDe(cuerpo, []) : [] })];
+    }));
+  }
+  // Las partes que cambian, se añaden o se quitan en una sección.
+  function compararPartes(viejas, nuevas) {
+    const v = viejas.slice(), n = nuevas.slice(), cambia = [];
+    const quitar = (lista, x) => lista.splice(lista.indexOf(x), 1);
+    for (const x of nuevas) { const igual = v.find(y => y.huella === x.huella); if (igual) { quitar(v, igual); quitar(n, x); } }
+    const emparejar = misma => { for (const x of n.slice()) { const y = v.find(z => misma(z, x)); if (y) { quitar(v, y); quitar(n, x); cambia.push(x); } } };
+    emparejar((a, b) => a.id && a.id === b.id);
+    emparejar((a, b) => a.tipo === b.tipo && a.nombre && a.nombre === b.nombre);
+    emparejar((a, b) => a.tipo === b.tipo && !(a.id && b.id));  // dos con id distinto son dos cosas: una sale y otra entra
+    cambia.sort((a, b) => nuevas.indexOf(a) - nuevas.indexOf(b));
+    return { cambia, entra: n, sale: v };
+  }
+  // La lista de cambios entre lo que se ve y la versión nueva, en el orden de la nueva (las quitadas, al final). Un cambio
+  // solo de número (porque se añade o se quita otra sección antes) no cuenta.
+  function cambios(doc) {
+    if (!firmas || !firmas.resumen) return null;
+    const viejo = firmas.resumen, nuevo = resumenDe(doc), lista = [];
+    for (const [id, s] of nuevo) {
+      const antes = viejo.get(id), titulo = s.titulo || s.etiqueta || id;
+      if (!antes) { lista.push({ que: 'nueva', titulo, id }); continue; }
+      const partes = compararPartes(antes.partes, s.partes);
+      const retitulada = antes.titulo !== s.titulo || antes.etiqueta !== s.etiqueta;
+      if (retitulada || partes.cambia.length || partes.entra.length || partes.sale.length)
+        lista.push({ que: 'cambiada', titulo, id, antes: retitulada ? (antes.titulo || antes.etiqueta) : '', partes });
+    }
+    for (const [id, s] of viejo) if (!nuevo.has(id)) lista.push({ que: 'quitada', titulo: s.titulo || s.etiqueta || id });
+    return lista;
+  }
+  const MAX_SECCIONES = 5, MAX_PARTES = 3;
+  const parte = x => x.tipo + (x.nombre ? ' «' + x.nombre + '»' : '');
+  function textoCambio(c) {
+    if (c.que === 'nueva') return ['Se añade la sección', '«' + c.titulo + '»'];
+    if (c.que === 'quitada') return ['Se quita la sección', '«' + c.titulo + '»'];
+    const trozos = c.antes ? ['título cambiado, antes «' + c.antes + '»'] : [];
+    const todas = [['cambia', c.partes.cambia], ['se añade', c.partes.entra], ['se quita', c.partes.sale]].flatMap(([v, l]) => l.map(x => [v, x]));
+    let verbo = '';
+    for (const [v, x] of todas.slice(0, MAX_PARTES)) { trozos.push((v !== verbo ? v + ' ' : '') + parte(x)); verbo = v; }
+    const mas = todas.length > MAX_PARTES ? ' y ' + (todas.length - MAX_PARTES) + ' más' : '';
+    return ['«' + c.titulo + '»', trozos.join(', ') + mas];
+  }
+  // «ir»: cada cambio de una sección que sigue en la página es un enlace que salta a ella (ir(id) al pulsarlo).
+  function pintarCambios(ul, lista, ir) {
+    ul.textContent = '';
+    ul.hidden = !lista || !lista.length;
+    if (ul.hidden) return;
+    for (const c of lista.slice(0, MAX_SECCIONES)) {
+      const [a, b] = textoCambio(c), li = document.createElement('li'), fuerte = document.createElement('strong');
+      if (ir && c.id && c.que !== 'quitada') {
+        const enlace = document.createElement('a');
+        enlace.href = '#' + c.id; enlace.className = 'sf-cambio-ir'; enlace.textContent = a; enlace.title = 'Ir a esta sección';
+        enlace.addEventListener('click', ev => { ev.preventDefault(); ir(c.id); });
+        fuerte.appendChild(enlace);
+      } else fuerte.textContent = a;
+      li.appendChild(fuerte);
+      if (b) li.appendChild(document.createTextNode((c.que === 'cambiada' ? ': ' : ' ') + b));
+      li.dataset.que = c.que; ul.appendChild(li);
+    }
+    if (lista.length > MAX_SECCIONES) {
+      const li = document.createElement('li'); li.className = 'sf-cambios-mas';
+      li.textContent = 'y ' + (lista.length - MAX_SECCIONES) + ' secciones más'; ul.appendChild(li);
+    }
+  }
   async function bajar() {
     const r = await fetch(location.pathname, { cache: 'no-store' });
     if (!r.ok) throw new Error('estado ' + r.status);
@@ -3413,17 +3649,21 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     return marca;
   }
   function cerrarDialogo() { if (!dialogo) return; dialogo.el.remove(); document.removeEventListener('keydown', dialogo.tecla); dialogo = null; }
-  function ofrecer(modo) {
+  // «lista»: los cambios que trae la versión nueva (cambios(doc)); sin ella, el aviso no enseña ninguno.
+  function ofrecer(modo, lista) {
     pendiente = modo;
     const m = lugarDeLaMarca();
-    if (dialogo) return;
+    // Antes de actualizar, un enlace aplica la versión nueva y lleva a su sección (solo si se pone al día por secciones).
+    const ir = modo === 'secciones' ? async id => { cerrarDialogo(); await ejecutar(); irA(id); } : null;
+    if (dialogo) { if (lista !== undefined) pintarCambios(dialogo.el.querySelector('.sf-toast-cambios'), lista, ir); return; }
     m.hidden = true;
     const el = document.createElement('div');
     el.className = 'sf-toast sf-toast-grande sf-toast-pregunta sf-resp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Hay una versión nueva de esta página');
     const l = logo(); if (l) el.appendChild(l);
     const nota = modo === 'secciones' ? 'Se cambian solo las secciones que han cambiado; lo que has elegido se conserva.' : 'Se recarga la página; lo que has elegido se conserva.';
-    el.insertAdjacentHTML('beforeend', '<p>Hay una versión nueva de esta página.</p><p class="sf-toast-nota"></p><div class="sf-toast-botones"><button type="button" class="sf-toast-si"></button><button type="button" class="sf-toast-luego">Más tarde</button></div>');
+    el.insertAdjacentHTML('beforeend', '<p>Hay una versión nueva de esta página.</p><ul class="sf-toast-cambios" aria-label="Qué cambia"></ul><p class="sf-toast-nota"></p><div class="sf-toast-botones"><button type="button" class="sf-toast-si"></button><button type="button" class="sf-toast-luego">Más tarde</button></div>');
     el.querySelector('.sf-toast-nota').textContent = nota;
+    pintarCambios(el.querySelector('.sf-toast-cambios'), lista, ir);
     el.querySelector('.sf-toast-si').textContent = modo === 'recargar' ? 'Recargar' : 'Actualizar';
     const luego = () => { cerrarDialogo(); m.hidden = false; };
     const tecla = ev => { if (ev.key === 'Escape') luego(); };
@@ -3455,6 +3695,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     try {
       sessionStorage.setItem(CLAVE_POS, JSON.stringify({ ancla: a, abiertas: [...document.querySelectorAll('details[id]')].filter(d => d.open).map(d => d.id), t: Date.now() }));
       sessionStorage.setItem(CLAVE_REC, '1');
+      if (vistaNueva) sessionStorage.setItem(CLAVE_VISTA, String(vistaNueva));
     } catch (_) {}
     if (url) location.replace(url); else location.reload();
   }
@@ -3470,7 +3711,10 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
         for (const id of pos.abiertas || []) { const d = document.getElementById(id); if (d && d.tagName === 'DETAILS') d.open = true; }
         if (pos.ancla) requestAnimationFrame(() => volverAlAncla(pos.ancla));
       }
-      if (recargada) { aviso('Página actualizada', 3500); if (window.sfTrabajo) window.sfTrabajo.terminar('listo', 'Claude ha terminado: página actualizada.'); }
+      if (recargada) {
+        let t = 0; try { t = Number(sessionStorage.getItem(CLAVE_VISTA)) || 0; sessionStorage.removeItem(CLAVE_VISTA); } catch (_) {}
+        actualizada(t);
+        aviso('Página actualizada', 3500); if (window.sfTrabajo) window.sfTrabajo.terminar('listo', 'Claude ha terminado: página actualizada.'); }
     };
     if (pos || recargada) { if (document.readyState === 'complete') hacer(); else addEventListener('load', hacer, { once: true }); }
   })();
@@ -3541,14 +3785,20 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       // A qué herramienta va: la que dice el aviso («para»: comentario o respuestas) o, sin eso, la del último envío pendiente.
       const destino = av.para === 'comentario' ? 'comentarios' : av.para === 'respuestas' ? 'respuestas' : (trab ? trab.origen : 'respuestas');
       const automatico = av.texto === AVISO_EMPIEZA || /^Claude ha acabado/.test(av.texto);
-      document.dispatchEvent(new CustomEvent('sf-aviso', { detail: { destino, ref: av.ref || '', texto: av.texto, automatico } }));
+      document.dispatchEvent(new CustomEvent('sf-aviso', { detail: { destino, ref: av.ref || '', texto: av.texto, automatico, estado: av.estado || '' } }));
       if (av.texto === AVISO_EMPIEZA) continue;                                   // «con lo que enviaste»: sigue en marcha
+      if (av.estado === 'en-curso') { trabajo.empezar(destino); continue; }   // viene un cambio: sigue en marcha
       if (/^Claude ha acabado/.test(av.texto)) trabajo.terminar('listo', 'Claude ha terminado.');
       else { if (trab) trab.origen = destino; trabajo.terminar('aviso', destino === 'comentarios' ? 'Claude ha respondido.' : 'Claude: ' + av.texto); }
     }
   }
 
   // ── Aplicar la versión nueva ──
+  // vistaNueva: cuándo se vio la versión que espera a aplicarse. Al aplicarla (por secciones o recargando), «sf-actualizada»
+  // lo dice con esa hora: comentarios.js resuelve lo que estaba «En curso» desde antes (tarea 517).
+  let vistaNueva = 0;
+  const CLAVE_VISTA = 'sf-version-vista:' + SF.ruta;
+  function actualizada(t) { document.dispatchEvent(new CustomEvent('sf-actualizada', { detail: { vista: t || Date.now() } })); }
   const reciente = () => { try { return Date.now() - Number(sessionStorage.getItem(CLAVE_COM) || 0) < RECIENTE; } catch (_) { return false; } };
   const ocupado = () => {
     if (document.querySelector('.sf-cm-ventana')) return true;
@@ -3580,8 +3830,66 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     }
     return { modo: 'secciones', cambiadas, estatico, doc };
   }
-  function aplicarSecciones(plan) {
-    const a = ancla();
+  // Marca la sección cambiada (sf-seccion-cambiada) mientras dura su aura, que espera a verse si está fuera de la vista.
+  function destacar(el) {
+    el.classList.add('sf-seccion-cambiada');
+    aura(el, () => el.classList.remove('sf-seccion-cambiada'));
+  }
+  // ── Lo cambiado fuera de la vista (tras aplicar): la lista de cambios con enlaces, y una pastilla en el borde («2 cambios ↓»)
+  // que lleva al siguiente y se apaga cuando ya se han visto todos. Nunca mueve la lectura sin que se pida. ──
+  let porVer = [], vigia = null, pastilla = null, hechos = null;
+  function irA(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (el.tagName === 'DETAILS' && !el.open) el.open = true;
+    el.scrollIntoView({ behavior: suave, block: 'start' });
+    if (!porVer.includes(el)) { el.classList.add('sf-seccion-cambiada'); aura(el, () => el.classList.remove('sf-seccion-cambiada')); }
+  }
+  // El siguiente por ver: el primero por debajo de lo que se lee; si no hay, el más cercano por encima.
+  function siguiente() {
+    const arriba = el => el.getBoundingClientRect().top;
+    const abajo = porVer.filter(el => arriba(el) > 0).sort((a, b) => arriba(a) - arriba(b));
+    return abajo[0] || porVer.slice().sort((a, b) => arriba(b) - arriba(a))[0];
+  }
+  function pintarPastilla() {
+    porVer = porVer.filter(el => el.isConnected);
+    if (!porVer.length) { if (pastilla) pastilla.hidden = true; if (vigia) { vigia.disconnect(); vigia = null; } return; }
+    if (!pastilla) {
+      pastilla = document.createElement('button'); pastilla.type = 'button'; pastilla.className = 'sf-cambios-pastilla';
+      pastilla.addEventListener('click', () => { const s = siguiente(); if (s) irA(s.id); });
+      document.body.appendChild(pastilla);
+    }
+    const abajo = porVer.some(el => el.getBoundingClientRect().top > 0), n = porVer.length;
+    pastilla.hidden = false; pastilla.dataset.lado = abajo ? 'abajo' : 'arriba';
+    pastilla.textContent = n + (n === 1 ? ' cambio ' : ' cambios ') + (abajo ? '↓' : '↑');
+    pastilla.title = (n === 1 ? 'Hay un cambio' : 'Hay ' + n + ' cambios') + ' fuera de la vista: ir al siguiente';
+  }
+  function vigilar(secciones) {
+    porVer = secciones.filter(el => { const r = el.getBoundingClientRect(); return r.bottom <= 0 || r.top >= innerHeight; });
+    if (vigia) { vigia.disconnect(); vigia = null; }
+    if (typeof IntersectionObserver === 'function') {
+      vigia = new IntersectionObserver(es => {
+        for (const e of es) if (e.isIntersecting) { porVer = porVer.filter(x => x !== e.target); vigia.unobserve(e.target); }
+        pintarPastilla();
+      }, { threshold: 0.1 });
+      porVer.forEach(el => vigia.observe(el));
+    }
+    pintarPastilla();
+  }
+  addEventListener('scroll', () => { if (porVer.length) pintarPastilla(); }, { passive: true });
+  // La lista de lo que ha cambiado, tras aplicar: discreta, abajo a la derecha, con un enlace a cada sección; se cierra con ×.
+  function ensenarHechos(lista) {
+    if (hechos) { hechos.remove(); hechos = null; }
+    if (!lista || !lista.length) return;
+    hechos = document.createElement('div');
+    hechos.className = 'sf-cambios-hechos sf-resp'; hechos.setAttribute('role', 'region'); hechos.setAttribute('aria-label', 'Lo que ha cambiado');
+    hechos.innerHTML = '<p class="sf-cambios-hechos-titulo">Lo que ha cambiado</p><button type="button" class="sf-cambios-cerrar" aria-label="Cerrar">×</button><ul class="sf-toast-cambios"></ul>';
+    pintarCambios(hechos.querySelector('ul'), lista, irA);
+    hechos.querySelector('.sf-cambios-cerrar').addEventListener('click', () => { hechos.remove(); hechos = null; });
+    document.body.appendChild(hechos);
+  }
+  function aplicarSecciones(plan, lista) {
+    const a = ancla(), nuevas = [];
     try {
       if (plan.estatico) {   // la portada y el pie, con su versión y su fecha, se sustituyen tal cual
         const nuevos = [...plan.doc.querySelectorAll(ESTATICO)], vivos = [...document.querySelectorAll(ESTATICO)];
@@ -3595,8 +3903,8 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
         if (viva.open) nueva.setAttribute('open', ''); else nueva.removeAttribute('open');
         viva.replaceWith(nueva);
         piezas.forEach((p, i) => { if (p.reiniciar) p.reiniciar(nueva, ctx[i]); });
-        nueva.classList.add('sf-seccion-cambiada');
-        setTimeout(() => nueva.classList.remove('sf-seccion-cambiada'), DESTELLO);
+        destacar(nueva);
+        nuevas.push(nueva);
       }
     } catch (err) {
       try { console.error('sf: no se pudo poner al día por secciones', err); } catch (_) {}
@@ -3605,6 +3913,9 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     }
     firmas = firmasDe(plan.doc);
     volverAlAncla(a);
+    vigilar(nuevas);
+    ensenarHechos(lista);
+    actualizada(vistaNueva); vistaNueva = 0;
     trabajo.terminar('listo', 'Claude ha terminado: página actualizada.');
   }
   // Lo que hace el botón «Actualizar» (o el aviso solo): baja lo que hay ahora y lo aplica por secciones o entero.
@@ -3617,7 +3928,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       const plan = planear(doc);
       if (plan.modo === 'nada') { firmas = firmasDe(doc); if (marca) marca.hidden = true; pendiente = null; return; }
       if (plan.modo === 'entera') { recargarEntera(); return; }
-      aplicarSecciones(plan);
+      aplicarSecciones(plan, cambios(doc));
       if (marca) marca.hidden = true;
       pendiente = null;
     } catch (_) {
@@ -3626,12 +3937,13 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   }
   // Una versión nueva en el servidor: se aplica sola si acaba de enviarse un comentario y no hay nada a medias; si no, se ofrece.
   async function hayVersionNueva() {
+    vistaNueva = vistaNueva || Date.now();
     try {
       const doc = await bajar();
       const plan = planear(doc);
       if (plan.modo === 'nada') { firmas = firmasDe(doc); return; }
       if (reciente()) { if (ocupado()) { setTimeout(hayVersionNueva, 2000); return; } pendiente = plan.modo; await ejecutar(true); return; }
-      ofrecer(plan.modo);
+      ofrecer(plan.modo, cambios(doc));
     } catch (_) { ofrecer('entera'); }
   }
 
@@ -3651,7 +3963,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       const e = r.ok ? await r.json() : {};
       emitir(true);
       avisosNuevos(e.avisos);
-      if (e.recargar) { const nuevo = e.recargar !== urlRecarga; urlRecarga = e.recargar; if (nuevo) { if (dialogo) pendiente = 'recargar'; else ofrecer('recargar'); } }
+      if (e.recargar) { const nuevo = e.recargar !== urlRecarga; urlRecarga = e.recargar; if (nuevo) { vistaNueva = vistaNueva || Date.now(); if (dialogo) pendiente = 'recargar'; else ofrecer('recargar'); } }
       else if (e.version && versionVista && e.version !== versionVista) { versionVista = e.version; await hayVersionNueva(); }
     } catch (_) { emitir(false); espera = REINTENTO; }
     temporizador = setTimeout(consultar, espera);
@@ -3662,12 +3974,12 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   const versionDe = doc => { const m = /"version":\s*"([^"]*)"/.exec((doc.getElementById('sf-conexion') || {}).textContent || ''); return m ? m[1] : null; };
   setTimeout(() => { bajar().then(doc => { if (!firmas && versionDe(doc) === (SF.version || '')) firmas = firmasDe(doc); }).catch(() => undefined); }, 50);
   temporizador = setTimeout(consultar, 900);
-  window.sfActualizar = { VERSION, trabajo, piezas, planear, aplicar: ejecutar, ofrecer, aviso, get conectada() { return conectada; }, get pendiente() { return pendiente; } };
+  window.sfActualizar = { VERSION, trabajo, piezas, planear, cambios, aplicar: ejecutar, ofrecer, aviso, irA, get porVer() { return porVer.length; }, get conectada() { return conectada; }, get pendiente() { return pendiente; } };
 })();
 </script>
-<script type="application/json" id="sf-documento">{"titulo": "Cómo se desarrolla la Software Factory", "tipo": "Documento explicativo", "version": "", "tarea": "", "fuente": "como-se-desarrolla-la-software-factory.md", "huella": "e67c59411190", "skill": "", "alResponder": ""}</script>
+<script type="application/json" id="sf-documento">{"titulo": "Cómo se desarrolla la Software Factory", "tipo": "Documento explicativo", "version": "", "tarea": "", "fuente": "como-se-desarrolla-la-software-factory.md", "huella": "d57ca8e027eb", "skill": "documento_vision", "alResponder": ""}</script>
 <script data-kit="tools/kit_documentos/comentarios.js">
-/* Comentarios en la página (kit de la SF, tarea 475): en una página conectada, Ctrl+clic (o Cmd+clic) sobre cualquier punto
+/* Comentarios en la página (kit de la SF, tarea 475): en una página conectada, Ctrl+Mayús+clic (o Cmd+Mayús+clic) sobre cualquier punto
  * abre una ventana para escribir un comentario; al enviarlo, llega a Claude por sf_proxy como un mensaje del propietario
  * con el sitio exacto: la sección (título y ancla), el elemento (ficha de pregunta, diagrama, tabla, párrafo…, con su texto
  * corto) y el texto cercano. Escape cierra; Ctrl+Intro envía. Mientras la ventana está abierta, una marca discreta señala
@@ -3678,7 +3990,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 (function () {
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
-  const VERSION = '1.3.0', REINTENTO = 5000, MAX = 4000;
+  const VERSION = '1.6.0', REINTENTO = 5000, MAX = 4000;
   const limpio = s => String(s || '').replace(/\s+/g, ' ').trim();
   const corto = (s, n) => { s = limpio(s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
   let meta = {};
@@ -3921,13 +4233,13 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   }
 
   // ── La herramienta «Comentarios» de la columna lateral (decisión 472): «Comentar» sobre el texto seleccionado (también en el
-  // móvil y para quien no use Ctrl+clic), la lista de los comentarios de esta página, enviados y sin enviar, con su sitio
+  // móvil y para quien no use Ctrl+Mayús+clic), la lista de los comentarios de esta página, enviados y sin enviar, con su sitio
   // (se pulsa para ir a él), y el estado de la conexión ──
   const api = window.herramientasDocumento;
   if (api && typeof api.herramienta === 'function') {
     const t = api.herramienta('comentarios', 'Comentarios', 'Comentarios',
-      '<button type="button" class="sf-cm-comentar" disabled title="Selecciona un texto de la página para comentarlo (o Ctrl+clic sobre cualquier punto)">Comentar la selección</button>' +
-      '<p class="sf-cm-tool-ayuda">Selecciona un texto y pulsa «Comentar», o Ctrl+clic sobre cualquier punto de la página.</p>' +
+      '<button type="button" class="sf-cm-comentar" disabled title="Selecciona un texto de la página para comentarlo (o Ctrl+Mayús+clic sobre cualquier punto)">Comentar la selección</button>' +
+      '<p class="sf-cm-tool-ayuda">Selecciona un texto y pulsa «Comentar», o Ctrl+Mayús+clic sobre cualquier punto de la página.</p>' +
       '<ol class="sf-cm-lista" aria-label="Comentarios de esta página"></ol>' +
       '<div class="sf-cm-pie" hidden><p class="sf-cm-deshacer" role="status" aria-live="polite" hidden><span class="sf-cm-deshacer-texto"></span> <button type="button" class="sf-cm-deshacer-b">Deshacer</button></p>' +
       '<button type="button" class="sf-cm-limpiar" title="Quita todos los comentarios de esta lista y de este navegador; no deshace nada en Claude">Limpiar todos</button></div>');
@@ -3982,31 +4294,60 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       const d = ev.detail;
       if (d.destino !== 'comentarios' || d.automatico) return;
       const todos = [...enviados, ...pendientes];
-      const c = (d.ref && todos.find(x => x.ref === d.ref)) || [...todos].reverse().find(x => !x.respuesta);
+      const c = (d.ref && todos.find(x => x.ref === d.ref)) || [...todos].reverse().find(x => !x.respuesta) || [...todos].reverse().find(x => x.estado === 'en-curso');
       if (!c) return;
-      c.respuesta = d.texto; guardar(); guardarEnviados(); pintarLista();
+      c.respuesta = d.texto; plegado.delete(claveDe(c));   // resuelto: sale plegado; en curso, abierto
+      // en-curso: viene un cambio; resuelto, o sin estado, resuelto, salvo que ya esté en curso (el aviso con la lista de
+      // cambios no lo resuelve: lo resuelve aplicar la versión nueva).
+      if (d.estado === 'en-curso') { c.estado = 'en-curso'; c.tCurso = Date.now(); } else if (d.estado === 'resuelto' || c.estado !== 'en-curso') delete c.estado;
+      guardar(); guardarEnviados(); pintarLista();
+    });
+    // Una versión nueva aplicada (actualizar.js, «sf-actualizada»): lo que estaba «En curso» desde antes de verse esa
+    // versión pasa a «Resuelto». Si llegó y aún no se ha aplicado, sigue «En curso» (tarea 517).
+    document.addEventListener('sf-actualizada', ev => {
+      const vista = (ev.detail && ev.detail.vista) || Date.now();
+      let cambia = false;
+      for (const c of [...enviados, ...pendientes]) if (c.estado === 'en-curso' && (c.tCurso || 0) <= vista) { delete c.estado; plegado.delete(claveDe(c)); cambia = true; }
+      if (cambia) { guardar(); guardarEnviados(); pintarLista(); }
     });
     const donde = c => (c.sitio.seccion.titulo ? c.sitio.seccion.titulo + ' › ' : '') + c.sitio.elemento.tipo + (c.sitio.elemento.texto ? ': ' + corto(c.sitio.elemento.texto, 40) : '');
+    // Cada comentario es una tarjeta plegable por su cabecera (estado y texto), como las de las notas: plegada, deja el texto en
+    // una línea; desplegada, su sitio (se pulsa para ir a él) y la respuesta de Claude. Los resueltos (con respuesta de Claude)
+    // salen plegados, también al recargar o al llegar su respuesta; lo que el lector abra o pliegue se recuerda mientras dure la página.
+    const plegado = new Map();   // ref (o ts) → plegada, si el lector la ha tocado
+    const claveDe = c => c.ref || String(c.ts);
     function pintarLista() {
       lista.replaceChildren();
-      const todos = [...pendientes.map(c => ({ c, estado: 'Sin enviar' })), ...enviados.slice().reverse().map(c => ({ c, estado: 'Enviado' }))];
+      const todos = [...pendientes.map(c => ({ c, estado: 'Sin enviar' })), ...enviados.slice().reverse().map(c => ({ c, estado: !c.respuesta ? 'Enviado' : c.estado === 'en-curso' ? 'En curso' : 'Resuelto' }))];
       ayuda.hidden = todos.length > 0;
       for (const { c, estado } of todos) {
-        const li = document.createElement('li'), b = document.createElement('button');
+        const li = document.createElement('li'), cab = document.createElement('button'), cuerpo = document.createElement('div');
         li.className = 'sf-cm-fila';
-        b.type = 'button'; b.className = 'sf-cm-item';
-        b.setAttribute('aria-label', estado + ': ' + corto(c.texto, 80) + '. Ir a ' + donde(c));
-        b.innerHTML = '<span class="sf-cm-item-estado"></span><span class="sf-cm-item-texto"></span><span class="sf-cm-item-donde"></span><span class="sf-cm-item-resp"></span>';
-        b.children[0].textContent = estado; b.children[0].classList.add(estado === 'Enviado' ? 'enviado' : 'sin-enviar');
-        b.children[1].textContent = corto(c.texto, 90); b.children[2].textContent = donde(c);
-        b.children[3].textContent = c.respuesta ? 'Claude: ' + c.respuesta : ''; b.children[3].hidden = !c.respuesta;
-        b.addEventListener('click', () => irA(c));
+        const clave = claveDe(c), plegada = plegado.has(clave) ? plegado.get(clave) : !!c.respuesta && c.estado !== 'en-curso';
+        li.classList.toggle('plegada', plegada);
+        cab.type = 'button'; cab.className = 'sf-cm-item sf-cm-item-cab';
+        cab.setAttribute('aria-expanded', String(!plegada));
+        cab.title = 'Plegar o desplegar este comentario';
+        cab.innerHTML = '<span class="sf-cm-item-linea"><span class="sf-cm-item-estado"></span><span class="nt-flecha" aria-hidden="true"></span></span><span class="sf-cm-item-texto"></span>';
+        const chip = cab.querySelector('.sf-cm-item-estado');
+        chip.textContent = estado; chip.classList.add(estado === 'Sin enviar' ? 'sin-enviar' : estado === 'Resuelto' ? 'resuelto' : estado === 'En curso' ? 'en-curso' : 'enviado');
+        cab.querySelector('.sf-cm-item-texto').textContent = corto(c.texto, 90);
+        cab.addEventListener('click', () => {
+          const v = li.classList.toggle('plegada'); plegado.set(clave, v); cab.setAttribute('aria-expanded', String(!v));
+        });
+        cuerpo.className = 'sf-cm-item-cuerpo';
+        cuerpo.innerHTML = '<button type="button" class="sf-cm-item-donde"></button><span class="sf-cm-item-resp"></span>';
+        const ir = cuerpo.children[0], resp = cuerpo.children[1];
+        ir.textContent = donde(c); ir.title = 'Ir a este punto de la página';
+        ir.setAttribute('aria-label', 'Ir a ' + donde(c));
+        ir.addEventListener('click', () => irA(c));
+        resp.textContent = c.respuesta ? 'Claude: ' + c.respuesta : ''; resp.hidden = !c.respuesta;
         const x = document.createElement('button');
         x.type = 'button'; x.className = 'sf-cm-quitar'; x.textContent = '×';
         x.title = 'Quitar este comentario de la lista (no deshace nada en Claude)';
         x.setAttribute('aria-label', 'Quitar el comentario: ' + corto(c.texto, 60));
         x.addEventListener('click', () => quitar([c]));
-        li.append(b, x); lista.appendChild(li);
+        li.append(cab, cuerpo, x); lista.appendChild(li);
       }
       pie.hidden = todos.length === 0 && deshacerEl.hidden;
       limpiarB.hidden = todos.length === 0;
@@ -4039,7 +4380,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   }
 
   document.addEventListener('click', ev => {
-    if (!(ev.ctrlKey || ev.metaKey) || ev.button !== 0) return;
+    if (!(ev.ctrlKey || ev.metaKey) || !ev.shiftKey || ev.button !== 0) return;   // Ctrl+Mayús+clic (Cmd+Mayús+clic)
     if (ev.target.closest('.sf-cm, .sf-barra, .sf-toast, .herramienta, .columna-herramientas, .botones-herramientas, .menu-botones')) return;
     ev.preventDefault(); ev.stopPropagation();
     abrir(ev);
