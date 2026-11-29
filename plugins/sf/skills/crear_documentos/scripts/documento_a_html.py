@@ -307,6 +307,19 @@ def emitir(nodos: list) -> list[str]:
             out += cierra()
         elif tipo == "columnas":
             _, piezas = trocear(hijos, por_titulo=False)
+            opciones = args.split()
+            if "figura" in opciones:
+                # Figura explicada (decisión 491): la explicación a la izquierda y la figura a la derecha, fija mientras se lee.
+                if len(piezas) != 2:
+                    sys.exit("«::: columnas figura» lleva dos partes separadas por «|||»: la explicación y la figura.")
+                pct = next((a for a in opciones if a.isdigit()), "45")
+                if not 30 <= int(pct) <= 60:
+                    sys.exit(f"«::: columnas figura {pct}»: el ancho de la explicación va de 30 a 60 (%).")
+                out += ["", f'<div class="columnas cols-2 figura-explicada" style="--explicacion:{pct}%" markdown="1">', ""]
+                out += abre("columna explicacion") + emitir(piezas[0]) + cierra()
+                out += abre("columna figura-fija") + emitir(piezas[1]) + cierra()
+                out += cierra()
+                continue
             out += abre(f"columnas cols-{len(piezas) or 1}")
             for p in piezas:
                 out += abre("columna") + emitir(p) + cierra()

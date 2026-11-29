@@ -95,7 +95,7 @@ Cada respuesta del propietario, o cada avance del análisis que cambie el inform
    ```
 
 4. **Llevarlo a `develop`** sin rama, porque es un documento nuevo («Los documentos nuevos van a develop en cada vuelta y se ofrecen en el navegador», 216), con la orden que lo hace cuando exista (216).
-5. **Ofrecer abrir el HTML** en el navegador, con la versión nueva. Siempre con la herramienta del mod `mcp__sf__abrir_pagina`, nunca desde el disco, para que lleve comentarios, y respuestas si tiene preguntas abiertas (434, 495). Si las respuestas llegaron desde la página, no se abre otra vez: la página abierta ofrece sola la versión nueva.
+5. **Ofrecer abrir el HTML** en el navegador, con la versión nueva. Siempre con la herramienta del mod `mcp__sf__abrir_pagina`, nunca desde el disco, para que lleve comentarios, y respuestas si tiene preguntas abiertas (434, 476). Si las respuestas llegaron desde la página, no se abre otra vez: la página abierta ofrece sola la versión nueva.
 
 ## Comprobación
 
