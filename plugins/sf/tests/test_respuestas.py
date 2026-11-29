@@ -466,6 +466,22 @@ class SePoneAlDia(Navegador):
             'Se añade la sección «Nueva»',
             'Se quita la sección «Vieja»'])
 
+    def test_el_aviso_de_version_nueva_es_ancho_y_cabe_en_el_movil(self):
+        p, _ = self.abrir()
+        p.wait_for_function('window.sfActualizar && window.sfActualizar.conectada === true')
+        lista = "[1, 2, 3, 4, 5, 6, 7, 8].map(n => ({ que: 'nueva', titulo: 'Sección con un título bastante largo para leer bien número ' + n }))"
+        for ancho, caja in ((1440, 'ancho'), (375, 'movil')):
+            p.set_viewport_size({'width': ancho, 'height': 900})
+            p.evaluate("() => window.sfActualizar.ofrecer('entera', %s)" % lista)
+            p.wait_for_selector('.sf-toast-pregunta', state='visible', timeout=10000)
+            w = p.evaluate("document.querySelector('.sf-toast-pregunta').getBoundingClientRect().width")
+            if caja == 'ancho':
+                self.assertGreaterEqual(w, 700)
+                self.assertLessEqual(w, 760.5)
+            else:
+                self.assertLessEqual(w, 375 * 0.92 + 0.5)
+            self.assertEqual(p.evaluate('document.documentElement.scrollWidth'), ancho)
+
     def test_con_muchos_cambios_pone_un_maximo_y_cuantos_mas(self):
         p, _ = self.abrir()
         p.wait_for_function('window.sfActualizar && window.sfActualizar.conectada === true')
