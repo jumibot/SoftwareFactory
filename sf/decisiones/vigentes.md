@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 484 | 2026-11-29 | [El aspecto de los documentos se ajusta solo en el estilo del proyecto, no con un tema en identidad.json](484-2026-11-29-el-aspecto-de-los-documentos-se-ajusta-solo-en-el-estilo-del-proyecto-no-con-un-tema-en-identidad-json.md) |
 | 483 | 2026-11-29 | [Toda página con preguntas lleva la barra de herramientas, aunque su autor escriba que no](483-2026-11-29-toda-pagina-con-preguntas-lleva-la-barra-de-herramientas-aunque-su-autor-escriba-que-no.md) |
 | 482 | 2026-11-29 | [La portada de un documento de la SF tiene como máximo tres líneas de texto](482-2026-11-29-la-portada-de-un-documento-de-la-sf-tiene-como-maximo-tres-lineas-de-texto.md) |
 | 481 | 2026-11-29 | [Los títulos de subsección llevan un triángulo dorado sólido junto al título para plegarlos](481-2026-11-29-los-titulos-de-subseccion-llevan-un-triangulo-dorado-solido-junto-al-titulo-para-plegarlos.md) |
