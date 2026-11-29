@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 510 | 2026-11-29 | [El mod deduce lo que hace el subagente para contárselo a la página](510-2026-11-29-el-mod-deduce-lo-que-hace-el-subagente-para-contarselo-a-la-pagina.md) |
 | 509 | 2026-11-29 | [El fundacional de la SF quita el dato de BCG](509-2026-11-29-el-fundacional-de-la-sf-quita-el-dato-de-bcg.md) |
 | 508 | 2026-11-29 | [La SF no tiene producto piloto](508-2026-11-29-la-sf-no-tiene-producto-piloto.md) |
 | 507 | 2026-11-29 | [El mod lleva una página abierta al archivo que se regenera](507-2026-11-29-el-mod-lleva-una-pagina-abierta-al-archivo-que-se-regenera.md) |
