@@ -2,12 +2,14 @@
 tipo: Documento explicativo
 destino: proyecto
 herramientas: recomendadas
+version: 27-11-2026 · sf 1.9.11
 ---
 # Cómo funciona la Software Factory
 
-Este documento es para quien usa la Software Factory (SF) en sus proyectos: qué es, qué hace, cómo se instala y cómo se trabaja con ella. No contiene reglas: están en la metodología y en las decisiones, y aquí solo se dice dónde buscarlas. Cómo se escribe, se publica y se mejora la propia SF está en [Cómo se desarrolla la Software Factory](como-se-desarrolla-la-software-factory.html).
+Este documento es para quien usa la Software Factory (SF) en sus proyectos: qué es, qué hace, cómo se instala y cómo se trabaja con ella.
 
-**Estado:** 27 de noviembre de 2026, plugin sf 1.9.11.
+> **Dónde está lo demás**
+> No contiene reglas: están en la metodología y en las decisiones, y aquí solo se dice dónde buscarlas. Cómo se escribe, se publica y se mejora la propia SF está en [Cómo se desarrolla la Software Factory](como-se-desarrolla-la-software-factory.html).
 
 ## La SF es un plugin
 

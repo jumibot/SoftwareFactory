@@ -1,6 +1,32 @@
 tipo: arquitectura
 titulo: Dos sitios: tu proyecto y tu equipo
 descripcion: Tu proyecto se desarrolla en local; al repositorio solo suben develop y main, con Cerrar y RELEASE. En tu equipo viven el plugin y su estado.
+objetivo: Que quien usa la SF vea, en «La SF, el CLAUDE.md y las memorias», dónde vive cada cosa de la SF (en su proyecto o en su equipo), qué sube al repositorio y que lo suyo queda intacto.
+concepto: Hay dos sitios: el proyecto, en local, y tu equipo, fuera del proyecto. En el proyecto están lo que ya tenías, lo que añade la SF y lo que solo vale en tu máquina; al repositorio solo suben develop y main, con Cerrar y RELEASE. En tu equipo viven el plugin y su estado, que dan las reglas a la sesión, y la sesión escribe en el proyecto.
+puntos-clave:
+  Lo que ya tenías queda intacto. | tenias
+  La SF añade .sf/ y sf/ a tu proyecto. | anade
+  Al repositorio solo suben develop y main, con Cerrar y RELEASE. | ramas > repo
+  La cola, el historial y los worktrees no suben. | solo
+  El plugin vive en tu equipo y da las reglas a la sesión. | plug > sesion
+  Claude escribe en tu proyecto. | sesion > anade
+  Tu CLAUDE.md global y tus memorias quedan intactos. | global
+modulos-clave: local, equipo, remoto, tenias, anade, ramas, solo, repo, plug, sesion, global
+interconexiones-clave:
+  ramas > repo
+  plug > sesion
+  sesion > anade
+actores: Claude, el mod
+glosario:
+  plugin sf | el paquete instalado en tu equipo con el método, las skills y las herramientas
+  ~/.claude/sf/ | el estado local de la SF en tu equipo
+  .sf/ y sf/ | las dos carpetas que la SF añade a tu proyecto
+  develop | la rama de trabajo, donde se junta cada tarea cerrada
+  main | la rama de lo publicado, con su tag
+  feature/NN | la rama de una tarea, solo en local
+  Cerrar | el botón del panel que entra la tarea en develop y la sube
+  RELEASE | el botón del panel que publica una versión: sube main y su tag
+  repositorio | el remoto del proyecto, en GitHub
 nodos:
   tenias: Código, documentos y CLAUDE.md | lo que ya tenías, intacto
   anade: .sf/proyecto.json y sf/ | lo que añade la SF | foco
@@ -11,9 +37,9 @@ nodos:
   sesion: Tu sesión de Claude | recibe las reglas
   global: CLAUDE.md global y memorias | intactos
 zonas:
-  local: PROYECTO EN LOCAL | tenias, anade, ramas, solo
-  equipo: TU EQUIPO · FUERA DEL PROYECTO | plug, sesion, global
-  remoto: REPO DEL PROYECTO | repo
+  equipo: TU EQUIPO · FUERA DEL PROYECTO | plug, sesion, global | El plugin, la sesión y lo global
+  local: PROYECTO EN LOCAL | tenias, anade, ramas, solo | Tu carpeta: lo tuyo, lo de la SF y lo local
+  remoto: REPO EN GITHUB | repo | El remoto del proyecto
 flechas:
   ramas > repo: CERRAR/RELEASE
   plug > sesion: REGLAS | principal

@@ -2,6 +2,31 @@ tipo: arquitectura
 titulo: Cómo avanza el trabajo de una tarea
 descripcion: Todo el movimiento entre ramas es local y lo mueven los botones del panel; solo Cerrar y RELEASE suben al repositorio.
 foco: dev
+objetivo: Que quien usa la SF vea, en «Flujo de trabajo en un proyecto», por qué ramas avanza el trabajo de una tarea, qué botón lo mueve y qué llega al repositorio.
+concepto: El trabajo de una tarea avanza por ramas locales: el subagente commitea en su rama sub-NN, Claude lo trae a la rama de la tarea, Activar rama le integra develop para probar y Cerrar la entra en develop. RELEASE pasa develop a main. Al repositorio solo suben develop, con Cerrar, y main con su tag, con RELEASE.
+puntos-clave:
+  El subagente trabaja en su rama y Claude lo trae a la de la tarea. | sub > tarea
+  Activar rama integra develop en la rama de la tarea para probar. | dev > tarea
+  Cerrar entra la tarea en develop. | tarea > dev
+  RELEASE pasa develop a main. | dev > main
+  Solo develop y main suben al repositorio. | dev > repo
+  La rama de la tarea no llega al repositorio. | tarea
+modulos-clave: local, remoto, sub, tarea, dev, main, repo
+interconexiones-clave:
+  sub > tarea
+  tarea > dev > tarea
+  dev > main
+  dev > repo
+  main > repo
+actores: subagente, Claude, propietario
+glosario:
+  sub-NN | la rama auxiliar del subagente, en su worktree
+  feature/NN | la rama de la tarea, solo en local
+  develop | la rama de trabajo, donde se junta cada tarea cerrada
+  main | lo publicado, con su tag
+  Activar rama | el botón del panel que integra develop en la rama de la tarea y la activa
+  Cerrar | el botón del panel que entra la tarea en develop por squash y lo sube
+  RELEASE | el botón del panel que publica una versión
 nodos:
   sub: Rama del subagente | sub-NN, en su worktree
   tarea: Rama de la tarea | feature/NN, solo en local
@@ -9,12 +34,12 @@ nodos:
   main: main | lo publicado, con su tag
   repo: Repositorio | develop, main y tags
 zonas:
-  local: PROYECTO EN LOCAL | sub, tarea, dev, main
-  remoto: REPOSITORIO | repo
+  local: PROYECTO EN LOCAL | sub, tarea, dev, main | Las ramas de tu equipo
+  remoto: REPOSITORIO | repo | El remoto del proyecto, en GitHub
 flechas:
   sub > tarea: TRAER | discontinua
-  dev > tarea: ACTIVAR RAMA
   tarea > dev: CERRAR | principal
+  dev > tarea: ACTIVAR RAMA
   dev > main: RELEASE | principal
   dev > repo: SUBE | linea=segundo
   main > repo: SUBE | linea=segundo
