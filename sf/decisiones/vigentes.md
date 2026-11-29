@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 496 | 2026-11-29 | [El fundacional de la SF también se dirige a quien la instale, con una invitación a colaborar](496-2026-11-29-el-fundacional-de-la-sf-tambien-se-dirige-a-quien-la-instale-con-una-invitacion-a-colaborar.md) |
 | 495 | 2026-11-29 | [Cada subagente recibe de una vez todos los pasos que puede hacer](495-2026-11-29-cada-subagente-recibe-de-una-vez-todos-los-pasos-que-puede-hacer.md) |
 | 494 | 2026-11-29 | [Abrir y Activar rama del panel también dejan comentar las páginas antiguas](494-2026-11-29-abrir-y-activar-rama-del-panel-tambien-dejan-comentar-las-paginas-antiguas.md) |
 | 493 | 2026-11-29 | [El aura del resalte queda como un círculo dorado que respira en ondas](493-2026-11-29-el-aura-del-resalte-queda-como-un-circulo-dorado-que-respira-en-ondas.md) |
