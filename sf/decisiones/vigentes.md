@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 481 | 2026-11-29 | [Los títulos de subsección llevan un triángulo dorado sólido junto al título para plegarlos](481-2026-11-29-los-titulos-de-subseccion-llevan-un-triangulo-dorado-solido-junto-al-titulo-para-plegarlos.md) |
 | 480 | 2026-11-29 | [Las preguntas de un documento interactivo van en su sitio y, todas juntas, en Preguntas de la barra](480-2026-11-29-las-preguntas-de-un-documento-interactivo-van-en-su-sitio-y-todas-juntas-en-preguntas-de-la-barra.md) |
 | 479 | 2026-11-29 | [Los documentos de visión pasan a llamarse «Proyección de caso de uso», con su caso en el nombre](479-2026-11-29-los-documentos-de-vision-pasan-a-llamarse-proyeccion-de-caso-de-uso-con-su-caso-en-el-nombre.md) |
 | 478 | 2026-11-29 | [Lo que pide un comentario de una página se resuelve en el momento](478-2026-11-29-lo-que-pide-un-comentario-de-una-pagina-se-resuelve-en-el-momento.md) |
