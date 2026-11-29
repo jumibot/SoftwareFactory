@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 493 | 2026-11-29 | [El aura del resalte queda como un círculo dorado que respira en ondas](493-2026-11-29-el-aura-del-resalte-queda-como-un-circulo-dorado-que-respira-en-ondas.md) |
 | 492 | 2026-11-29 | [Un comentario que pide un cambio está «En curso» hasta que llega la versión que lo trae](492-2026-11-29-un-comentario-que-pide-un-cambio-esta-en-curso-hasta-que-llega-la-version-que-lo-trae.md) |
 | 491 | 2026-11-29 | [Una ilustración con leyenda larga va junto a su texto, en dos columnas en pantalla ancha](491-2026-11-29-una-ilustracion-con-leyenda-larga-va-junto-a-su-texto-en-dos-columnas-en-pantalla-ancha.md) |
 | 490 | 2026-11-29 | [Las tarjetas de los documentos de la SF van de un solo color](490-2026-11-29-las-tarjetas-de-los-documentos-de-la-sf-van-de-un-solo-color.md) |
