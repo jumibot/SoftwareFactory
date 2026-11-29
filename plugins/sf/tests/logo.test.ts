@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { ANCHO_LETRAS, ANCHO_LOGO, ANCHO_LOGO_GRANDE, BARRA, COLOR_BARRA, COLOR_BARRA_CLARO, COLOR_LETRAS, COLOR_LETRAS_CLARO, LETRAS, coloresLogo, logoGrande, logoSvg, logoTexto, modoDeTema } from '../hooks/logo'
+import { ANCHO_LETRAS, ANCHO_LOGO, ANCHO_LOGO_GRANDE, BARRA, COLOR_BARRA, COLOR_BARRA_CLARO, COLOR_LETRAS, COLOR_LETRAS_CLARO, LETRAS, coloresLogo, logoGrande, logoGrandeColor, logoSvg, logoTexto, modoDeTema } from '../hooks/logo'
 
 // ── El logo «/SF» (tarea 339, decisión 255) ──
 
@@ -76,4 +76,15 @@ test('Logo grande: el «/SF» al doble, solo de █ y espacios, 10 filas y 36 co
       expect([arriba, abajo]).toEqual([c === '█' || c === '▀' ? '██' : '  ', c === '█' || c === '▄' ? '██' : '  '])
     }),
   )
+})
+
+// La barra y las letras aparte, para pintarlas con su color (tarea 538).
+test('Logo grande en color: las mismas filas, con la barra en sus 10 primeras columnas', () => {
+  const g = logoGrande()
+  const c = logoGrandeColor()
+  expect(c.length).toBe(g.length)
+  c.forEach((f, i) => {
+    expect(f.barra.length).toBe(10)
+    expect((f.barra + f.letras).trimEnd()).toBe(g[i])
+  })
 })

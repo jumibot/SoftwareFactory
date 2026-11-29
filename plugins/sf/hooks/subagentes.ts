@@ -9,8 +9,6 @@ import { recordatorioFoco } from './recordatorio'
 import type { $ } from './lectura'
 import { emergente } from './emergentes'
 import { esperaAlPropietario, listaParaProbar, pasoDeTrabajoPendiente } from './cola'
-import { ANCHO_LOGO_GRANDE, logoGrande } from './logo'
-import { NOMBRE_ANCHO } from './bienvenida'
 import { sesionSfActual } from './latido'
 import { terminada } from './contexto'
 import { leerIncorporacion } from './lectura'
@@ -166,26 +164,21 @@ export const ESPERA_ARRANQUE = 1500
 // Cuánto cuenta como «en marcha» un arranque cuyo turno no se ve acabar (si el motor no avisa del final).
 export const DURACION_ARRANQUE = 10 * 60_000
 
-// ── El final del arranque: el logo grande y «Ya puedes empezar» (tarea 533) ──
+// ── El final del arranque: el logo grande y «Ya puedes empezar» (tareas 533 y 538) ──
 // Al abrir la sesión (también al reanudarla) y tras /clear, el arranque acaba con el logo de la SF y «Ya puedes
-// empezar», para que se vea cuándo ha terminado: con lo que lanzar o recoger, cuando todo está lanzado (los
-// subagentes van en segundo plano: no hace falta que terminen); sin nada, en un turno que solo lo enseña. Tras
-// compactar, no: la conversación sigue a medias. El bloque lo pone el mod tal cual, y Claude lo copia: no lo dibuja.
+// empezar», para que se vea cuándo ha terminado: con lo que lanzar o recoger, al acabar el turno del arranque, cuando
+// todo está lanzado (los subagentes van en segundo plano: no hace falta que terminen); sin nada, en el momento, sin
+// gastar un turno. Tras compactar, no: la conversación sigue a medias. Lo pinta el mod, una sola vez, en una fila suya
+// al final de la conversación ($.ui.place), con los colores del logo: ni va en el encargo (se vería arriba, al
+// enviarlo, en el color de los mensajes del plugin) ni lo escribe Claude (en un bloque de código sale sin color).
 export const FUENTES_LOGO = new Set(['startup', 'resume', 'clear'])
 export const YA_PUEDES_EMPEZAR = 'Ya puedes empezar.'
-export function bloqueLogo(): string {
-  const nombre = ' '.repeat(Math.max(0, Math.floor((ANCHO_LOGO_GRANDE - NOMBRE_ANCHO.length) / 2))) + NOMBRE_ANCHO
-  return ['```', ...logoGrande(), '', nombre, '```', '', `**${YA_PUEDES_EMPEZAR}**`].join('\n')
-}
-const COPIA_LOGO = 'el logo de la SF y «Ya puedes empezar», copiados tal cual, carácter a carácter, de lo que va aquí debajo'
+export const FILA_LOGO = 'sf-logo-arranque'
+const SIN_LOGO = 'el logo de la SF y «Ya puedes empezar» los pone el mod al acabar el turno: no los escribas'
 
-// El encargo del arranque, o null sin nada que hacer. conLogo: que acabe con el logo; entonces, sin nada que lanzar
-// ni recoger, el encargo es solo enseñarlo.
+// El encargo del arranque, o null sin nada que hacer. conLogo: que acabe con el logo, que pone el mod.
 export function textoArranque(t: TextosAviso, conLogo = false): string | null {
-  if (!t.lanzar && !t.recoger && !t.pasar)
-    return conLogo
-      ? `Arranque de la SF, sin esperar a que el propietario escriba. No hay subagentes que lanzar ni recoger: contesta solo con ${COPIA_LOGO}, sin nada más, y espera.\n\n${bloqueLogo()}`
-      : null
+  if (!t.lanzar && !t.recoger && !t.pasar) return null
   const partes = ['Arranque de la SF, sin esperar a que el propietario escriba.']
   if (t.lanzar)
     partes.push(
@@ -205,20 +198,33 @@ export function textoArranque(t: TextosAviso, conLogo = false): string | null {
   }
   partes.push(
     'Cuando esté todo lanzado (los subagentes en segundo plano no tienen que terminar) y recogido, di en una línea qué has ' +
-      `lanzado, pasado o recogido, acaba la respuesta con ${COPIA_LOGO}, y espera.`,
+      `lanzado, pasado o recogido y acaba el turno (${SIN_LOGO}).`,
   )
-  return `${partes.join(' ')}\n\n${bloqueLogo()}`
+  return partes.join(' ')
+}
+
+// Pone el logo al final de la conversación. La misma fila si ya está: no se repite.
+export async function ponerLogoArranque($: $): Promise<void> {
+  const r = await $.ui.place({ id: FILA_LOGO }).catch((err: unknown) => {
+    $.ui.log(`logo del arranque: ${String(err)}`, { to: 'debug' })
+    return undefined
+  })
+  if (r && !r.isPlaced) $.ui.log(`logo del arranque sin pintar: ${r.reason}`, { to: 'debug' })
 }
 
 // El arranque encargado y aún sin acabar: mientras, los mensajes del propietario no vuelven a mandar lanzar los
 // subagentes (los lanzaría dos veces). Acaba con el primer final de turno del principal tras empezar el suyo.
-let arranque: { hasta: number; empezado: boolean } | null = null
+let arranque: { hasta: number; empezado: boolean; logo: boolean } | null = null
 export async function arranqueEnMarcha($: $): Promise<boolean> {
   if (arranque && (await $.clock.now()) >= arranque.hasta) arranque = null
   return arranque !== null
 }
-export function arranqueTurnoAcabado(): void {
-  if (arranque?.empezado) arranque = null
+// Al acabar el turno del arranque, con el logo pedido, lo pone (tarea 538).
+export async function arranqueTurnoAcabado($: $): Promise<void> {
+  if (!arranque?.empezado) return
+  const { logo } = arranque
+  arranque = null
+  if (logo) await ponerLogoArranque($)
 }
 export const AVISO_ARRANQUE_EN_MARCHA =
   'El arranque de la SF ya está lanzando los subagentes de las tareas en curso: no los lances otra vez por este mensaje; atiéndelo y sigue con el arranque.'
@@ -226,7 +232,7 @@ export const AVISO_ARRANQUE_EN_MARCHA =
 // Encarga el arranque, si toca. Si el motor no lo admite, lo deja escrito en el prompt para enviarlo con Intro y lo
 // dice, y lo avisado vuelve a contar para el siguiente mensaje.
 // fuente: la del SessionStart; con una de FUENTES_LOGO, en un proyecto con la SF activa en la sesión y sin una
-// incorporación a medias, el arranque acaba con el logo, y se encarga aunque no haya nada que lanzar (tarea 533).
+// incorporación a medias, el arranque acaba con el logo; sin nada que lanzar, el logo solo (tareas 533 y 538).
 export async function encargarArranque($: $, fuente?: string): Promise<void> {
   if (!(await $.session.surfaces().catch(() => [] as const)).length) return
   const antes = await read($, avisados)
@@ -239,18 +245,13 @@ export async function encargarArranque($: $, fuente?: string): Promise<void> {
     !(await leerIncorporacion($, raiz).then(i => !!i && !terminada(i), () => false))
   const aviso = await leerAvisoSubagentes($)
   const texto = textoArranque(aviso, conLogo)
-  if (!texto) return
-  // Solo el logo: nada que proteger ni que dejar para el siguiente mensaje si el motor no lo admite.
-  if (!aviso.lanzar && !aviso.recoger && !aviso.pasar) {
-    const r = await $.prompt.submit({ text: texto }).catch((err: unknown) => {
-      $.ui.log(`arranque: ${String(err)}`, { to: 'debug' })
-      return undefined
-    })
-    if (r && 'drop' in r && r.drop !== undefined) $.ui.log(`arranque no admitido: ${String(r.drop)}`, { to: 'debug' })
+  // Sin nada que lanzar ni recoger, el arranque ya ha acabado: el logo, en el momento, sin encargar un turno.
+  if (!texto) {
+    if (conLogo) await ponerLogoArranque($)
     return
   }
   const hasta = (await $.clock.now()) + DURACION_ARRANQUE
-  arranque = { hasta, empezado: false }
+  arranque = { hasta, empezado: false, logo: conLogo }
   const actual = arranque
   let r: Awaited<ReturnType<typeof $.prompt.submit>> | undefined
   try {

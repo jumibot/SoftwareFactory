@@ -85,3 +85,9 @@ export function logoGrande(): string[] {
   })
 }
 export const ANCHO_LOGO_GRANDE = ANCHO_LOGO * 2
+// Las mismas filas, con la barra (sus 10 primeras columnas) y las letras aparte, para pintar cada una con su color
+// (tarea 538).
+export function logoGrandeColor(): FilaLogo[] {
+  const ancho = BARRA[0]!.length * 2
+  return logoGrande().map(f => ({ barra: f.slice(0, ancho).padEnd(ancho), letras: f.slice(ancho) }))
+}

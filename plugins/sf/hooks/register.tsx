@@ -15,6 +15,7 @@ import { emergente, emergenteError } from './emergentes'
 import { ofrecerPantalla, reiniciarOferta } from './pantalla'
 import { CATALOGO_PRUEBA, apagarAlCerrar, apagarAlEntrar, cambiarPrueba, desdeCopia, leerAjustes, marcarTurno } from './prueba'
 import { registrarPanel, turnarAvisos } from './panel'
+import { registrarLogoArranque } from './logoarranque'
 import { leerTema, registrarTema } from './tema'
 import { AVISO_ARRANQUE_EN_MARCHA, ESPERA_ARRANQUE, FUENTES_ARRANQUE, arranqueEnMarcha, arranqueTurnoAcabado, encargarArranque, leerAvisoSubagentes, rearmarAvisosSubagentes, recuperarSubagentes, SIN_AVISO } from './subagentes'
 import { armarSugerencia, cancelarSugerencia, contextoFoco, frenarMenu, recordatorioFoco } from './foco'
@@ -430,7 +431,7 @@ export const register: Register = on => {
   on('turn.complete', async ($, e, next) => {
     if (e.agentId === undefined) {
       marcarTurno(null)
-      arranqueTurnoAcabado()
+      await arranqueTurnoAcabado($).catch(() => undefined)
       await alAcabarTurno($, e.turnId).catch(() => undefined)
       // Una incorporación a medias queda en pausa al acabar o interrumpirse el turno (tarea 333, decisión 258); si pidió
       // recargar los plugins, el mod los recarga y no la pausa: sigue sola tras recargar (tarea 366).
@@ -666,5 +667,6 @@ export const register: Register = on => {
   on('command.describe', { command: 'sf:panel' }, async ($, e, next) => ({ ...(await next(e)), isHidden: true }))
 
   registrarPanel(on)
+  registrarLogoArranque(on)
   registrarTema(on)
 }
