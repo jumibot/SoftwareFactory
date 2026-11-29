@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 505 | 2026-11-29 | [Las páginas primero: un comentario que llega mientras Claude trabaja se encarga y se avisa en el momento](505-2026-11-29-las-paginas-primero-un-comentario-que-llega-mientras-claude-trabaja-se-encarga-y-se-avisa-en-el-momento.md) |
 | 504 | 2026-11-29 | [Un cambio pequeño pedido desde una página lo aplica un subagente rápido si el de la tarea no está libre](504-2026-11-29-un-cambio-pequeno-pedido-desde-una-pagina-lo-aplica-un-subagente-rapido-si-el-de-la-tarea-no-esta-libre.md) |
 | 503 | 2026-11-29 | [El aviso de Claude a una página lleva un rango de tiempo según el tamaño del cambio](503-2026-11-29-el-aviso-de-claude-a-una-pagina-lleva-un-rango-de-tiempo-segun-el-tamano-del-cambio.md) |
 | 502 | 2026-11-29 | [Las tarjetas de un solo color de la SF van en un azul del tema, no en dorado](502-2026-11-29-las-tarjetas-de-un-solo-color-de-la-sf-van-en-un-azul-del-tema-no-en-dorado.md) |
