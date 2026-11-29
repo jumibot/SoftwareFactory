@@ -50,6 +50,7 @@ El caso conductor se cuenta de una de dos formas, y se elige al empezar (fase 2)
 **Estilo.**
 
 - **Frases cortas**, pensadas para la pantalla pequeña de un ebook de móvil: una idea por frase, sin subordinadas encadenadas ni incisos uno tras otro; la frase larga se parte en dos o tres.
+- **Alguna negrita en la prosa para lo importante** (una cifra clave, la conclusión, la condición que cambia algo): como mucho una o dos por párrafo y no en todos (`crear_documentos`, 489).
 - **Negrita en lo que toca al tema del documento**: los momentos clave de lo que se propone, los guiños y la moraleja, en fragmentos cortos, nunca párrafos, y unos pocos por capítulo como mucho, para que quien hojea capte la idea.
 
 **Presentación.** El prólogo y el epílogo van como página de libro en un lector (`.lector`). El documento **se abre en la historia** (`data-al-abrir="historia"` en el lector del prólogo), con su pantalla de entrada, que anuncia el tema y lleva el aviso de ficción; el lector sale al terminar, con «Ver el documento», o con ×, y vuelve con «Leer la historia completa». El recurso, en sf:crear_documentos («Lector de libros»).
@@ -177,6 +178,7 @@ Pautas para el ciclo de ajustes:
 - **Si el autor interrumpe o rechaza una acción**, detenerse y no repetirla. Comprobar si llegó a aplicarse en parte y contarlo.
 - **Palabras ambiguas o erratas**: aplicar la lectura más plausible y decirlo.
 - **Cada pasada:** aplicar, regenerar, comprobar con la orden (paso 6) e informar en pocas líneas de qué ha cambiado y qué queda pendiente.
+- **Al tocar un documento, se regenera con el kit actual**, aunque el cambio sea pequeño; si su maqueta no lo admite, se dice (`crear_documentos`, 488).
 - Las propuestas nuevas (una sección, un gráfico) se ofrecen en una línea y se espera el sí.
 
 ### La skill aprende de cada documento
@@ -197,7 +199,7 @@ La misma skill genera los documentos que explican cómo funciona algo («Cómo f
 
 - **Explicación con continuidad.** Pocos párrafos en secuencia, cada uno lleva al siguiente. No es un manual de referencia (listas largas de dónde va cada cosa) ni una historia contada como caso.
 - **Frases cortas**, de unas 20 palabras o menos; una idea por frase.
-- **Una negrita por párrafo como mucho**, dentro de la frase: el concepto que hace avanzar la secuencia. Elegirla bien; si un párrafo pide dos, casi siempre son dos párrafos o una sobra. Más de una, solo en casos excepcionales. Si el apartado explica un diagrama, las negritas son justo los conceptos que nombra el diagrama, en su orden, para que texto y gráfico se crucen.
+- **Una o dos negritas por párrafo como mucho, y no en todos** (489), dentro de la frase: el concepto que hace avanzar la secuencia. Elegirlas bien; si un párrafo pide más, casi siempre son dos párrafos o alguna sobra. Si el apartado explica un diagrama, las negritas son justo los conceptos que nombra el diagrama, en su orden, para que texto y gráfico se crucen.
 - **El primer apartado da la visión de conjunto** (lectura por capas: lo más importante primero), con un diagrama del ciclo o del recorrido; los demás lo detallan y el detalle remite a la fuente (la metodología, una sección).
 - **Ejemplos reales en tarjetas** (`.ficha`), sacados del propio proyecto, no inventados.
 - **Un ejemplo que cuenta un recorrido** (cómo pasó algo de verdad, paso a paso) va narrado en prosa, en un recuadro gris: `<div class="ejemplo"><p>…</p></div>`. No se muestra el texto fuente (Markdown) de un archivo como ejemplo.

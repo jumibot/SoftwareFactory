@@ -75,6 +75,7 @@ Si el proyecto necesita una sección que no está aquí, se propone al autor ant
 - **Toda cifra o afirmación del dominio se contrasta con fuentes antes de escribirla**, nunca de memoria, y lleva su referencia en la misma frase. Para buscar en la web, pedir permiso al autor si no lo ha dado.
 - **Cada evidencia dice también lo que no demuestra.** «Lectura para el proyecto», «Límite del argumento», «Implicación y alcance»: el documento gana credibilidad cuando marca sus propios límites.
 - **Compacto.** Párrafos de dos o tres frases, frases de unas 20 palabras o menos, siglas explicadas la primera vez. El núcleo se lee de un tirón; el detalle extenso va a los anexos.
+- **Alguna negrita para lo importante** (una cifra clave, la conclusión, la condición que cambia algo): como mucho una o dos por párrafo y no en todos (`crear_documentos`, 489).
 - **Sin paja.** Nada sobre el propio documento («Hay que actualizar este documento…», «Este documento no contiene…») ni obviedades: cada frase aporta algo del proyecto.
 - **Cada sección abre con prosa que argumenta**, como la primera: unos dos o tres párrafos, antes de cualquier tarjeta y sin subtítulos, con la conclusión de la sección, los hechos que la sostienen con su cifra y su referencia, y lo que falta por saber. Una frase de presentación («Seis experiencias permiten…») no basta. La tesis o la lectura de conjunto va en esa prosa, no en un recuadro. Las tarjetas vienen después y aportan el detalle que se consulta, sin repetir el argumento.
 - **Frases completas, no catálogo.** Dentro de cada apartado (`###`) se escribe con frases con verbo que explican cómo funciona algo y por qué, no enumeraciones sin verbo («Identificación, inventario, trazabilidad…»). Los apartados se titulan por la pregunta que responden («Cómo mantiene el frío»), no con el patrón «Tema: subtema», y no se trocean en `####` partes de un párrafo: el `####` queda para el detalle que se pliega.
@@ -116,7 +117,7 @@ Si el fundacional necesita un recurso que no está en su perfil, se añade al pe
 python -I -X utf8 <skills>/documento_fundacional/scripts/fundacional_to_html.py docs/specs/vision/fundacional-<proyecto>.md
 ```
 
-Es el generador común de `crear_documentos` con el perfil del fundacional; necesita esa skill instalada junto a esta. Usa el tema, el logo y el producto de `docs/identidad/identidad.json`, el mismo de la visión. Las opciones, el destino y las herramientas, en `crear_documentos` («Generar» y «Herramientas y opciones de lectura»).
+Es el generador común de `crear_documentos` con el perfil del fundacional; necesita esa skill instalada junto a esta. Usa el tema, el logo y el producto de `docs/identidad/identidad.json`, el mismo de la visión. Las opciones, el destino y las herramientas, en `crear_documentos` («Generar» y «Herramientas y opciones de lectura»). Al tocar el documento, se regenera con el kit actual, aunque el cambio sea pequeño; si su maqueta no lo admite, se dice (488).
 
 ## Comprobación
 

@@ -419,6 +419,36 @@ class SePoneAlDia(Navegador):
         guardado = p.evaluate("JSON.parse(localStorage.getItem('sf-respuestas:informe.html'))")
         self.assertEqual(sorted(guardado['preguntas']), ['p8'])
 
+    def test_lo_cambiado_fuera_de_la_vista_tiene_enlace_y_pastilla(self):
+        """Tarea 517: tras aplicar la versión nueva, cada cambio de la lista lleva a su sección, y una pastilla en el borde
+        («1 cambio ↓») avisa de lo cambiado fuera de la vista, lleva a ello y se apaga al verlo; la lectura no se mueve sola."""
+        relleno = '\n'.join(f'Párrafo de relleno {i}.\n' for i in range(80))
+        lejos = '\n## Lejos | Lejos | L {#lejos}\n\nAl final.\n'
+        generar(self.md, MD + '\n## Relleno | Relleno | R {#relleno}\n\n' + relleno + lejos)
+        p, _ = self.abrir()
+        p.wait_for_function('window.sfActualizar && window.sfActualizar.conectada === true')
+        time.sleep(0.3)   # que haya tomado la huella de lo que se ve
+        arriba = p.evaluate('scrollY')
+        generar(self.md, MD + '\n## Relleno | Relleno | R {#relleno}\n\n' + relleno + lejos.replace('Al final.', 'Al final, cambiado.'))
+        p.wait_for_selector('.sf-toast-pregunta', state='visible', timeout=10000)
+        self.assertEqual(p.locator('.sf-toast-cambios a.sf-cambio-ir').get_attribute('href'), '#lejos')
+        p.locator('.sf-toast-si').click()
+        p.wait_for_selector('.sf-cambios-pastilla:not([hidden])', timeout=8000)
+        self.assertEqual(p.evaluate('scrollY'), arriba)   # no se mueve sola
+        self.assertEqual(p.locator('.sf-cambios-pastilla').inner_text(), '1 cambio ↓')
+        self.assertEqual(p.locator('.sf-cambios-pastilla').get_attribute('data-lado'), 'abajo')
+        self.assertEqual(p.locator('.sf-cambios-hechos a.sf-cambio-ir').inner_text(), '«Lejos»')
+        p.locator('.sf-cambios-pastilla').click()
+        p.wait_for_selector('.sf-cambios-pastilla', state='hidden', timeout=8000)
+        self.assertTrue(p.evaluate("(() => { const r = document.getElementById('lejos').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; })()"))
+        p.wait_for_selector('.sf-aura', state='attached', timeout=4000)   # su aura, al llegar
+        # El enlace de la lista también lleva a la sección, desde arriba.
+        p.evaluate('window.scrollTo(0, 0)')
+        p.locator('.sf-cambios-hechos a.sf-cambio-ir').click()
+        p.wait_for_function("(() => { const r = document.getElementById('lejos').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; })()", timeout=8000)
+        p.locator('.sf-cambios-cerrar').click()
+        self.assertEqual(p.locator('.sf-cambios-hechos').count(), 0)
+
     def test_el_aviso_lista_las_secciones_que_se_anaden_se_quitan_o_cambian(self):
         vieja = '\n## Vieja | Vieja | V {#vieja}\n\nSe irá.\n'
         otra = '\n## Otra | Otra | O {#otra}\n\nUno.\n\nDos.\n\n| a | b |\n|---|---|\n| 1 | 2 |\n'

@@ -27,14 +27,16 @@ Salida: una línea JSON por evento, en la salida estándar, que lee el mod:
 Rutas:
   POST /_mod/registrar  (mod)  {"archivo": ruta absoluta del .html, "raiz": carpeta de la que puede cargar sus
                                recursos (por omisión, la del archivo), "titulo", "nombre": cómo se nombra (la ruta
-                               relativa al proyecto)} → {"url", "token"}. Sin título, el <title> de la página. Token nuevo en cada apertura: deja sin valor
+                               relativa al proyecto)} → {"url", "token", "reutilizada", "kitAnadido": las piezas
+                               del kit que se le añaden al servirla, si es antigua (con_kit)}. Sin título, el <title> de la página. Token nuevo en cada apertura: deja sin valor
                                el anterior de esa página. La numeración vuelve a empezar con él.
   POST /_mod/acuse      (mod)  {"id", "estado"}: en-el-chat, en-el-prompt o no-entregada.
-  POST /_mod/aviso      (mod)  {"texto", "id", "archivo", "para", "ref"}: (para: comentario o respuestas, y ref, el de un comentario) un aviso para la página de la petición «id», o para la
+  POST /_mod/aviso      (mod)  {"texto", "id", "archivo", "para", "ref", "estado"}: (para: comentario o respuestas, y ref, el de un comentario; estado: en-curso o resuelto) un aviso para la página de la petición «id», o para la
                                página registrada de ese archivo (sin los dos, para todas), que la página enseña al
                                consultar su estado (decisión 419). → {"paginas": cuántas lo reciben}.
   POST /_mod/parar      (mod)  para el servidor.
-  GET  /p/<token>/<ruta>       la página registrada, con window.SF dentro (el archivo no cambia), y los recursos
+  GET  /p/<token>/<ruta>       la página registrada, con window.SF dentro (el archivo no cambia) y, si es un
+                               documento antiguo sin comentarios, con lo que le falta del kit (con_kit), y los recursos
                                que carga de su raíz (css, js, imágenes, letras); ningún otro .html.
   *    /api/<lo que sea>       una petición de la página: cabeceras X-SF-Token y X-SF-N (número mayor que el último
                                aceptado de ese token). Método, camino y cuerpo libres (hasta MAX_CUERPO). → 202
@@ -80,6 +82,7 @@ ACUSES = ('enviada', 'en-el-chat', 'en-el-prompt', 'no-entregada')
 MAX_AVISOS = 20  # los últimos avisos de cada página
 MAX_AVISO = 500  # caracteres de un aviso
 PARAS = ('comentario', 'respuestas')  # a qué herramienta de la página puede ir un aviso
+ESTADOS_AVISO = ('en-curso', 'resuelto')  # el de un aviso a un comentario: en-curso, si viene un cambio (tarea 517)
 MAX_REF = 40
 MAX_ACUSES = 200  # los últimos acuses que viajan en la instantánea
 VIVA = 10.0  # una pestaña que consultó /sf/estado hace menos de estos segundos está viva: abrir la página otra vez la recarga
@@ -248,7 +251,7 @@ class Estado:
             return {str(i): e for i, (p, e) in self.acuses.items() if p == str(pagina.archivo)}
 
     def avisar(self, texto: str, id_: int | None = None, archivo: Path | None = None, para: str | None = None,
-               ref: str | None = None) -> int:
+               ref: str | None = None, estado: str | None = None) -> int:
         """Apunta un aviso para la página de la petición id_, o para la del archivo (o para todas). Cuántas páginas
         lo reciben."""
         with self.cerrojo:
@@ -265,6 +268,8 @@ class Estado:
                     aviso['para'] = para   # a qué herramienta de la página va: comentario o respuestas
                 if ref:
                     aviso['ref'] = ref     # y, para un comentario, cuál (su ref)
+                if estado:
+                    aviso['estado'] = estado   # en-curso: el comentario pide un cambio que viene; resuelto, por omisión
                 pagina.avisos.append(aviso)
                 self.siguiente_aviso += 1
             return len(paginas)
@@ -308,6 +313,60 @@ def titulo_de(archivo: Path) -> str:
         m = None
     texto = html.unescape(re.sub(r'\s+', ' ', m.group(1))).strip() if m else ''
     return texto or archivo.stem
+
+
+# Una página antigua (tarea 517, normas 495 y 488): un documento de la SF (lleva algún data-kit) generado antes de los
+# comentarios se sirve con lo que le falta del kit actual: actualizar, comentarios y, con preguntas abiertas,
+# respuestas, y unos datos #sf-documento mínimos si no los trae. El archivo no cambia: al tocarlo, se regenera.
+KIT = Path(__file__).resolve().parent / 'kit_documentos'
+ES_DOCUMENTO = re.compile(r'\sdata-kit="')
+ABIERTA = re.compile(r'<(?:article|details) class="tarjeta[^"]*\bpregunta abierta\b')
+FIN_CABEZA = re.compile(r'</head\s*>', re.I)
+FIN_CUERPO = re.compile(r'</body\s*>', re.I)
+
+
+def piezas_que_faltan(contenido: str) -> list[str]:
+    """Las piezas del kit que se añaden al servir la página, en el orden del generador: ninguna si ya lleva los
+    comentarios o si no es un documento de la SF."""
+    if not ES_DOCUMENTO.search(contenido) or 'data-kit="tools/kit_documentos/comentarios.js"' in contenido:
+        return []
+    piezas = ['actualizar.css', 'comentarios.css', 'actualizar.js', 'comentarios.js']
+    if ABIERTA.search(contenido):
+        piezas += ['respuestas.css', 'respuestas.js']
+    return [p for p in piezas if f'data-kit="tools/kit_documentos/{p}"' not in contenido and (KIT / p).is_file()]
+
+
+def _bloque_kit(pieza: str) -> str:
+    etiqueta = 'style' if pieza.endswith('.css') else 'script'
+    cuerpo = (KIT / pieza).read_text(encoding='utf-8').rstrip()
+    return f'\n<{etiqueta} data-kit="tools/kit_documentos/{pieza}">\n{cuerpo}\n</{etiqueta}>'
+
+
+def con_kit(contenido: str, titulo: str, fuente: str = '') -> str:
+    """La página con lo que le falta del kit (piezas_que_faltan): los estilos al final de <head>; los datos del
+    documento y los scripts al final de <body>, tras los de la página (así herramientas.js ya ha puesto su columna)."""
+    piezas = piezas_que_faltan(contenido)
+    if not piezas:
+        return contenido
+    estilos = ''.join(_bloque_kit(p) for p in piezas if p.endswith('.css'))
+    scripts = ''
+    if 'id="sf-documento"' not in contenido:
+        nombre, _, tipo = titulo.rpartition(' · ')  # el <title> del generador: «Nombre · Tipo»
+        meta = {'titulo': nombre or titulo, 'tipo': tipo if nombre else '', 'version': '', 'tarea': '',
+                'fuente': fuente, 'huella': '', 'skill': '', 'kitAnadido': True,
+                'alResponder': 'Regístralas en el documento y regenéralo con el kit actual (decisión 488).'}
+        scripts += ('\n<script type="application/json" id="sf-documento">'
+                    + json.dumps(meta, ensure_ascii=False).replace('<', '\\u003c') + '</script>')
+    scripts += ''.join(_bloque_kit(p) for p in piezas if p.endswith('.js'))
+    cabeza = FIN_CABEZA.search(contenido)  # el primero: el de verdad
+    if cabeza:
+        contenido = contenido[:cabeza.start()] + estilos + '\n' + contenido[cabeza.start():]
+    else:
+        scripts = estilos + scripts
+    cuerpos = list(FIN_CUERPO.finditer(contenido))  # el último: un script puede llevar «</body>» en un texto
+    if cuerpos:
+        return contenido[:cuerpos[-1].start()] + scripts + '\n' + contenido[cuerpos[-1].start():]
+    return contenido + scripts
 
 
 def con_sf(contenido: str, datos: dict) -> str:
@@ -512,7 +571,7 @@ class Atender(http.server.BaseHTTPRequestHandler):
             return self.enviar_json(200, {'id': id_, 'estado': estado})
         if orden == 'aviso':
             texto, id_, archivo = datos.get('texto'), datos.get('id'), datos.get('archivo')
-            para, ref = datos.get('para'), datos.get('ref')
+            para, ref, estado = datos.get('para'), datos.get('ref'), datos.get('estado')
             if (not isinstance(texto, str) or not texto.strip() or (id_ is not None and not isinstance(id_, int))
                     or (archivo is not None and (not isinstance(archivo, str) or not archivo))):
                 return self.error(400, 'Hace falta el texto del aviso (y, si va a una página, el id de su petición o su archivo).')
@@ -520,11 +579,13 @@ class Atender(http.server.BaseHTTPRequestHandler):
                 return self.error(400, 'El destino del aviso («para») es comentario o respuestas.')
             if ref is not None and (not isinstance(ref, str) or len(ref) > MAX_REF):
                 return self.error(400, 'La referencia del aviso («ref») es un texto corto.')
+            if estado is not None and estado not in ESTADOS_AVISO:
+                return self.error(400, 'El estado del aviso es en-curso o resuelto.')
             texto = texto.strip()[:MAX_AVISO]
             # El archivo, resuelto como al registrarlo: la página se conoce por su ruta real.
             ruta = Path(archivo).resolve() if archivo else None
-            paginas = s.estado.avisar(texto, id_, ruta, para, ref or None)
-            s.registro.apuntar(tipo='aviso', texto=texto, id=id_, archivo=archivo, para=para, ref=ref, paginas=paginas)
+            paginas = s.estado.avisar(texto, id_, ruta, para, ref or None, estado)
+            s.registro.apuntar(tipo='aviso', texto=texto, id=id_, archivo=archivo, para=para, ref=ref, estado=estado, paginas=paginas)
             return self.enviar_json(200, {'paginas': paginas})
         if orden == 'parar':
             self.enviar_json(200, {'parado': True})
@@ -552,7 +613,12 @@ class Atender(http.server.BaseHTTPRequestHandler):
         url = f'{s.origen}/p/{pagina.token}/{urllib.parse.quote(pagina.relativa)}'
         s.registro.apuntar(tipo='registrada', pagina=pagina.titulo, ruta=pagina.nombre)
         s.salida({'tipo': 'paginas', **s.estado.instantanea()})
-        self.enviar_json(200, {'url': url, 'token': pagina.token, 'reutilizada': reutilizada})
+        try:
+            anadidas = piezas_que_faltan(ruta.read_text(encoding='utf-8', errors='replace'))
+        except OSError:
+            anadidas = []
+        self.enviar_json(200, {'url': url, 'token': pagina.token, 'reutilizada': reutilizada,
+                               'kitAnadido': [p for p in anadidas if p.endswith('.js')]})
 
     def servir(self, resto: str) -> None:
         if self.command not in ('GET', 'HEAD'):
@@ -571,6 +637,8 @@ class Atender(http.server.BaseHTTPRequestHandler):
             datos = {'token': pagina.token, 'pagina': pagina.titulo, 'ruta': pagina.nombre, 'api': '/api/',
                      'acuses': '/sf/acuses', 'estado': '/sf/estado', 'ultimo': pagina.ultimo,
                      'version': version}
+            fuente = pagina.archivo.with_suffix('.md').name if pagina.archivo.with_suffix('.md').is_file() else ''
+            contenido = con_kit(contenido, pagina.titulo, fuente)
             return self.responder(200, con_sf(contenido, datos).encode('utf-8'), 'text/html; charset=utf-8')
         segmentos = relativa.split('/')
         if any(x in ('', '.', '..') or x.startswith('.') for x in segmentos):

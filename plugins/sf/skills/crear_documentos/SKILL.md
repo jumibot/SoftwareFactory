@@ -242,6 +242,7 @@ Son mínimos para la primera versión, no un adorno: cada recurso sigue justific
 - **Ningún recurso se repite sección tras sección**, ni van dos bloques de tarjetas seguidos: se alternan prosa, tarjetas, listas y tablas según lo que pide cada contenido.
 - **Sin avisos sobre cómo leer o cómo razonar** («Cómo leer los costes»): son reglas para quien escribe y se aplican en el texto.
 - **Negrita con moderación, dentro de la frase**, nunca al abrir el párrafo.
+- **Alguna negrita en la prosa para lo importante** (una cifra clave, la conclusión, la condición que cambia algo), para leer en diagonal: como mucho una o dos por párrafo y no en todos («En la prosa de los documentos, alguna negrita para lo importante, sin abusar», 489).
 - **Campos repetidos, como lista de definición.** Una etiqueta que no se repite se integra en la frase. En un recuadro, la etiqueta va sola en su primera línea.
 - **Tipografía.** Comillas «» o “”, nunca rectas; puntos suspensivos de un solo carácter (…); espacio duro (U+00A0) entre la cifra y su unidad (35 °C, 82 %, 9.343 €) y tras «≈». Nada en mayúsculas para enfatizar: las versalitas de los rótulos las pone la hoja de estilos. Los títulos no saltan niveles y, bajo un `###`, las tarjetas empiezan en `####`.
 - **Sin códigos que el lector aún no conoce.** Un código interno (S1, P3…) solo se usa después de la sección que lo define.
@@ -388,6 +389,10 @@ El generador de cada tipo llama a `scripts/documento_a_html.py` con su perfil. E
 **Avisos.** Markdown deja pasar el HTML en bruto, así que un `<documento>` escrito en el texto se toma por una etiqueta y no se ve. El generador avisa de cada `<…>` que no es HTML, con su línea, fuera del código: se escribe entre comillas invertidas (`` `<documento>` ``) o con `&lt;` y `&gt;`. También avisa de una pregunta abierta sin recomendación. Los avisos no detienen la generación: se corrigen antes de entregar.
 
 **Cada cambio del `.md` regenera su HTML** en el mismo cambio («Cada cambio de un .md regenera su HTML», 220).
+
+**Al tocar un documento** (cambiarlo, regenerarlo o abrirlo para trabajar), **se regenera con el generador y el kit actuales** (comentarios, respuestas, barra), aunque el cambio sea pequeño; si su maqueta no lo admite, se dice y se propone pasarlo al formato actual («Al tocar un documento, se pone al día su kit de herramientas», 488).
+
+**Las páginas de prueba, maquetas y muestras que se enseñan al propietario** se generan con el generador y el kit actuales, conectadas y comentables (se abren con `abrir_pagina`), nunca a partir de un HTML antiguo.
 
 ## Respaldar
 

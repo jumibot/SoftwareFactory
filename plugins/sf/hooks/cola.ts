@@ -958,8 +958,9 @@ export async function probarTarea($: $, id: number, rama: string): Promise<Resul
   return { ok: true, mensaje: r.mensaje + abiertos }
 }
 
-// Una página conectada: la que lleva los datos del documento para el kit de respuestas (#sf-documento, tarea 475).
-// Esa solo se abre por sf_proxy (decisión 434). Si no se puede leer, no lo es.
+// Una página conectada (paginaConectada): la que lleva los datos del documento para el kit (#sf-documento, tarea 475),
+// preguntas abiertas o, aunque sea antigua, cualquier documento de la SF (decisión 494: sf_proxy le añade el kit al
+// servirla). Esa solo se abre por sf_proxy (decisión 434). Si no se puede leer, no lo es.
 export async function esPaginaConectada($: $, archivo: string): Promise<boolean> {
   const html = await $.fs.read(archivo).catch(() => '')
   return paginaConectada(html)

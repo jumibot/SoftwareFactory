@@ -2421,6 +2421,22 @@ class Encargo(Base):
             self.assertIn('- Lo comprobado: una línea por comprobación, con su resultado («Comprobado: 300 pruebas de '
                           'Python, sin fallos»), lista para pasar a pasos hechos; lo no comprobado, como tal.', self.orden('encargo', n))
 
+    def test_si_menciona_documentos_recuerda_regenerarlos_con_el_kit_actual(self):
+        self.assertNotIn('kit actuales', self.orden('encargo', '11'))
+        self.orden('crear', 'Corregir el informe de la 40', '--en-curso')
+        self.orden('subagente', '12', '--worktree', 'D:/wt-12', '--rama', 'sub-12')
+        self.orden('crear', 'Arreglar el panel', '--en-curso')
+        self.orden('subagente', '13', '--worktree', 'D:/wt-13', '--rama', 'sub-13')
+        t = self.leer()
+        t['peticiones'][2].setdefault('pasos', []).append({'texto': 'Regenerar docs/como-funciona.html', 'hecho': False})
+        self.escribir(t)
+        self.orden('crear', 'Deliberar', '--tipo', 'deliberar', '--en-curso')
+        for n in ('12', '13', '14'):
+            self.assertIn('regenéralo con el generador y el kit actuales', self.orden('encargo', n), n)
+            self.assertIn('488', self.orden('encargo', n), n)
+        self.assertTrue(cola.menciona_documentos({'texto': 'La visión del proyecto'}))
+        self.assertFalse(cola.menciona_documentos({'texto': 'Informática del panel', 'pasos': ['x']}))
+
     def test_comprueba_con_una_sola_llamada_y_capturas_solo_si_hacen_falta(self):
         self.orden('crear', 'Deliberar', '--tipo', 'deliberar', '--en-curso')
         with mock.patch.object(cola, 'orden_python', lambda: 'python3'):

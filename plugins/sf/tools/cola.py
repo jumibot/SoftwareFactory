@@ -2696,6 +2696,19 @@ def orden_python() -> str:
     return nombre if nombre == 'python' or shutil.which(nombre) else exe.as_posix()
 
 
+# Una tarea que menciona documentos (en su texto o sus pasos) lleva en su encargo la norma 488 (tarea 517).
+MENCIONA_DOCUMENTOS = re.compile(r'\bdocumentos?\b|\binformes?\b|\bvisi[oó]n\b|\bfundacional\b|\.html?\b|\.md\b', re.I)
+REGLA_DOCUMENTOS = ('- Al tocar un documento (cambiarlo, regenerarlo o abrirlo para trabajar), regenéralo con el generador y el'
+                    ' kit actuales, aunque el cambio sea pequeño; si su maqueta no lo admite, dilo en el informe («Al tocar'
+                    ' un documento, se pone al día su kit de herramientas», 488).')
+
+
+def menciona_documentos(t: dict) -> bool:
+    textos = [t.get('texto', '')] + [x.get('texto', '') if isinstance(x, dict) else str(x)
+                                     for x in (t.get('pasos') if isinstance(t.get('pasos'), list) else [])]
+    return any(isinstance(x, str) and MENCIONA_DOCUMENTOS.search(x) for x in textos)
+
+
 def o_encargo(cola: Cola, a) -> str:
     """La parte fija del encargo de un subagente: el principal añade solo lo propio de la tarea. Se apaga en
     .sf/proyecto.json con "automatizaciones": {"encargo_subagente": false}; la línea de coautoría, con --coautor o el
@@ -2754,6 +2767,8 @@ def o_encargo(cola: Cola, a) -> str:
         ' el informe, con lo que bloqueó y por qué.',
         f'- {convenciones(conf)}',
     ]
+    if deliberativa or menciona_documentos(t):
+        lineas.append(REGLA_DOCUMENTOS)
     py = orden_python()
     if py != 'python':
         lineas.append(f'- Python, en esta máquina: «{py}», no «python»: úsalo en toda orden de Python de la SF (la cola, '

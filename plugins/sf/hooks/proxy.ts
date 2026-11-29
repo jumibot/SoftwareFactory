@@ -273,37 +273,46 @@ export async function abrirPagina($: $, archivo: string, opciones: { raiz?: stri
     })
     const url = r?.ok && typeof r.datos.url === 'string' ? r.datos.url : null
     if (r && !url) motivo = typeof r.datos.error === 'string' ? r.datos.error : `sf_proxy respondió ${String(r.status)}`
+    const antigua = url ? avisoKitAnadido(r?.datos.kitAnadido) : ''
     // Ya abierta y con su pestaña viva (decisión 462): no se abre otra; sf_proxy le dice a la viva que navegue a la
     // dirección nueva en su próxima consulta, y lo elegido y lo enviado sigue marcado.
     if (url && r?.datos.reutilizada === true) {
-      return { ok: true, nombre, url, mensaje: `Esa página ya estaba abierta y viva: no he abierto otra pestaña. Se recarga en su sitio, con la dirección nueva, en unos segundos: ${nombre}.` }
+      return { ok: true, nombre, url, mensaje: `Esa página ya estaba abierta y viva: no he abierto otra pestaña. Se recarga en su sitio, con la dirección nueva, en unos segundos: ${nombre}.${antigua}` }
     }
     if (url) {
       const error = await abrirArchivo($, url)
-      if (error === null) return { ok: true, nombre, url, mensaje: `Abierta conectada a esta sesión: ${nombre}.` }
+      if (error === null) return { ok: true, nombre, url, mensaje: `Abierta conectada a esta sesión: ${nombre}.${antigua}` }
       return { ok: false, nombre, url, mensaje: `sf_proxy sirve ${nombre} en ${url}, pero no se ha podido abrir el navegador: ${error}.` }
     }
   }
   return { ok: false, nombre, mensaje: `No se ha podido abrir ${nombre} conectada (${motivo}). Una página conectada solo se abre por sf_proxy, nunca desde el disco.` }
 }
 
+// Una página antigua, sin comentarios (tarea 517, normas 495 y 488): sf_proxy le añade al servirla lo que le falta del
+// kit (kitAnadido, las piezas). Lo que se le dice a Claude: que se sirve con ellas y que, al tocarla, se regenera.
+export function avisoKitAnadido(piezas: unknown): string {
+  if (!Array.isArray(piezas) || !piezas.length) return ''
+  const que = piezas.includes('respuestas.js') ? 'los comentarios y las respuestas' : 'los comentarios'
+  return ` Es un documento antiguo, sin ${que}: sf_proxy se los añade al servirlo, sin cambiar el archivo; al tocarlo, regenéralo con el kit actual (decisión 488).`
+}
+
 // Manda un aviso a una página ya abierta por sf_proxy, sin abrirla otra vez: abrirla le daría un token nuevo y dejaría
 // sin conexión la que está abierta. La página lo enseña en su barra al ponerse al día (decisión 419).
-export async function avisarPaginaAbierta($: $, archivo: string, texto: string, para?: string, ref?: string): Promise<Apertura> {
+export async function avisarPaginaAbierta($: $, archivo: string, texto: string, para?: string, ref?: string, estado?: string): Promise<Apertura> {
   const ruta = normal(archivo)
   const nombre = await nombreDe($, ruta)
   if (!vivo) await recuperarProxy($).catch(() => false)
   if (!vivo) return { ok: false, nombre, mensaje: `${nombre} no está abierta: sf_proxy no está encendido en esta sesión.` }
-  const r = await alMod($, vivo, 'aviso', { archivo: ruta, texto, para, ref }).catch(() => null)
+  const r = await alMod($, vivo, 'aviso', { archivo: ruta, texto, para, ref, estado }).catch(() => null)
   if (!r?.ok) return { ok: false, nombre, mensaje: `No se ha podido mandar el aviso a ${nombre}: ${typeof r?.datos.error === 'string' ? r.datos.error : 'sf_proxy no ha respondido'}.` }
   if (!r.datos.paginas) return { ok: false, nombre, mensaje: `${nombre} no está abierta en esta sesión: ábrela antes, sin aviso.` }
   return { ok: true, nombre, mensaje: `Aviso mandado a ${nombre}: la página lo enseña en su barra.` }
 }
 
 // Lo que hacen la herramienta y /sf_abrir, y lo que llamará el botón Abrir del panel (tarea 452, decisión 456): abrir la página de `ruta` o, con `aviso`, mandárselo a la abierta.
-export async function abrirDesde($: $, ruta: string, aviso?: string, para?: string, ref?: string): Promise<Apertura> {
+export async function abrirDesde($: $, ruta: string, aviso?: string, para?: string, ref?: string, estado?: string): Promise<Apertura> {
   const archivo = await rutaDePagina($, ruta)
-  return aviso?.trim() ? avisarPaginaAbierta($, archivo, aviso.trim(), para, ref) : abrirPagina($, archivo)
+  return aviso?.trim() ? avisarPaginaAbierta($, archivo, aviso.trim(), para, ref, estado) : abrirPagina($, archivo)
 }
 
 // La herramienta del mod (decisión 434): Claude la llama con la ruta de la página; se sirve en tool.run (register.tsx).
@@ -312,7 +321,7 @@ export const TOOL_PAGINA = `mcp__sf__${HERRAMIENTA_PAGINA}` as const
 export const ESPEC_PAGINA = {
   name: HERRAMIENTA_PAGINA,
   description:
-    'Abre en el navegador una página HTML de la Software Factory conectada a esta sesión: enciende sf_proxy si hace falta, registra la página con un token nuevo y abre su dirección (http://127.0.0.1:…). Úsala siempre para abrir una página conectada (un informe o un documento con preguntas abiertas, una página de decisión): nunca se abre desde el disco. Devuelve el nombre y la dirección de la página, y dice si abrió una pestaña nueva o recargó la que ya estaba abierta y viva (en ese caso no abre otra). Una página con preguntas abiertas solo se contesta abierta así: desde el disco se lee, pero dice «Para contestar, ábrela desde Claude». Con «aviso», no la abre: manda ese texto a la página ya abierta (abrirla otra vez le daría un token nuevo y dejaría sin conexión la abierta). La página lo enseña en la herramienta que corresponde: con «para» = comentario y «ref» = la referencia del comentario (el mensaje que recibes la trae: «Comentario c3»), junto a ese comentario y apagando su «Claude está con ello…»; con «para» = respuestas, en «Respuestas»; sin «para», en la herramienta del último envío pendiente de la página.',
+    'Abre en el navegador una página HTML de la Software Factory conectada a esta sesión: enciende sf_proxy si hace falta, registra la página con un token nuevo y abre su dirección (http://127.0.0.1:…). Úsala siempre para abrir una página conectada (un informe o un documento con preguntas abiertas, una página de decisión; un documento antiguo se sirve con los comentarios del kit actual): nunca se abre desde el disco. Devuelve el nombre y la dirección de la página, y dice si abrió una pestaña nueva o recargó la que ya estaba abierta y viva (en ese caso no abre otra). Una página con preguntas abiertas solo se contesta abierta así: desde el disco se lee, pero dice «Para contestar, ábrela desde Claude». Con «aviso», no la abre: manda ese texto a la página ya abierta (abrirla otra vez le daría un token nuevo y dejaría sin conexión la abierta). La página lo enseña en la herramienta que corresponde: con «para» = comentario y «ref» = la referencia del comentario (el mensaje que recibes la trae: «Comentario c3»), junto a ese comentario y apagando su «Claude está con ello…»; con «para» = respuestas, en «Respuestas»; sin «para», en la herramienta del último envío pendiente de la página. A un comentario que pide un cambio, contesta al momento con «estado» = en-curso y lo que vas a hacer: su tarjeta dice «En curso» y pasa sola a «Resuelto» cuando la página aplica la versión nueva.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -320,6 +329,7 @@ export const ESPEC_PAGINA = {
       aviso: { type: 'string', description: 'Opcional. Un aviso corto para la página ya abierta, en vez de abrirla (hasta 500 caracteres).' },
       para: { type: 'string', enum: ['comentario', 'respuestas'], description: 'Opcional, con «aviso»: a qué herramienta de la página va. comentario, junto a su comentario (con «ref»); respuestas, en «Respuestas». Sin él, al último envío pendiente.' },
       ref: { type: 'string', description: 'Opcional, con «para» = comentario: la referencia del comentario, la que trae el mensaje (por ejemplo c3).' },
+      estado: { type: 'string', enum: ['en-curso', 'resuelto'], description: 'Opcional, con «para» = comentario: en-curso si el comentario pide un cambio que viene (la tarjeta dice «En curso» y se resuelve sola cuando la página aplica la versión nueva); resuelto si solo era una respuesta. Sin él, resuelto, salvo que el comentario ya esté en curso (el aviso con la lista de cambios no lo resuelve).' },
     },
     required: ['ruta'],
     additionalProperties: false,
@@ -328,12 +338,13 @@ export const ESPEC_PAGINA = {
 }
 
 // Una llamada a la herramienta: su resultado (el mensaje, el nombre y la dirección), o el error que lee Claude.
-export async function usarHerramientaPagina($: $, entrada: { ruta?: unknown; aviso?: unknown; para?: unknown; ref?: unknown }): Promise<{ result: string } | { deny: string }> {
+export async function usarHerramientaPagina($: $, entrada: { ruta?: unknown; aviso?: unknown; para?: unknown; ref?: unknown; estado?: unknown }): Promise<{ result: string } | { deny: string }> {
   if (typeof entrada.ruta !== 'string' || !entrada.ruta.trim()) return { deny: 'Falta «ruta»: el .html de la página, relativo al proyecto o absoluto.' }
   if (entrada.aviso !== undefined && (typeof entrada.aviso !== 'string' || !entrada.aviso.trim())) return { deny: '«aviso», si va, es el texto del aviso.' }
   if (entrada.para !== undefined && entrada.para !== 'comentario' && entrada.para !== 'respuestas') return { deny: '«para», si va, es comentario o respuestas.' }
   if (entrada.ref !== undefined && (typeof entrada.ref !== 'string' || !entrada.ref.trim() || entrada.ref.length > 40)) return { deny: '«ref», si va, es la referencia del comentario (corta).' }
-  const r = await abrirDesde($, entrada.ruta, entrada.aviso as string | undefined, entrada.para as string | undefined, (entrada.ref as string | undefined)?.trim())
+  if (entrada.estado !== undefined && entrada.estado !== 'en-curso' && entrada.estado !== 'resuelto') return { deny: '«estado», si va, es en-curso o resuelto.' }
+  const r = await abrirDesde($, entrada.ruta, entrada.aviso as string | undefined, entrada.para as string | undefined, (entrada.ref as string | undefined)?.trim(), entrada.estado as string | undefined)
   const texto = [r.mensaje, `Página: ${r.nombre}`, ...(r.url ? [`Dirección: ${r.url}`] : [])].join('\n')
   return r.ok ? { result: texto } : { deny: texto }
 }

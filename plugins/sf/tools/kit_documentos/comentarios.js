@@ -9,7 +9,7 @@
 (function () {
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
-  const VERSION = '1.5.0', REINTENTO = 5000, MAX = 4000;
+  const VERSION = '1.6.0', REINTENTO = 5000, MAX = 4000;
   const limpio = s => String(s || '').replace(/\s+/g, ' ').trim();
   const corto = (s, n) => { s = limpio(s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
   let meta = {};
@@ -313,10 +313,21 @@
       const d = ev.detail;
       if (d.destino !== 'comentarios' || d.automatico) return;
       const todos = [...enviados, ...pendientes];
-      const c = (d.ref && todos.find(x => x.ref === d.ref)) || [...todos].reverse().find(x => !x.respuesta);
+      const c = (d.ref && todos.find(x => x.ref === d.ref)) || [...todos].reverse().find(x => !x.respuesta) || [...todos].reverse().find(x => x.estado === 'en-curso');
       if (!c) return;
-      c.respuesta = d.texto; plegado.delete(claveDe(c));   // resuelto: sale plegado
+      c.respuesta = d.texto; plegado.delete(claveDe(c));   // resuelto: sale plegado; en curso, abierto
+      // en-curso: viene un cambio; resuelto, o sin estado, resuelto, salvo que ya esté en curso (el aviso con la lista de
+      // cambios no lo resuelve: lo resuelve aplicar la versión nueva).
+      if (d.estado === 'en-curso') { c.estado = 'en-curso'; c.tCurso = Date.now(); } else if (d.estado === 'resuelto' || c.estado !== 'en-curso') delete c.estado;
       guardar(); guardarEnviados(); pintarLista();
+    });
+    // Una versión nueva aplicada (actualizar.js, «sf-actualizada»): lo que estaba «En curso» desde antes de verse esa
+    // versión pasa a «Resuelto». Si llegó y aún no se ha aplicado, sigue «En curso» (tarea 517).
+    document.addEventListener('sf-actualizada', ev => {
+      const vista = (ev.detail && ev.detail.vista) || Date.now();
+      let cambia = false;
+      for (const c of [...enviados, ...pendientes]) if (c.estado === 'en-curso' && (c.tCurso || 0) <= vista) { delete c.estado; plegado.delete(claveDe(c)); cambia = true; }
+      if (cambia) { guardar(); guardarEnviados(); pintarLista(); }
     });
     const donde = c => (c.sitio.seccion.titulo ? c.sitio.seccion.titulo + ' › ' : '') + c.sitio.elemento.tipo + (c.sitio.elemento.texto ? ': ' + corto(c.sitio.elemento.texto, 40) : '');
     // Cada comentario es una tarjeta plegable por su cabecera (estado y texto), como las de las notas: plegada, deja el texto en
@@ -326,19 +337,19 @@
     const claveDe = c => c.ref || String(c.ts);
     function pintarLista() {
       lista.replaceChildren();
-      const todos = [...pendientes.map(c => ({ c, estado: 'Sin enviar' })), ...enviados.slice().reverse().map(c => ({ c, estado: c.respuesta ? 'Resuelto' : 'Enviado' }))];
+      const todos = [...pendientes.map(c => ({ c, estado: 'Sin enviar' })), ...enviados.slice().reverse().map(c => ({ c, estado: !c.respuesta ? 'Enviado' : c.estado === 'en-curso' ? 'En curso' : 'Resuelto' }))];
       ayuda.hidden = todos.length > 0;
       for (const { c, estado } of todos) {
         const li = document.createElement('li'), cab = document.createElement('button'), cuerpo = document.createElement('div');
         li.className = 'sf-cm-fila';
-        const clave = claveDe(c), plegada = plegado.has(clave) ? plegado.get(clave) : !!c.respuesta;
+        const clave = claveDe(c), plegada = plegado.has(clave) ? plegado.get(clave) : !!c.respuesta && c.estado !== 'en-curso';
         li.classList.toggle('plegada', plegada);
         cab.type = 'button'; cab.className = 'sf-cm-item sf-cm-item-cab';
         cab.setAttribute('aria-expanded', String(!plegada));
         cab.title = 'Plegar o desplegar este comentario';
         cab.innerHTML = '<span class="sf-cm-item-linea"><span class="sf-cm-item-estado"></span><span class="nt-flecha" aria-hidden="true"></span></span><span class="sf-cm-item-texto"></span>';
         const chip = cab.querySelector('.sf-cm-item-estado');
-        chip.textContent = estado; chip.classList.add(estado === 'Sin enviar' ? 'sin-enviar' : estado === 'Resuelto' ? 'resuelto' : 'enviado');
+        chip.textContent = estado; chip.classList.add(estado === 'Sin enviar' ? 'sin-enviar' : estado === 'Resuelto' ? 'resuelto' : estado === 'En curso' ? 'en-curso' : 'enviado');
         cab.querySelector('.sf-cm-item-texto').textContent = corto(c.texto, 90);
         cab.addEventListener('click', () => {
           const v = li.classList.toggle('plegada'); plegado.set(clave, v); cab.setAttribute('aria-expanded', String(!v));

@@ -359,6 +359,43 @@ class QuitarComentarios(ConHerramientas):
 class TarjetasPlegables(ConHerramientas):
     """Cada comentario de la lista se pliega por su cabecera (teclado y toque); los resueltos salen plegados, también al recargar."""
 
+    def test_en_curso_hasta_que_se_aplica_la_version_nueva(self):
+        """Tarea 517: un aviso con estado en-curso deja la tarjeta «En curso» (abierta, también al recargar); pasa a
+        «Resuelto» cuando la página aplica una versión nueva vista después de ese aviso, no antes."""
+        p, _ = self.abrir()
+        p.wait_for_selector('.herr-comentarios')
+        p.wait_for_function('window.sfActualizar && window.sfActualizar.conectada === true')
+        self.comentar(p, 'Cambia el contexto.')
+        chip = "(document.querySelector('.herr-comentarios .sf-cm-item-estado') || {}).textContent"
+        self.srv.estado.avisar('Lo cambio: el contexto, más corto.', para='comentario', estado='en-curso')
+        p.wait_for_function(f"{chip} === 'En curso'", timeout=10000)
+        self.assertEqual(p.locator('.herr-comentarios .sf-cm-item-cab').first.get_attribute('aria-expanded'), 'true')
+        self.assertTrue(p.locator('.herr-comentarios .sf-cm-item-estado.en-curso').is_visible())
+        # El aviso con la lista de cambios (sin estado) no lo resuelve: sigue «En curso».
+        self.srv.estado.avisar('Hecho: el contexto, más corto.', para='comentario')
+        p.wait_for_function("(document.querySelector('.herr-comentarios .sf-cm-item-resp') || {}).textContent === 'Claude: Hecho: el contexto, más corto.'", timeout=10000)
+        self.assertEqual(p.evaluate(chip), 'En curso')
+        p.reload()   # sobrevive a recargar
+        p.wait_for_function(f"{chip} === 'En curso'", timeout=10000)
+        p.wait_for_function('window.sfActualizar && window.sfActualizar.conectada === true')
+        time.sleep(0.3)   # que haya tomado la huella de lo que se ve
+        # Llega la versión nueva y no se aplica todavía (sin comentario reciente, se ofrece): sigue «En curso».
+        p.evaluate("sessionStorage.removeItem('sf-comentario-enviado:informe.html')")
+        p.evaluate('window.sinRecargar = true')
+        time.sleep(0.05)
+        generar(self.md, MD_CON_HERRAMIENTAS.replace('version: Versión 1.2', 'version: Versión 1.3').replace('Contexto.', 'Contexto corto.', 1))
+        p.wait_for_selector('.sf-toast-pregunta', state='visible', timeout=10000)
+        self.assertEqual(p.evaluate(chip), 'En curso')
+        p.locator('.sf-toast-si').click()
+        p.wait_for_function(f"{chip} === 'Resuelto'", timeout=10000)
+        self.assertTrue(p.evaluate('window.sinRecargar === true'))
+        # Un aviso sin estado (solo una respuesta) resuelve al momento, como antes.
+        self.comentar(p, 'Otra cosa.')
+        self.assertTrue(self.esperar(lambda: sum(x['camino'] == '/api/comentarios' for x in self.peticiones()) == 2))
+        p.wait_for_function(f"{chip} === 'Enviado'", timeout=10000)
+        self.srv.estado.avisar('Entendido.', para='comentario')
+        p.wait_for_function(f"{chip} === 'Resuelto'", timeout=10000)
+
     def test_se_pliega_por_la_cabecera_y_el_resuelto_sale_plegado_tambien_al_recargar(self):
         p, _ = self.abrir()
         p.wait_for_selector('.herr-comentarios')

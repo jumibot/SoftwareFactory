@@ -195,6 +195,59 @@ class Paginas(Base):
         self.assertEqual(self.pedir('GET', camino, cabeceras={'Origin': 'https://ajena.example'})[0], 403)
 
 
+ANTIGUA = ('<!doctype html><html data-herramientas="buscador notas"><head><title>Visión · Documento fundacional</title>'
+           '<style data-kit="tools/kit_documentos/herramientas.css">.x{}</style></head><body><main>Hola</main>'
+           '<script data-kit="tools/kit_documentos/herramientas.js">var s = "</body>";</script></body></html>')
+
+
+class PaginaAntigua(Base):
+    """Un documento de la SF generado antes de los comentarios se sirve con lo que le falta del kit (tarea 517)."""
+
+    def servir(self, contenido, md=False):
+        self.html.write_text(contenido, encoding='utf-8')
+        if md:
+            self.html.with_suffix('.md').write_text('# x', encoding='utf-8')
+        r = self.registrar(titulo='Visión · Documento fundacional')
+        return r, self.pedir('GET', r['url'][len(self.origen):])[2].decode('utf-8')
+
+    def test_se_sirve_con_comentarios_y_datos_minimos_sin_cambiar_el_archivo(self):
+        r, html = self.servir(ANTIGUA, md=True)
+        self.assertEqual(r['kitAnadido'], ['actualizar.js', 'comentarios.js'])
+        for pieza in ('actualizar.css', 'comentarios.css', 'actualizar.js', 'comentarios.js'):
+            self.assertEqual(html.count(f'data-kit="tools/kit_documentos/{pieza}"'), 1, pieza)
+        self.assertNotIn('data-kit="tools/kit_documentos/respuestas.js"', html)
+        cabeza, cuerpo = html.split('</head>', 1)
+        self.assertIn('comentarios.css', cabeza)
+        # Los scripts, tras herramientas.js (el último </body>, no el del texto del script) y en el orden del generador.
+        self.assertLess(cuerpo.index('herramientas.js'), cuerpo.index('id="sf-documento"'))
+        self.assertLess(cuerpo.index('id="sf-documento"'), cuerpo.index('data-kit="tools/kit_documentos/actualizar.js"'))
+        self.assertLess(cuerpo.index('actualizar.js"'), cuerpo.index('comentarios.js"'))
+        self.assertTrue(html.rstrip().endswith('</body></html>'))
+        meta = json.loads(html.split('id="sf-documento">', 1)[1].split('</script>', 1)[0])
+        self.assertEqual((meta['titulo'], meta['tipo'], meta['fuente'], meta['kitAnadido']),
+                         ('Visión', 'Documento fundacional', 'Un informe.md', True))
+        self.assertEqual(self.html.read_text(encoding='utf-8'), ANTIGUA)
+
+    def test_con_preguntas_abiertas_tambien_las_respuestas(self):
+        r, html = self.servir(ANTIGUA.replace('<main>Hola', '<main><article class="tarjeta pregunta abierta">¿?</article>'))
+        self.assertEqual(r['kitAnadido'], ['actualizar.js', 'comentarios.js', 'respuestas.js'])
+        self.assertIn('data-kit="tools/kit_documentos/respuestas.css"', html)
+        self.assertLess(html.index('comentarios.js"'), html.index('data-kit="tools/kit_documentos/respuestas.js"'))
+
+    def test_con_sus_datos_no_los_repite(self):
+        _, html = self.servir(ANTIGUA.replace('<main>', '<script type="application/json" id="sf-documento">{}</script><main>'))
+        self.assertEqual(html.count('id="sf-documento"'), 1)
+        self.assertIn('comentarios.js"', html)
+
+    def test_al_dia_o_sin_kit_tal_cual(self):
+        al_dia = ANTIGUA.replace('</body>', '<script data-kit="tools/kit_documentos/comentarios.js"></script></body>')
+        r, html = self.servir(al_dia)
+        self.assertEqual(r['kitAnadido'], [])
+        self.assertNotIn('actualizar.js', html)
+        self.assertEqual(sp.con_kit(PAGINA, 'Informe'), PAGINA)
+        self.assertEqual(sp.piezas_que_faltan(PAGINA), [])
+
+
 class Peticiones(Base):
     def test_una_peticion_llega_al_mod_y_se_acusa_enviada(self):
         r = self.registrar()
@@ -328,6 +381,14 @@ class EstadoDeLaPagina(Base):
         st, _, t = self.pedir('GET', '/sf/estado', cabeceras={'X-SF-Token': token})
         self.assertEqual(st, 200, t)
         return json.loads(t)
+
+    def test_un_aviso_a_un_comentario_lleva_su_estado(self):
+        r = self.registrar()
+        self.assertEqual(self.mod('aviso', {'archivo': str(self.html), 'texto': 'Lo cambio.', 'para': 'comentario', 'ref': 'c1',
+                                            'estado': 'en-curso'}), (200, {'paginas': 1}))
+        self.assertEqual(self.estado(r['token'])['avisos'],
+                         [{'id': 1, 'texto': 'Lo cambio.', 'para': 'comentario', 'ref': 'c1', 'estado': 'en-curso'}])
+        self.assertEqual(self.mod('aviso', {'archivo': str(self.html), 'texto': 'x', 'estado': 'hecho'})[0], 400)
 
     def test_acuses_avisos_y_version(self):
         r = self.registrar()

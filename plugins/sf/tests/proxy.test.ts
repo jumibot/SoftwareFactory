@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
-import { asegurarHerramienta, CLAVE_PAGINAS, SOLO_PRINCIPAL, AVISO_ACABA, AVISO_EMPIEZA, CLAVE_PUERTOS, ESPEC_PAGINA, ESPERA_PROXY, leerLinea, mensajePeticion, TOOL_PAGINA } from '../hooks/proxy'
+import { asegurarHerramienta, avisoKitAnadido, CLAVE_PAGINAS, SOLO_PRINCIPAL, AVISO_ACABA, AVISO_EMPIEZA, CLAVE_PUERTOS, ESPEC_PAGINA, ESPERA_PROXY, leerLinea, mensajePeticion, TOOL_PAGINA } from '../hooks/proxy'
 import { PRUEBA_PYTHON } from '../hooks/python'
 import { claveIncorporacion } from '../hooks/lectura'
 
@@ -22,11 +22,11 @@ type Peticion = { tipo: 'peticion'; id: number; pagina: string; ruta: string; me
 // python: si responde a la prueba del intérprete; listo: si el hijo dice que escucha; drop: el motor no admite el
 // encargo (tras Esc); guardado: lo que hay en $.store; navegador: si abre lo que se le da; avisadas: cuántas páginas
 // reciben un aviso.
-type Opciones = { python?: boolean; listo?: boolean; drop?: boolean; guardado?: Record<string, unknown>; navegador?: boolean; avisadas?: number; reutilizada?: boolean }
+type Opciones = { python?: boolean; listo?: boolean; drop?: boolean; guardado?: Record<string, unknown>; navegador?: boolean; avisadas?: number; reutilizada?: boolean; kitAnadido?: string[] }
 
 // Un sf_proxy de mentira: cada $.process.spawn es un hijo cuyas líneas manda el caso (escribir), que dice que escucha
 // si listo, y que sabe si el mod lo ha cerrado. $.http.fetch responde como sus rutas /_mod/.
-function preparar([, on]: Motor, { python = true, listo = true, drop = false, guardado = {}, navegador = true, avisadas = 1, reutilizada = false }: Opciones = {}) {
+function preparar([, on]: Motor, { python = true, listo = true, drop = false, guardado = {}, navegador = true, avisadas = 1, reutilizada = false, kitAnadido = [] }: Opciones = {}) {
   const reloj = mock.clock(on, { now: Date.parse('2026-11-27T12:00:00Z') })
   mock.env(on, { OS: 'Windows_NT', USERPROFILE: 'C:/home' })
   on('store.get', (_, e) => ({ value: guardado[e.key] as never }))
@@ -97,7 +97,7 @@ function preparar([, on]: Motor, { python = true, listo = true, drop = false, gu
     const cuerpo = JSON.parse(typeof e.init?.body === 'string' ? e.init.body : '{}') as Record<string, unknown>
     pedidos.push({ url: e.url, cabeceras: { ...(e.init?.headers as Record<string, string>) }, cuerpo })
     if (e.url.endsWith('/_mod/parar')) for (const h of hijos) h.acabar()
-    const datos = e.url.endsWith('/_mod/registrar') ? { url: URL_PAGINA, token: 'tok', reutilizada } : e.url.endsWith('/_mod/aviso') ? { paginas: avisadas } : { ok: true }
+    const datos = e.url.endsWith('/_mod/registrar') ? { url: URL_PAGINA, token: 'tok', reutilizada, kitAnadido } : e.url.endsWith('/_mod/aviso') ? { paginas: avisadas } : { ok: true }
     return { value: { status: 200, ok: true, headers: {}, text: JSON.stringify(datos) } as never }
   })
   const prompts: string[] = []
@@ -266,7 +266,7 @@ test('herramienta: se declara con la ruta obligatoria y el aviso opcional, a la 
   expect(ESPEC_PAGINA.name).toBe('abrir_pagina')
   expect(ESPEC_PAGINA.isDeferred).toBe(false)
   expect(ESPEC_PAGINA.inputSchema.required).toEqual(['ruta'])
-  expect(Object.keys(ESPEC_PAGINA.inputSchema.properties)).toEqual(['ruta', 'aviso', 'para', 'ref'])
+  expect(Object.keys(ESPEC_PAGINA.inputSchema.properties)).toEqual(['ruta', 'aviso', 'para', 'ref', 'estado'])
 })
 
 test('herramienta: enciende sf_proxy, registra la página, abre el navegador por el proxy y devuelve nombre y dirección', async (...m) => {
@@ -354,6 +354,25 @@ test('herramienta: con la pestaña viva no abre otra, se recarga en su sitio, y 
   await cerrarSesion(m)
 })
 
+test('herramienta: un documento antiguo se abre con los comentarios que le añade sf_proxy, y lo dice (tarea 517)', async (...m) => {
+  preparar(m, { kitAnadido: ['actualizar.js', 'comentarios.js'] })
+  const r = await herramienta(m, { ruta: INFORME })
+  expect(String(r.result)).toContain('Abierta conectada')
+  expect(String(r.result)).toContain('documento antiguo, sin los comentarios: sf_proxy se los añade')
+  expect(String(r.result)).toContain('regenéralo con el kit actual (decisión 488)')
+  await cerrarSesion(m)
+  expect(avisoKitAnadido(['comentarios.js', 'respuestas.js'])).toContain('sin los comentarios y las respuestas')
+  expect(avisoKitAnadido([])).toBe('')
+  expect(avisoKitAnadido(undefined)).toBe('')
+})
+
+test('herramienta: un documento al día no dice nada del kit', async (...m) => {
+  preparar(m)
+  const r = await herramienta(m, { ruta: INFORME })
+  expect(String(r.result)).not.toContain('antiguo')
+  await cerrarSesion(m)
+})
+
 test('reconexión: el primer redibujado tras cargar el módulo vuelve a encender sf_proxy con las páginas guardadas', async (...m) => {
   const foto = { paginas: [{ archivo: `${RAIZ}/${INFORME}`, raiz: RAIZ, token: 'tok-de-la-pagina-abierta', ultimo: 3 }], siguiente: 4 }
   const guardado: Record<string, unknown> = { [CLAVE_PAGINAS]: { sesion: 'sesion-1', clave: CLAVE, instantanea: foto } }
@@ -415,6 +434,18 @@ test('herramienta: si el navegador no abre, es un error que da la dirección', a
   expect(r.isError).toBe(true)
   expect(r.text).toContain(`sf_proxy sirve ${INFORME} en ${URL_PAGINA}, pero no se ha podido abrir el navegador`)
   expect(r.text).toContain(`Dirección: ${URL_PAGINA}`)
+  await cerrarSesion(m)
+})
+
+test('herramienta: un aviso a un comentario con estado en-curso lo lleva a sf_proxy; otro estado es un error (tarea 517)', async (...m) => {
+  const a = preparar(m)
+  await herramienta(m, { ruta: INFORME })
+  const r = await herramienta(m, { ruta: INFORME, aviso: 'Lo cambio.', para: 'comentario', ref: 'c3', estado: 'en-curso' })
+  expect(r.result).toContain('Aviso mandado')
+  expect(a.pedidos.at(-1)!.cuerpo).toEqual({ archivo: `${RAIZ}/${INFORME}`, texto: 'Lo cambio.', para: 'comentario', ref: 'c3', estado: 'en-curso' })
+  const antes = a.pedidos.length
+  expect((await herramienta(m, { ruta: INFORME, aviso: 'x', estado: 'hecho' })).isError).toBe(true)
+  expect(a.pedidos).toHaveLength(antes)
   await cerrarSesion(m)
 })
 

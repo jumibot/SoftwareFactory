@@ -23,6 +23,8 @@ El nombre del archivo es el tema, no el número de la tarea: `Tipos de tarea.md`
 
 ## Estructura
 
+En la prosa, **alguna negrita para lo importante** (una cifra clave, la conclusión, la condición que cambia algo): como mucho una o dos por párrafo y no en todos (`crear_documentos`, 489).
+
 Las secciones van siempre en este orden, con estos `{#id}`, para que el propietario sepa dónde mirar y las tareas puedan enlazarlas. La primera versión ya lleva sus recursos (`crear_documentos`, «Desde la primera versión»): el esquema del proceso o del conjunto, las tarjetas y el análisis largo partido.
 
 1. **Resumen** `{#resumen}`. La conclusión en dos o tres párrafos cortos: qué se propone, en qué se apoya y cuántas preguntas quedan. Si un esquema aclara el conjunto, va aquí. Las preguntas no se enumeran aquí: las reúne «Preguntas» de la barra, con su estado y el salto a cada una.
@@ -88,7 +90,7 @@ Cada respuesta del propietario, o cada avance del análisis que cambie el inform
 
 1. **Respaldar** la versión que se va a sustituir: `python -I -X utf8 <skills>/crear_documentos/scripts/respaldar.py <informe>.md <motivo>` («Antes de sustituir un documento, se respalda en _respaldo/», 217).
 2. **Escribir** los cambios: el estado de las preguntas respondidas, «Decidido», las separaciones y las tareas, y el resumen. **Subir la versión** en la cabecera (2.5 → 2.6; el primer número cuando cambia la estructura del informe) y poner al día el `estado`.
-3. **Regenerar el HTML** en el mismo cambio («Cada cambio de un .md regenera su HTML», 220):
+3. **Regenerar el HTML** en el mismo cambio («Cada cambio de un .md regenera su HTML», 220), con el kit actual aunque el cambio sea pequeño; si su maqueta no lo admite, se dice (488):
 
    ```bash
    python -I -X utf8 <skills>/informe_deliberativa/scripts/informe_to_html.py <informe>.md

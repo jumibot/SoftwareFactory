@@ -54,6 +54,9 @@ test('Documentos: una página con preguntas abiertas se reconoce, para abrirla p
   expect(paginaConectada('<script type="application/json" id="sf-documento">{}</script>')).toBe(true)
   expect(paginaConectada('<article class="tarjeta pregunta decidida">')).toBe(false)
   expect(paginaConectada('<h1>Informe</h1>')).toBe(false)
+  // Un documento de la SF antiguo, sin comentarios: también, para que sf_proxy le añada el kit (decisión 494).
+  expect(paginaConectada('<html data-herramientas="buscador"><style data-kit="tools/kit_documentos/herramientas.css"></style>')).toBe(true)
+  expect(paginaConectada('<p>Un texto que habla de data-kit="x"</p>')).toBe(false)
 })
 
 test('Documentos: el nombre es el título del documento; sin título, el de su ruta', () => {

@@ -48,6 +48,7 @@
   color: var(--primario-texto, var(--primario)); text-decoration: underline; overflow-wrap: anywhere; }
 .sf-cm-item-estado { justify-self: start; font-size: .6875rem; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; padding: .05rem .5rem; border-radius: 999px; }
 .sf-cm-item-estado.enviado { background: var(--primario); color: var(--sobre-primario, #fff); }
+.sf-cm-item-estado.en-curso { background: color-mix(in srgb, var(--acento, #B36E1D) 14%, var(--superficie, #fff)); color: var(--texto); border: 1px solid color-mix(in srgb, var(--acento, #B36E1D) 55%, transparent); }
 .sf-cm-item-estado.resuelto { background: var(--fondo); color: var(--texto-suave); border: 1px solid var(--borde); }
 .sf-cm-item-estado.sin-enviar { background: var(--superficie); color: var(--error, #b3261e); border: 1.5px dashed var(--error, #b3261e); }
 .sf-cm-item-resp { font-size: .75rem; line-height: 1.35; font-weight: 700; color: var(--primario-texto, var(--primario)); overflow-wrap: anywhere; border-left: 3px solid var(--primario); padding-left: .45rem; }

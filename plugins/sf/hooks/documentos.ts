@@ -62,10 +62,12 @@ export function arbolDocumentos(rutas: string[], titulos: Record<string, string>
 }
 
 // Una página conectada: la que lleva los datos del documento para el kit de respuestas y comentarios (#sf-documento,
-// tarea 475), o fichas de preguntas abiertas (las de un documento generado antes). Se abre por sf_proxy, con su token
-// nuevo (decisiones 434 y 456), nunca desde el disco: así se contestan sus preguntas y se comenta.
+// tarea 475), fichas de preguntas abiertas, o cualquier documento de la SF (lleva algún data-kit) aunque sea antiguo:
+// sf_proxy le añade al servirlo lo que le falte del kit (decisión 494). Se abre por sf_proxy, con su token nuevo
+// (decisiones 434 y 456), nunca desde el disco: así se contestan sus preguntas y se comenta.
 export function paginaConectada(html: string): boolean {
   return /<script\b[^>]*\bid="sf-documento"/.test(html) || /<(?:article|details) class="tarjeta[^"]*\bpregunta abierta\b/.test(html)
+    || /<(?:style|script)\b[^>]*\sdata-kit="/.test(html)
 }
 
 // Abre por sf_proxy una página conectada que abre el panel (Abrir, Activar rama y el árbol de Documentos, decisión
