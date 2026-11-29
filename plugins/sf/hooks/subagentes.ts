@@ -9,6 +9,11 @@ import { recordatorioFoco } from './recordatorio'
 import type { $ } from './lectura'
 import { emergente } from './emergentes'
 import { esperaAlPropietario, listaParaProbar, pasoDeTrabajoPendiente } from './cola'
+import { ANCHO_LOGO_GRANDE, logoGrande } from './logo'
+import { NOMBRE_ANCHO } from './bienvenida'
+import { sesionSfActual } from './latido'
+import { terminada } from './contexto'
+import { leerIncorporacion } from './lectura'
 
 // ── Avisos de subagentes (tarea 249) ──
 // Con cada mensaje del propietario, al volver un subagente (su notificación o el final del Agent en primer plano), el
@@ -161,9 +166,26 @@ export const ESPERA_ARRANQUE = 1500
 // Cuánto cuenta como «en marcha» un arranque cuyo turno no se ve acabar (si el motor no avisa del final).
 export const DURACION_ARRANQUE = 10 * 60_000
 
-// El encargo del arranque, o null sin nada que hacer.
-export function textoArranque(t: TextosAviso): string | null {
-  if (!t.lanzar && !t.recoger && !t.pasar) return null
+// ── El final del arranque: el logo grande y «Ya puedes empezar» (tarea 533) ──
+// Al abrir la sesión (también al reanudarla) y tras /clear, el arranque acaba con el logo de la SF y «Ya puedes
+// empezar», para que se vea cuándo ha terminado: con lo que lanzar o recoger, cuando todo está lanzado (los
+// subagentes van en segundo plano: no hace falta que terminen); sin nada, en un turno que solo lo enseña. Tras
+// compactar, no: la conversación sigue a medias. El bloque lo pone el mod tal cual, y Claude lo copia: no lo dibuja.
+export const FUENTES_LOGO = new Set(['startup', 'resume', 'clear'])
+export const YA_PUEDES_EMPEZAR = 'Ya puedes empezar.'
+export function bloqueLogo(): string {
+  const nombre = ' '.repeat(Math.max(0, Math.floor((ANCHO_LOGO_GRANDE - NOMBRE_ANCHO.length) / 2))) + NOMBRE_ANCHO
+  return ['```', ...logoGrande(), '', nombre, '```', '', `**${YA_PUEDES_EMPEZAR}**`].join('\n')
+}
+const COPIA_LOGO = 'el logo de la SF y «Ya puedes empezar», copiados tal cual, carácter a carácter, de lo que va aquí debajo'
+
+// El encargo del arranque, o null sin nada que hacer. conLogo: que acabe con el logo; entonces, sin nada que lanzar
+// ni recoger, el encargo es solo enseñarlo.
+export function textoArranque(t: TextosAviso, conLogo = false): string | null {
+  if (!t.lanzar && !t.recoger && !t.pasar)
+    return conLogo
+      ? `Arranque de la SF, sin esperar a que el propietario escriba. No hay subagentes que lanzar ni recoger: contesta solo con ${COPIA_LOGO}, sin nada más, y espera.\n\n${bloqueLogo()}`
+      : null
   const partes = ['Arranque de la SF, sin esperar a que el propietario escriba.']
   if (t.lanzar)
     partes.push(
@@ -175,9 +197,17 @@ export function textoArranque(t: TextosAviso): string | null {
   const recordatorio = recordatorioFoco(t.foco, t.tareas ?? [])
   if (recordatorio) partes.push(recordatorio)
   partes.push(
-    'Si el propietario escribe mientras, atiéndelo en cuanto lo veas y sigue después con lo que falte. Al acabar, di en una línea qué has lanzado o recogido y espera.',
+    'Si el propietario escribe mientras, atiéndelo en cuanto lo veas y sigue después con lo que falte.',
   )
-  return partes.join(' ')
+  if (!conLogo) {
+    partes.push('Al acabar, di en una línea qué has lanzado o recogido y espera.')
+    return partes.join(' ')
+  }
+  partes.push(
+    'Cuando esté todo lanzado (los subagentes en segundo plano no tienen que terminar) y recogido, di en una línea qué has ' +
+      `lanzado, pasado o recogido, acaba la respuesta con ${COPIA_LOGO}, y espera.`,
+  )
+  return `${partes.join(' ')}\n\n${bloqueLogo()}`
 }
 
 // El arranque encargado y aún sin acabar: mientras, los mensajes del propietario no vuelven a mandar lanzar los
@@ -195,11 +225,30 @@ export const AVISO_ARRANQUE_EN_MARCHA =
 
 // Encarga el arranque, si toca. Si el motor no lo admite, lo deja escrito en el prompt para enviarlo con Intro y lo
 // dice, y lo avisado vuelve a contar para el siguiente mensaje.
-export async function encargarArranque($: $): Promise<void> {
+// fuente: la del SessionStart; con una de FUENTES_LOGO, en un proyecto con la SF activa en la sesión y sin una
+// incorporación a medias, el arranque acaba con el logo, y se encarga aunque no haya nada que lanzar (tarea 533).
+export async function encargarArranque($: $, fuente?: string): Promise<void> {
   if (!(await $.session.surfaces().catch(() => [] as const)).length) return
   const antes = await read($, avisados)
-  const texto = textoArranque(await leerAvisoSubagentes($))
+  const raiz = await raizSesion($)
+  const conLogo =
+    fuente !== undefined &&
+    FUENTES_LOGO.has(fuente) &&
+    (await sesionSfActual($)) === 'activa' &&
+    (await encendidos($, raiz)) &&
+    !(await leerIncorporacion($, raiz).then(i => !!i && !terminada(i), () => false))
+  const aviso = await leerAvisoSubagentes($)
+  const texto = textoArranque(aviso, conLogo)
   if (!texto) return
+  // Solo el logo: nada que proteger ni que dejar para el siguiente mensaje si el motor no lo admite.
+  if (!aviso.lanzar && !aviso.recoger && !aviso.pasar) {
+    const r = await $.prompt.submit({ text: texto }).catch((err: unknown) => {
+      $.ui.log(`arranque: ${String(err)}`, { to: 'debug' })
+      return undefined
+    })
+    if (r && 'drop' in r && r.drop !== undefined) $.ui.log(`arranque no admitido: ${String(r.drop)}`, { to: 'debug' })
+    return
+  }
   const hasta = (await $.clock.now()) + DURACION_ARRANQUE
   arranque = { hasta, empezado: false }
   const actual = arranque

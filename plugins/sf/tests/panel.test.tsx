@@ -7,7 +7,7 @@ import { claveIncorporacion, colorDelEstilo, tareasEnDevelop } from '../hooks/le
 import { colorDeSesion } from '../hooks/constantes'
 import { numeroTarea } from '../hooks/foco'
 import { PRUEBA_PYTHON } from '../hooks/python'
-import { AVISO_ARRANQUE_EN_MARCHA, ESPERA_ARRANQUE, pasosPorPasar, textoArranque } from '../hooks/subagentes'
+import { AVISO_ARRANQUE_EN_MARCHA, ESPERA_ARRANQUE, bloqueLogo, pasosPorPasar, textoArranque } from '../hooks/subagentes'
 import { CABECERA_EN_CURSO, NINGUNA, SIN_CAMBIOS, bloqueEnCurso, tituloCorto } from '../hooks/encurso'
 import { abrirPanelSolo, firmaEstructura, firmaLista, pedirArriba, vistaCuerpo } from '../hooks/panel'
 import { NOMBRE, NOMBRE_ANCHO, bienvenida, partir } from '../hooks/bienvenida'
@@ -6899,21 +6899,71 @@ test('Arranque solo: un mensaje durante el arranque no manda lanzarlos otra vez;
   expect(contextos.at(-1)).toEqual([LANZA([1, 4])])
 })
 
-test('Arranque solo: sin nada que lanzar ni recoger, sin la lista del motor, sin nadie delante o en un subagente, no encarga nada (tarea 400)', async (...m) => {
+// Solo el logo: el encargo de un arranque sin nada que lanzar ni recoger (tarea 533).
+const SOLO_LOGO = `Arranque de la SF, sin esperar a que el propietario escriba. No hay subagentes que lanzar ni recoger: contesta solo con el logo de la SF y «Ya puedes empezar», copiados tal cual, carácter a carácter, de lo que va aquí debajo, sin nada más, y espera.\n\n${bloqueLogo()}`
+
+test('Arranque solo: sin nada que lanzar ni recoger, solo el logo, una vez; en un subagente, nada (tareas 400 y 533)', async (...m) => {
   m[1]('session.surfaces', () => ({ value: ['terminal'] }) as never)
   const { prompts, reloj } = await preparar(m, { agentes: [{ description: 'Tarea 1: panel', status: 'running' }, { description: 'Tarea 4: fondos', status: 'running' }], reloj: true })
   await m[0].classic.SessionStart({ source: 'startup' })
   await m[0].classic.SessionStart({ source: 'startup', agent_id: 'sub', agent_type: 'general-purpose' } as never)
   await reloj!.advance(ESPERA_ARRANQUE)
+  expect(prompts).toEqual([SOLO_LOGO])
+})
+
+test('Arranque solo: sin nada que lanzar ni recoger, tras compactar no encarga nada (tareas 400 y 533)', async (...m) => {
+  m[1]('session.surfaces', () => ({ value: ['terminal'] }) as never)
+  const { prompts, reloj } = await preparar(m, { agentes: [{ description: 'Tarea 1: panel', status: 'running' }, { description: 'Tarea 4: fondos', status: 'running' }], reloj: true })
+  await m[0].classic.SessionStart({ source: 'compact' })
+  await reloj!.advance(ESPERA_ARRANQUE)
   expect(prompts).toEqual([])
 })
 
-test('Arranque solo: sin la lista de subagentes del motor, no encarga nada (tarea 400)', async (...m) => {
+test('Arranque solo: sin la lista de subagentes del motor, solo el logo (tareas 400 y 533)', async (...m) => {
   m[1]('session.surfaces', () => ({ value: ['terminal'] }) as never)
   const { prompts, reloj } = await preparar(m, { reloj: true })
   await m[0].classic.SessionStart({ source: 'startup' })
   await reloj!.advance(ESPERA_ARRANQUE)
+  expect(prompts).toEqual([SOLO_LOGO])
+})
+
+test('Arranque solo: en una carpeta sin SF, ni el logo (tarea 533)', async (...m) => {
+  m[1]('session.surfaces', () => ({ value: ['terminal'] }) as never)
+  const { prompts, reloj } = await preparar(m, { sinMarca: true, reloj: true })
+  await m[0].classic.SessionStart({ source: 'startup' })
+  await reloj!.advance(ESPERA_ARRANQUE)
   expect(prompts).toEqual([])
+})
+
+test('Arranque solo: con los avisos de subagentes apagados, ni el logo (tarea 533)', async (...m) => {
+  m[1]('session.surfaces', () => ({ value: ['terminal'] }) as never)
+  const { prompts, reloj } = await preparar(m, { reloj: true, extra: { [PROYECTO_SF]: JSON.stringify({ ...JSON.parse(CONF_SF), automatizaciones: { avisos_subagentes: false } }) } })
+  await m[0].classic.SessionStart({ source: 'startup' })
+  await reloj!.advance(ESPERA_ARRANQUE)
+  expect(prompts).toEqual([])
+})
+
+test('Arranque solo: con subagentes que lanzar, acaba con el logo cuando todo está lanzado, sin esperar a que terminen (tarea 533)', async (...m) => {
+  m[1]('session.surfaces', () => ({ value: ['terminal'] }) as never)
+  const { prompts, reloj } = await preparar(m, { agentes: [], reloj: true })
+  await m[0].classic.SessionStart({ source: 'startup' })
+  await reloj!.advance(ESPERA_ARRANQUE)
+  expect(prompts[0]).toMatch(ARRANQUE)
+  expect(prompts[0]).toContain(
+    ' Cuando esté todo lanzado (los subagentes en segundo plano no tienen que terminar) y recogido, di en una línea qué has lanzado, pasado o recogido, acaba la respuesta con el logo de la SF y «Ya puedes empezar», copiados tal cual, carácter a carácter, de lo que va aquí debajo, y espera.',
+  )
+  expect(prompts[0]!.endsWith(`\n\n${bloqueLogo()}`)).toBe(true)
+  expect(prompts[0]).not.toContain('Al acabar, di en una línea')
+})
+
+test('Arranque: el bloque del logo, en un bloque de código, con el nombre centrado debajo y «Ya puedes empezar» fuera (tarea 533)', () => {
+  const l = bloqueLogo().split('\n')
+  expect(l[0]).toBe('```')
+  expect(l.slice(1, 11).every(f => /^[█ ]+$/.test(f) && f.length <= 36)).toBe(true)
+  expect(l.slice(11)).toEqual(['', `  ${NOMBRE_ANCHO}`, '```', '', '**Ya puedes empezar.**'])
+  // Sin nada que hacer y sin pedir el logo, nada; el encargo de siempre, sin el logo.
+  expect(textoArranque({ lanzar: null, recoger: null, pasar: null }, false)).toBe(null)
+  expect(textoArranque({ lanzar: null, recoger: 'Subagentes: x.', pasar: null })).toMatch(/Al acabar, di en una línea qué has lanzado o recogido y espera\.$/)
 })
 
 test('Arranque solo: en una sesión sin nadie delante (-p, SDK), no encarga nada (tarea 400)', async (...m) => {
@@ -6935,6 +6985,8 @@ for (const source of ['clear', 'compact', 'resume'] as const)
     await reloj!.advance(ESPERA_ARRANQUE)
     expect(prompts.length).toBe(1)
     expect(prompts[0]).toMatch(/^Arranque de la SF, .* Lanza el subagente de cada tarea en curso que no lo tiene: la 4 \(«Tarea 4: …»\)\./)
+    // El logo, al abrir, reanudar o /clear; tras compactar, no: la conversación sigue a medias (tarea 533).
+    expect(prompts[0]!.endsWith(bloqueLogo())).toBe(source !== 'compact')
   })
 
 test('Arranque solo: si el motor no lo admite, lo deja en el prompt para enviarlo con Intro y lo dice; el siguiente mensaje manda lanzarlos (tarea 400)', async (...m) => {

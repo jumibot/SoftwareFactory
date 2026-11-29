@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { ANCHO_LETRAS, ANCHO_LOGO, BARRA, COLOR_BARRA, COLOR_BARRA_CLARO, COLOR_LETRAS, COLOR_LETRAS_CLARO, LETRAS, coloresLogo, logoSvg, logoTexto, modoDeTema } from '../hooks/logo'
+import { ANCHO_LETRAS, ANCHO_LOGO, ANCHO_LOGO_GRANDE, BARRA, COLOR_BARRA, COLOR_BARRA_CLARO, COLOR_LETRAS, COLOR_LETRAS_CLARO, LETRAS, coloresLogo, logoGrande, logoSvg, logoTexto, modoDeTema } from '../hooks/logo'
 
 // ── El logo «/SF» (tarea 339, decisión 255) ──
 
@@ -56,4 +56,24 @@ test('Logo: el SVG cambia a los colores del logo claro con la app en modo claro'
   expect(svg).toContain(`.letras { fill: ${COLOR_LETRAS_CLARO} }`)
   expect(svg).toContain(`<g class="barra" fill="${COLOR_BARRA}">`)
   expect(svg).toContain(`<g class="letras" fill="${COLOR_LETRAS}">`)
+})
+
+// ── El logo grande, para el chat (tarea 533) ──
+test('Logo grande: el «/SF» al doble, solo de █ y espacios, 10 filas y 36 columnas como mucho, sin espacios al final', () => {
+  const g = logoGrande()
+  expect(g.length).toBe(LETRAS.length * 2)
+  expect(ANCHO_LOGO_GRANDE).toBe(36)
+  for (const f of g) {
+    expect(f).toMatch(/^[█ ]*█$/)
+    expect(f.length).toBeLessThanOrEqual(ANCHO_LOGO_GRANDE)
+  }
+  // Cada celda del pequeño, dos columnas y dos filas: █ entera, ▄ abajo, ▀ arriba.
+  const pequeno = LETRAS.map((l, i) => BARRA[i]! + l)
+  pequeno.forEach((fila, y) =>
+    [...fila].forEach((c, x) => {
+      const arriba = (g[y * 2]!.padEnd(ANCHO_LOGO_GRANDE)).slice(x * 2, x * 2 + 2)
+      const abajo = (g[y * 2 + 1]!.padEnd(ANCHO_LOGO_GRANDE)).slice(x * 2, x * 2 + 2)
+      expect([arriba, abajo]).toEqual([c === '█' || c === '▀' ? '██' : '  ', c === '█' || c === '▄' ? '██' : '  '])
+    }),
+  )
 })

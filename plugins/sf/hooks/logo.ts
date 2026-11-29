@@ -71,3 +71,17 @@ export function logoSvg(celda = 9, conBarra = true): string {
   const claro = `<style>@media (prefers-color-scheme: light) { .barra { fill: ${COLOR_BARRA_CLARO} } .letras { fill: ${COLOR_LETRAS_CLARO} } }</style>`
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * celda}" height="${h * celda}" shape-rendering="crispEdges">${claro}${barra}<g class="letras" fill="${COLOR_LETRAS}">${rects(LETRAS, x0)}</g></svg>`
 }
+
+// ── El logo grande, para el chat (tarea 533) ──
+// El mismo «/SF» al doble, para el final del arranque: cada carácter, dos columnas y dos filas (█ entero; ▄ la fila
+// de abajo; ▀ la de arriba), así que sale solo de █ y espacios y se ve igual en cualquier fuente monoespaciada, en
+// claro y en oscuro y sin color. Sin espacios al final de las filas: 36 columnas y 10 filas.
+const MITAD_ARRIBA: Record<string, string> = { '█': '██', '▀': '██', '▄': '  ', ' ': '  ' }
+const MITAD_ABAJO: Record<string, string> = { '█': '██', '▀': '  ', '▄': '██', ' ': '  ' }
+export function logoGrande(): string[] {
+  return LETRAS.flatMap((letras, i) => {
+    const fila = [...(BARRA[i]! + letras)]
+    return [fila.map(c => MITAD_ARRIBA[c] ?? '  ').join('').trimEnd(), fila.map(c => MITAD_ABAJO[c] ?? '  ').join('').trimEnd()]
+  })
+}
+export const ANCHO_LOGO_GRANDE = ANCHO_LOGO * 2

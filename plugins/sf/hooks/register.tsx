@@ -308,7 +308,7 @@ export const register: Register = on => {
     if (!apagada && FUENTES_ARRANQUE.has(e.source) && !e.agent_id)
       $.clock.after(ESPERA_ARRANQUE, () => {
         void (async () => {
-          if (!(await sfApagada($))) await encargarArranque($)
+          if (!(await sfApagada($))) await encargarArranque($, e.source)
         })().catch(err => $.ui.log(`arranque: ${String(err)}`, { to: 'debug' }))
       })
     const textos = [
