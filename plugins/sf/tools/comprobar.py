@@ -1,7 +1,9 @@
 """Comprobar un proyecto con una sola orden: elige los tests que toca lo cambiado, los lanza a la vez y resume.
 
 Sirve a cualquier proyecto (decisión 430, informe «Gastar menos tokens al probar»): el subagente la lanza una vez al
-acabar cada vuelta, con el plazo de una orden, en lugar de lanzar a mano cada test o comprobación. Hace dos rondas:
+acabar cada vuelta, con el plazo de una orden, en lugar de lanzar a mano cada test o comprobación. En cualquier
+proyecto se lanza la copia que deja el panel al cargar: python -I -X utf8 "$HOME/.claude/sf/comprobar.py". Hace dos
+rondas:
 
 1. Seleccionar, de forma determinista. Junta las comprobaciones del proyecto (de las fuentes, ver abajo), compara los
    archivos cambiados (los que difieren de develop en la rama, más los que no tienen commit) con lo que cubre cada
@@ -43,6 +45,16 @@ Lo que detecta, y cómo (con la versión del runner con la que se verificó cada
   es el del propio runner; en --todo, sin filtro.
 - Plugins de Claude Code (.claude-plugin/plugin.json): claude plugin validate --json y, si tiene pruebas *.test.ts o
   *.test.tsx, claude plugin test (los dos probados con su salida real).
+- Documentos de la SF (un .html con la hoja del kit, data-kit) y páginas de diagramas (con una figura .d-gen): solo
+  los que difieren de la base, también con --todo, y no los de _respaldo/ ni copias/. El documento, con
+  comprobar_documento.py de la skill crear_documentos (que pasa también sus diagramas); la página de diagramas, con
+  comprobar_diagramas.py (--oscuro si tiene paleta oscura). Abren un navegador: de uno en uno. Sus avisos (lo que la
+  orden no sabe juzgar, como una caja lejos de la suya) salen como «con avisos, en el log». Las skills, junto a este
+  archivo o, en la copia que deja el panel en ~/.claude/sf/comprobar.py, en la raíz de su primera línea.
+  Al acabar, una sola captura de lo cambiado (decisión 485), solo si el cambio toca un documento (su .md o su .html)
+  o un diagrama, o si la comprobación de un documento avisa o falla: la figura del .diagrama cambiado, la primera
+  sección cambiada del .md o el principio de la página, a 1440 × 900. El resumen da su ruta en una línea
+  («Captura: …»). En un cambio solo de código, ninguna; no hay opción para forzarla.
 - Rust (Cargo.toml), Go (go.mod) y .NET (*.sln o un *.csproj de tests): cargo test, go test ./... y dotnet test,
   sin opciones de filtro y sin probar en este equipo, que no tiene sus toolchains; el resumen lee sus líneas de
   totales documentadas (test result:, ok y FAIL por paquete, Passed! y Failed!). Corren siempre.
@@ -159,20 +171,29 @@ class Proyecto:
         self.base = base
         self.aviso = ''
         self.cambiados: list[str] = []
+        # Lo que difiere de la base, también con --todo: un documento solo se comprueba si cambió.
+        self.diferentes: list[str] = []
+        self.desde: str | None = None  # el commit con que se compara (la base de la rama); sin él, HEAD
         if archivos is not None:
             self.cambiados = sorted({self.relativa(a) for a in archivos})
-        elif todo:
+            self.diferentes = self.cambiados
+            return
+        ref = self.referencia(base)
+        if ref is not None:
+            codigo, mb = git(raiz, 'merge-base', 'HEAD', ref)
+            desde = mb.strip() if codigo == 0 and mb.strip() else ref
+            self.desde = desde
+            diff = lista_z(git(raiz, 'diff', '--name-only', '--no-renames', '-z', desde)[1])
+            self.diferentes = sorted(set(diff) | set(nuevos))
+        else:
+            self.diferentes = sorted(set(nuevos) | set(sucios))  # sin la base, lo que no tiene commit
+        if todo:
+            self.cambiados = None  # todo
+        elif ref is None:
+            self.aviso = f'sin la rama {base}: se lanza todo'
             self.cambiados = None  # todo
         else:
-            ref = self.referencia(base)
-            if ref is None:
-                self.aviso = f'sin la rama {base}: se lanza todo'
-                self.cambiados = None  # todo
-            else:
-                codigo, mb = git(raiz, 'merge-base', 'HEAD', ref)
-                desde = mb.strip() if codigo == 0 and mb.strip() else ref
-                diff = lista_z(git(raiz, 'diff', '--name-only', '--no-renames', '-z', desde)[1])
-                self.cambiados = sorted(set(diff) | set(nuevos))
+            self.cambiados = self.diferentes
 
     def distinto_de_develop(self) -> list[str]:
         """Lo que esta copia tiene distinto de develop, en su punta: lo que cambia la rama, lo que aún no tiene de
@@ -1266,8 +1287,58 @@ def detectar_compilados(ctx: Contexto) -> list[Comprobacion]:
     return salida
 
 
+# Documentos y diagramas de la SF (skills crear_documentos y diagramas): solo los que cambiaron, también con --todo
+
+# La primera línea de la copia que deja el panel en ~/.claude/sf/comprobar.py: «# sf-plugin: <raíz del plugin>».
+MARCA_PLUGIN = '# sf-plugin: '
+COMPROBAR_DOCUMENTO = 'crear_documentos/scripts/comprobar_documento.py'
+COMPROBAR_DIAGRAMAS = 'diagramas/scripts/comprobar_diagramas.py'
+ES_DOCUMENTO = re.compile(r'<style data-kit=')  # la hoja del kit, que pone documento_a_html.py
+ES_DIAGRAMA = re.compile(r'<figure class="diagrama d-gen')  # una figura de generar_diagrama.py
+SIN_DOCUMENTOS = {'_respaldo', 'copias'}  # versiones anteriores y copias repartidas: no se comprueban
+
+
+def carpeta_skills() -> Path | None:
+    """Las skills del plugin: junto a este archivo (tools/ del plugin) o, en la copia del panel, las de la raíz que
+    lleva su primera línea."""
+    aqui = Path(__file__).resolve()
+    candidatas = [aqui.parents[1] / 'skills']
+    try:
+        with open(aqui, encoding='utf-8') as f:
+            primera = f.readline().rstrip('\r\n')
+        if primera.startswith(MARCA_PLUGIN):
+            candidatas.insert(0, Path(primera[len(MARCA_PLUGIN):].strip()) / 'skills')
+    except OSError:
+        pass
+    return next((c for c in candidatas if (c / COMPROBAR_DOCUMENTO).is_file()), None)
+
+
+def detectar_documentos(ctx: Contexto) -> list[Comprobacion]:
+    """Cada .html cambiado que es un documento de la SF, con comprobar_documento.py (que pasa también sus diagramas),
+    o una página de diagramas, con comprobar_diagramas.py. Abren un navegador: de uno en uno."""
+    html = [r for r in ctx.proyecto.diferentes if r.endswith('.html') and r in ctx.proyecto.archivos
+            and _mirable(r) and not SIN_DOCUMENTOS & set(r.split('/')[:-1])]
+    skills = carpeta_skills() if html else None
+    if not skills:
+        return []
+    salida = []
+    for r in html:
+        texto = _leer(ctx.raiz / r)
+        if ES_DOCUMENTO.search(texto):
+            orden = [sys.executable, '-I', '-X', 'utf8', str(skills / COMPROBAR_DOCUMENTO), r]
+            salida.append(Comprobacion(f'documento {r}', 'documentos', orden, '', [r], 'documento', archivo=r,
+                                       navegador=True, peso=15))
+        elif ES_DIAGRAMA.search(texto):
+            oscuro = ['--oscuro'] if '[data-theme="dark"]' in texto else []
+            orden = [sys.executable, '-I', '-X', 'utf8', str(skills / COMPROBAR_DIAGRAMAS), r, *oscuro]
+            salida.append(Comprobacion(f'diagramas {r}', 'páginas de diagramas', orden, '', [r], 'documento',
+                                       archivo=r, navegador=True, peso=8))
+    return salida
+
+
 DETECTORES: list[Callable[[Contexto], list[Comprobacion]]] = [detectar_python, detectar_ruff, detectar_node,
-                                                               detectar_plugins, detectar_compilados]
+                                                               detectar_plugins, detectar_compilados,
+                                                               detectar_documentos]
 registrar_fuente(30, 'detectado', detectar)
 
 
@@ -1719,6 +1790,18 @@ def leer_generico(texto: str, codigo: int | None) -> Lectura:
     return Lectura(ok, None, 0 if ok else 1, [] if ok else _ultimas(texto))
 
 
+def leer_documento(texto: str, codigo: int | None) -> Lectura:
+    """comprobar_documento.py y comprobar_diagramas.py: «✕ …» es un error y «· …» un aviso de lo que la orden no sabe
+    juzgar (una caja lejos, un mensaje de la consola), que pide mirar la figura; las capturas no cuentan."""
+    lineas = [x.strip() for x in texto.splitlines()]
+    errores = [x[1:].strip() for x in lineas if x.startswith('✕')]
+    avisos = [x for x in lineas if x.startswith('·') and not x.startswith('· captura:')]
+    ok = codigo == 0
+    return Lectura(ok, None, 0 if ok else max(1, len(errores)),
+                   [('', _corta(e)) for e in errores] or ([] if ok else _ultimas(texto)),
+                   'con avisos, en el log' if avisos else '')
+
+
 def _ultimas(texto: str, n: int = 3) -> list[tuple[str, str]]:
     return [('', _corta(x)) for x in [y for y in texto.splitlines() if y.strip()][-n:]]
 
@@ -1735,7 +1818,8 @@ def _unicos(fallos: list[tuple[str, str]]) -> list[tuple[str, str]]:
 LECTORES: dict[str, Callable[[str, 'int | None'], Lectura]] = {
     'pytest': leer_pytest, 'unittest': leer_unittest, 'vitest': leer_vitest, 'jest': leer_jest,
     'playwright': leer_playwright, 'claude_test': leer_claude_test, 'claude_validate': leer_claude_validate,
-    'bun': leer_claude_test, 'tsc': leer_tsc, 'ruff': leer_ruff, 'cargo': leer_cargo, 'go': leer_go, 'dotnet': leer_dotnet, 'generico': leer_generico}
+    'bun': leer_claude_test, 'tsc': leer_tsc, 'ruff': leer_ruff, 'cargo': leer_cargo, 'go': leer_go, 'dotnet': leer_dotnet,
+    'documento': leer_documento, 'generico': leer_generico}
 
 
 # ── El resumen ──
@@ -1775,6 +1859,8 @@ def juntar_salidas(salidas: list[Salida]) -> list[Resultado]:
                 x.fallidos = max(1, x.fallidos)
                 if not x.fallos:
                     x.fallos = _ultimas(s.texto)
+            if c.lector == 'documento':  # los errores de un documento, bajo su ruta
+                x.fallos = [(n or c.archivo or '', e) for n, e in x.fallos]
         resultados.append(Resultado(
             c, not problema and all(x.ok for x in lecturas), sum(s.segundos for s in ss),
             sum(totales) if totales else None, sum(x.fallidos for x in lecturas),
@@ -1856,9 +1942,11 @@ def _linea_grupo(grupo: str, es: list[Eleccion], corridos: list[Resultado], salt
     cabeza = f'Falla: {_cuantos(grupo, fallidos, total)}' if hay_total and total else f'Falla: {grupo}'
     bloque = [cabeza + en + tiempo]
     fallos = [f for r in corridos if not r.ok for f in r.fallos]
+    previo = None
     for nombre, error in fallos[:FALLOS_MOSTRADOS]:
-        if nombre:
+        if nombre and nombre != previo:  # varios errores del mismo archivo, bajo una sola línea con su nombre
             bloque.append(f'  {nombre}')
+        previo = nombre
         if error:
             bloque.append(f'    {error}' if nombre else f'  {error}')
     if len(fallos) > FALLOS_MOSTRADOS:
@@ -1879,6 +1967,173 @@ def _motivos(saltados: list[Eleccion]) -> str:
         return f'ya pasaron sin cambios (la última, a las {cuando})'
     return (f'{len(sin_cambios)}, nada de lo que cubren cambió; '
             f'{len(pasadas)} ya pasaron sin cambios (la última, a las {cuando})')
+
+
+# ── La captura de lo cambiado (decisión 485) ──
+# Una sola imagen, y solo si el cambio toca un documento de la SF (su .md o su .html) o un diagrama, o si la
+# comprobación de un documento avisa o falla; en un cambio solo de código, ninguna. Del diagrama cambiado, su figura;
+# de un .md, la primera sección que cambia; si no, el principio de la página. A 1440 × 900, en claro.
+
+CAPTURA_ANCHO, CAPTURA_ALTO = 1440, 900
+CAPTURA_PLAZO = 60_000  # ms por paso del navegador
+REF_DIAGRAMA = re.compile(r'^!\[[^\]]*\]\(([^)\s]+\.diagrama)\)\s*$', re.M)  # «![](diagramas/x.diagrama)»
+TITULO_MD = re.compile(r'^(#{1,6})\s+(.*?)\s*$')
+
+
+@dataclass
+class Captura:
+    """Qué capturar: la página y, dentro, la figura (su número entre las del documento) o la sección."""
+    pagina: str
+    figura: int | None = None
+    seccion: str = ''  # el id del título ({#id}) o, sin él, vacío
+    textos: list[str] = field(default_factory=list)  # las partes del título, para buscarlo sin id
+
+
+def _fuera(r: str) -> bool:
+    return bool(SIN_DOCUMENTOS & set(r.split('/')[:-1])) or not _mirable(r)
+
+
+def _es_pagina(ctx: Contexto, r: str) -> bool:
+    """Un documento de la SF o una página de diagramas, en el repositorio."""
+    if not r.endswith('.html') or r not in ctx.proyecto.archivos or _fuera(r):
+        return False
+    texto = _leer(ctx.raiz / r)
+    return bool(ES_DOCUMENTO.search(texto) or ES_DIAGRAMA.search(texto))
+
+
+def _html_de(r: str) -> str:
+    return r[:-len(Path(r).suffix)] + '.html'
+
+
+def _seccion_cambiada(ctx: Contexto, md: str) -> tuple[str, list[str]] | None:
+    """El título bajo el que está la primera línea cambiada del .md (frente a la base; sin ella, a HEAD); None si es
+    el título del documento, si no hay ninguno encima o si el archivo es nuevo."""
+    if md in ctx.proyecto.nuevos:
+        return None
+    codigo, diff = git(ctx.raiz, 'diff', '-U0', '--no-renames', ctx.proyecto.desde or 'HEAD', '--', md)
+    m = re.search(r'^@@ -\d+(?:,\d+)? \+(\d+)', diff, re.M) if codigo == 0 else None
+    if not m:
+        return None
+    lineas = _leer(ctx.raiz / md).splitlines()
+    for linea in reversed(lineas[:max(1, int(m.group(1)))]):
+        t = TITULO_MD.match(linea)
+        if t:
+            if len(t.group(1)) == 1:
+                return None
+            ident = re.search(r'\{#([\w-]+)\}', t.group(2))
+            textos = [x.strip() for x in re.sub(r'\{#[^}]*\}', '', t.group(2)).split('|') if x.strip()]
+            return (ident.group(1) if ident else '', textos)
+    return None
+
+
+def que_capturar(ctx: Contexto, resultados: list[Resultado]) -> Captura | None:
+    """Lo que se captura, o None si el cambio no toca ningún documento ni diagrama y ningún documento avisa."""
+    cambiados = [r for r in ctx.proyecto.diferentes if not _fuera(r)]
+    candidatas: list[Captura] = []
+    diagramas = [r for r in cambiados if r.endswith('.diagrama') and r in ctx.proyecto.archivos]
+    if diagramas:
+        mds = [r for r in ctx.proyecto.archivos if r.endswith('.md') and not _fuera(r)
+               and _es_pagina(ctx, _html_de(r))]
+        for d in diagramas:
+            if _es_pagina(ctx, _html_de(d)):  # su página suelta, la de generar_diagrama.py -o
+                candidatas.append(Captura(_html_de(d), figura=0))
+            for md in mds:
+                refs = [os.path.normpath(os.path.join(os.path.dirname(md), x)).replace('\\', '/')
+                        for x in REF_DIAGRAMA.findall(_leer(ctx.raiz / md))]
+                if d in refs:
+                    candidatas.append(Captura(_html_de(md), figura=refs.index(d)))
+    for md in [r for r in cambiados if r.endswith('.md') and _es_pagina(ctx, _html_de(r))]:
+        seccion = _seccion_cambiada(ctx, md)
+        candidatas.append(Captura(_html_de(md), seccion=seccion[0], textos=seccion[1]) if seccion
+                          else Captura(_html_de(md)))
+    candidatas += [Captura(r) for r in cambiados if _es_pagina(ctx, r)]
+    avisan = [r.comprobacion.archivo for r in resultados
+              if r.comprobacion.lector == 'documento' and r.comprobacion.archivo and (not r.ok or r.nota)]
+    if avisan:
+        return next((c for c in candidatas if c.pagina in avisan), Captura(avisan[0]))
+    return candidatas[0] if candidatas else None
+
+
+BUSCAR_SECCION = """([id, textos]) => {
+  let el = id ? document.getElementById(id) : null;
+  if (!el && textos.length) {
+    const tit = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6, summary')];
+    el = tit.find(h => textos.some(t => h.textContent.includes(t))) || null;
+  }
+  if (!el) return false;
+  for (let p = el; p; p = p.parentElement) if (p.tagName === 'DETAILS') p.open = true;
+  (el.tagName === 'DETAILS' ? (el.querySelector('summary') || el) : el).scrollIntoView({block: 'start'});
+  window.scrollBy(0, -16);
+  return true;
+}"""
+ABRIR_FIGURA = 'f => { for (let p = f; p; p = p.parentElement) if (p.tagName === "DETAILS") p.open = true; }'
+# Las cabeceras pegadas (sticky, como el índice) van en su sitio, para que no tapen lo capturado; con `true`, lo fijo
+# (la columna de herramientas) se oculta. El título fijo de la sección abierta (lectura.js) se anula con CSS.
+SIN_PEGADOS = """ocultar => { for (const e of document.querySelectorAll('body *')) {
+  const pos = getComputedStyle(e).position;
+  if (pos === 'sticky') e.style.setProperty('position', 'relative', 'important');
+  else if (pos === 'fixed' && ocultar) e.style.setProperty('visibility', 'hidden', 'important');
+} }"""
+
+
+def _navegador(pw):
+    for canal in (None, 'chrome', 'msedge'):
+        try:
+            return pw.chromium.launch(channel=canal) if canal else pw.chromium.launch()
+        except Exception:  # noqa: BLE001 — se prueba el siguiente
+            continue
+    raise RuntimeError('no hay navegador (python -m playwright install chromium, o Chrome)')
+
+
+def capturar(ctx: Contexto, que: Captura) -> Path:
+    """La captura, con Playwright, en la carpeta temporal (se guardan las 30 últimas). Devuelve dónde quedó."""
+    from playwright.sync_api import sync_playwright
+    destino = ctx.carpeta_tmp / f'captura-{datetime.datetime.now():%Y-%m-%d-%H%M%S-%f}.png'
+    with sync_playwright() as pw:
+        nav = _navegador(pw)
+        try:
+            p = nav.new_page(viewport={'width': CAPTURA_ANCHO, 'height': CAPTURA_ALTO})
+            p.set_default_timeout(CAPTURA_PLAZO)
+            p.goto((ctx.raiz / que.pagina).resolve().as_uri(), wait_until='load')
+            p.add_style_tag(content='*, *::before, *::after { transition: none !important; animation: none !important; }'
+                                    ' html { scroll-behavior: auto !important; }'
+                                    ' details > summary { transform: none !important; }')
+            figuras = p.locator('figure.diagrama')
+            una_figura = que.figura is not None and figuras.count() > que.figura
+            p.evaluate(SIN_PEGADOS, una_figura)
+            if una_figura:
+                figura = figuras.nth(que.figura)
+                figura.evaluate(ABRIR_FIGURA)
+                figura.scroll_into_view_if_needed()
+                figura.screenshot(path=str(destino))
+            else:
+                if que.seccion or que.textos:
+                    p.evaluate(BUSCAR_SECCION, [que.seccion, que.textos])
+                p.screenshot(path=str(destino))
+        finally:
+            nav.close()
+    for vieja in sorted(ctx.carpeta_tmp.glob('captura-*.png'))[:-LOGS_GUARDADOS]:
+        try:
+            vieja.unlink()
+        except OSError:
+            pass
+    return destino
+
+
+def captura_de_lo_cambiado(ctx: Contexto, resultados: list[Resultado]) -> tuple[str, str | None]:
+    """La línea del resumen («Captura: …») y la ruta, o ('', None) si no toca capturar."""
+    que = que_capturar(ctx, resultados)
+    if que is None:
+        return '', None
+    donde = que.pagina + (f', figura {que.figura + 1}' if que.figura is not None
+                          else f', sección «{que.textos[0] if que.textos else que.seccion}»'
+                          if que.seccion or que.textos else '')
+    try:
+        ruta = capturar(ctx, que)
+    except Exception as e:  # noqa: BLE001 — sin navegador o sin Playwright, lo comprobado sigue valiendo
+        motivo = (str(e).strip().splitlines() or [type(e).__name__])[0]
+        return f'Captura: no se pudo ({donde}): {_corta(motivo)}', None
+    return f'Captura: {ruta_visible(ruta)} ({donde})', str(ruta)
 
 
 # ── La caché, los logs y la orden ──
@@ -2005,6 +2260,9 @@ def comprobar(raiz: Path, base: str = 'develop', todo: bool = False, sin_cache: 
         funcion(ctx, resultados)
     visible = ruta_visible(log)
     lineas = lineas_resumen(ctx, elecciones, resultados, sin_cubrir, paredes, visible)
+    linea_captura, captura = captura_de_lo_cambiado(ctx, resultados) if lanzar is None else ('', None)
+    if linea_captura:
+        lineas.insert(-1, linea_captura)
     if lanzar is not None and lanzar.nombre in vistas(ctx)['comprobaciones']:
         lineas.insert(-1, f'Anotada: «{lanzar.nombre}», que desde ahora corre en cada vuelta (--olvidar para quitarla)')
     if ctx.en_develop:
@@ -2012,7 +2270,7 @@ def comprobar(raiz: Path, base: str = 'develop', todo: bool = False, sin_cache: 
     codigo = 0 if all(r.ok for r in resultados) else 1
     return {'lineas': lineas, 'seleccion': seleccion, 'sin_cubrir': sin_cubrir, 'codigo': codigo,
             'avisos': ctx.avisos,
-            'log': str(log), 'log_visible': visible, 'cambiados': proyecto.cambiados,
+            'log': str(log), 'log_visible': visible, 'cambiados': proyecto.cambiados, 'captura': captura,
             'resultados': [{'nombre': r.comprobacion.nombre, 'grupo': r.comprobacion.grupo, 'ok': r.ok,
                             'segundos': round(r.segundos, 1), 'total': r.total, 'fallidos': r.fallidos,
                             'fallos': [list(f) for f in r.fallos], 'nota': r.nota, 'problema': r.problema,

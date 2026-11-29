@@ -739,6 +739,206 @@ class Leer(unittest.TestCase):
         self.assertEqual(x.fallos, [('src/a.ts(1,7)', "TS2322: Type 'string' is not assignable to type 'number'.")])
 
 
+    def test_documento(self):
+        texto = ('Documento: a.html\n  ✕ desborde en móvil: tabla\n  ✕ contraste 3,1:1: p «x»\n'
+                 '  · diagramas a 375 px, claro: figura 1: caja lejos\n2 error(es).\n')
+        x = comprobar.leer_documento(texto, 1)
+        self.assertEqual((x.ok, x.fallidos, x.fallos, x.nota), (
+            False, 2, [('', 'desborde en móvil: tabla'), ('', 'contraste 3,1:1: p «x»')], 'con avisos, en el log'))
+        x = comprobar.leer_documento('── 375 px, claro: 1 figura(s)\n  · captura: c.png\n  ✓ figura 1\nSin errores.\n', 0)
+        self.assertEqual((x.ok, x.fallos, x.nota), (True, [], ''))  # una captura no es un aviso
+
+
+DOC = '<!doctype html><html><head><style data-kit="x.css"></style></head><body><p>Hola</p></body></html>\n'
+PAGINA_DIAGRAMA = ('<!doctype html><html><head><style>:root[data-theme="dark"]{}</style></head><body>'
+                   '<figure class="diagrama d-gen" id="d"></figure></body></html>\n')
+FALSO_COMPROBADOR = '''\
+import sys
+from pathlib import Path
+texto = Path(sys.argv[1]).read_text(encoding='utf-8')
+if 'roto' in texto:
+    print('Documento: ' + sys.argv[1])
+    print('  ✕ desborde en móvil: tabla')
+    print('  ✕ contraste 2:1: p')
+    sys.exit(1)
+print('  · consola: aviso')
+print('Sin errores.')
+'''
+
+
+class Documentos(Repo):
+    """Los documentos de la SF y las páginas de diagramas cambiados, con los comprobadores de sus skills."""
+
+    def setUp(self):
+        super().setUp()
+        self.escribir('docs/viejo.html', DOC)
+        git(self.repo, 'add', '-A')
+        git(self.repo, 'commit', '-q', '-m', 'doc')
+        git(self.repo, 'checkout', '-q', 'develop')
+        git(self.repo, 'merge', '-q', '--ff-only', 'feature/1-algo')
+        git(self.repo, 'checkout', '-q', 'feature/1-algo')
+        self.skills = self.base / 'skills'
+        for script in (comprobar.COMPROBAR_DOCUMENTO, comprobar.COMPROBAR_DIAGRAMAS):
+            p = self.skills / script
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(FALSO_COMPROBADOR, encoding='utf-8')
+        self._skills = mock.patch.object(comprobar, 'carpeta_skills', return_value=self.skills)
+        self._skills.start()
+        self._sin_navegador = mock.patch.object(comprobar, 'capturar', return_value=self.tmp / 'captura-x.png')
+        self._sin_navegador.start()
+
+    def tearDown(self):
+        self._sin_navegador.stop()
+        self._skills.stop()
+        super().tearDown()
+
+    def test_solo_los_cambiados_tambien_con_todo(self):
+        self.escribir('docs/nuevo.html', DOC)
+        self.escribir('docs/_respaldo/nuevo_antes-x.html', DOC)
+        self.escribir('diagramas/flujo.html', PAGINA_DIAGRAMA)
+        self.escribir('web/index.html', '<html><body>sin kit</body></html>\n')
+        for kw in ({}, {'todo': True}):
+            sel, r = self.seleccion(**kw)
+            docs = {n: e for n, e in sel.items() if n.startswith(('documento', 'diagramas'))}
+            self.assertEqual(sorted(docs), ['diagramas diagramas/flujo.html', 'documento docs/nuevo.html'])
+            self.assertTrue(all(e['corre'] for e in docs.values()))
+            self.assertEqual(docs['documento docs/nuevo.html']['cubre'], ['docs/nuevo.html'])
+        proyecto = comprobar.Proyecto(self.repo, todo=True)
+        ctx = comprobar.Contexto(self.repo, proyecto, 'develop', True, False, 2, self.tmp)
+        cs = {c.nombre: c for c in comprobar.detectar_documentos(ctx)}
+        self.assertTrue(all(c.navegador for c in cs.values()))
+        self.assertEqual(cs['diagramas diagramas/flujo.html'].orden[-2:], ['diagramas/flujo.html', '--oscuro'])
+        self.assertTrue(cs['documento docs/nuevo.html'].orden[-2].endswith('comprobar_documento.py'))
+
+    def test_el_resumen_con_sus_errores_bajo_su_ruta(self):
+        self.escribir('docs/nuevo.html', DOC.replace('Hola', 'roto'))
+        self.escribir('docs/otro.html', DOC)
+        r = self.correr()
+        self.assertEqual(r['codigo'], 1)
+        i = r['lineas'].index(next(x for x in r['lineas'] if x.startswith('Falla: documentos')))
+        self.assertEqual(r['lineas'][i + 1:i + 4], ['  docs/nuevo.html', '    desborde en móvil: tabla',
+                                                    '    contraste 2:1: p'])
+        self.escribir('docs/nuevo.html', DOC)
+        r = self.correr()
+        self.assertTrue(any(x.startswith('Comprobado: documentos, en 1 de 2 archivos, sin errores (con avisos, en el log)')
+                            for x in r['lineas']), r['lineas'])
+
+    def test_las_skills_de_la_copia_del_panel(self):
+        self._skills.stop()
+        try:
+            copia = self.base / 'sf' / 'comprobar.py'
+            copia.parent.mkdir()
+            copia.write_text(f'# sf-plugin: {self.base}\n' + HERRAMIENTA.read_text(encoding='utf-8'), encoding='utf-8')
+            spec = importlib.util.spec_from_file_location('comprobar_copia', copia)
+            modulo = importlib.util.module_from_spec(spec)
+            sys.modules['comprobar_copia'] = modulo
+            spec.loader.exec_module(modulo)
+            self.assertEqual(modulo.carpeta_skills(), self.skills)
+            self.assertEqual(comprobar.carpeta_skills(), HERRAMIENTA.parents[1] / 'skills')  # la del plugin
+        finally:
+            sys.modules.pop('comprobar_copia', None)
+            self._skills.start()
+
+
+CAPTURAR = comprobar.capturar  # la de verdad, antes de los dobles
+
+
+class Capturas(Documentos):
+    """Una sola captura de lo cambiado, solo si toca un documento o un diagrama o un documento avisa (decisión 485)."""
+
+    def setUp(self):
+        super().setUp()
+        self.capturas = []
+
+        def falsa(ctx, que):
+            self.capturas.append(que)
+            return self.tmp / 'captura-x.png'
+        self._capturar = mock.patch.object(comprobar, 'capturar', side_effect=falsa)
+        self._capturar.start()
+        # Un documento con su .md, una sección con id y un diagrama, ya en develop
+        self.escribir('docs/guia.md', '# Guía\n\nIntro.\n\n## Uno | Primera parte {#uno}\n\nTexto uno.\n\n'
+                                      '![](diagramas/a.diagrama)\n\n## Dos\n\nTexto dos.\n\n![](diagramas/b.diagrama)\n')
+        self.escribir('docs/guia.html', DOC)
+        self.escribir('docs/diagramas/a.diagrama', 'tipo: proceso\n')
+        self.escribir('docs/diagramas/b.diagrama', 'tipo: proceso\n')
+        git(self.repo, 'add', '-A')
+        git(self.repo, 'commit', '-q', '-m', 'guia')
+        git(self.repo, 'checkout', '-q', 'develop')
+        git(self.repo, 'merge', '-q', '--ff-only', 'feature/1-algo')
+        git(self.repo, 'checkout', '-q', 'feature/1-algo')
+
+    def tearDown(self):
+        self._capturar.stop()
+        super().tearDown()
+
+    def captura(self, r):
+        return [x for x in r['lineas'] if x.startswith('Captura:')]
+
+    def test_solo_codigo_sin_captura(self):
+        self.escribir('herramienta/otro.py', 'X = 2\n')
+        r = self.correr()
+        self.assertEqual((self.captura(r), self.capturas, r['captura']), ([], [], None))
+
+    def test_la_seccion_cambiada_del_md(self):
+        self.escribir('docs/guia.md', _leer(self.repo / 'docs/guia.md').replace('Texto dos.', 'Texto dos, otro.'))
+        r = self.correr()
+        self.assertEqual(len(self.capturas), 1)
+        self.assertEqual((self.capturas[0].pagina, self.capturas[0].seccion, self.capturas[0].textos),
+                         ('docs/guia.html', '', ['Dos']))
+        self.assertEqual(self.captura(r), [f'Captura: {comprobar.ruta_visible(self.tmp / "captura-x.png")} '
+                                           '(docs/guia.html, sección «Dos»)'])
+        self.assertEqual(r['lineas'][-1][:4], 'Log:')  # la captura, justo antes del log
+        self.escribir('docs/guia.md', _leer(self.repo / 'docs/guia.md').replace('Texto uno.', 'Texto 1.'))
+        self.correr()
+        self.assertEqual((self.capturas[1].seccion, self.capturas[1].textos), ('uno', ['Uno', 'Primera parte']))
+
+    def test_la_figura_del_diagrama_cambiado(self):
+        self.escribir('docs/diagramas/b.diagrama', 'tipo: estados\n')
+        r = self.correr()
+        self.assertEqual([(c.pagina, c.figura) for c in self.capturas], [('docs/guia.html', 1)])
+        self.assertTrue(self.captura(r)[0].endswith('(docs/guia.html, figura 2)'))
+
+    def test_un_diagrama_que_ningun_documento_muestra_sin_captura(self):
+        self.escribir('suelto/c.diagrama', 'tipo: proceso\n')
+        self.correr()
+        self.assertEqual(self.capturas, [])
+
+    def test_la_del_documento_que_avisa(self):
+        self.escribir('docs/guia.md', _leer(self.repo / 'docs/guia.md').replace('Texto dos.', 'Otro.'))
+        self.escribir('docs/aviso.html', DOC)
+        ctx = comprobar.Contexto(self.repo, comprobar.Proyecto(self.repo), 'develop', False, False, 2, self.tmp)
+        c = comprobar.Comprobacion('documento docs/aviso.html', 'documentos', [], '', ['docs/aviso.html'],
+                                   'documento', archivo='docs/aviso.html')
+        avisa = comprobar.Resultado(c, True, 1.0, None, 0, [], 'con avisos, en el log')
+        self.assertEqual(comprobar.que_capturar(ctx, []).pagina, 'docs/guia.html')
+        self.assertEqual(comprobar.que_capturar(ctx, [avisa]).pagina, 'docs/aviso.html')
+        calla = comprobar.Resultado(c, True, 1.0, None, 0, [], '')
+        self.assertEqual(comprobar.que_capturar(ctx, [calla]).pagina, 'docs/guia.html')
+
+    def test_si_no_se_puede_lo_dice_y_no_falla(self):
+        self._capturar.stop()
+        with mock.patch.object(comprobar, 'capturar', side_effect=RuntimeError('no hay navegador\nmás')):
+            self.escribir('docs/guia.html', DOC.replace('Hola', 'Adiós'))
+            r = self.correr()
+        self._capturar.start()
+        self.assertEqual(self.captura(r), ['Captura: no se pudo (docs/guia.html): no hay navegador'])
+        self.assertEqual(r['codigo'], 0)
+
+    @unittest.skipUnless(importlib.util.find_spec('playwright'), 'sin Playwright')
+    def test_de_verdad_una_imagen(self):
+        self.escribir('docs/guia.html', DOC.replace('Hola', 'Adiós'))
+        ctx = comprobar.Contexto(self.repo, comprobar.Proyecto(self.repo), 'develop', False, False, 2, self.tmp)
+        with mock.patch.object(comprobar, 'capturar', CAPTURAR):
+            linea, ruta = comprobar.captura_de_lo_cambiado(ctx, [])
+        if ruta is None and 'no se pudo' in linea:
+            self.skipTest(linea)
+        self.assertTrue(Path(ruta).read_bytes().startswith(b'\x89PNG'), linea)
+
+
+def _leer(ruta: Path) -> str:
+    return ruta.read_text(encoding='utf-8')
+
+
 class Orden(unittest.TestCase):
     def test_fuera_de_un_repositorio(self):
         with tempfile.TemporaryDirectory() as d:

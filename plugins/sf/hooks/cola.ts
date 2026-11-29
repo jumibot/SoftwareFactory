@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { Actualizacion, Estado, FuenteVersion, Paso, Peticion, Realimentacion, Sesion } from '../types'
 import { normal, raicesConocidas } from './control'
 import { lanzar, ponerIdentidad } from './identidad'
-import { CARPETA_COPIAS, CLI_COLA, CLI_LANZADOR, PETICIONES, PROYECTO } from './constantes'
+import { CARPETA_COPIAS, CLI_COLA, CLI_COMPROBAR, CLI_LANZADOR, PETICIONES, PROYECTO } from './constantes'
 import { CANDIDATOS_PYTHON, detectarPython, ordenColaClaude, recordarPython } from './python'
 import { configuracion, formatoManifiesto } from './configuracion'
 import { carpetaClaude, carpetaGit, claveIncorporacion, commitsDe, conAbsorbidas, documentosDeDevelop, documentosDeRama, leerEstado, leerJson, leerMergeadas, leerPasos, raizSesion, ramaActiva, subagentesDeTareas, texto } from './lectura'
@@ -62,7 +62,8 @@ export type Respuesta = { ok: boolean; mensaje: string; id?: number; fallo?: str
 // /reload-plugins) copia el cola.py de su plugin fuera del repositorio, en ~/.claude/sf/cola-<sesión>.py, y lanza
 // siempre esa copia. Así el panel cargado y el CLI van a juego aunque Cerrar, Revertir o Activar rama cambien de rama la carpeta del
 // plugin. La copia lleva en su primera línea la raíz del plugin, para sus módulos (tarea 322). Sin copia (falla al copiar), el del disco, con un aviso. Copia también el lanzador de Claude (tarea 252) a
-// ~/.claude/sf/cola.py, si ha cambiado: Claude lanza siempre ordenColaClaude(), que pasa la orden a esta copia.
+// ~/.claude/sf/cola.py, si ha cambiado: Claude lanza siempre ordenColaClaude(), que pasa la orden a esta copia. Y la
+// orden de comprobar a ~/.claude/sf/comprobar.py (tarea 486).
 let copiaCola: string | null = null
 const DIAS_COPIA = 7
 export async function copiarCola($: $): Promise<void> {
@@ -94,6 +95,18 @@ export async function copiarCola($: $): Promise<void> {
     if (actual !== lanzador) await $.fs.write(destino, lanzador)
   } catch (err) {
     emergenteError($, `sf: no se pudo copiar el lanzador de cola.py para Claude (${String(err)}).`)
+  }
+  // La orden de comprobar (tarea 486), a ~/.claude/sf/comprobar.py, si ha cambiado: los subagentes la lanzan en
+  // cualquier proyecto. Con la raíz del plugin en la primera línea, para los scripts de sus skills.
+  try {
+    const fuente = `${$.plugin.root}/${CLI_COMPROBAR}`
+    if (!(await $.fs.exists(fuente))) throw new Error(`no está ${fuente}`)
+    const orden = `# sf-plugin: ${$.plugin.root}\n${await $.fs.read(fuente)}`
+    const destino = `${carpeta}/comprobar.py`
+    const actual = (await $.fs.exists(destino)) ? await $.fs.read(destino) : null
+    if (actual !== orden) await $.fs.write(destino, orden)
+  } catch (err) {
+    emergenteError($, `sf: no se pudo copiar comprobar.py para Claude (${String(err)}).`)
   }
 }
 

@@ -404,7 +404,14 @@ Un documento generado se abre con la herramienta del mod `mcp__sf__abrir_pagina`
 
 ## Comprobación
 
-Antes de entregar, con Playwright y el navegador instalado (sin el Chromium de Playwright, usa el Chrome o el Edge del equipo). **Primero, una sola orden**, que tiene que salir sin errores:
+Antes de entregar, con Playwright y el navegador instalado (sin el Chromium de Playwright, usa el Chrome o el Edge del equipo). **Primero, la orden de comprobar del plugin**, una sola llamada al acabar cada vuelta, con plazo de 10 minutos, que tiene que salir sin errores:
+
+```bash
+python -I -X utf8 "$HOME/.claude/sf/comprobar.py"                            # en una rama: lo cambiado frente a develop
+python -I -X utf8 "$HOME/.claude/sf/comprobar.py" --archivos <documento>.html  # sin rama (una deliberativa)
+```
+
+Junto a los tests que toca lo cambiado, comprueba cada documento `.html` cambiado (no los de `_respaldo/` ni `copias/`) con el comprobador de esta skill, de uno en uno, y devuelve una línea por grupo; su línea «Comprobado: …» pasa tal cual al informe. «Con avisos, en el log» es algo que no sabe juzgar (una caja lejos de la suya, un mensaje de la consola): el log que nombra lo dice. El comprobador suelto, solo para depurar un fallo que dé:
 
 ```bash
 python -I -X utf8 <skills>/crear_documentos/scripts/comprobar_documento.py <documento>.html [--pdf <ruta.pdf>] [--json]
@@ -424,4 +431,4 @@ Después, a mano, lo que la orden no ve:
 - En una conversión, la **comparación de palabras** con el original.
 - **Lectura y accesibilidad**, que ya resuelve la hoja de estilos y un componente propio tiene que respetar: texto de lectura a 17 px en pantalla (18 px desde 1600 px); nada que se lea por debajo de 13 px; página de hasta 1240 px; foco visible; controles de al menos 24 px de alto; campos con `name` y etiqueta.
 
-Las capturas van a la carpeta temporal de la sesión. La página usa desplazamiento suave: para capturar una sección, desactivarlo antes (`html{scroll-behavior:auto}`).
+**La captura la saca la orden** (decisión 485): una sola, la de lo cambiado (la figura del `.diagrama` cambiado, la primera sección cambiada del `.md` o el principio de la página, a 1440 × 900), solo si el cambio toca un documento o un diagrama o la comprobación de un documento avisa, con su ruta en la línea «Captura: …»; hay que mirarla. Otras, a mano y solo para depurar, a la carpeta temporal de la sesión. La página usa desplazamiento suave: para capturar una sección, desactivarlo antes (`html{scroll-behavior:auto}`).

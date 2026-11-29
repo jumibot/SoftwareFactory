@@ -2740,7 +2740,15 @@ def o_encargo(cola: Cola, a) -> str:
         f'- Commits {"solo de su documento, en develop" if deliberativa else "en la rama auxiliar"}, con {marca} y '
         + (f'terminados en «{coautor}».' if coautor
            else 'sin línea de coautoría (Co-Authored-By): el proyecto no la tiene configurada.'),
-        *([] if deliberativa else ['- Antes de terminar, pasa las pruebas y la validación del proyecto.']),
+        *([] if deliberativa else [
+            f'- Comprobar: al acabar cada vuelta, una sola llamada, desde el worktree y con plazo de 10 minutos (timeout'
+            f' 600000): `{orden_python()} -I -X utf8 "$HOME/.claude/sf/comprobar.py"`. Elige lo que toca lo cambiado,'
+            f' lo lanza a la vez y resume; su línea «Comprobado: …» pasa tal cual al informe. Las órdenes sueltas (un'
+            f' test, un script de comprobación), solo para depurar un fallo que dé.',
+            '- La captura la saca la orden, una sola y solo si el cambio toca un documento o un diagrama o la'
+            ' comprobación de un documento avisa: mírala (su ruta va en la línea «Captura: …»); otras, solo para'
+            ' depurar.']),
+        *(['- Capturas, solo si el cambio es visual: una sola imagen, la de lo cambiado.'] if deliberativa else []),
         '- Si algo exige una decisión del propietario, para y devuélvela con opciones.',
         '- Si un hook o un permiso te bloquea, no lo sortees (otra herramienta, un script, otra ruta): para y dilo en'
         ' el informe, con lo que bloqueó y por qué.',

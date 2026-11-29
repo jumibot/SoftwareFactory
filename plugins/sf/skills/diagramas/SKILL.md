@@ -69,11 +69,13 @@ Cada nodo puede tener su **ficha**, con lo que no cabe en el dibujo. Contrato de
 
 ## Comprobación
 
+Al acabar cada vuelta, una sola llamada a la orden de comprobar del plugin, con plazo de 10 minutos: `python -I -X utf8 "$HOME/.claude/sf/comprobar.py"` (sin rama, con `--archivos <página.html>`). Pasa este script a cada página de diagramas cambiada (con `--oscuro` si tiene paleta oscura) y, en un documento, el de `crear_documentos`, que lo pasa a sus figuras; su línea «Comprobado: …» va tal cual al informe. El script suelto, solo para depurar un fallo o en el bucle de afinado:
+
 ```bash
 python -I -X utf8 <skills>/diagramas/scripts/comprobar_diagramas.py <página.html> [--anchos 375,1440] [--letra-min 6.5] [--oscuro]
 ```
 
-Abre la página en Chromium (o el Chrome o el Edge del equipo) y, en cada ancho, para cada `<svg>` de una `<figure>` que se vea: textos que se pisan, se salen del dibujo o de su caja o van pegados a su borde; cajas que se pisan; líneas que cruzan un texto o máscaras que las tapan; página o dibujo más anchos que la pantalla; letra por debajo del mínimo; contraste (4,5:1 el texto, 3:1 el grande y las flechas); nombre accesible y tamaño de lo que se pulsa; y, en las figuras interactivas, que cada nodo se pulse, abra su ficha, resalte su recorrido y se cierre con Escape. Con `--oscuro`, también con `data-theme="dark"`. Sale con 1 si hay errores. También, en las flechas con `data-de` y `data-a`, que cada extremo toque su caja, y avisa de una caja lejos de la única con que se une (otra en medio): la colocación es de la skill Después, una captura a 375 y a 1440 y mirarla (`--capturas <carpeta>`): el script no ve si el diagrama se entiende.
+Abre la página en Chromium (o el Chrome o el Edge del equipo) y, en cada ancho, para cada `<svg>` de una `<figure>` que se vea: textos que se pisan, se salen del dibujo o de su caja o van pegados a su borde; cajas que se pisan; líneas que cruzan un texto o máscaras que las tapan; página o dibujo más anchos que la pantalla; letra por debajo del mínimo; contraste (4,5:1 el texto, 3:1 el grande y las flechas); nombre accesible y tamaño de lo que se pulsa; y, en las figuras interactivas, que cada nodo se pulse, abra su ficha, resalte su recorrido y se cierre con Escape. Con `--oscuro`, también con `data-theme="dark"`. Sale con 1 si hay errores. También, en las flechas con `data-de` y `data-a`, que cada extremo toque su caja, y avisa de una caja lejos de la única con que se une (otra en medio): la colocación es de la skill. Después, mirar la captura que saca la orden de comprobar (una sola, la de la figura cambiada, y su ruta en la línea «Captura: …»): el script no ve si el diagrama se entiende. En el bucle de afinado, `--capturas <carpeta>` da las de cada figura a 375 y a 1440.
 
 ## Lista de comprobación
 
@@ -85,7 +87,7 @@ Abre la página en Chromium (o el Chrome o el Edge del equipo) y, en cada ancho,
 - [ ] Datos reales, mismo orden y colores que el resto del documento; nada que no esté en el texto.
 - [ ] `role` y nombre accesible (`aria-labelledby` a `<title>` y `<desc>` con ids propios, o `aria-label`); `<figcaption>` breve.
 - [ ] En un flujo, el concepto nombrado y sus flechas `flujo`; el bucle de afinado hecho, con las medidas y las preguntas de la última ronda.
-- [ ] El script sin errores, y la captura revisada.
+- [ ] La orden de comprobar sin errores, y la captura revisada.
 
 ## Pendiente (por decidir)
 

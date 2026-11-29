@@ -176,7 +176,7 @@ Pautas para el ciclo de ajustes:
 - **Los mensajes que llegan a mitad del trabajo se incorporan** en la misma pasada, avisando en una línea de cómo se ha hecho.
 - **Si el autor interrumpe o rechaza una acción**, detenerse y no repetirla. Comprobar si llegó a aplicarse en parte y contarlo.
 - **Palabras ambiguas o erratas**: aplicar la lectura más plausible y decirlo.
-- **Cada pasada:** aplicar, regenerar, verificar visualmente e informar en pocas líneas de qué ha cambiado y qué queda pendiente.
+- **Cada pasada:** aplicar, regenerar, comprobar con la orden (paso 6) e informar en pocas líneas de qué ha cambiado y qué queda pendiente.
 - Las propuestas nuevas (una sección, un gráfico) se ofrecen en una línea y se espera el sí.
 
 ### La skill aprende de cada documento
@@ -327,8 +327,7 @@ Otros componentes de la skill: `.aviso-ficcion` (aviso de ficción al principio)
 3. **Acordar el índice de secciones**: título, propósito, papel del caso y gráfico de cada una; y el destino y las herramientas del documento.
 4. Escribir o editar el `.md` (respaldar antes de cambios grandes).
 5. Generar el `.html` con `scripts/doc_to_html.py` de esta skill (generador único con el perfil de la visión).
-6. **Verificar visualmente** con un navegador sin interfaz: captura de cada figura aislada y de la página. Para emular un móvil, cargar la página en un `<iframe>` de 390 px (las ventanas sin interfaz tienen un ancho mínimo y dan falsos desbordamientos). Las capturas van a la carpeta temporal de la sesión con nombres nuevos cada vez; no se borran temporales en la misma orden que edita o genera el documento (un borrado bloqueado detiene la orden entera).
-   Con todos los `<details>` abiertos, se comprueba también que `scrollWidth` sea igual al ancho de la ventana: las URL largas de los anexos son la causa típica de desbordamiento, y el script ya las parte.
+6. **Comprobar** con una sola llamada a la orden de comprobar del plugin, con plazo de 10 minutos: `python -I -X utf8 "$HOME/.claude/sf/comprobar.py"` (sin rama, con `--archivos <documento>.html`), que pasa la comprobación de `crear_documentos` en escritorio y en móvil (390 px), con todo abierto, y la de sus diagramas; su línea «Comprobado: …» va tal cual al informe. La orden saca también una sola captura de lo cambiado y da su ruta en la línea «Captura: …» (decisión 485): mirarla. Otras, a mano y solo para depurar, a la carpeta temporal de la sesión con nombres nuevos cada vez; no se borran temporales en la misma orden que edita o genera el documento (un borrado bloqueado detiene la orden entera).
 7. Entregar con un resumen breve (fase 3).
 8. **Afinar** con el autor sobre el documento generado (fase 4), repitiendo los pasos 4 a 7 en cada pasada.
 

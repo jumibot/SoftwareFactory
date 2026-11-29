@@ -31,6 +31,9 @@ export const PREFIJO_INCORPORACION = 'incorporacion-'
 // El lanzador de la cola para Claude (tarea 252): el panel lo copia al cargar a ~/.claude/sf/cola.py, que pasa cada
 // orden a la copia de cola.py de la sesión (CLAUDE_CODE_SESSION_ID), la misma que lanza el panel.
 export const CLI_LANZADOR = 'tools/cola_sesion.py'
+// La orden de comprobar (decisión 430): el panel la copia al cargar a ~/.claude/sf/comprobar.py, con la raíz del
+// plugin en su primera línea (para las skills), y los subagentes la lanzan así en cualquier proyecto (tarea 486).
+export const CLI_COMPROBAR = 'tools/comprobar.py'
 // La revisión de lo que sale al publicar en un repositorio público (decisión 252), que lanza RELEASE.
 export const CLI_REVISION = 'tools/revision_publica.py'
 // El tema del proyecto en las copias de los documentos que abre el panel (decisión 468).

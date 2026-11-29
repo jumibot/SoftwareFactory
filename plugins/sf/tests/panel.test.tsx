@@ -26,6 +26,9 @@ const COPIA_COLA = '/home/.claude/sf/cola-sesion-1.py'
 // El lanzador de Claude (tarea 252), en el plugin y donde lo copia el panel: Claude lanza siempre ese.
 const LANZADOR_PLUGIN = '/plugin/tools/cola_sesion.py'
 const LANZADOR = '/home/.claude/sf/cola.py'
+// La orden de comprobar (tarea 486), en el plugin y donde la copia el panel, con la raíz del plugin en su primera línea.
+const COMPROBAR_PLUGIN = '/plugin/tools/comprobar.py'
+const COMPROBAR = '/home/.claude/sf/comprobar.py'
 const AJUSTES = '/sf/.claude/settings.local.json'
 // El .sf/proyecto.json de la propia SF (299): su manifiesto y su línea de coautoría salen de él.
 const PROYECTO_SF = '/sf/.sf/proyecto.json'
@@ -102,6 +105,8 @@ const ruta = (p: string) =>
     .replace(/^(?!\/sf\/).*\/plugins\/sf\/tools\/cola\.py$/, '/plugin/tools/cola.py')
     // El lanzador de Claude (tarea 252), igual.
     .replace(/^(?!\/sf\/).*\/plugins\/sf\/tools\/cola_sesion\.py$/, '/plugin/tools/cola_sesion.py')
+    // La orden de comprobar (tarea 486), igual.
+    .replace(/^(?!\/sf\/).*\/plugins\/sf\/tools\/comprobar\.py$/, '/plugin/tools/comprobar.py')
 
 const PANEL = {
   plugin: 'sf',
@@ -150,7 +155,7 @@ async function preparar([$, on]: Motor, { sinDecisiones = false, sinGenerador = 
     ...(sinMarca ? {} : { '/sf/plugins/sf/.claude-plugin/plugin.json': '{}', [PROYECTO_SF]: CONF_SF }),
     '/plugin/plugin.json': JSON.stringify({ name: 'sf', version: '0.32.3' }),
     // El cola.py del plugin: el panel lo copia al cargar y lanza la copia (decisión 136).
-    ...(sinCola ? {} : { [CLI_PLUGIN]: '# cola.py v1', [LANZADOR_PLUGIN]: '# lanzador v1' }),
+    ...(sinCola ? {} : { [CLI_PLUGIN]: '# cola.py v1', [LANZADOR_PLUGIN]: '# lanzador v1', [COMPROBAR_PLUGIN]: '# comprobar v1' }),
     '/sf/docs/specs/vision': '',
     ...(sinDecisiones ? {} : { '/sf/docs/decisiones': '' }),
     [COLA]: JSON.stringify({ peticiones: cola }),
@@ -1282,6 +1287,15 @@ test('cola.py: al cargar se copia el lanzador de Claude a ~/.claude/sf/cola.py, 
   await m[0].session.start({ cwd: RAIZ, surface: 'terminal', isInteractive: true })
   expect(archivos[LANZADOR]).toBe('# lanzador v2')
   expect(toasts.some(t => t.includes('lanzador'))).toBe(false)
+})
+
+test('comprobar.py: al cargar se copia a ~/.claude/sf/comprobar.py con la raíz del plugin, y solo si ha cambiado', async (...m) => {
+  const { archivos, toasts } = await preparar(m, { cola: [EN_CURSO] })
+  expect(copiaDe('# comprobar v1')(archivos[COMPROBAR])).toBe(true)
+  archivos[COMPROBAR_PLUGIN] = '# comprobar v2'
+  await m[0].session.start({ cwd: RAIZ, surface: 'terminal', isInteractive: true })
+  expect(copiaDe('# comprobar v2')(archivos[COMPROBAR])).toBe(true)
+  expect(toasts.some(t => t.includes('comprobar.py'))).toBe(false)
 })
 
 test('cola.py: sin copia, el panel lanza el del disco y avisa una vez', async (...m) => {

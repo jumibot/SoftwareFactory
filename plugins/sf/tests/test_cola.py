@@ -2421,6 +2421,22 @@ class Encargo(Base):
             self.assertIn('- Lo comprobado: una línea por comprobación, con su resultado («Comprobado: 300 pruebas de '
                           'Python, sin fallos»), lista para pasar a pasos hechos; lo no comprobado, como tal.', self.orden('encargo', n))
 
+    def test_comprueba_con_una_sola_llamada_y_capturas_solo_si_hacen_falta(self):
+        self.orden('crear', 'Deliberar', '--tipo', 'deliberar', '--en-curso')
+        with mock.patch.object(cola, 'orden_python', lambda: 'python3'):
+            m = self.orden('encargo', '11')
+        self.assertIn('al acabar cada vuelta, una sola llamada, desde el worktree y con plazo de 10 minutos', m)
+        self.assertIn('`python3 -I -X utf8 "$HOME/.claude/sf/comprobar.py"`', m)
+        self.assertIn('su línea «Comprobado: …» pasa tal cual al informe', m)
+        self.assertIn('Las órdenes sueltas', m)
+        self.assertNotIn('pasa las pruebas y la validación', m)
+        self.assertIn('- La captura la saca la orden, una sola y solo si el cambio toca un documento o un diagrama', m)
+        self.assertNotIn('- Capturas, solo si', m)
+        m12 = self.orden('encargo', '12')  # la deliberativa no lanza la orden: la captura, a mano
+        self.assertIn('- Capturas, solo si el cambio es visual: una sola imagen', m12)
+        self.assertNotIn('comprobar.py', m12)
+        self.assertNotIn('La captura la saca la orden', m12)
+
     def test_no_escribe_la_cola(self):
         antes = self.archivo.read_bytes()
         self.orden('encargo', '11')
