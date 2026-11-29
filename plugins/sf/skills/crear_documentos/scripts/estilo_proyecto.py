@@ -411,9 +411,10 @@ def css_parametros(estilo: dict | None) -> str:
         css.append(".portada.oscura { background: var(--cabecera); color: var(--sobre-cabecera); }"
                    " .portada.oscura .marca, .portada.oscura .tipo-doc, .portada.oscura .subtitulo, .portada.oscura .idea > p, .portada.oscura a,"
                    " .portada.oscura .datos-version, .portada.oscura .datos-version span, .portada.oscura .cifras strong,"
-                   " .portada.oscura .cifras span { color: var(--sobre-cabecera); }")
+                   " .portada.oscura .cifras span, .portada.oscura .portada-estado { color: var(--sobre-cabecera); }")
         css.append("@media print { .portada.oscura, .portada.oscura :is(.marca, .tipo-doc, .subtitulo, .idea p, a, .datos-version,"
-                   " .datos-version span, .cifras strong, .cifras span) { color: var(--texto); } }")
+                   " .datos-version span, .cifras strong, .cifras span) { color: var(--texto); }"
+                   " .portada.oscura .portada-estado { color: var(--texto-suave); } }")
     secc = estilo.get("secciones", {})
     etiqueta = secc.get("etiqueta", "tinte")
     if etiqueta == "solida":

@@ -64,7 +64,15 @@ strong { font-weight: 650; }
 .portada.compacta { padding: clamp(1rem, 2.4vw, 1.5rem) 0 1rem; }
 .compacta .titular { margin: 0 0 .45rem; }
 .compacta .portada-linea { margin: 0 0 .4rem; }
-.portada-datos { font-size: .8125rem; color: var(--texto-suave); margin: 0 0 .55rem; }
+/* El estado (decisión 486): la «version» de la cabecera, pequeña y tenue arriba a la derecha, en el aire de la portada
+ * y no en una línea suya; con el historial como enlace. El aire de arriba crece lo justo para que quepa (móvil, compacta). */
+.portada-dentro { position: relative; }
+.portada:has(.portada-estado), .portada.compacta:has(.portada-estado) { padding-top: max(1.65rem, clamp(1.4rem, 3vw, 2.2rem)); }
+.portada-estado { position: absolute; right: 0; bottom: calc(100% + .4rem); max-width: 100%; margin: 0; font-size: .75rem;
+                  line-height: 1; color: var(--texto-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+                  font-variant-numeric: tabular-nums; }
+.portada .portada-estado a { color: inherit; text-decoration: underline dotted; text-underline-offset: 2px; }
+.oscura .portada-estado { color: var(--tenue); }
 .compacta .idea p { margin: 0 0 .3rem; }
 .datos-version { margin: 1.4rem 0 0; font-size: .875rem; color: var(--texto-suave); }
 .datos-version span { display: block; color: var(--texto-tenue); font-size: .8125rem; margin-top: .15rem; }
@@ -367,6 +375,7 @@ pre code .sx-c { color: var(--sx-comentario); font-style: italic; }
   :where(:root[data-theme="dark"]) :is(.oscura .marca, .oscura .tipo-doc, .oscura .cifras strong, .recuadro.decision .recuadro-etiqueta,
                                        .recuadro.decision h3) { color: var(--primario); }
   :root[data-theme="dark"] .portada.oscura a { text-decoration-color: var(--primario); }
+  :where(:root[data-theme="dark"]) .oscura .portada-estado { color: var(--primario); }  /* como la marca */
   :root[data-theme="dark"] .tarjeta.con-color dt { color: var(--c-oscuro-o, var(--c-oscuro)); border-top-color: var(--c-borde-o, var(--c-borde)); }
   :root[data-theme="dark"] .con-color dd > ul > li { color: var(--c-oscuro-o, var(--c-oscuro)); border-color: var(--c-borde-o, var(--c-borde));
                                                      background: var(--c-suave-o, var(--c-suave)); }
@@ -404,6 +413,9 @@ pre code .sx-c { color: var(--sx-comentario); font-style: italic; }
   .oscura .marca, .oscura .cifras strong { color: var(--primario-texto, var(--primario)); }
   .oscura .subtitulo, .oscura .idea p, .oscura .datos-version, .oscura .datos-version span, .oscura .cifras span { color: var(--texto); }
   .portada.oscura code { background: var(--fondo-suave); }
+  /* En el A4, el estado va discreto en la cabecera de la portada: su línea pequeña, a la derecha. */
+  .portada:has(.portada-estado), .portada.compacta:has(.portada-estado) { padding-top: 0; }
+  .portada-estado, .oscura .portada-estado { position: static; text-align: right; margin: 0 0 .5rem; color: var(--texto-suave); }
   .menu, .buscador, .sin-resultados, .imprimir, .saltar, .plegar-tarjetas { display: none !important; }
   .seccion-titulo::after { display: none; }
   details.seccion::details-content { content-visibility: visible; display: block; } /* abiertas aunque no haya JS */

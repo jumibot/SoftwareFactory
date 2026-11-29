@@ -55,9 +55,10 @@ Entre dos líneas `---`, al principio; todo es opcional:
 - `antetitulo`: línea pequeña sobre el título. Con ella, el nombre es el titular y el lema va debajo; sin ella, el lema es el titular.
 - `lema`: `//` fuerza el salto de línea; sin él, cada frase va en su línea.
 - `subtitulo`, `pie`.
-- `version`, `estado`: van al pie, no a la portada.
+- `version`: el estado del documento, breve («29-11-2026 · sf 2.0.1» o «Versión 1.0 · 22/10/2026»); sale pequeño y tenue arriba a la derecha de la portada, sin ocupar líneas, enlazado a la sección «Historial» si la hay (o a la clave `historial`), y en el pie (decisión 486). Nunca un párrafo «Estado: …» en la portada: el generador avisa.
+- `estado`: va al pie.
 - `tipo`: el tipo de documento; por defecto, el del perfil.
-- `portada`: `oscura` para la portada sobre el color oscuro del tema; `compacta` para una cabecera breve, sin antetítulo ni tipo, con la raya pegada al título y la `version` en una línea gris debajo (también sigue en el pie). **Es aspecto**, y el aspecto lo fija el estilo del proyecto (`portada.forma`, decisión 318): el generador avisa; sin `estilo.json` vale como siempre y con él se ignora. `scripts/convertir_cabecera.py` la quita al migrar el documento.
+- `portada`: `oscura` para la portada sobre el color oscuro del tema; `compacta` para una cabecera breve, sin antetítulo ni tipo, con la raya pegada al título. **Es aspecto**, y el aspecto lo fija el estilo del proyecto (`portada.forma`, decisión 318): el generador avisa; sin `estilo.json` vale como siempre y con él se ignora. `scripts/convertir_cabecera.py` la quita al migrar el documento.
 - `destino` y `herramientas`: ver «Herramientas y opciones de lectura». Sin ellos, el generador se detiene con las opciones.
 - `menu` (si falta, el del estilo, `lectura.menu`): por defecto, el menú fijo lleva solo los botones («Buscar» en pantallas estrechas, «Plegar todo» e «Imprimir / PDF»). Con las herramientas del kit, «Plegar todo» e «Imprimir» van siempre como iconos en la barra de «Guardar» (imprimir no sale por debajo de 860 px); con la columna, el menú sin enlaces se oculta. `secciones` añade los enlaces a las secciones; `no` quita el menú.
 

@@ -385,7 +385,8 @@ def datos_respuestas(nombre: str, tipo: str, datos: dict, src: Path, perfil: dic
     carpeta = perfil.get("_carpeta")
     skill = carpeta.name if carpeta and (carpeta / "SKILL.md").is_file() else ""
     version = datos.get("version", "")
-    numero = re.search(r"\d+(?:\.\d+)*", version)  # «Versión 2.3 · 27/11/2026» → 2.3
+    # «Versión 2.3 · 27/11/2026» → 2.3; «29-11-2026 · sf 2.0.1» → 2.0.1: primero el número con punto
+    numero = re.search(r"\d+(?:\.\d+)+", version) or re.search(r"\d+", version)
     meta = {"titulo": nombre, "tipo": tipo, "version": numero.group(0) if numero else version, "tarea": numero_tarea(datos),
             "fuente": src.name, "huella": hashlib.sha256(src.read_bytes()).hexdigest()[:12], "skill": skill,
             "alResponder": datos.get("al-responder", "")}
@@ -689,6 +690,33 @@ def aviso_portada_larga(portada_md: str) -> str:
             "tras la entradilla).")
 
 
+# El estado del documento (decisión 486): la «version» de la cabecera, breve («29-11-2026 · sf 2.0.1»), en letra
+# pequeña y tenue arriba a la derecha de la portada, sin ocupar líneas; con el historial como enlace si lo hay.
+RE_HISTORIAL = re.compile(r"^historial\b", re.I)
+RE_ESTADO_PARRAFO = re.compile(r"^(?:\*\*|__)?Estado\b[^:\n]{0,40}:", re.I)
+
+
+def estado_portada(datos: dict, secciones: list) -> str:
+    """<p class="portada-estado"> con la versión de la cabecera; vacío sin versión. Enlaza al historial: la clave
+    «historial» de la cabecera o, si no, la sección «Historial» del documento."""
+    version = str(datos.get("version", "")).strip()
+    if not version:
+        return ""
+    texto = esc(f"v{version}" if version.isdigit() else version)
+    destino = datos.get("historial") or next((f"#{i}" for (_, t, _, i), _ in secciones if RE_HISTORIAL.match(t)), "")
+    if destino:
+        texto = f'<a href="{esc(destino)}" title="Ver el historial">{texto}</a>'
+    return f'<p class="portada-estado">{texto}</p>'
+
+
+def aviso_estado_en_portada(portada_md: str) -> str:
+    """Un párrafo «Estado: …» en la portada ocupa líneas suyas (decisión 486): se sugiere la clave de la cabecera."""
+    if not any(RE_ESTADO_PARRAFO.match(b.strip()) for b in re.split(r"\n\s*\n", portada_md) if b.strip()):
+        return ""
+    return ("Aviso: la portada lleva un párrafo «Estado: …». El estado va breve arriba a la derecha (decisión 486): "
+            "quítalo y escríbelo en la cabecera, «version: 29-11-2026 · sf 2.0.1»; el historial se enlaza solo.")
+
+
 def avisar_etiquetas_sueltas(raw: str, desplazamiento: int = 0) -> list[str]:
     """Los «<…>» del texto que no son HTML conocido se pierden al generar: se avisa con su línea, fuera del código."""
     avisos, en_codigo = [], False
@@ -924,12 +952,14 @@ def main():
     portada_md = "\n\n".join(b for b in bloques if not b.lstrip().startswith(">") and b not in relato)
     if aviso_portada_larga(portada_md):
         print(aviso_portada_larga(portada_md), file=sys.stderr)
+    if aviso_estado_en_portada(portada_md):
+        print(aviso_estado_en_portada(portada_md), file=sys.stderr)
     avisos = f'<div class="avisos-globales">{recuadros(a_html(avisos_md))}</div>' if avisos_md else ""
     avisos += a_html("\n\n".join(relato)) if relato else ""
 
     # Portada. Con «antetitulo», el nombre es el titular y el lema va debajo; sin él, el lema es el titular.
     # Su forma la da el estilo (portada.forma); sin estilo.json, la cabecera del .md, como antes.
-    # «compacta»: sin antetítulo ni tipo, la raya pegada al título y la versión en una línea gris debajo.
+    # «compacta»: sin antetítulo ni tipo y la raya pegada al título. La versión, arriba a la derecha (486).
     forma_md = datos.get("portada", "").lower()
     forma = (estilo_proyecto.param(estilo, "portada", "forma", "clara") if estilo else
              (forma_md if forma_md in ("oscura", "compacta") else "clara"))
@@ -951,7 +981,7 @@ def main():
                      + marca)
     lema = "<br>".join(esc(x) for x in lineas_lema(datos["lema"])) if datos.get("lema") else ""
     clase_portada = {"oscura": " oscura", "compacta": " compacta"}.get(forma, "")
-    p = [f'<header class="portada{clase_portada}"><div class="portada-dentro">']
+    p = [f'<header class="portada{clase_portada}"><div class="portada-dentro">{estado_portada(datos, secciones)}']
     if not compacta:
         p.append(f'<p class="marca">{marca}</p>')
     tarea = numero_tarea(datos)
@@ -968,14 +998,12 @@ def main():
     enlace = estilo_proyecto.param(estilo, "identidad", "enlace")
     if not oscura and con_linea:
         p.append('<hr class="portada-linea">')
-    if compacta and datos.get("version"):
-        p.append(f'<p class="portada-datos">{esc(datos["version"])}</p>')
     if enlace:
         visible = re.sub(r"^https?://(www\.)?", "", enlace).rstrip("/")
         p.append(f'<p class="enlace-proyecto"><a href="{esc(enlace)}">{esc(visible)}</a></p>')
     if portada_md.strip():
         p.append(f'<div class="idea">{a_html(portada_md)}</div>')
-    # Portada sobria: la versión y el estado van al pie; las cifras ya no se muestran.
+    # Portada sobria: la versión, arriba a la derecha y en el pie; el estado, al pie; las cifras ya no se muestran.
     version = datos.get("version", "")
     if datos.get("cifras"):
         print("Aviso: la portada ya no muestra «cifras»; se ignoran. Si una cifra argumenta, va en el texto.", file=sys.stderr)

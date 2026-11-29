@@ -35,7 +35,7 @@ Anexos, al final y solo si hacen falta: fuentes (`::: fuentes`), datos completos
 
 Si el análisis no deja nada por separar o crear, esas secciones se quitan; las demás no cambian de orden. Ya no hay sección «Por decidir»: las preguntas van en el análisis. Un informe anterior que la tenga se deja como está hasta su próxima vuelta, en la que sus preguntas se llevan junto a lo que preguntan.
 
-**Cabecera:** `antetitulo` con «Proyecto · Informe de <análisis, diseño o investigación> · <mes año>», `lema`, `subtitulo` con lo que el informe responde, `version`, `estado` («Propuesta · Tarea N», «Decidido · Tarea N»…), `portada: oscura`, `destino: proyecto`, `herramientas`, `menu: secciones` (el propietario salta entre secciones), `tipo` («Informe de análisis», «Informe de diseño», «Informe de investigación») y `pie` con la tarea, de qué parte el informe y quién decide.
+**Cabecera:** `antetitulo` con «Proyecto · Informe de <análisis, diseño o investigación> · <mes año>», `lema`, `subtitulo` con lo que el informe responde, `version` (arriba a la derecha, decisión 486), `estado` («Propuesta · Tarea N», «Decidido · Tarea N»…), `portada: oscura`, `destino: proyecto`, `herramientas`, `menu: secciones` (el propietario salta entre secciones), `tipo` («Informe de análisis», «Informe de diseño», «Informe de investigación») y `pie` con la tarea, de qué parte el informe y quién decide.
 
 **Portada en tres líneas:** la portada lleva como mucho tres líneas de texto bajo el título; si hace falta decir más antes de empezar, va en un recuadro introductorio (`> **Etiqueta**` entre el `# Nombre` y la primera `##`), no en la portada.
 
