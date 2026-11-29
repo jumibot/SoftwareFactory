@@ -1,0 +1,61 @@
+objetivo: Que el propietario y quien desarrolle con la SF vean quién da cada impulso a lo largo de una tarea y quién reacciona: qué pulsa el propietario, qué hace solo el panel, qué hace el principal y qué hace el subagente.
+concepto: Todo lo mueve el propietario con los botones del panel: Poner en curso, Activar rama y Cerrar, y RELEASE para publicar. El panel cambia el estado de la tarea y hace git sin Claude; cuando hace falta Claude, avisa al principal. El principal encarga el trabajo al subagente y pide al propietario que pruebe; el subagente trabaja y devuelve su informe.
+puntos-clave:
+  Los impulsos los da el propietario con los botones del panel. | prop
+  El panel hace git solo y avisa al principal cuando hace falta Claude. | mod
+  El principal encarga el trabajo al subagente, que devuelve su informe. | sub
+  Al principal le toca pedir al propietario que pruebe; el OK es Cerrar. | princ
+modulos-clave: prop, mod, princ, sub
+actores: propietario, panel, principal, subagente
+glosario:
+  panel | la parte de la SF que se ve en Claude Code, con los botones; es el mod de la SF
+  principal | el agente que habla con el propietario y lleva la cola
+  subagente | el agente que hace el trabajo de una tarea, en su worktree
+  Poner en curso | botón del panel: la tarea pasa de en cola a en curso
+  Activar rama | botón del panel: integra develop en la rama de la tarea y la activa para probar
+  Cerrar | botón del panel: el OK del propietario; hace el squash en develop y lo sube
+  RELEASE | botón del panel que publica una versión
+  aviso | el mensaje que el panel deja a Claude para que actúe
+
+tipo: secuencia
+titulo: Quién mueve cada cambio
+descripcion: Los botones del propietario, lo que hace el panel solo y lo que encarga a Claude, a lo largo de una tarea.
+pie: SF · PANEL | LOS IMPULSOS
+foco: prop
+actores:
+  prop: Propietario
+  mod: Panel (mod)
+  princ: Principal
+  sub: Subagente
+mensajes:
+  prop > mod: PONER EN CURSO | estado=en-curso
+  mod > princ: AVISO: LANZAR
+  princ > sub: ENCARGO
+  sub > princ: INFORME | discontinua
+  princ > prop: ¿LO PRUEBAS?
+  prop > mod: ACTIVAR RAMA
+  prop > mod: CERRAR | estado=cerrada
+  mod > princ: AVISO: PARAR
+  princ > sub: PARAR
+  prop > mod: RELEASE
+exterior:
+  mod > github: PUSH | quien=GitHub | sistema
+fichas:
+  prop: Da todos los impulsos con los botones del panel; salvo RELEASE, también en el chat.
+    - PONER EN CURSO: empieza la tarea
+    - ACTIVAR RAMA: la prueba con develop dentro
+    - CERRAR: su OK; la tarea entra en develop
+    - RELEASE: publica una versión, cuando quiere
+  mod: Cambia el estado de la tarea y hace git sin Claude.
+    - Activar rama: integra develop y activa la rama.
+    - Cerrar: squash en develop, push y rama borrada.
+    - RELEASE: main hasta develop, tag y push.
+    - Avisa al principal de lo que le toca.
+  princ: Lleva la cola y habla con el propietario.
+    - Crea la rama de la tarea y lanza el subagente.
+    - Trae sus commits y propone probar, con cómo.
+    - Detiene el subagente al cerrar.
+  sub: Hace todo el trabajo de la tarea.
+    - Sus commits, en su rama auxiliar.
+    - Devuelve un informe con lo hecho y lo comprobado.
+    - Sigue vivo hasta el cierre, por si hay que corregir.
