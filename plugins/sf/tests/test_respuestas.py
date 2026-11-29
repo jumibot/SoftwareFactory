@@ -106,6 +106,13 @@ class Generador(unittest.TestCase):
         self.assertNotIn('data-kit="tools/kit_documentos/respuestas.css"', h)
         self.assertEqual(h.count('id="sf-documento"'), 1)  # sí lleva los datos, para los comentarios (comentarios.js)
 
+    def test_las_opciones_en_su_sitio_llevan_el_kit(self):
+        """Una tarjeta con «pregunta=… opcion=…» es una opción en su sitio; con solo eso, la página ya se contesta."""
+        h = generar(self.md, MD.split('## Por decidir')[0] + '## Ejemplos\n\n::: tarjetas 2\n\n'
+                    '### Azul {pregunta=p9 opcion=A titulo=Qué_color}\n\nUno.\n\n### Rojo {pregunta=p9 opcion=B}\n\nDos.\n\n:::\n')
+        self.assertIn('data-opcion="A" data-pregunta="p9" data-titulo="Qué color"', h)
+        self.assertIn('data-kit="tools/kit_documentos/respuestas.js"', h)
+
 
 def navegador(pw):
     for canal in (None, 'chrome', 'msedge'):
@@ -144,7 +151,8 @@ class Navegador(unittest.TestCase):
         self.html = self.md.with_suffix('.html')
         self.lineas = []
         self.arrancar()
-        self.ctx = self.nav.new_context()
+        # Ancha, con la columna de las herramientas: toda página que se contesta lleva la barra (tarea 508).
+        self.ctx = self.nav.new_context(viewport={'width': 1500, 'height': 900})
         self.ctx.grant_permissions(['clipboard-read', 'clipboard-write'])
 
     def arrancar(self, puerto=0):
@@ -188,7 +196,8 @@ class Navegador(unittest.TestCase):
 class EnElNavegador(Navegador):
     def test_se_elige_se_matiza_y_se_envia_todo_junto(self):
         p, reg = self.abrir()
-        barra = p.locator('.sf-barra')
+        barra = p.locator('.herr-respuestas')  # con «herramientas: ninguna», la barra con solo «Respuestas»
+        self.assertEqual(p.locator('html').get_attribute('data-herramientas'), 'respuestas')
         self.assertIn('Enviar todas', barra.inner_text())
         self.assertTrue(p.locator('.sf-enviar').is_disabled())
         self.assertEqual(p.locator('#p6 .sf-elegir').count(), 0)  # la decidida no se contesta
@@ -271,7 +280,7 @@ class EnElNavegador(Navegador):
         p.goto(self.html.as_uri())
         self.assertEqual(p.locator('.sf-barra').inner_text().strip(), 'Para contestar, ábrela desde Claude.')
         # Ni Enviar, ni Copiar, ni Elegir, ni matiz, ni estado vivo: la marca del generador se queda.
-        for control in ('.sf-enviar', '.sf-copiar', '.sf-elegir', '.sf-matiz', '.sf-pie-ficha', '.sf-estado'):
+        for control in ('.sf-enviar', '.sf-copiar', '.sf-elegir', '.sf-matiz', '.sf-pie-ficha', 'main .sf-estado'):
             self.assertEqual(p.locator(control).count(), 0, control)
         self.assertEqual(p.locator('#p7 .estado-pregunta').inner_text(), 'Abierta')
         # Pulsar en una opción no la elige ni guarda nada.
@@ -449,6 +458,120 @@ class SePoneAlDia(Navegador):
         self.assertTrue(p.locator('.sf-enviar').is_disabled())
 
 
+MD_PENDIENTES = """---
+destino: proyecto
+herramientas: todas
+version: Versión 2 · 29/11/2026
+---
+# Una guía
+
+## Instalar
+
+- Esto no es pendiente.
+
+## Pendiente
+
+Lo más inmediato:
+- Aprobar las propuestas de octubre.
+- Decidir cómo se instala el kanban.
+
+## Por decidir | Lo que queda | Por decidir {#por-decidir}
+
+### Crear develop si no la hay
+
+Desaparece.
+
+### Escribir la configuración antes
+
+Cambia de naturaleza.
+"""
+
+
+class Pendientes(Navegador):
+    """Lo de una sección de pendientes («Pendiente», «Por decidir»…) sale en «Preguntas» y se contesta con texto libre."""
+
+    def test_el_generador_marca_las_secciones_de_pendientes_y_pone_el_kit(self):
+        h = generar(self.raiz / 'guia.md', MD_PENDIENTES)
+        self.assertIn('data-kit="tools/kit_documentos/respuestas.js"', h)
+        self.assertEqual(h.count('<details class="seccion pendientes"'), 2)
+        self.assertNotIn('class="seccion pendientes" id="instalar"', h)
+        # Una sección «Por decidir» con «::: preguntas» ya tiene sus preguntas: no se marca.
+        self.assertNotIn('class="seccion pendientes"', generar(self.raiz / 'otro.md'))
+        # Sin pendientes ni preguntas abiertas, sin kit de respuestas.
+        sin = generar(self.raiz / 'nada.md', MD_PENDIENTES.split('## Pendiente')[0])
+        self.assertNotIn('data-kit="tools/kit_documentos/respuestas.js"', sin)
+
+    def test_cada_punto_sale_en_preguntas_y_se_contesta(self):
+        md = self.raiz / 'guia.md'
+        generar(md, MD_PENDIENTES)
+        reg, _ = self.srv.estado.registrar(md.with_suffix('.html'), self.raiz, 'Una guía', 'guia.html')
+        p = self.ctx.new_page()
+        p.set_viewport_size({'width': 1500, 'height': 900})  # con la columna de las herramientas
+        p.goto(f'{self.srv.origen}/p/{reg.token}/guia.html')
+        nombres = p.locator('.sf-lista .sf-ir-pendiente .sf-ir-nombre').all_inner_texts()
+        self.assertEqual(nombres, ['Aprobar las propuestas de octubre.', 'Decidir cómo se instala el kanban.',
+                                   'Crear develop si no la hay', 'Escribir la configuración antes'])
+        self.assertEqual(p.locator('.sf-lista .sf-ir-pendiente .sf-ir-estado').first.inner_text(), 'Sin contestar')
+        # Desde la lista: abre su campo junto al punto; se escribe y se envía como las demás.
+        p.locator('.sf-lista .sf-ir-pendiente').nth(1).click()
+        campo = p.locator('#pendiente li').nth(1).locator('textarea')
+        campo.wait_for(state='visible')
+        campo.fill('con el MCP propio')
+        self.assertEqual(p.locator('.sf-lista .sf-ir-pendiente .sf-ir-estado').nth(1).inner_text(), 'Pendiente envío')
+        p.locator('.sf-enviar').click()
+        self.assertTrue(self.esperar(lambda: len(self.peticiones()) == 1))
+        cuerpo = json.loads(self.peticiones()[0]['cuerpo'])
+        self.assertIn('- Pendiente «Decidir cómo se instala el kanban» (sección «Pendiente»): «con el MCP propio».', cuerpo['texto'])
+        self.assertNotIn('Sin responder', cuerpo['texto'])
+        self.assertEqual([(r['libre'], r['matiz']) for r in cuerpo['respuestas']], [(True, 'con el MCP propio')])
+        p.wait_for_function("[...document.querySelectorAll('.sf-ir-pendiente .sf-ir-estado')][1].textContent === 'Enviada'")
+        # En la copia guardada no queda nada de esto.
+        self.assertEqual(p.evaluate("(() => { const c = document.documentElement.cloneNode(true); "
+                                    "window.alCopiarDocumento.forEach(f => f(c)); return c.querySelectorAll('.sf-pendiente').length; })()"), 0)
+
+    def test_desde_el_disco_salen_en_la_lista_sin_controles(self):
+        md = self.raiz / 'guia.md'
+        generar(md, MD_PENDIENTES)
+        p = self.ctx.new_page()
+        p.goto(md.with_suffix('.html').as_uri())
+        self.assertEqual(p.locator('.sf-lista .sf-ir-pendiente').count(), 4)
+        self.assertEqual(p.locator('.sf-contestar, .sf-pendiente').count(), 0)
+
+
+MD_INSITU = """---
+tipo: Página de decisión
+version: 1
+---
+# Títulos
+
+## Elige | Los ejemplos | Elige {#elige}
+
+### Ejemplo A {: #ejemplo-a data-pregunta="p1" data-opcion="A"}
+
+Un título largo y explicado.
+
+### Ejemplo B {: #ejemplo-b data-pregunta="p1" data-opcion="B"}
+
+Corto.
+
+::: preguntas 1
+
+### Qué título (1) {recomendada=B} {: #p1}
+
+Opción A
+:   **Largo.**
+
+Opción B
+:   **Corto.**
+
+:::
+
+<div class="vista" data-pregunta="fondo" data-opcion="1" data-titulo="Qué fondo">Fondo claro</div>
+
+<div class="vista" data-pregunta="fondo" data-opcion="2">Fondo oscuro</div>
+"""
+
+
 class PaginaDeDecision(Navegador):
     """Una página suelta que Claude prepara para decidir (p. ej. tres colores) lleva sus opciones y se contesta igual."""
 
@@ -462,7 +585,11 @@ class PaginaDeDecision(Navegador):
         self.assertEqual((meta['tipo'], meta['skill']), ('Página de decisión', ''))
         p, _ = self.srv.estado.registrar(md.with_suffix('.html'), self.raiz, 'Color', 'color.html')
         pagina = self.ctx.new_page()
+        pagina.set_viewport_size({'width': 1500, 'height': 900})  # con la columna de las herramientas
         pagina.goto(f'{self.srv.origen}/p/{p.token}/color.html')
+        # Sin escribir destino ni herramientas, las recomendadas del perfil: la barra con «Preguntas» (decisión 480).
+        self.assertIn('data-herramientas="buscador', h)
+        self.assertEqual(pagina.locator('.herr-respuestas .sf-lista .sf-ir').count(), 1)
         pagina.locator('#p1 .sf-elegir', has_text='Elegir C').click()
         pagina.locator('.sf-enviar').click()
         self.assertTrue(self.esperar(lambda: len(self.peticiones()) == 1))
@@ -471,6 +598,35 @@ class PaginaDeDecision(Navegador):
                                          'versión 1), enviadas desde la página:'), texto)
         self.assertIn('- Qué color lleva el botón principal (pregunta 1): C (Frambuesa).', texto)
         self.assertTrue(texto.endswith('Aplica la opción elegida y registra la decisión, si es una.'), texto)
+
+    def test_se_elige_en_su_sitio(self):
+        """Cada opción se elige en su propio ejemplo («Elegir esta»), queda marcada allí y en la ficha, el matiz va junto a
+        ella y llega al chat como las demás; una pregunta sin ficha sale igual en «Preguntas»."""
+        md = self.raiz / 'sitio.md'
+        generar(md, MD_INSITU, DECISION)
+        p, _ = self.srv.estado.registrar(md.with_suffix('.html'), self.raiz, 'Sitio', 'sitio.html')
+        pagina = self.ctx.new_page()
+        pagina.set_viewport_size({'width': 1500, 'height': 900})
+        pagina.goto(f'{self.srv.origen}/p/{p.token}/sitio.html')
+        nombres = pagina.locator('.herr-respuestas .sf-lista .sf-ir-nombre').all_inner_texts()
+        self.assertEqual(nombres, ['Qué título', 'Qué fondo'])
+        # La ficha tiene sus opciones; el ejemplo B, en su sitio, lleva «Elegir esta» en su cabecera.
+        pagina.locator('#ejemplo-b .sf-elegir-insitu').click()
+        self.assertEqual(pagina.locator('#p1 .sf-estado').inner_text(), 'Pendiente envío · B')
+        self.assertEqual(pagina.locator('#p1 .sf-elegir[aria-pressed="true"]').inner_text(), 'Elegida B')
+        self.assertIn('sf-elegida-insitu', pagina.locator('#ejemplo-b').get_attribute('class'))
+        caja = pagina.locator('.sf-caja-insitu').first
+        self.assertTrue(caja.is_visible())
+        caja.locator('textarea').fill('más corto')
+        self.assertEqual(pagina.locator('#p1 .sf-matiz textarea').input_value(), 'más corto')
+        # La pregunta sin ficha: sus dos bloques; se elige el segundo, al pie del bloque.
+        pagina.locator('.vista[data-opcion="2"] .sf-elegir-insitu').click()
+        self.assertEqual(pagina.locator('.herr-respuestas .sf-ir-estado').nth(1).inner_text(), 'Pendiente envío')
+        pagina.locator('.sf-enviar').click()
+        self.assertTrue(self.esperar(lambda: len(self.peticiones()) == 1))
+        texto = json.loads(self.peticiones()[0]['cuerpo'])['texto']
+        self.assertIn('- Qué título (pregunta 1): B, la recomendada (Corto). Matiz: «más corto».', texto)
+        self.assertIn('- Qué fondo: 2 (Fondo oscuro).', texto)
 
     def test_desde_el_disco_dice_como_contestarla(self):
         md = self.raiz / 'color.md'

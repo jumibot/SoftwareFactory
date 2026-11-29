@@ -17,12 +17,33 @@
  *   decididas o separadas se cambian en su sitio, y se ofrece recargar con el aviso del centro («Recargar» o «Más tarde»,
  *   que deja la marca «Versión nueva» junto al led), igual que cuando Claude vuelve a abrir la página. No se aplica sola
  *   (decisiones 419 y 462).
+ * · Lo pendiente: cada punto de una sección de pendientes (la clase «pendientes» que pone el generador a «Pendiente»,
+ *   «Por decidir»…: cada ### o, sin ###, cada elemento de sus listas) es una pregunta más, de texto libre: sale en
+ *   «Preguntas», se contesta con «Contestar» junto al punto y viaja en el mismo mensaje.
+ * · Elegir en su sitio: un bloque con data-pregunta y data-opcion (un ejemplo, una vista, una tarjeta con
+ *   «pregunta=p7 opcion=A») es una opción de esa pregunta: lleva «Elegir esta» en su cabecera, queda marcado al
+ *   elegirlo y el matiz va junto a él. Lo elegido es lo mismo que en la ficha de la pregunta, si la hay; si no la
+ *   hay, la pregunta sale igual en «Preguntas», con el nombre de data-titulo o de su sección.
  * No sale al imprimir ni en la copia que guarda «Guardar» de las herramientas. Sin JavaScript, el documento se lee igual. */
 (function () {
-  const VERSION = '1.12.0';
+  const VERSION = '1.14.0';
   let tarjetas = [...document.querySelectorAll('.tarjeta.pregunta')];
   const abiertas = tarjetas.filter(t => t.classList.contains('abierta'));
-  if (!abiertas.length) return;
+  // Los puntos de las secciones de pendientes: cada ### (o su subsección plegable) o, sin ###, cada elemento de sus listas.
+  function puntosDe(raiz) {
+    const secciones = raiz.matches && raiz.matches('.seccion.pendientes') ? [raiz] : [...raiz.querySelectorAll('.seccion.pendientes')];
+    return secciones.flatMap(s => {
+      const c = s.querySelector(':scope > .seccion-cuerpo') || s;
+      const subs = [...c.querySelectorAll(':scope > h3, :scope > details.subseccion')];
+      return subs.length ? subs : [...c.querySelectorAll(':scope > ul > li, :scope > ol > li')];
+    });
+  }
+  const puntos = puntosDe(document);
+  // Las opciones en su sitio: fuera de las fichas de pregunta, cualquier bloque con data-pregunta y data-opcion.
+  const insituDe = raiz => [...raiz.querySelectorAll('[data-pregunta][data-opcion]')].concat(raiz.matches && raiz.matches('[data-pregunta][data-opcion]') ? [raiz] : [])
+    .filter(e => !e.closest('.tarjeta.pregunta'));
+  const insitu = insituDe(document);
+  if (!abiertas.length && !puntos.length && !insitu.length) return;
   const meta = (() => { try { return JSON.parse(document.getElementById('sf-documento').textContent) || {}; } catch (_) { return {}; } })();
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   const CLAVE = 'sf-respuestas:' + (SF ? SF.ruta : location.pathname);
@@ -39,6 +60,8 @@
     c.querySelectorAll('.sf-resp, #sf-conexion').forEach(x => x.remove());
     c.querySelectorAll('.sf-marcada').forEach(x => x.classList.remove('sf-marcada'));
     c.querySelectorAll('.sf-con-estado').forEach(x => x.classList.remove('sf-con-estado'));
+    c.querySelectorAll('.sf-destello').forEach(x => x.classList.remove('sf-destello'));
+    c.querySelectorAll('.sf-elegida-insitu, .sf-elegida-fin').forEach(x => x.classList.remove('sf-elegida-insitu', 'sf-elegida-fin'));
     const b = c.querySelector('body');
     if (b) { b.classList.remove('sf-con-respuestas', 'sf-desde-disco'); if (!b.classList.length) b.removeAttribute('class'); }
   });
@@ -66,8 +89,60 @@
     return { t, clave: t.id || titulo, cuerpo: cuerpoDe(t), titulo, numero: m ? m[1] : '', nombre: m && titulo.endsWith(m[0]) ? limpio(titulo.slice(0, -m[0].length)) : titulo,
       recomendada: t.dataset.recomendada || '', opciones };
   }
-  const preguntas = abiertas.map(datosDe).filter(p => p.opciones.length);
+  // La sección de un elemento, con el nombre del índice del documento.
+  const seccionDe = t => {
+    const d = t.closest('details.seccion, section.seccion, section[id]');
+    if (!d) return '';
+    const enlace = d.id && document.querySelector('nav.menu a[href="#' + d.id + '"]');
+    const h = d.querySelector('.etiqueta, .seccion-titulo h2, h2');
+    const sinNumero = x => { const c = x.cloneNode(true); c.querySelectorAll('.seccion-numero').forEach(n => n.remove()); return c.textContent; };
+    return limpio(enlace ? enlace.textContent : h ? sinNumero(h) : '');
+  };
+  // Un punto pendiente: una pregunta sin opciones, que se contesta con texto libre (en «matiz»).
+  function datosPendiente(t) {
+    const c = t.cloneNode(true);
+    c.querySelectorAll('ul, ol, .sf-resp').forEach(x => x.remove());
+    const h = t.tagName === 'DETAILS' ? t.querySelector(':scope > summary') : t.tagName === 'H3' ? t : null;
+    const titulo = limpio((h || c).textContent) || 'Pendiente';
+    return { t, libre: true, clave: 'pendiente:' + titulo.slice(0, 100), cuerpo: titulo, titulo, numero: '', recomendada: '', opciones: [],
+      nombre: titulo.length > 120 ? titulo.slice(0, 118).replace(/\s+\S*$/, '') + '…' : titulo, seccion: seccionDe(t) };
+  }
+  const enOrden = (a, b) => (a.t.compareDocumentPosition(b.t) & 4 ? -1 : 1);
+  const preguntas = abiertas.map(datosDe).concat(puntos.map(datosPendiente));
+  // Cada opción en su sitio se suma a su pregunta (la ficha con ese id); sin ficha, la pregunta es solo la de su sitio.
+  // Una ficha ya decidida o separada no se contesta: sus opciones en su sitio, tampoco.
+  function opcionInsitu(el) {
+    const cab = el.tagName === 'DETAILS' ? el.querySelector(':scope > summary') : el.querySelector(':scope > .tarjeta-cabecera') || (/^H[1-6]$/.test(el.tagName) ? el : null);
+    let resumen = sinMarcas(cab ? cab.querySelector('.tarjeta-titulo') || cab : el);
+    if (resumen.length > 90) resumen = resumen.slice(0, 88).replace(/\s+\S*$/, '') + '…';
+    return { letra: el.dataset.opcion, el, cab, resumen: resumen.replace(/[.:;,]+$/, '') };
+  }
+  function enlazarInsitu(els) {
+    const tocadas = new Map();
+    for (const el of els) {
+      const id = el.dataset.pregunta, o = opcionInsitu(el);
+      if (!id || !o.letra) continue;
+      let p = preguntas.find(x => x.clave === id);
+      if (!p) {
+        const ficha = document.getElementById(id);
+        if (ficha && ficha.classList.contains('pregunta')) continue;
+        const titulo = limpio((el.dataset.titulo || '').replace(/_/g, ' ')) || seccionDe(el) || 'Pregunta';
+        p = { t: el, soloInsitu: true, clave: id, cuerpo: titulo, titulo, numero: (id.match(/^p(\d+)$/) || [])[1] || '', nombre: titulo,
+          recomendada: '', opciones: [], insitu: [] };
+        preguntas.push(p);
+      }
+      (p.insitu = p.insitu || []).push(o);
+      if (o.el.dataset.titulo && p.soloInsitu) p.titulo = p.nombre = p.cuerpo = limpio(o.el.dataset.titulo.replace(/_/g, ' '));
+      tocadas.set(p, (tocadas.get(p) || []).concat(o));
+    }
+    return tocadas;
+  }
+  enlazarInsitu(insitu);
+  for (let k = preguntas.length - 1; k >= 0; k--) { const p = preguntas[k]; if (!p.libre && !p.opciones.length && !(p.insitu || []).length) preguntas.splice(k, 1); }
+  preguntas.sort(enOrden);
   if (!preguntas.length) return;
+  // Contestada: con su opción elegida o, si es un pendiente, con algo escrito.
+  const hay = (p, r) => !!r && (p.libre ? !!(r.matiz || '').trim() : !!r.opcion);
   // Desde el disco no se contesta (decisión 434): ni controles, ni borrador, ni copiar. Solo cómo contestarla.
   if (!SF) {
     document.body.classList.add('sf-con-respuestas', 'sf-desde-disco');
@@ -88,17 +163,99 @@
   const de = p => borrador.preguntas[p.clave] || (borrador.preguntas[p.clave] = {});
   const igual = (a, b) => !!a && !!b && a.opcion === b.opcion && (a.matiz || '') === (b.matiz || '');
   // Pendiente: elegida y sin enviar, cambiada desde el envío o sin llegar (guardada aquí o no entregada).
-  const pendiente = p => { const r = borrador.preguntas[p.clave]; return !!(r && r.opcion) && (!igual(r, r.enviada) || r.estado === 'guardada' || r.estado === 'no-entregada'); };
+  const pendiente = p => { const r = borrador.preguntas[p.clave]; return hay(p, r) && (!igual(r, r.enviada) || r.estado === 'guardada' || r.estado === 'no-entregada'); };
   const estadoDe = p => {
     const r = borrador.preguntas[p.clave];
-    if (!r || !r.opcion) return '';
+    if (!hay(p, r)) return '';
     if (r.estado === 'guardada' && igual(r, r.intento)) return 'guardada';
     if (!igual(r, r.enviada)) return 'elegida';
     return r.estado === 'guardada' ? 'elegida' : r.estado || 'enviada';
   };
 
   // ── Las fichas ──
+  // Un pendiente: «Contestar» al final del punto abre el campo de la respuesta; su estado, al lado, cuando lo tiene.
+  function decorarPendiente(p) {
+    const caja = document.createElement('div');
+    caja.className = 'sf-pendiente sf-resp';
+    caja.innerHTML = '<div class="sf-pendiente-fila"><button type="button" class="sf-contestar" aria-expanded="false">Contestar</button>' +
+      '<span class="estado-pregunta sf-estado" aria-live="polite"></span></div>' +
+      '<label class="sf-matiz" hidden>Tu respuesta<textarea rows="2" placeholder="Lo que quieras decir de este punto"></textarea></label>' +
+      '<div class="sf-pie-ficha" hidden><button type="button" class="sf-quitar">Quitar la respuesta</button><span class="sf-nota-ficha"></span></div>';
+    const t = p.t;
+    if (t.tagName === 'H3') { let fin = t; while (fin.nextElementSibling && !/^H[23]$/.test(fin.nextElementSibling.tagName)) fin = fin.nextElementSibling; fin.after(caja); }
+    else t.appendChild(caja);
+    p.marca = caja.querySelector('.sf-estado'); p.area = caja.querySelector('textarea'); p.pie = caja.querySelector('.sf-pie-ficha');
+    const campo = caja.querySelector('.sf-matiz'), boton = caja.querySelector('.sf-contestar');
+    p.abrir = (si = true) => { campo.hidden = p.pie.hidden = !si; boton.setAttribute('aria-expanded', String(si)); boton.textContent = si ? 'Cerrar' : 'Contestar'; };
+    boton.setAttribute('aria-label', 'Contestar el pendiente «' + p.nombre + '»');
+    boton.addEventListener('click', () => { const si = campo.hidden; p.abrir(si); if (si) p.area.focus(); });
+    p.area.name = 'pendiente-' + preguntas.indexOf(p);
+    p.area.addEventListener('input', () => { const r = de(p); r.matiz = p.area.value; guardar(); pintar(); });
+    p.pie.querySelector('.sf-quitar').addEventListener('click', () => { const r = de(p); r.matiz = ''; p.area.value = ''; guardar(); pintar(); });
+    const r = borrador.preguntas[p.clave];
+    if (r && r.matiz) { p.area.value = r.matiz; p.abrir(); }
+  }
+  // Las opciones en su sitio: «Elegir esta» en la cabecera de cada una (o al pie, si no tiene) y, junto a la elegida,
+  // el matiz y «Quitar la elección». Con ficha, el estado va en la ficha; sin ella, al lado del primer botón.
+  function finDe(el) {
+    if (!/^H[1-6]$/.test(el.tagName)) return el;
+    const nivel = +el.tagName[1];
+    let fin = el;
+    // Lo suyo llega hasta el siguiente título de su nivel o más alto, o hasta un bloque del catálogo u otra opción.
+    const corta = x => (/^H[1-6]$/.test(x.tagName) && +x.tagName[1] <= nivel) || x.matches('.tarjetas, .fichas, .columnas, hr, [data-pregunta], .sf-caja-insitu');
+    while (fin.nextElementSibling && !corta(fin.nextElementSibling)) fin = fin.nextElementSibling;
+    return fin;
+  }
+  // Los elementos de una opción: el bloque, o el título y lo suyo.
+  function bloqueDe(el) {
+    if (!/^H[1-6]$/.test(el.tagName)) return [el];
+    const fin = finDe(el), out = [el];
+    for (let x = el; x !== fin; ) { x = x.nextElementSibling; out.push(x); }
+    return out;
+  }
+  function decorarInsitu(p, lista) {
+    for (const o of lista) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'sf-elegir sf-elegir-insitu sf-resp';
+      b.textContent = 'Elegir esta';
+      b.setAttribute('aria-label', 'Elegir la opción ' + o.letra + ' en «' + p.titulo + '»');
+      b.addEventListener('click', ev => { ev.preventDefault(); ev.stopPropagation(); elegir(p, o.letra); });
+      if (o.cab) o.cab.appendChild(b);
+      else { const pie = document.createElement('div'); pie.className = 'sf-pie-insitu sf-resp'; pie.appendChild(b); o.el.appendChild(pie); }
+      o.boton = b;
+      if (p.soloInsitu && !p.marca) {
+        const marca = document.createElement('span');
+        marca.className = 'estado-pregunta sf-estado sf-resp'; marca.setAttribute('aria-live', 'polite');
+        b.after(marca); p.marca = marca;
+      }
+    }
+    if (p.caja) return;
+    const caja = document.createElement('div');
+    caja.className = 'sf-caja-insitu sf-resp'; caja.hidden = true;
+    caja.innerHTML = '<label class="sf-matiz">Matiz (opcional)<textarea rows="2" placeholder="Lo que quieras añadir a lo que eliges"></textarea></label>' +
+      '<div class="sf-pie-ficha"><button type="button" class="sf-quitar">Quitar la elección</button><span class="sf-nota-ficha"></span></div>';
+    const area = caja.querySelector('textarea');
+    area.name = 'matiz-insitu-' + (p.clave || preguntas.indexOf(p));
+    area.addEventListener('input', () => { const r = de(p); r.matiz = area.value; guardar(); pintar(); });
+    caja.querySelector('.sf-quitar').addEventListener('click', () => { const r = de(p); delete r.opcion; r.matiz = ''; guardar(); pintar(); });
+    p.caja = caja; p.areaInsitu = area;
+    if (p.soloInsitu) { p.pie = caja.querySelector('.sf-pie-ficha'); p.area = area; }
+    const r = borrador.preguntas[p.clave];
+    if (r && r.matiz) area.value = r.matiz;
+  }
+  // La caja del matiz va junto a la opción elegida: dentro de una tarjeta o un bloque, al final; tras un título, al final de lo suyo.
+  function colocarCaja(p, o) {
+    const el = o.el;
+    if (/^H[1-6]$/.test(el.tagName)) { const fin = finDe(el); if (fin.nextElementSibling !== p.caja) fin.after(p.caja); }
+    else { const dentro = el.querySelector(':scope > .tarjeta-cuerpo') || el; if (p.caja.parentElement !== dentro || dentro.lastElementChild !== p.caja) dentro.appendChild(p.caja); }
+  }
   function decorar(p) {
+    if (p.libre) return decorarPendiente(p);
+    if (p.soloInsitu) return decorarInsitu(p, p.insitu);
+    decorarFicha(p);
+    if ((p.insitu || []).length) decorarInsitu(p, p.insitu);
+  }
+  function decorarFicha(p) {
     const t = p.t;
     t.classList.add('sf-con-estado');
     const cab = t.querySelector('.tarjeta-cabecera');
@@ -120,8 +277,8 @@
         elegir(p, o.letra, true);
       });
     }
-    const ultima = p.opciones[p.opciones.length - 1].dd;
-    const dl = ultima.closest('dl');
+    const ultima = p.opciones.length ? p.opciones[p.opciones.length - 1].dd : null;
+    const dl = ultima && ultima.closest('dl');
     const matiz = document.createElement('label');
     matiz.className = 'sf-matiz sf-resp';
     matiz.innerHTML = 'Matiz (opcional)<textarea rows="2" placeholder="Lo que quieras añadir a lo que eliges"></textarea>';
@@ -132,7 +289,8 @@
     pie.className = 'sf-pie-ficha sf-resp';
     pie.innerHTML = '<button type="button" class="sf-quitar">Quitar la elección</button><span class="sf-nota-ficha"></span>';
     pie.querySelector('.sf-quitar').addEventListener('click', () => { const r = de(p); delete r.opcion; r.matiz = ''; area.value = ''; guardar(); pintar(); });
-    (dl || ultima).after(matiz, pie);
+    if (dl || ultima) (dl || ultima).after(matiz, pie);
+    else (t.querySelector('.tarjeta-cuerpo') || t).append(matiz, pie);
     p.area = area; p.pie = pie;
     const r = borrador.preguntas[p.clave];
     if (r && r.matiz) area.value = r.matiz;
@@ -156,8 +314,9 @@
     const nombre = limpio(m && m.length === 3 ? m[1] : tituloDe(t)) || 'Pregunta ' + (i + 1);
     return { numero: m ? m[m.length - 1] : String(i + 1), nombre: nombre.length > 46 ? nombre.slice(0, 44).replace(/\s+\S*$/, '') + '…' : nombre };
   }
-  function irA(t) {
+  function irA(t, p) {
     for (let d = t; d; d = d.parentElement && d.parentElement.closest('details')) if (d.tagName === 'DETAILS') d.open = true;
+    if (p && p.libre && p.abrir) { p.abrir(); setTimeout(() => p.area.focus({ preventScroll: true }), 0); }
     t.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     const h = t.querySelector('.tarjeta-titulo');
     if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
@@ -168,25 +327,21 @@
     if (!listaEl) return;
     const abiertas = new Map(preguntas.map(p => [p.t, p]));
     listaEl.replaceChildren();
-    // La sección de cada pregunta, con el nombre del índice del documento; con más de una, un rótulo antes de sus preguntas.
-    const seccionDe = t => {
-      const d = t.closest('details.seccion, section.seccion, section[id]');
-      if (!d) return '';
-      const enlace = d.id && document.querySelector('nav.menu a[href="#' + d.id + '"]');
-      const h = d.querySelector('.etiqueta, .seccion-titulo h2, h2');
-      return limpio(enlace ? enlace.textContent : h ? h.textContent : '');
-    };
-    const secciones = tarjetas.map(seccionDe);
+    // Las preguntas y los pendientes, en el orden del documento; con más de una sección, un rótulo antes de cada una.
+    const elementos = tarjetas.concat(preguntas.filter(p => p.libre || p.soloInsitu).map(p => p.t))
+      .sort((a, b) => (a.compareDocumentPosition(b) & 4 ? -1 : 1));
+    const secciones = elementos.map(seccionDe);
     const variasSecciones = new Set(secciones).size > 1;
     let ultimaSeccion = null;
-    tarjetas.forEach((t, i) => {
+    elementos.forEach((t, i) => {
       if (variasSecciones && secciones[i] !== ultimaSeccion) {
         ultimaSeccion = secciones[i];
         const rotulo = document.createElement('li');
         rotulo.className = 'sf-lista-seccion'; rotulo.textContent = ultimaSeccion || 'Otras';
         listaEl.appendChild(rotulo);
       }
-      const c = corto(t, i), p = abiertas.get(t);
+      const p = abiertas.get(t);
+      const c = p && (p.libre || p.soloInsitu) ? { numero: p.numero, nombre: p.titulo.length > 46 ? p.titulo.slice(0, 44).replace(/\s+\S*$/, '') + '…' : p.titulo } : corto(t, tarjetas.indexOf(t));
       let estado, texto;
       if (p && SF) { estado = estadoDe(p) || 'abierta'; texto = estado === 'abierta' ? 'Sin contestar' : ESTADOS[estado]; }
       else if (p) { estado = 'abierta'; texto = 'Sin contestar'; }
@@ -194,11 +349,12 @@
       const li = document.createElement('li');
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'sf-ir';
-      b.setAttribute('aria-label', 'Ir a la pregunta ' + c.numero + ': ' + c.nombre + '. ' + texto);
+      b.setAttribute('aria-label', (p && p.libre ? 'Ir al pendiente: ' : 'Ir a la pregunta ' + c.numero + ': ') + c.nombre + '. ' + texto);
+      if (p && p.libre) b.classList.add('sf-ir-pendiente');
       b.innerHTML = '<span class="sf-ir-num"></span><span class="sf-ir-nombre"></span><span class="estado-pregunta sf-estado sf-ir-estado"></span>';
       b.children[0].textContent = c.numero; b.children[1].textContent = c.nombre;
       b.children[2].textContent = texto; b.children[2].classList.add(estado);
-      b.addEventListener('click', () => irA(t));
+      b.addEventListener('click', () => irA(t, p));
       li.appendChild(b); listaEl.appendChild(li);
     });
   }
@@ -250,7 +406,20 @@
     for (const p of preguntas) {
       const r = borrador.preguntas[p.clave] || {};
       const estado = estadoDe(p);
-      p.t.classList.toggle('sf-elegida', !!r.opcion);
+      if (!p.libre && !p.soloInsitu) p.t.classList.toggle('sf-elegida', !!r.opcion);
+      for (const o of p.insitu || []) {
+        const si = r.opcion === o.letra;
+        bloqueDe(o.el).forEach((x, i, todos) => { x.classList.toggle('sf-elegida-insitu', si); x.classList.toggle('sf-elegida-fin', si && i === todos.length - 1); });
+        if (o.boton) { o.boton.setAttribute('aria-pressed', String(si)); o.boton.textContent = si ? 'Elegida' : 'Elegir esta'; }
+      }
+      if (p.caja) {
+        const o = (p.insitu || []).find(x => x.letra === r.opcion);
+        p.caja.hidden = !o;
+        if (o) colocarCaja(p, o);
+        if (document.activeElement !== p.areaInsitu && p.areaInsitu.value !== (r.matiz || '')) p.areaInsitu.value = r.matiz || '';
+        if (p.area && p.area !== p.areaInsitu && document.activeElement !== p.area && p.area.value !== (r.matiz || '')) p.area.value = r.matiz || '';
+        const q = p.caja.querySelector('.sf-quitar'); if (q) q.hidden = !r.opcion;
+      }
       for (const o of p.opciones) {
         const si = r.opcion === o.letra;
         o.dt.classList.toggle('sf-marcada', si); o.dd.classList.toggle('sf-marcada', si);
@@ -258,10 +427,12 @@
         o.boton.textContent = si ? 'Elegida ' + o.letra : 'Elegir ' + o.letra;
       }
       p.marca.className = 'estado-pregunta sf-estado sf-resp' + (estado ? ' ' + estado : ' abierta');
-      p.marca.textContent = estado ? ESTADOS[estado] + ' · ' + r.opcion : 'Sin contestar';
-      p.pie.querySelector('.sf-quitar').hidden = !r.opcion;
-      const nota = p.cambiada ? 'Esta pregunta ha cambiado en la versión nueva del documento: mírala antes de enviar.'
-        : r.enviada && r.opcion && !igual(r, r.enviada) ? 'Cambiada desde que la enviaste (' + r.enviada.opcion + '): se manda de nuevo y vale la última.' : '';
+      p.marca.textContent = estado ? ESTADOS[estado] + (p.libre ? '' : ' · ' + r.opcion) : 'Sin contestar';
+      if (p.libre) p.marca.hidden = !estado;
+      p.pie.querySelector('.sf-quitar').hidden = !hay(p, r);
+      const nota = p.cambiada ? (p.libre ? 'Este punto ha cambiado en la versión nueva del documento: míralo antes de enviar.'
+        : 'Esta pregunta ha cambiado en la versión nueva del documento: mírala antes de enviar.')
+        : r.enviada && hay(p, r) && !igual(r, r.enviada) ? 'Cambiada desde que la enviaste' + (p.libre ? '' : ' (' + r.enviada.opcion + ')') + ': se manda de nuevo y vale la última.' : '';
       const notaEl = p.pie.querySelector('.sf-nota-ficha');
       notaEl.textContent = nota; notaEl.className = 'sf-nota-ficha' + (nota ? ' sf-cambiada' : '');
       if (pendiente(p)) elegidas++;
@@ -282,7 +453,7 @@
     enviarB.hidden = estadoConexion !== 'conectada';
     // «Copiar las respuestas» solo hace falta sin conexión (o con la página desconectada): conectada, se oculta.
     copiarB.hidden = estadoConexion === 'conectada';
-    copiarB.disabled = !preguntas.some(p => (borrador.preguntas[p.clave] || {}).opcion);
+    copiarB.disabled = !preguntas.some(p => hay(p, borrador.preguntas[p.clave]));
   }
 
   // ── El mensaje ──
@@ -292,14 +463,19 @@
     const lineas = ['Respuestas al documento «' + (meta.titulo || document.title) + '»' + (datos ? ' (' + datos + ')' : '') + ', enviadas desde la página:', ''];
     for (const p of lista) {
       const r = borrador.preguntas[p.clave];
-      const o = p.opciones.find(x => x.letra === r.opcion);
+      if (p.libre) {
+        lineas.push('- Pendiente «' + p.nombre.replace(/[.:;,]+$/, '') + '»' + (p.seccion ? ' (sección «' + p.seccion + '»)' : '') + ': «' + limpio(r.matiz) + '».' +
+          (r.enviada && !igual(r, r.enviada) ? ' Cambia la que envié antes.' : ''));
+        continue;
+      }
+      const o = p.opciones.find(x => x.letra === r.opcion) || (p.insitu || []).find(x => x.letra === r.opcion);
       let l = '- ' + p.nombre + (p.numero ? ' (pregunta ' + p.numero + ')' : '') + ': ' + r.opcion +
         (r.opcion === p.recomendada ? ', la recomendada' : '') + (o && o.resumen ? ' (' + o.resumen + ')' : '') + '.';
       if (r.matiz && r.matiz.trim()) l += ' Matiz: «' + limpio(r.matiz) + '».';
       if (r.enviada && r.enviada.opcion && !igual(r, r.enviada)) l += ' Cambia la que envié antes (' + r.enviada.opcion + ').';
       lineas.push(l);
     }
-    const sin = preguntas.filter(p => !(borrador.preguntas[p.clave] || {}).opcion);
+    const sin = preguntas.filter(p => !p.libre && !(borrador.preguntas[p.clave] || {}).opcion);
     if (sin.length) lineas.push('- Sin responder: ' + sin.map(p => p.nombre + (p.numero ? ' (pregunta ' + p.numero + ')' : '')).join(', ') + '.');
     lineas.push('');
     if (meta.huella) lineas.push('Contestadas sobre ' + (meta.version ? 'la versión ' + meta.version : 'el documento') + ' generada de ' + (meta.fuente || 'su .md') + ' con la huella ' + meta.huella + '.');
@@ -309,7 +485,7 @@
   }
 
   async function copiar() {
-    const lista = preguntas.filter(p => (borrador.preguntas[p.clave] || {}).opcion);
+    const lista = preguntas.filter(p => hay(p, borrador.preguntas[p.clave]));
     const texto = mensaje(lista);
     let ok = false;
     try { await navigator.clipboard.writeText(texto); ok = true; } catch (_) {
@@ -333,7 +509,7 @@
     clearTimeout(reintento);
     const cuerpo = { texto: mensaje(lista), documento: meta.titulo || document.title, ruta: SF.ruta, version: meta.version || '',
       huella: meta.huella || '', kit: VERSION,
-      respuestas: lista.map(p => { const r = borrador.preguntas[p.clave]; return { pregunta: p.clave, numero: p.numero, titulo: p.titulo, opcion: r.opcion, matiz: r.matiz || '', recomendada: p.recomendada }; }) };
+      respuestas: lista.map(p => { const r = borrador.preguntas[p.clave]; return { pregunta: p.clave, numero: p.numero, titulo: p.titulo, opcion: r.opcion || '', matiz: r.matiz || '', recomendada: p.recomendada, libre: !!p.libre }; }) };
     let r = null, datos = {};
     try {
       r = await fetch(SF.api + 'respuestas', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-SF-Token': SF.token, 'X-SF-N': String(numero + 1) },
@@ -422,7 +598,18 @@
         if (vieja && (vieja.cuerpo !== p.cuerpo || vieja.titulo !== p.titulo)) p.cambiada = true;
         preguntas.push(p); decorar(p);
       });
-      preguntas.sort((a, b) => (a.t.compareDocumentPosition(b.t) & 4 ? -1 : 1));
+      for (const p of preguntas) if (p.insitu) p.insitu = p.insitu.filter(o => document.contains(o.el));
+      for (const [p, lista] of enlazarInsitu(insituDe(nueva))) { if (!p.caja && !p.soloInsitu && !p.area) continue; decorarInsitu(p, lista); }
+      for (let k = preguntas.length - 1; k >= 0; k--) if (preguntas[k].soloInsitu && !preguntas[k].insitu.length) preguntas.splice(k, 1);
+      for (const t of puntosDe(nueva)) {
+        const p = datosPendiente(t);
+        const vieja = (viejas || []).find(v => v.clave === p.clave);
+        if (vieja && vieja.cuerpo !== p.cuerpo) p.cambiada = true;
+        preguntas.push(p); decorar(p);
+      }
+      const vivas = new Set(preguntas.map(p => p.clave));
+      for (const k of Object.keys(borrador.preguntas)) if (k.startsWith('pendiente:') && !vivas.has(k)) delete borrador.preguntas[k];
+      preguntas.sort(enOrden);
       guardar(); pintar();
     },
   });

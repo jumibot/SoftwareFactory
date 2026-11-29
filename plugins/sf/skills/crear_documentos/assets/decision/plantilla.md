@@ -2,8 +2,6 @@
 tipo: Página de decisión
 version: 1
 estado: Para decidir
-destino: proyecto
-herramientas: ninguna
 menu: no
 al-responder: Aplica la opción elegida y registra la decisión, si es una.
 ---

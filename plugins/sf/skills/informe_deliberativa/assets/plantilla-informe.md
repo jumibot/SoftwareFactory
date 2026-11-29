@@ -17,25 +17,18 @@ pie: Informe de la tarea «<título>» (<N>). Parte de <decisiones, documentos y
 
 <Qué se propone y en qué se apoya, en dos o tres párrafos cortos.>
 
-<Cuántas preguntas quedan y dónde.>
-
-[Ver las preguntas](#por-decidir){: .salto}
+<Cuántas preguntas quedan. Cada una está junto a lo que pregunta; «Preguntas» de la barra las reúne.>
 
 ## <Análisis> | <Qué se estudió y qué se propone> | <Menú> {#analisis}
 
 <Primero lo que se propone; después, lo que lo sostiene y sus límites.>
 
-## Decidido | Lo que ya está decidido | Decidido {#decidido}
+### <Lo que plantea la pregunta 1>
 
-| Nº | Decisión | Qué fija aquí |
-| --- | --- | --- |
-| <nnn> | <Título de la decisión> | <Qué fija en esta tarea> |
+<El apartado del análisis que lleva a la pregunta. Si sus opciones se ven (dos esquemas, dos textos), cada una en su
+apartado con {: data-pregunta="p1" data-opcion="A"}, para elegirla en su sitio.>
 
-## Por decidir | Lo que queda por decidir | Por decidir {#por-decidir}
-
-<Cuántas preguntas, numeradas por importancia.>
-
-::: preguntas 2 plegables
+::: preguntas 1
 
 ### 1 · <Qué hay que decidir> {recomendada=A} {: #p1}
 
@@ -51,6 +44,12 @@ Recomendación
 :   **A.** <Por qué, en una frase.>
 
 :::
+
+## Decidido | Lo que ya está decidido | Decidido {#decidido}
+
+| Nº | Decisión | Qué fija aquí |
+| --- | --- | --- |
+| <nnn> | <Título de la decisión> | <Qué fija en esta tarea> |
 
 ## Separar | Las separaciones propuestas | Separar {#separar}
 

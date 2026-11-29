@@ -142,7 +142,7 @@ def numero_tarea(datos: dict) -> str:
     return (m.group(1) if m and m.groups() else m.group(0)) if m else ""
 
 
-OPCIONES_TARJETA = {"color", "icono"}
+OPCIONES_TARJETA = {"color", "icono", "pregunta", "opcion", "titulo"}
 
 # «::: preguntas»: cada tarjeta es una pregunta con opciones («Opción A» / «:   …»), recomendación y estado.
 ESTADOS = {"abierta": "Abierta", "decidida": "Decidida", "separada": "Separada"}
@@ -214,6 +214,12 @@ def tarjeta(clase: str, piezas: list, plegable: bool, pregunta: bool = False) ->
     if pregunta:
         extra, datos, marca = opciones_pregunta(opciones, texto)
         clases += extra
+    elif "pregunta" in opciones or "opcion" in opciones:
+        # Una tarjeta que es una opción de una pregunta, para elegirla en su sitio (respuestas.js).
+        if not ("pregunta" in opciones and "opcion" in opciones):
+            sys.exit(f"Una tarjeta opción lleva «pregunta=…» y «opcion=…» a la vez: «{texto}».")
+        datos = "".join(f' data-{k}="{esc(opciones[k].replace("_", " ") if k == "titulo" else opciones[k])}"'
+                        for k in ("pregunta", "opcion", "titulo") if k in opciones)
     icono = opciones.get("icono")
     if icono and icono not in ICONOS:
         sys.exit(f"Icono de tarjeta desconocido: «{icono}». Posibles: {', '.join(ICONOS)}.")
@@ -474,15 +480,17 @@ def plegar_subsecciones(cuerpo: str) -> str:
         m = re.match(rf"<{nivel}([^>]*)>(.*)</{nivel}>", cuerpo[ini:fin], re.S)
         ident = re.search(r'\bid="([^"]+)"', m.group(1))
         ident = ident.group(1) if ident else id_calculado(m.group(2))
+        # Una opción en su sitio ({: data-pregunta="p7" data-opcion="A"}) sigue siéndolo en su subsección plegable.
+        datos = "".join(f' {a}' for a in re.findall(r'\bdata-(?:pregunta|opcion|titulo)="[^"]*"', m.group(1)))
         # Un ### cierra la subsección abierta y su detalle; un ####, solo el detalle.
         while abiertos and (nivel == "h3" or abiertos[-1] == 4):
             out.append("</details>")
             abiertos.pop()
         if nivel == "h3":
-            out.append(f'<details id="{ident}" class="subseccion" open><summary class="subseccion-summary">{m.group(2)}</summary>')
+            out.append(f'<details id="{ident}"{datos} class="subseccion" open><summary class="subseccion-summary">{m.group(2)}</summary>')
             abiertos.append(3)
         else:
-            out.append(f'<details id="{ident}" class="subsubseccion"><summary class="subsubseccion-summary">{m.group(2)}</summary>')
+            out.append(f'<details id="{ident}"{datos} class="subsubseccion"><summary class="subsubseccion-summary">{m.group(2)}</summary>')
             abiertos.append(4)
         out.append(cuerpo[fin:titulos[i + 1][0] if i + 1 < len(titulos) else len(cuerpo)])
     out += ["</details>"] * len(abiertos)
@@ -586,7 +594,42 @@ def cabecera_seccion(linea: str) -> tuple[str, str, str, str]:
     return etiqueta, titulo, menu, ident or slug(titulo)
 
 
+# Una sección de pendientes («Pendiente», «Pendientes», «Por decidir», «Lo que queda por decidir»…, en la etiqueta o
+# en el título) lleva la clase «pendientes»: cada punto suyo (cada ### o, sin ###, cada elemento de sus listas) sale en
+# «Preguntas» de la barra y se contesta con texto libre (respuestas.js). Si ya lleva «::: preguntas», son ellas.
+RE_TITULO_PENDIENTES = re.compile(r"^(pendientes?|por decidir|lo que queda por decidir|queda por decidir)\b", re.I)
+RE_PREGUNTA = re.compile(r'class="tarjeta[^"]*\bpregunta\b')
+RE_INSITU = re.compile(r'\sdata-pregunta="[^"]+"[^>]*\sdata-opcion="|\sdata-opcion="[^"]+"[^>]*\sdata-pregunta="')
+RE_PENDIENTES = re.compile(r'<details class="seccion\b[^"]*\bpendientes\b')
+
+
+def titulo_de_pendientes(etiqueta: str, titulo: str) -> bool:
+    return any(RE_TITULO_PENDIENTES.match(re.sub(r"<[^>]+>", "", x).strip()) for x in (etiqueta, titulo) if x)
+
+
+def es_de_pendientes(etiqueta: str, titulo: str, cuerpo: str) -> bool:
+    return titulo_de_pendientes(etiqueta, titulo) and not RE_PREGUNTA.search(cuerpo)
+
+
+def separar_listas(md: str) -> str:
+    """Una lista pegada a la línea de antes («Lo más inmediato:» y debajo «- …») es una lista, como en GitHub, y no
+    un párrafo con guiones: se le pone delante la línea en blanco. Solo en las secciones de pendientes, cuyos puntos
+    salen en «Preguntas»; fuera del código y sin tocar lo que ya es lista, sangría, tabla, cita, campo o HTML."""
+    out, en_codigo, antes = [], False, ""
+    for linea in md.split("\n"):
+        if linea.lstrip().startswith(("```", "~~~")):
+            en_codigo = not en_codigo
+        elif (not en_codigo and re.match(r"[-*+] \S", linea) and antes.strip() and not antes[0].isspace()
+              and not re.match(r"([-*+]|\d+[.)])\s|[|>:<#]", antes)):
+            out.append("")
+        out.append(linea)
+        antes = linea
+    return "\n".join(out)
+
+
 def seccion(n: int, etiqueta: str, titulo: str, ident: str, cuerpo_md: str, estilo: dict | None = None) -> str:
+    if titulo_de_pendientes(etiqueta, titulo):
+        cuerpo_md = separar_listas(cuerpo_md)
     cuerpo = resaltar(recuadros(a_html(cuerpo_md)))
     # El primer párrafo sin clase de la sección es la entradilla.
     cuerpo = re.sub(r"^\s*<p>", '<p class="entradilla">', cuerpo, count=1)
@@ -608,6 +651,7 @@ def seccion(n: int, etiqueta: str, titulo: str, ident: str, cuerpo_md: str, esti
                            f'<h2><span class="seccion-numero">{n:02d}</span> {titulo}</h2>')
     # Con una serie de colores en el estilo, cada sección toma el suyo (las variables de .bloque-N).
     serie = " bloque-" + str(n) if estilo and estilo.get("colores", {}).get("serie") else ""
+    serie += " pendientes" if es_de_pendientes(etiqueta, titulo, cuerpo) else ""
     return (f'<details class="seccion{serie}" id="{ident}"{abierta}><summary class="{clase}">{cabecera}</summary>'
             f'<div class="seccion-cuerpo">{cuerpo}</div></details>')
 
@@ -689,10 +733,10 @@ def cargar_perfil(ruta: str | None) -> dict:
     if not r.is_file():
         sys.exit(f"No encuentro el perfil del tipo de documento: {r}")
     perfil = json.loads(r.read_text(encoding="utf-8"))
-    malas = set(perfil) - {"tipo", "recursos", "css", "js", "descripcion", "subsecciones", "anclas"}
+    malas = set(perfil) - {"tipo", "recursos", "css", "js", "descripcion", "subsecciones", "anclas", "destino", "herramientas"}
     if malas:
         sys.exit(f"{r} usa claves desconocidas: {', '.join(sorted(malas))}. "
-                 "Posibles: tipo, recursos, css, js, descripcion, subsecciones, anclas.")
+                 "Posibles: tipo, recursos, css, js, descripcion, subsecciones, anclas, destino, herramientas.")
     for clave, posibles in (("subsecciones", ("no", "plegables")), ("anclas", ("con-tildes", "sin-tildes"))):
         if perfil.get(clave, posibles[0]) not in posibles:
             sys.exit(f"{r}: «{clave}» no válido: «{perfil[clave]}». Posibles: {', '.join(posibles)}.")
@@ -965,23 +1009,30 @@ def main():
     # «Respuestas», para que su herramienta salga encima en la columna lateral.
     css_respuestas = ""
     css_comentarios = ""
-    if RE_ABIERTA.search(cuerpo) or secciones:
+    contestable = RE_ABIERTA.search(cuerpo) or RE_PENDIENTES.search(cuerpo) or RE_INSITU.search(cuerpo)
+    if contestable or secciones:
         js += "\n" + datos_respuestas(nombre, tipo, datos, src, perfil)
     if secciones:
         css_comentarios = "\n  " + bloque_kit(COMENTARIOS_CSS) + "\n  " + bloque_kit(ACTUALIZAR_CSS)
         js += "\n" + bloque_kit(COMENTARIOS_JS)
-    if RE_ABIERTA.search(cuerpo):
+    if contestable:
         css_respuestas = "\n  " + bloque_kit(RESPUESTAS_CSS)
         js += "\n" + bloque_kit(RESPUESTAS_JS)
     # Lo propio del tipo de documento (perfil.json): después de lo común, antes de lo del proyecto.
     css_tipo = "".join("\n  " + bloque_propio(perfil["_carpeta"] / x) for x in perfil.get("css", []))
     js += "".join("\n" + bloque_propio(perfil["_carpeta"] / x) for x in perfil.get("js", []))
     # Si falta el destino o las herramientas, herramientas_activas se detiene con las opciones: no se elige por el autor.
-    # Orden: la orden, la cabecera del .md, el estilo del proyecto (lectura) y identidad.json.
+    # Orden: la orden, la cabecera del .md, el perfil del tipo (la página de decisión trae los suyos), el estilo del
+    # proyecto (lectura) y identidad.json.
     lectura = (estilo or {}).get("lectura", {})
-    destino = args.destino or datos.get("destino", lectura.get("destino", identidad.get("destino")))
-    activas = herramientas_activas(args.herramientas or datos.get("herramientas", lectura.get("herramientas",
-                                                                                              identidad.get("herramientas"))), destino)
+    destino = args.destino or datos.get("destino", perfil.get("destino", lectura.get("destino", identidad.get("destino"))))
+    activas = herramientas_activas(args.herramientas or datos.get("herramientas", perfil.get("herramientas", lectura.get(
+        "herramientas", identidad.get("herramientas")))), destino)
+    # Toda página con algo que contestar (preguntas, pendientes u opciones en su sitio) lleva la barra con «Preguntas»,
+    # aunque diga «herramientas: ninguna» (decisión del propietario, tarea 508): entonces, solo esa. Sin nada que
+    # contestar, se respeta al autor.
+    if contestable and activas == "ninguna":
+        activas = "respuestas"
     pie_texto = datos.get("pie", "")
     url_fuentes = tema["tipografias"]["url"]
     fuentes = ('  <link rel="preconnect" href="https://fonts.googleapis.com">\n'

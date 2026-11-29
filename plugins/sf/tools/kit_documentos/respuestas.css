@@ -6,15 +6,15 @@
 .pregunta.abierta dt.opcion.sf-marcada, .pregunta.abierta dd.opcion.sf-marcada {
   border-left: 4px solid var(--tinta-oscura); padding-left: .75rem; background: var(--fondo); }
 .pregunta.abierta dd.opcion.sf-marcada { border-radius: 0 0 6px 0; }
-.sf-elegir, .sf-barra button, .sf-quitar { font: inherit; font-size: .8125rem; font-weight: 700; line-height: 1.2; cursor: pointer;
+.sf-elegir, .sf-barra button, .sf-quitar, .sf-contestar { font: inherit; font-size: .8125rem; font-weight: 700; line-height: 1.2; cursor: pointer;
   border: 1.5px solid var(--primario); border-radius: var(--esquinas, 6px); background: var(--superficie); color: var(--tinta-oscura);
   padding: .3rem .65rem; }
 .sf-elegir { margin-left: auto; }
-.sf-elegir:hover, .sf-quitar:hover, .sf-barra button:not(:disabled):hover {
+.sf-elegir:hover, .sf-quitar:hover, .sf-contestar:hover, .sf-barra button:not(:disabled):hover {
   background: var(--fondo); border-color: var(--tinta-oscura); color: var(--tinta-oscura); }
 .sf-elegir[aria-pressed="true"], .sf-elegir[aria-pressed="true"]:hover {
   background: var(--tinta-oscura); border-color: var(--tinta-oscura); color: var(--superficie); }
-.sf-elegir:focus-visible, .sf-barra button:focus-visible, .sf-quitar:focus-visible, .sf-matiz textarea:focus-visible {
+.sf-elegir:focus-visible, .sf-contestar:focus-visible, .sf-barra button:focus-visible, .sf-quitar:focus-visible, .sf-matiz textarea:focus-visible {
   outline: 3px solid var(--acento); outline-offset: 2px; }
 .sf-matiz { display: block; margin: .9rem 0 .2rem; font-size: .875rem; font-weight: 700; color: var(--texto-suave); }
 .sf-matiz textarea { display: block; box-sizing: border-box; width: 100%; margin-top: .3rem; padding: .5rem .6rem; font: inherit;
@@ -32,6 +32,21 @@
   background: var(--fondo-medio, var(--fondo)); color: var(--tinta-oscura); border: 1.5px solid var(--primario); }
 .estado-pregunta.sf-estado.enviada, .estado-pregunta.sf-estado.en-el-chat { background: var(--primario); color: var(--sobre-primario, #fff); border: 1.5px solid var(--primario); }
 .estado-pregunta.sf-estado.no-entregada { background: var(--superficie); color: var(--error, #b42318); border: 1.5px solid var(--error, #b42318); }
+/* Un punto pendiente (lo de una sección «Pendiente» o «Por decidir»): «Contestar» abre su campo de texto libre. */
+.sf-pendiente { margin: .35rem 0 .7rem; }
+.sf-pendiente-fila { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.sf-contestar { font-weight: 600; padding: .2rem .6rem; }
+.sf-contestar[aria-expanded="true"] { border-color: var(--borde); }
+.sf-pendiente .sf-matiz { margin-top: .5rem; }
+.sf-pendiente [hidden] { display: none !important; }
+.sf-desde-disco .sf-pendiente { display: none; }
+/* Una opción en su sitio (data-pregunta y data-opcion): «Elegir esta» en su cabecera o al pie; la elegida, marcada allí. */
+.sf-elegir-insitu { margin-left: .75rem; vertical-align: middle; }
+.sf-pie-insitu { display: flex; justify-content: flex-end; margin-top: .5rem; }
+.sf-elegida-insitu { border-left: 4px solid var(--tinta-oscura); padding-left: .75rem; margin-left: -1rem; }
+.sf-caja-insitu { padding-left: .75rem; }
+.sf-caja-insitu { margin: .6rem 0 1rem; }
+.sf-caja-insitu[hidden], .sf-caja-insitu [hidden] { display: none !important; }
 /* La barra fija: el estado, los avisos y los botones. */
 .sf-barra { position: fixed; z-index: 40; left: 50%; bottom: 1rem; transform: translateX(-50%); box-sizing: border-box;
   width: min(46rem, calc(100vw - 2rem)); display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; padding: .7rem .9rem;
@@ -57,14 +72,16 @@
 .sf-lista button.sf-ir { display: grid; grid-template-columns: 1.6rem 1fr auto; align-items: center; gap: .5rem; width: 100%; text-align: left; font-weight: 400;
   background: var(--superficie); color: var(--texto); border: 1px solid var(--borde); padding: .4rem .5rem; }
 .sf-lista button.sf-ir:hover { background: var(--fondo); border-color: var(--primario); color: var(--texto); }
+.sf-lista button.sf-ir.sf-ir-pendiente { grid-template-columns: 1fr auto; }
+.sf-ir-pendiente .sf-ir-num { display: none; }
 .sf-ir-num { font-weight: 750; color: var(--primario-texto, var(--primario)); font-variant-numeric: tabular-nums; }
 .sf-ir-nombre { font-size: .8125rem; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
 .sf-ir-estado { font-size: .6875rem; white-space: nowrap; }
 .estado-pregunta.sf-estado.abierta { background: var(--superficie); color: var(--texto-suave); border: 1.5px dashed var(--texto-suave); }
 .estado-pregunta.sf-estado.decidida, .estado-pregunta.sf-estado.separada { background: var(--fondo-medio, var(--fondo)); color: var(--texto-suave); border: 1.5px solid var(--borde); }
 @keyframes sf-destello { from { box-shadow: 0 0 0 4px var(--acento, var(--primario)); } to { box-shadow: 0 0 0 4px transparent; } }
-.pregunta.sf-destello { animation: sf-destello 1.6s ease-out; }
-@media (prefers-reduced-motion: reduce) { .pregunta.sf-destello { animation: none; outline: 3px solid var(--acento, var(--primario)); } }
+.pregunta.sf-destello, .sf-destello { animation: sf-destello 1.6s ease-out; }
+@media (prefers-reduced-motion: reduce) { .pregunta.sf-destello, .sf-destello { animation: none; outline: 3px solid var(--acento, var(--primario)); } }
 /* «Enviar todas» en la cabecera de la herramienta, a la izquierda del botón de plegar. */
 .herramienta .herr-acciones { align-items: center; }
 .herramienta .herr-acciones .sf-enviar-cab { padding: .3rem .65rem; font-size: .75rem; line-height: 1.2; white-space: nowrap; background: var(--primario); color: var(--sobre-primario, #fff); border: 1.5px solid var(--primario); }
@@ -82,8 +99,9 @@ body.sf-con-respuestas.sf-barra-dentro { padding-bottom: 0; }
   .sf-barra-botones, .sf-barra-botones button { flex: 1 1 auto; }
 }
 @media print {
-  .sf-barra, .sf-toast, .sf-elegir, .sf-matiz, .sf-pie-ficha, .estado-pregunta.sf-estado { display: none !important; }
+  .sf-barra, .sf-toast, .sf-elegir, .sf-pendiente, .sf-caja-insitu, .sf-pie-insitu, .sf-matiz, .sf-pie-ficha, .estado-pregunta.sf-estado { display: none !important; }
   .pregunta.sf-con-estado > .tarjeta-cabecera > .estado-pregunta:not(.sf-estado) { display: inline-block; }
+  .sf-elegida-insitu { border-left: 0; padding-left: 0; margin-left: 0; }
   .pregunta.abierta dt.opcion.sf-marcada, .pregunta.abierta dd.opcion.sf-marcada { border-left: 0; padding-left: 0; background: none; }
   .sf-con-respuestas { padding-bottom: 0; }
 }
