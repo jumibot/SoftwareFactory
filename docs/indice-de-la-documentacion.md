@@ -114,6 +114,7 @@ herramientas: -notas -nota-texto -nota-seccion -nota-global
 <!-- informes:inicio -->
 | Informe | Tipo | Fecha |
 | --- | --- | --- |
+| [Atención en tiempo real a las páginas](../sf/informes/Atenci%C3%B3n%20en%20tiempo%20real%20a%20las%20p%C3%A1ginas.md) | Informe de investigación | Noviembre 2026 |
 | [Auditoría de la orquestación](../sf/informes/Auditor%C3%ADa%20de%20la%20orquestaci%C3%B3n.md) | — | — |
 | [Configuración inicial](../sf/informes/Configuraci%C3%B3n%20inicial.md) | Informe de diseño | Noviembre 2026 |
 | [Copiar piezas sueltas, construir la cartera propia](../sf/informes/Recursos%20para%20la%20SoftwareFactory.md) | — | — |
