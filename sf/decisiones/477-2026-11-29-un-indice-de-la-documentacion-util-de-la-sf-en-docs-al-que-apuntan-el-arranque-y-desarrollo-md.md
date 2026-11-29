@@ -1,11 +1,9 @@
-# Un índice de la documentación útil de la SF, en docs/, al que apuntan el arranque y DESARROLLO.md
+# El índice de la documentación recoge toda la documentación vigente de la SF
 
-La SF tiene un índice de su documentación útil en un documento nuevo de docs/, en .md con su HTML y tarjetas por grupo, sin buscador.
+La SF tiene un índice de toda su documentación vigente en docs/indice-de-la-documentacion.md, con su HTML: todo documento que no esté obsoleto ni deprecado, no solo lo útil para desarrollarla. Es un índice, no un documento explicativo: dice qué hay, qué es cada cosa y cuándo abrirla, sin más texto.
 
-Entra lo útil para desarrollar la SF: especificación, piezas, método, arranque y las skills con una línea cada una. Las decisiones y los informes, por carpeta.
+Las decisiones y los informes van por carpeta. La tabla se escribe a mano; el listado de informes lo genera un script, como el índice de decisiones, y una comprobación avisa de las rutas que no existan.
 
-La tabla de qué es cada documento y cuándo abrirlo se escribe a mano. El listado de informes lo genera un script, como el índice de decisiones, y una comprobación avisa de las rutas que no existan.
+El arranque y DESARROLLO.md apuntan al índice, y DESARROLLO.md queda como guía de desarrollo y mejora de la SF.
 
-El arranque y DESARROLLO.md apuntan al índice, y DESARROLLO.md pierde lo que el índice ya dice y queda como guía de instalación y uso.
-
-Por qué: DESARROLLO.md, que hacía de índice, se desfasó al escribirse todo a mano. Un índice por carpetas, con la parte que cambia generada y las rutas comprobadas, no crece sin control y avisa cuando se queda viejo. Separarlo de DESARROLLO.md evita mezclar el índice con la guía de uso (tarea 497).
+Por qué: DESARROLLO.md, que hacía de índice, se desfasó al escribirse todo a mano. Un índice de todo lo vigente sirve para encontrar cualquier documento sin saber de antemano para qué sirve; por carpetas y con la parte que cambia generada, no crece sin control y avisa cuando se queda viejo (tarea 497; ampliado por el propietario el 29-11-2026).
