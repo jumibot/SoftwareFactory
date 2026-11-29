@@ -2,11 +2,11 @@
 tipo: Documento explicativo
 destino: proyecto
 herramientas: recomendadas
-version: 27-11-2026 · sf 1.9.11
+version: 29-11-2026 · sf 2.0.3
 ---
 # Cómo funciona la Software Factory
 
-Este documento es para quien usa la Software Factory (SF) en sus proyectos: qué es, qué hace, cómo se instala y cómo se trabaja con ella.
+Este documento es para quien usa la Software Factory (SF) en sus proyectos: qué es, qué hace, cómo se instala y cómo se trabaja con ella. Para qué existe y qué debe demostrar, en el [documento fundacional de la SF](specs/vision/fundacional-softwarefactory.html).
 
 > **Dónde está lo demás**
 > No contiene reglas: están en la metodología y en las decisiones, y aquí solo se dice dónde buscarlas. Cómo se escribe, se publica y se mejora la propia SF está en [Cómo se desarrolla la Software Factory](como-se-desarrolla-la-software-factory.html).
@@ -129,7 +129,7 @@ Las reglas del agente principal: qué hacer con cada mensaje del propietario, el
 
 **Las plantillas.** Las reglas que reciben los proyectos van partidas en dos: las comunes y las del método, solo si el proyecto lo sigue. No se copian al proyecto: las entrega el mod. Además, el plugin trae las estructuras de carpetas por perfil técnico y el `propuestas.md` vacío que crea la incorporación.
 
-**Las herramientas.** Son órdenes en Python que lanzan Claude o el panel, no tú. La principal es `cola.py`, la única vía para escribir la cola de tareas (`.sf/peticiones.json`): la bloquea mientras escribe y guarda antes una copia y después lo que cambia en su historial.
+**Las herramientas.** Son órdenes en Python que lanzan Claude o el panel, no tú. La principal es `cola.py`, la única vía para escribir la cola de tareas (`.sf/peticiones.json`): la bloquea mientras escribe y guarda antes una copia y después lo que cambia en su historial. **`comprobar.py`** comprueba cualquier proyecto en una sola orden: elige los tests que toca lo cambiado frente a `develop`, los lanza a la vez, salta lo que ya pasó con los mismos archivos y resume en pocas líneas, con el log aparte (en «Respaldar y comprobar»). `sf_proxy.py` es el servidor local con que las páginas de la SF hablan con la sesión (en «Abrir, contestar y comentar»).
 
 ### El mod de estado
 
@@ -166,15 +166,16 @@ Repositorio, identidad y convenciones, por este orden y de hasta cuatro pregunta
 #### Lo que añade la SF {color=turquesa icono=carpeta}
 
 - En `.sf/`: `proyecto.json` (la ficha y la configuración) y, si sigues la metodología, `estado.json` (la fase).
-- En `sf/`: `decisiones/` con su índice, `propuestas.md` vacío, y `informes/` cuando Claude escriba el primero.
-- `.gitattributes`: una línea para que el índice de decisiones no dé conflictos al juntar ramas.
+- En `sf/`: `decisiones/` con su índice (la entrada, `README.md`, y los catálogos de vigentes y deprecadas), `propuestas.md` vacío, y `informes/` cuando Claude escriba el primero.
+- `.gitattributes`: tres líneas, una por archivo del índice de decisiones, para que no den conflictos al juntar ramas.
+- `.sf/comprobar.json`, solo si la orden de comprobar propone algo: qué parte del proyecto prueba cada test que no sabe detectar.
 - Las ramas `develop` y la que hace de `main`, si no existen (las que ya tengas se respetan, también si se llaman `master`), y después una `feature/NN-nombre` por tarea.
 - El repositorio en GitHub, si no tiene remoto (sin él no hay SF).
 - Un `CLAUDE.md` solo con el título y la descripción, si no tienes ninguno.
 
 #### Lo que cambia, con tu OK {color=turquesa icono=documento}
 
-- `.gitignore`: unas líneas para que git no guarde los archivos de trabajo de la SF (la cola, su historial y sus copias, `.sf/estado.json`, `.sf/subagentes.json`, `.claude/worktrees/` y `sf/decisiones/README.html`).
+- `.gitignore`: unas líneas para que git no guarde los archivos de trabajo de la SF (la cola, su historial y sus copias, `.sf/estado.json`, `.sf/subagentes.json`, `.claude/worktrees/` y los `.html` de `sf/decisiones/`, que se generan del índice).
 - Las frases de tu `CLAUDE.md` que chocan con cómo la SF lleva el repositorio, y nada más de él.
 - Al poner al día un proyecto ya incorporado: se quitan `.sf/claude-sf.md` y su línea en el `CLAUDE.md`, y, si lo aceptas, las decisiones, propuestas e informes de la SF que estuvieran en otro sitio pasan a `sf/`.
 - Un commit propio en `develop`, «Incorporado a la SF» (o «Actualizado»), que se sube a GitHub con las ramas.
@@ -199,7 +200,7 @@ Un proyecto está bajo la SF cuando tiene `.sf/proyecto.json`. La SF pone dos ca
 
 ```json
 {
-  "sf": "1.9.11",
+  "sf": "2.0.1",
   "proyecto": "MiProyecto",
   "descripcion": "Aplicación de ejemplo",
   "color": "blue",
@@ -255,12 +256,13 @@ El detalle de cada campo está en el informe «Configuración inicial». Se camb
 | Lo que el mod sabe de los subagentes | `.sf/subagentes.json` | El mod | No |
 | Los worktrees de los subagentes | `.claude/worktrees/`, dentro de la carpeta del proyecto | El subagente de cada tarea; `cola.py` los quita al cerrarla | No |
 | Las decisiones | `sf/decisiones/`, con su índice | Claude, en cuanto decides algo; la carpeta, la SF al incorporar | Sí |
+| Qué tests hay y qué cubre cada uno | `.sf/comprobar.json` (lo declarado) y `sf/comprobaciones-vistas.json` (lo que la orden ha visto lanzar) | La SF al incorporar, si propone algo; lo visto, la propia orden, con su commit en `develop` solo cuando cambia | Sí |
 | Las propuestas | `sf/propuestas.md` | La SF crea el archivo vacío al incorporar; las propuestas, Claude | Sí |
 | Los informes | `sf/informes/` | Claude, al escribir el primero | Sí |
 | Las ramas | `develop`, la rama de publicación y `feature/NN-nombre` | La SF al incorporar; `cola.py` crea la de cada tarea | `develop` y la de publicación, sí; `feature/NN`, no |
 | El estilo de los documentos | `docs/identidad/estilo.json` | `sf:fijar_estilo`, solo si aceptas | Sí |
 | Las reglas de la SF | No están en el proyecto | El mod, desde el plugin, en cada sesión | No aplica |
-| El latido de la sesión, el progreso de una incorporación y las copias de `cola.py` | `~/.claude/sf/`, fuera del proyecto | El mod y las herramientas | No aplica |
+| El latido de la sesión, el progreso de una incorporación y las copias de `cola.py` y `comprobar.py` que lanza Claude | `~/.claude/sf/`, fuera del proyecto | El mod y las herramientas | No aplica |
 | Tu `CLAUDE.md`, tu código y tus documentos | Donde ya están | Tú; la SF solo crea el `CLAUDE.md` si no existe | Sí |
 
 Los documentos del proyecto se quedan donde ya están: la SF no los mueve ni los mapea («Sin mapa de documentos: o se sigue la estructura de la SF, o no se mapea»). Lo que no es del repositorio, además de en esa tabla, va al `.gitignore`.
@@ -276,13 +278,15 @@ En un proyecto incorporado, el mod da a Claude lo que necesita para trabajar seg
 
 **El arranque.** Al abrir o reanudar la sesión, tras `/clear` y tras compactar, si hay tareas en curso sin subagente o subagentes terminados sin recoger, Claude no espera a tu primer mensaje: toma un turno propio para lanzarlos o recogerlos. Solo con alguien delante y con los avisos de subagentes encendidos.
 
+El logo del arranque sale una sola vez, al acabar: el mod lo pinta en el terminal o en la ventana con sus colores, el de la barra y el de las letras, según el tema, y debajo el nombre y «Ya puedes empezar» («Que el logo del arranque solo se vea al final, con sus colores», 538). El mensaje de arranque que escribe Claude no lleva logo.
+
 **Tus tareas en curso.** Con cada mensaje tuyo, Claude recibe la lista de tareas en curso, una línea por tarea: su número, su título corto, si está lista para probar o espera por ti y cómo está su subagente. Así no tiene que consultar la cola antes de contestar. Si nada ha cambiado desde el último mensaje, recibe solo «sin cambios».
 
-**Los avisos.** Con cada mensaje tuyo, Claude se entera de lo que has cambiado desde el panel desde el mensaje anterior, hasta 12 horas atrás, y de lo que le falta hacer: las tareas en curso sin subagente vivo, en cada mensaje mientras falten (salvo las que esperan a otra), y los subagentes que han terminado sin recoger, una vez cada uno. Los avisos de subagentes se apagan con `"automatizaciones": {"avisos_subagentes": false}`.
+**Los avisos.** Con cada mensaje tuyo, Claude se entera de lo que has cambiado desde el panel desde el mensaje anterior, hasta 12 horas atrás, y de lo que le falta hacer: las tareas en curso sin subagente vivo, en cada mensaje mientras falten (salvo las que esperan a otra); las que tienen pasos que se pueden hacer y el subagente parado, también en cada mensaje, para que se los pase todos de una vez; y los subagentes que han terminado sin recoger, una vez cada uno. Los avisos de subagentes se apagan con `"automatizaciones": {"avisos_subagentes": false}`.
 
 **Las esperas.** Si una tarea no puede seguir hasta que otra se cierre, la cola lo guarda como dato (`cola.py espera M N`), no como un paso de texto. Mientras la otra siga abierta, Claude no lanza el subagente de la que espera y el panel pone tras su título, atenuado, « · espera a la N». Cuando la otra se cierra o pasa a observación, la espera se libera sola, y Claude lanza el subagente. Al fusionar tareas, quien esperaba a una absorbida espera a la que queda.
 
-**El foco.** El foco es la tarea en la que estás: lo fijas con tus palabras o con Activar rama, lo guarda la cola (`cola.py foco N`; sin número lo dice, con `--quitar` lo quita) y se va solo cuando esa tarea se cierra, se elimina o se descarta; en observación sigue. Con foco, cada respuesta de Claude empieza con la línea 🅵🅾🅲🆄🆂 y el título corto de la tarea, y lo de otras tareas va al final, como off-topic («Reglas del foco y del off-topic»). Para respetarlo, el mod da a Claude el foco guardado al empezar la sesión, tras `/clear` y tras compactar; cuando sus avisos traen algo de otras tareas, le recuerda que eso va como off-topic y sin menús de otras tareas; y mientras pruebas, no le pide lanzar subagentes de otras. Sin foco guardado no recuerda nada. Y pone dos ayudas para no interrumpirte: tras 10 minutos sin escribir, deja en la caja del prompt, sin enviarla, la pregunta «¿Seguimos con …?»; y con texto a medio escribir, no deja que Claude abra un menú.
+**El foco.** El foco es la tarea en la que estás: lo fijas con tus palabras o con Activar rama, lo guarda la cola (`cola.py foco N`; sin número lo dice, con `--quitar` lo quita) y se va solo cuando esa tarea se cierra, se elimina o se descarta; en observación sigue. Si la cierras o la descartas desde el panel, el siguiente aviso se lo dice a Claude: «Te has quedado sin foco: era la N «título»». Si propones otra tarea, Claude fija el foco en ella antes de nada. Con foco, cada respuesta de Claude empieza con la línea 🅵🅾🅲🆄🆂 y el título corto de la tarea, y lo de otras tareas va al final, como off-topic («Reglas del foco y del off-topic»). Para respetarlo, el mod da a Claude el foco guardado al empezar la sesión, tras `/clear` y tras compactar; cuando sus avisos traen algo de otras tareas, le recuerda que eso va como off-topic y sin menús de otras tareas; y mientras pruebas, no le pide lanzar subagentes de otras. Sin foco guardado no recuerda nada. Y pone dos ayudas para no interrumpirte: tras 10 minutos sin escribir, deja en la caja del prompt, sin enviarla, la pregunta «¿Seguimos con …?»; y con texto a medio escribir, no deja que Claude abra un menú.
 
 **Una sola sesión con la SF por proyecto.** Solo una sesión de cada proyecto lleva la SF: el panel, la cola, los subagentes, sus avisos y las órdenes `/sf_*` («Una sola sesión con la SF por proyecto»). La que la tiene deja un latido cada minuto en `~/.claude/sf/latido-<carpeta>.json`; las demás arrancan con la SF apagada y lo dicen antes del primer mensaje, en un aviso y en una línea del historial: son Claude Code sin más, sin panel, sin reglas de la SF y sin `/color` ni `/rename`. `/sf_forzar_activa` trae la SF a una sesión aunque otra la tenga, y `/sf_forzar_inactiva` la apaga en la suya.
 
@@ -294,13 +298,13 @@ El **panel** es el mod de estado del plugin `sf`: una columna a la derecha de la
 
 **La cabecera.** Arriba van RELEASE, que publica una versión del proyecto; TURBO, que pide a Claude poner en curso las tareas que no necesitan al propietario y lanzar sus subagentes. A la derecha, `SF` con la versión que corre, en el color de las sesiones del proyecto. ACTUALIZAR o REFRESCAR salen a la izquierda cuando hacen falta. Debajo, la duración de la sesión, los prompts y la rama activa.
 
-**En curso y Tareas.** En amarillo, las tareas en curso con sus pasos; un ● verde dice que su subagente trabaja. Debajo, un solo bloque de secciones plegables, en el orden del ciclo: **Pendientes**, **En observación**, **Cerradas** y **Propuestas**, que son las de `sf/propuestas.md`.
+**En curso y Tareas.** En amarillo, las tareas en curso con sus pasos; un ● verde dice que su subagente trabaja. Debajo, un solo bloque de secciones plegables, en el orden del ciclo: **Pendientes**, **En observación**, **Cerradas**, **Documentos**, el árbol por temas de los `.html` del proyecto que hay en `develop`, y **Propuestas**, que son las de `sf/propuestas.md`.
 
-**Las órdenes, en etiquetas.** Al desplegar una tarea, su primera fila lleva sus órdenes con su nombre («Las órdenes de cada tarea, en un menú de etiquetas»). Primero las de la tarea: Poner en curso, en las de Pendientes, que la pasa a en curso con un clic y pide a Claude que lance su subagente; Activar rama, Cerrar, A observación, Redescribir, A propuesta y, en rojo, Eliminar, Descartar o Revertir. Después, las de sus pasos: Separar pasos y Paso +. Las que cierran o destruyen piden un segundo clic en la misma etiqueta: «¿Cerrar? sí». Una propuesta pasa a la cola con «A Pendientes». En un paso, «?» pide a Claude que lo explique y «×» lo quita. Lo que se puede hacer con una orden lo hace el panel, sin Claude, con git y `cola.py`; cada cambio de estado se explica en [Cómo funcionan los estados](como-funcionan-los-estados.html).
+**Las órdenes, en etiquetas.** Al desplegar una tarea, su primera fila lleva sus órdenes con su nombre («Las órdenes de cada tarea, en un menú de etiquetas»). Primero las de la tarea: Poner en curso, en las de Pendientes, que la pasa a en curso con un clic y pide a Claude que lance su subagente; Activar rama; Abrir, en las que tienen documento, que abre sus `.html` en la versión de su rama, con el tema del proyecto y sin activarla; Cerrar, A observación, Redescribir, A propuesta y, en rojo, Eliminar, Descartar o Revertir. Después, las de sus pasos: Separar pasos y Paso +. Las que cierran o destruyen piden un segundo clic en la misma etiqueta: «¿Cerrar? sí». Una propuesta pasa a la cola con «A Pendientes». En un paso, «?» pide a Claude que lo explique y «×» lo quita. Lo que se puede hacer con una orden lo hace el panel, sin Claude, con git y `cola.py`; cada cambio de estado se explica en [Cómo funcionan los estados](como-funcionan-los-estados.html).
 
-**Las órdenes con barra.** Todas las de la SF empiezan por `sf_`, salvo `/sf`, que abre el panel («Los comandos de la SF empiezan por sf_»): `/sf_paso`, `/sf_split`, `/sf_fusionar`, `/sf_redescribir`, `/sf_config`, `/sf_forzar_activa` y `/sf_forzar_inactiva`.
+**Las órdenes con barra.** Todas las de la SF empiezan por `sf_`, salvo `/sf`, que abre el panel («Los comandos de la SF empiezan por sf_»): `/sf_paso`, `/sf_split`, `/sf_fusionar`, `/sf_redescribir`, `/sf_config`, `/sf_forzar_activa` y `/sf_forzar_inactiva`; y, oculta en el menú, `/sf_abrir`, que abre una página por `sf_proxy`.
 
-**En la app de escritorio**, VS Code y el móvil, el panel se ve y funciona como en el terminal: cada botón va en su caja de color, del tamaño mínimo, y en la app de escritorio la línea entera de una tarea, sus órdenes y la marca del subagente se pulsan como en el terminal,.
+**En la app de escritorio**, VS Code y el móvil, el panel se ve y funciona como en el terminal: cada botón va en su caja de color, del tamaño mínimo, y en la app de escritorio la línea entera de una tarea, sus órdenes y la marca del subagente se pulsan como en el terminal.
 
 **El control.** El mod controla que cada sesión modifique un solo proyecto: bloquea, con el motivo, la escritura de archivos en otro («Sin registro ni mejoras de la SF desde otros proyectos»). Un worktree cuenta como su repositorio, y un clon con el mismo remoto `origin`, como el mismo proyecto. Y no deja que un subagente escriba la cola.
 
@@ -312,7 +316,7 @@ El detalle de cada parte, el control, el código y el historial de versiones est
 
 Al abrir una sesión en el proyecto, el mod lee `.sf/`, abre el panel y entrega las reglas y la orquestación. Si el proyecto sigue la metodología, Claude usa la skill `sf:metodologia`, que le indica qué sección del método leer según el momento, y en cada fase trabaja con la skill que toca.
 
-**La cola y las tareas.** Toda petición del propietario, y todo bug que se detecte, va a la cola en cuanto llega, con `cola.py`. Se trabaja siempre bajo una tarea en curso. El principal habla con el propietario y lleva la cola; cada tarea en curso tiene su subagente, que hace todo su trabajo en su worktree, con una rama auxiliar `sub-NN`. Las reglas, en `sf:orquestacion`; los estados y las órdenes, en `sf:flujo_tareas`.
+**La cola y las tareas.** Toda petición del propietario, y todo bug que se detecte, va a la cola en cuanto llega, con `cola.py`. Se trabaja siempre bajo una tarea en curso. El principal habla con el propietario y lleva la cola; cada tarea en curso tiene su subagente, que hace todo su trabajo en su worktree, con una rama auxiliar `sub-NN`. Al acabar cada vuelta, el subagente comprueba con una sola llamada a la orden de comprobar, con plazo de 10 minutos, y pasa su línea «Comprobado: …» tal cual a su informe; saca capturas solo si el cambio es visual o la orden avisa. Un paso nuevo que se puede hacer ya va a su subagente en el momento; si está parado, se relanza con todos los pendientes de una vez. Una tarea en curso solo se queda con el subagente parado si espera a otra tarea o al propietario (paso «Esperar al propietario: …») («Cada subagente recibe de una vez todos los pasos que puede hacer»). Las reglas, en `sf:orquestacion`; los estados y las órdenes, en `sf:flujo_tareas`.
 
 **La SF guía.** Además de hacer lo que se le pide, el principal observa las tareas, el proyecto y al propietario, y sugiere cómo avanzar mejor, en una línea y con la orden lista («La SF guía el desarrollo: observa y sugiere cómo avanzar»). Sugerir no es hacer: nada se parte, se cierra ni se reordena sin el OK del propietario.
 
@@ -332,7 +336,7 @@ Lo que hace el subagente, en su rama `sub-NN`, lo trae Claude a la rama de la ta
 
 **Las decisiones.** Lo que decide el propietario se registra en cuanto se toma: Claude le da número, lo guarda en un archivo de `sf/decisiones/`, rehace el índice y hace el commit «Decisión NNN: Título» en `develop`, aunque la rama activa sea otra, sin cambiarla. No toca la cola.
 
-**Publicar una versión del proyecto.** Se desarrolla en `develop`; `main`, o la rama de publicación que diga la configuración, es lo que se publica. **RELEASE** ofrece con el primer clic las tres versiones siguientes y confirma la elegida con el segundo, avisando de las tareas que quedan en observación. Antes de tocar nada revisa lo que sale: con el remoto público, algo nuevo con un secreto, un dato personal o un archivo interno para la publicación; lo ya subido se enseña y se publica si se vuelve a pulsar en 10 minutos. Después sube la versión de los manifiestos en un commit «vX.Y.Z» en `develop`, pasa `develop` a `main` por fast-forward, la marca con el tag y hace push de las dos ramas y el tag. Si algo no está en orden, no publica y dice cómo arreglarlo.
+**Publicar una versión del proyecto.** Se desarrolla en `develop`; `main`, o la rama de publicación que diga la configuración, es lo que se publica. **RELEASE** ofrece con el primer clic las tres versiones siguientes y confirma la elegida con el segundo, avisando de las tareas que quedan en observación. Antes de tocar nada revisa lo que sale: con el remoto público, algo nuevo con un secreto, un dato personal o un archivo interno para la publicación; lo ya subido se enseña y se publica si se vuelve a pulsar en 10 minutos. Después sube la versión de los manifiestos en un commit «vX.Y.Z» en `develop`, pasa `develop` a `main` por fast-forward, la marca con el tag y hace push de las dos ramas y el tag. Si algo no está en orden, no publica y dice cómo arreglarlo. Cómo se llevan las ramas, los commits y las versiones, con sus porqués, está en [Cómo maneja el repositorio la Software Factory](como-maneja-el-repositorio-la-software-factory.html).
 
 **Lo que es de la SF.** En un proyecto solo se anotan propuestas de ese proyecto («Un proyecto solo anota propuestas suyas»). Si algo de la SF falla, sobra o falta, Claude lo dice en una línea y no lo anota en el proyecto: la mejora se lleva a la SF aparte, como se cuenta en [Cómo se desarrolla la Software Factory](como-se-desarrolla-la-software-factory.html).
 
@@ -343,7 +347,7 @@ Todos los documentos de un proyecto bajo la SF salen de un **generador único** 
 ::: tarjetas 2 plegables
 #### El estilo del proyecto {color=naranja icono=lupa}
 
-Todo el aspecto vive en `docs/identidad/estilo.json`, junto a `identidad.json`: identidad y logo, colores, letra, portada, secciones, página, recuadros, lectura, diagramas y la infografía aparte. El `.md` no fija el aspecto: solo cómo se lee («El aspecto lo fija solo el estilo; cada documento fija cómo se lee»). Sin estilo, el generador sale del paso con un tema elegido por el color del proyecto y lo avisa.
+Todo el aspecto vive en `docs/identidad/estilo.json`, junto a `identidad.json`: identidad y logo, colores, letra, portada, secciones, página, recuadros, lectura, diagramas (sus ajustes y su marco, que `diagramas.marco: no` quita) y la infografía aparte. El `.md` no fija el aspecto: solo cómo se lee («El aspecto lo fija solo el estilo; cada documento fija cómo se lee»). Sin estilo, el generador sale del paso con un tema elegido por el color del proyecto y lo avisa.
 
 #### Fijar el estilo {color=naranja icono=check}
 
@@ -353,12 +357,28 @@ Lo escribe solo `sf:fijar_estilo`: parte de una de las seis muestras con nombre 
 
 Antes de generar, el generador se detiene si un texto baja de 4,5:1 (3:1 el grande) y solo avisa de un borde o una línea por debajo de 3:1. Un color primario claro, como el amarillo, se sostiene con colores derivados. El modo oscuro de «Lectura» aplica la paleta oscura del estilo, derivada si el tema no la trae, sin invertir la página.
 
-#### Diagramas {color=naranja icono=rama}
+#### Diagramas: lo que se pide {color=naranja icono=rama}
 
-Un diagrama se escribe como datos en un `.diagrama` y el `.md` lo nombra en una línea; en cada generación, el motor de `sf:diagramas` lo dibuja con el estilo del documento, en vertical y, si cabe, en horizontal, con fichas que se abren al pulsar cada nodo.
+Un diagrama se escribe como datos en un `.diagrama` y el `.md` lo nombra en una línea. Antes, quien conoce el tema escribe su petición, en un `.peticion.md` al lado: el objetivo, el concepto, los puntos clave, los actores, un glosario que inspira los rótulos sin obligar, lo exterior y las dudas. Después concreta las carpetas, lo que va en cada una y los flujos, sin pensar en el dibujo. Cada caja, un verbo y un objeto, con las palabras del lector. El generador protege la idea: avisa con más de ocho cajas o con un código o una cifra en un rótulo, que van a las fichas.
+
+#### Diagramas: cómo se dibujan {color=naranja icono=rama}
+
+El generador solo dibuja lo concretado: cada carpeta, caja y flecha una vez y en su carpeta; si no lo consigue, es un fallo de la skill, no se cambian los datos. Las carpetas empiezan cerradas y cada una se abre en su sitio sin mover las demás. La horizontal sale siempre que hay ancho; con carpetas, vista a vista, y si pasa de 960 px, con scroll lateral y la vertical por defecto. Lo exterior va junto a su caja, con flecha corta, y la entrada que arranca el flujo, encima de la primera. Una decisión lleva el «sí» recto o sus dos salidas centradas debajo. Las cajas de un tipo miden lo mismo, y las flechas no comparten tramo ni pasan bajo otra caja, con aire hasta los bordes.
+
+#### Diagramas: lectura y recorrido {color=naranja icono=lupa}
+
+Al acabar, un subagente que solo ve el dibujo en texto lo explica en dos frases: la lectura en frío. Si no coincide con el concepto, se rehacen los rótulos. El comprobador mira solapes, flechas cortadas, contraste y letra mínima, a 375 y a 1440 px. En la página, cada nodo abre su ficha al pulsarlo, y «Recorrer paso a paso» lleva por el flujo con ← y →, contando qué pasa en cada paso.
 :::
 
-**Respaldar y comprobar.** Antes de sustituir un documento por una versión nueva, la anterior se copia a `_respaldo/`. Cada cambio del `.md` regenera su HTML. Antes de entregar, se abre el HTML en escritorio y en móvil, en claro y en oscuro, lo imprime en A4 y pasa la comprobación de los diagramas: desbordes, errores de JS, contraste, restos de sintaxis y enlaces internos rotos. Sale con error si encuentra alguno. Si el documento abre en la historia, la comprobación lo mide también después de salir de ella, no solo al abrirlo.
+**Respaldar y comprobar.** Antes de sustituir un documento por una versión nueva, la anterior se copia a `_respaldo/`. Cada cambio del `.md` regenera su HTML. Antes de entregar, se abre el HTML en escritorio y en móvil, en claro y en oscuro, lo imprime en A4 y pasa la comprobación de los diagramas: desbordes, errores de JS, contraste, restos de sintaxis y enlaces internos rotos. Sale con error si encuentra alguno. La orden de comprobar lo hace en la misma llamada que los tests: comprueba cada documento y cada página de diagramas cambiados con su comprobador, y da una línea por grupo. **Cada subagente la lanza** al acabar su vuelta y saca la **captura de lo cambiado solo si cambia un documento o un diagrama** (486). Si el documento abre en la historia, la comprobación lo mide también después de salir de ella, no solo al abrirlo.
+
+**Abrir, contestar y comentar.** Todo documento que crea la SF se abre por **`sf_proxy`**, el servidor local de la sesión, nunca desde el disco («Todo documento que crea la SF se abre por sf_proxy»). Escucha solo en tu equipo y da a cada apertura un token nuevo. Claude abre la página con una herramienta del mod, `mcp__sf__abrir_pagina`, que solo tiene el agente principal; tú, con `/sf_abrir`. **Abrir y Activar rama**, en el panel, abren así todo documento, conectado. Si la página es antigua y le falta algo, `sf_proxy` **añade el kit que falte** al servirla: se puede comentar aunque su HTML sea viejo (decisiones 488 y 494). Desde el disco se lee, pero dice «Para contestar, ábrela desde Claude».
+
+**Comentar.** Con **Ctrl+Mayús+clic** sobre cualquier punto de la página (en el móvil, seleccionando un texto y pulsando «Comentar»), el comentario llega al chat con su sitio. Cada uno es una **tarjeta plegable** con su estado y la respuesta de Claude: **las resueltas salen plegadas**. Un comentario queda **«En curso»** mientras Claude cambia la página, hasta que aplicas la versión nueva (decisión 492); un resalte con **aura circular dorada que respira en ondas** (decisión 493) enseña lo que cambió. Lo que pide un comentario, el orquestador lo resuelve en el momento. Hay mejoras decididas y aún por hacer, en el informe «Atención en tiempo real a las páginas» (516): que el aviso de Claude diga cuánto tardará, que un cambio pequeño lo aplique un subagente rápido si el de la tarea no está libre, que un comentario pase por delante de lo que Claude esté haciendo, que se regenere antes de comprobar y que una página abierta desde otra copia vaya al archivo que se regenera.
+
+**Preguntas y versión nueva.** Si la página tiene preguntas abiertas, lleva también la herramienta de respuestas: eliges, matizas y «Enviar todas» lo manda al chat como mensaje tuyo, y Claude lo registra en el documento. Está decidido, y por hacer, que la tarjeta de una pregunta desaparezca cuando esté decidida y su respuesta ya aplicada en el documento: solo se verán las abiertas y las decididas aún sin aplicar (decisión 511). Con la misma herramienta, Claude manda avisos a la página ya abierta, que también enseña cuándo está con lo que enviaste. Cuando Claude regenera la página, sale **«Hay una versión nueva»** con la **lista de lo que trae**, con un enlace a cada sección cambiada, y no se aplica sola. Si tras aplicarla hay cambios fuera de la vista, una **pastilla en el borde** («2 cambios ↓») lleva al siguiente.
+
+**Documentos interactivos.** Lo que sabe hacer toda página abierta así (comentarios, preguntas, al día sola, conexión a la vista) está reunido en la sección «Documentos interactivos» de `sf:crear_documentos`, y la figura que se explica por partes, en el recurso **«Figura explicada»**: la explicación a un lado y la figura al otro, **centrada en lo visible de su columna** mientras se lee (`figura.js`, decisiones 491 y 520).
 
 ## Actualizar la SF
 
@@ -379,6 +399,8 @@ Un diagrama se escribe como datos en un `.diagrama` y el `.md` lo nombra en una 
 <dt>¿En qué punto está un proyecto?</dt><dd>Su <code>.sf/estado.json</code>, si sigue la metodología, o <code>/sf</code> dentro de Claude Code</dd>
 <dt>¿Qué decidió el propietario en un proyecto?</dt><dd>La carpeta <code>sf/decisiones/</code> de ese proyecto</dd>
 <dt>¿Cómo se hace un documento?</dt><dd>La skill <code>sf:crear_documentos</code> y la de su tipo; su aspecto, en <code>docs/identidad/estilo.json</code>, con <code>sf:fijar_estilo</code></dd>
+<dt>¿Cómo se comprueba un cambio?</dt><dd>La orden <code>tools/comprobar.py</code> del plugin, en «Respaldar y comprobar»</dd>
+<dt>¿Cómo se contesta un informe?</dt><dd>Desde su página, abierta por <code>sf_proxy</code>, en «Abrir, contestar y comentar»</dd>
 <dt>¿Cómo se dibuja un diagrama?</dt><dd>La skill <code>sf:diagramas</code>; nunca ASCII ni mermaid</dd>
 <dt>¿Cómo se desarrolla la propia SF?</dt><dd><a href="como-se-desarrolla-la-software-factory.html">Cómo se desarrolla la Software Factory</a></dd>
 </dl>
