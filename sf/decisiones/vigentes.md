@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 497 | 2026-11-29 | [La SF sigue siendo para quien desarrolla con Claude Code, y la portada pública se alinea con ello](497-2026-11-29-la-sf-sigue-siendo-para-quien-desarrolla-con-claude-code-y-la-portada-publica-se-alinea-con-ello.md) |
 | 496 | 2026-11-29 | [El fundacional de la SF también se dirige a quien la instale, con una invitación a colaborar](496-2026-11-29-el-fundacional-de-la-sf-tambien-se-dirige-a-quien-la-instale-con-una-invitacion-a-colaborar.md) |
 | 495 | 2026-11-29 | [Cada subagente recibe de una vez todos los pasos que puede hacer](495-2026-11-29-cada-subagente-recibe-de-una-vez-todos-los-pasos-que-puede-hacer.md) |
 | 494 | 2026-11-29 | [Abrir y Activar rama del panel también dejan comentar las páginas antiguas](494-2026-11-29-abrir-y-activar-rama-del-panel-tambien-dejan-comentar-las-paginas-antiguas.md) |
