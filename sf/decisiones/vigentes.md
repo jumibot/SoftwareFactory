@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 485 | 2026-11-29 | [La orden de comprobar saca una captura de lo cambiado solo si cambia un documento o un diagrama](485-2026-11-29-la-orden-de-comprobar-saca-una-captura-de-lo-cambiado-solo-si-cambia-un-documento-o-un-diagrama.md) |
 | 484 | 2026-11-29 | [El aspecto de los documentos se ajusta solo en el estilo del proyecto, no con un tema en identidad.json](484-2026-11-29-el-aspecto-de-los-documentos-se-ajusta-solo-en-el-estilo-del-proyecto-no-con-un-tema-en-identidad-json.md) |
 | 483 | 2026-11-29 | [Toda página con preguntas lleva la barra de herramientas, aunque su autor escriba que no](483-2026-11-29-toda-pagina-con-preguntas-lleva-la-barra-de-herramientas-aunque-su-autor-escriba-que-no.md) |
 | 482 | 2026-11-29 | [La portada de un documento de la SF tiene como máximo tres líneas de texto](482-2026-11-29-la-portada-de-un-documento-de-la-sf-tiene-como-maximo-tres-lineas-de-texto.md) |
