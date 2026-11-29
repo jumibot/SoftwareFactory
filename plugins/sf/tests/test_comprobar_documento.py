@@ -103,6 +103,23 @@ Texto de la primera sección.
 </figure>
 """
 
+FRASE = 'La portada dice lo esencial del documento en pocas palabras, para que se lea de un vistazo. '
+
+
+def con_portada(texto: str) -> str:
+    return f"""---
+destino: proyecto
+herramientas: ninguna
+---
+# Prueba de la portada en tres líneas
+
+{texto}
+
+## Uno | Primera {{#uno}}
+
+Texto.
+"""
+
 
 def hay_navegador() -> bool:
     try:
@@ -127,6 +144,23 @@ class Estaticas(unittest.TestCase):
         self.assertEqual(cdoc.contrastes([dict(gris, px=24)]), [])   # grande: 3:1
         oscuro = dict(gris, color=[255, 255, 255, 1], capas=[[0, 0, 0, 1]])
         self.assertEqual(cdoc.contrastes([oscuro]), [])
+
+    def test_el_generador_avisa_de_la_entradilla_larga_de_la_portada(self):
+        with tempfile.TemporaryDirectory() as d:
+            def avisos(texto):
+                md = Path(d) / 'portada.md'
+                md.write_text(con_portada(texto), encoding='utf-8')
+                r = subprocess.run([sys.executable, '-I', '-X', 'utf8', str(GENERADOR), str(md), '--identidad', 'ninguna',
+                                    '--logo', 'ninguno', '--tema', 'tinta'], capture_output=True, text=True, encoding='utf-8')
+                self.assertEqual(r.returncode, 0, r.stderr)
+                return r.stderr
+            self.assertNotIn('entradilla de la portada', avisos(FRASE))
+            self.assertIn('es larga (2 párrafos)', avisos(FRASE + '\n\n' + FRASE))
+            largo = avisos(FRASE * 5)
+            self.assertIn('palabras', largo)
+            self.assertIn('recuadro introductorio', largo)
+            # Un recuadro antes de la primera sección no es portada: no cuenta.
+            self.assertNotIn('entradilla de la portada', avisos(FRASE + '\n\n> **Antes de empezar**\n> ' + FRASE * 4))
 
 
 @unittest.skipUnless(hay_navegador(), 'sin Playwright o sin navegador')
@@ -198,6 +232,17 @@ class EnElNavegador(unittest.TestCase):
         self.assertTrue(all(len(m['figuras']) == 1 for m in res['diagramas']), res['diagramas'])
         self.assertLessEqual(res['a4']['portada']['alto'], cdoc.A4_ALTO)
         self.assertFalse([e for e in lista if e.startswith('A4: la portada')], lista)
+
+    def test_la_portada_de_mas_de_tres_lineas_es_error_en_escritorio(self):
+        corta = cdoc.comprobar(self.generar('portada-corta', '', con_portada(FRASE)), self.dir / 'corta.pdf', False)
+        self.assertLessEqual(corta['vistas'][0]['portada_lineas'], cdoc.PORTADA_LINEAS)
+        self.assertFalse([e for e in cdoc.errores(corta) if 'portada ocupa' in e])
+        larga = cdoc.comprobar(self.generar('portada-larga', '', con_portada(FRASE * 6)), self.dir / 'larga.pdf', False)
+        lista = [e for e in cdoc.errores(larga) if 'portada ocupa' in e]
+        self.assertEqual(len(lista), 1, lista)   # una vez, en escritorio y en claro; en móvil, solo aviso
+        self.assertTrue(lista[0].startswith('escritorio (1300 px), claro: el texto de la portada ocupa'), lista)
+        movil = next(v for v in larga['vistas'] if v['vista'] == 'móvil')
+        self.assertGreater(movil['portada_lineas'], larga['vistas'][0]['portada_lineas'])
 
 
 if __name__ == '__main__':

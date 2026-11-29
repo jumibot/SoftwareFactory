@@ -10,6 +10,8 @@ y las tarjetas abiertas, para ver todo lo que el lector puede abrir. En cada vis
   - errores de JS de la página (los mensajes de error de la consola, como un recurso que no carga, van como aviso);
   - contraste WCAG del texto: 4,5:1 (3:1 el grande) sobre el fondo que tiene debajo; el texto sobre una imagen o un
     degradado no se puede medir y no se mira;
+  - las líneas del texto de la portada (la entradilla bajo el título): más de tres en escritorio es error; en móvil,
+    aviso;
   - lo mismo en el título de una sección seleccionada (abierta desde el índice, con el título fijo, con el foco y con
     su destello), en claro y en oscuro, pasando de claro a oscuro con la sección ya fija, como el lector;
 y una vez, en la primera vista: restos de sintaxis en el texto visible (`:::`, `{:`, `[!aviso]`, `**`, fuera del código)
@@ -45,6 +47,7 @@ A4_ALTO = round((297 - 32) * MM)    # 1002
 # Lo que la hoja de impresión oculta (estilo_documento.css y herramientas.css).
 NO_SE_IMPRIME = ('.menu', '.buscador', '.imprimir', '.saltar', '.plegar-tarjetas', '.barra-doc', '.boton-anotar', '.codigo-copiar',
                  '.modal-lectura', '.columna-herramientas', '.herramienta', '.abrir-herramienta')
+PORTADA_LINEAS = 3   # el texto de la portada, como mucho, en escritorio (en móvil, solo aviso)
 TOPE = 12   # cuántos de cada clase se listan en el informe (el JSON los lleva todos)
 
 # Funciones comunes de las medidas, en la página.
@@ -108,6 +111,22 @@ MEDIR = r"""
   res.desbordes = desbordes();
 
   res.textos = textosDe(document.body);
+  // Líneas del texto de la portada (la entradilla bajo el título): los renglones que ocupa de verdad, por su altura.
+  const idea = document.querySelector('.portada .idea');
+  if (idea) {
+    const cajas = [], w = document.createTreeWalker(idea, NodeFilter.SHOW_TEXT), r = document.createRange();
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      if (!n.textContent.trim()) continue;
+      r.selectNodeContents(n);
+      for (const c of r.getClientRects()) if (c.width > 0 && c.height > 0) cajas.push([c.top, c.bottom]);
+    }
+    cajas.sort((a, b) => a[0] - b[0]);
+    let lineas = 0, fin = -Infinity;
+    for (const [arriba, abajo] of cajas) {
+      if (arriba >= fin - 2) { lineas++; fin = abajo; } else fin = Math.max(fin, abajo);
+    }
+    res.portada_lineas = lineas;
+  }
 
   if (primera) {
     // Restos de sintaxis en el texto visible, fuera del código.
@@ -287,6 +306,9 @@ def errores(res) -> list:
         salida += [f"{donde}: se sale de la pantalla {d['elemento']} ({d['de']}–{d['a']} px)" for d in v['desbordes']]
         salida += [f'{donde}: error de JS: {e}' for e in v['js']]
         salida += [f'{donde}: {e}' for e in v['contraste']]
+        if v['vista'] == 'escritorio' and v['modo'] == 'claro' and v.get('portada_lineas', 0) > PORTADA_LINEAS:
+            salida.append(f"{donde}: el texto de la portada ocupa {v['portada_lineas']} líneas, más de "
+                          f"{PORTADA_LINEAS}: lo demás va en un recuadro introductorio antes de la primera sección")
         salida += [f'restos de sintaxis: {r}' for r in v.get('restos', [])]
         salida += [f'enlace interno a {h}, que no existe' for h in v.get('enlaces', [])]
     for v in res.get('seleccion', []):
@@ -331,6 +353,9 @@ def informe(res) -> int:
         if n > TOPE:
             print(f'  … y {n - TOPE} más en «{clase}» (todos, con --json)')
     for v in res['vistas']:
+        if v['vista'] == 'móvil' and v['modo'] == 'claro' and v.get('portada_lineas', 0) > PORTADA_LINEAS:
+            print(f"  · móvil: el texto de la portada ocupa {v['portada_lineas']} líneas (en escritorio, como mucho "
+                  f"{PORTADA_LINEAS})")
         for c in v['consola']:
             print(f"  · {v['vista']}, {v['modo']}: consola: {c[:160]}")
     for m in res['diagramas'] or []:

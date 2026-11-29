@@ -629,6 +629,22 @@ svg g defs symbol use marker path rect circle ellipse line polyline polygon text
 lineargradient radialgradient stop clippath mask filter foreignobject""".split())
 
 
+PORTADA_PALABRAS = 60  # más que esto en la entradilla de la portada ya no cabe en tres líneas
+
+
+def aviso_portada_larga(portada_md: str) -> str:
+    """La entradilla de la portada tiene como máximo tres líneas (decisión 482): avisa si es claramente larga."""
+    bloques = [b for b in re.split(r"\n\s*\n", portada_md.strip()) if b.strip()]
+    texto = re.sub(r"<[^>]+>|\{:[^}]*\}|[*_`#>\[\]]|\(\S*\)", " ", portada_md)
+    palabras = len(re.findall(r"\w+", texto))
+    if len(bloques) <= 1 and palabras <= PORTADA_PALABRAS:
+        return ""
+    motivo = f"{len(bloques)} párrafos" if len(bloques) > 1 else f"{palabras} palabras"
+    return (f"Aviso: la entradilla de la portada es larga ({motivo}). La portada tiene como máximo tres líneas de "
+            "texto: lo demás va en un recuadro introductorio antes de la primera sección («> **Etiqueta**» y su texto, "
+            "tras la entradilla).")
+
+
 def avisar_etiquetas_sueltas(raw: str, desplazamiento: int = 0) -> list[str]:
     """Los «<…>» del texto que no son HTML conocido se pierden al generar: se avisa con su línea, fuera del código."""
     avisos, en_codigo = [], False
@@ -862,6 +878,8 @@ def main():
     # portada: van al principio del cuerpo, tras los avisos, para que la portada quepa sola en la primera página del A4.
     relato = [b for b in bloques if RELATO_ANTES.match(b.lstrip())]
     portada_md = "\n\n".join(b for b in bloques if not b.lstrip().startswith(">") and b not in relato)
+    if aviso_portada_larga(portada_md):
+        print(aviso_portada_larga(portada_md), file=sys.stderr)
     avisos = f'<div class="avisos-globales">{recuadros(a_html(avisos_md))}</div>' if avisos_md else ""
     avisos += a_html("\n\n".join(relato)) if relato else ""
 
