@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 488 | 2026-11-29 | [Al tocar un documento, se pone al día su kit de herramientas](488-2026-11-29-al-tocar-un-documento-se-pone-al-dia-su-kit-de-herramientas.md) |
 | 487 | 2026-11-29 | [El CLAUDE.md de la SF no lleva la regla de qué documento actualizar al cambiar algo](487-2026-11-29-el-claude-md-de-la-sf-no-lleva-la-regla-de-que-documento-actualizar-al-cambiar-algo.md) |
 | 486 | 2026-11-29 | [El estado de un documento va breve y discreto, arriba a la derecha, sin ocupar líneas de la portada](486-2026-11-29-el-estado-de-un-documento-va-breve-y-discreto-arriba-a-la-derecha-sin-ocupar-lineas-de-la-portada.md) |
 | 485 | 2026-11-29 | [La orden de comprobar saca una captura de lo cambiado solo si cambia un documento o un diagrama](485-2026-11-29-la-orden-de-comprobar-saca-una-captura-de-lo-cambiado-solo-si-cambia-un-documento-o-un-diagrama.md) |
