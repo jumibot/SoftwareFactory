@@ -4,6 +4,7 @@ libros, recurso común de crear_documentos (assets/lector.css y lector.js): la p
 
 python -I -X utf8 -m unittest discover -s plugins/sf/tests -p "test_*.py"
 """
+import re
 import subprocess
 import sys
 import tempfile
@@ -204,6 +205,21 @@ class GeneradorUnico(unittest.TestCase):
         # Los títulos de las tarjetas no son subsecciones.
         self.assertNotIn('<details id="tarjeta-uno"', h)
         self.assertIn('Tarjeta uno', h)
+
+    def test_triangulo_dorado_junto_al_titulo_de_subseccion(self):
+        # Decisión 481: triángulo sólido en primario-linea, justo detrás del título (no a la derecha del todo),
+        # que apunta a la derecha plegado y abajo abierto.
+        h = self.generar()
+        regla = re.search(r'\.subseccion-summary::after, \.subsubseccion-summary::after \{([^}]*)\}', h)
+        self.assertTrue(regla)
+        self.assertIn('background: var(--primario-linea', regla.group(1))
+        self.assertIn('clip-path: polygon(0 0, 100% 0, 50% 100%)', regla.group(1))
+        self.assertIn('rotate(-90deg)', regla.group(1))
+        self.assertNotIn('margin-left: auto', regla.group(1))
+        self.assertIn('.subseccion[open] > .subseccion-summary::after, .subsubseccion[open] > .subsubseccion-summary::after { transform: none; }', h)
+        # Como los títulos de sección, el título se pone en el color del proyecto al pasar el ratón y con el foco.
+        self.assertIn('.subseccion-summary:is(:hover, :focus-visible), .subsubseccion-summary:is(:hover, :focus-visible) '
+                      '{ color: var(--primario-texto, var(--primario)); }', h)
 
     def test_recursos_narrativos(self):
         h = self.generar()

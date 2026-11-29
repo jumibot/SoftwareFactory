@@ -86,10 +86,14 @@ dl.faq dd { margin: 0; color: var(--texto); }
 .ejemplo p:last-child { margin-bottom: 0; }
 
 /* Subsecciones plegables (perfil con «subsecciones»: «plegables»): cada ### abierta y cada #### plegada, con la misma
- * convención que las herramientas: ▸ plegado, ▾ abierto. */
-.subseccion { margin: 1.4rem 0 0; }
+ * convención que las herramientas: ▸ plegado, ▾ abierto. El símbolo es un triángulo sólido en primario-linea, justo
+ * detrás de la última palabra del título (decisión 481). */
+.subseccion { margin: 2.4rem 0 0; }
+/* La primera, pegada a su sección: justo tras el título o tras la entradilla, con menos aire. */
+.seccion-cuerpo > .subseccion:first-child { margin-top: .6rem; }
+.seccion-cuerpo > .entradilla + .subseccion { margin-top: 1.6rem; }
 .subsubseccion { margin: .55rem 0 0; }
-.subseccion-summary, .subsubseccion-summary { display: flex; align-items: center; gap: .45rem; cursor: pointer; list-style: none;
+.subseccion-summary, .subsubseccion-summary { display: flex; align-items: center; gap: .35rem; cursor: pointer; list-style: none;
                                               user-select: none; text-wrap: balance; min-height: 44px; }
 .subseccion-summary { font-family: var(--fuente-titulos); font-size: 1.22rem; line-height: 1.3; font-weight: 650;
                       color: var(--tinta-oscura); margin: .4rem 0 .3rem; }
@@ -97,12 +101,14 @@ dl.faq dd { margin: 0; color: var(--texto); }
 .subseccion-summary::-webkit-details-marker, .subsubseccion-summary::-webkit-details-marker { display: none; }
 .subseccion-summary::marker, .subsubseccion-summary::marker { content: ''; }
 .subseccion-summary::after, .subsubseccion-summary::after {
-  content: ""; flex: none; margin-left: auto; width: .5rem; height: .5rem; border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .2s; opacity: .7; }
-.subseccion[open] > .subseccion-summary::after, .subsubseccion[open] > .subsubseccion-summary::after { transform: translateY(-2px) rotate(45deg); }
-.subseccion-summary:hover, .subsubseccion-summary:hover { color: var(--primario-texto, var(--primario)); }
+  content: ""; flex: none; width: .8rem; height: .62rem; background: var(--primario-linea, var(--primario));
+  clip-path: polygon(0 0, 100% 0, 50% 100%); transform: rotate(-90deg); transition: transform .2s; }
+.subsubseccion-summary::after { width: .66rem; height: .5rem; }
+.subseccion[open] > .subseccion-summary::after, .subsubseccion[open] > .subsubseccion-summary::after { transform: none; }
+.subseccion-summary:is(:hover, :focus-visible), .subsubseccion-summary:is(:hover, :focus-visible) { color: var(--primario-texto, var(--primario)); }
 .subseccion-summary:focus-visible, .subsubseccion-summary:focus-visible { outline: 3px solid var(--primario); outline-offset: 3px; border-radius: 4px; }
 @media (prefers-reduced-motion: reduce) { .subseccion-summary::after, .subsubseccion-summary::after { transition: none; } }
+@media (forced-colors: active) { .subseccion-summary::after, .subsubseccion-summary::after { background: CanvasText; } }
 
 @media (max-width: 720px) {
   .escena { padding: .9rem 1rem .8rem; }
