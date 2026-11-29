@@ -1,0 +1,150 @@
+---
+version: 29/11/2026 · v2
+tipo: Índice
+destino: proyecto
+herramientas: -notas -nota-texto -nota-seccion -nota-global
+---
+# Índice de la documentación
+
+Índice de toda la documentación vigente de la SF: qué es cada documento y cuándo abrirlo.
+
+## Documentos de entrada
+
+| Documento | Qué es | Cuándo abrirlo |
+| --- | --- | --- |
+| [Arranque de Claude en la SF](arranque-claude.md) | Qué es el repositorio, las piezas del plugin y dónde vive cada cosa. | Al empezar a trabajar en la SF. |
+| [Guía de desarrollo](../DESARROLLO.md) | Instalación, uso y trucos. | Para instalar la SF o buscar una orden. |
+| [README](../README.md) y [en castellano](../README.es.md) | Presentación pública. | Para contar qué es la SF. |
+| [Web](../site/index.html) | La página pública, con su recorrido. | Para enseñar la SF. |
+
+## Documentos de cómo funciona
+
+| Documento | Qué es | Cuándo abrirlo |
+| --- | --- | --- |
+| [Cómo funciona la Software Factory](como-funciona-la-software-factory.md) | El mapa de las piezas y cómo llegan a los proyectos. | Al cambiar una pieza o la publicación. |
+| [Cómo funciona el panel](como-funciona-el-panel.md) | El detalle del panel y del mod. | Al tocar el panel o el mod. |
+| [Cómo funcionan los estados](como-funcionan-los-estados.md) | Los estados de una tarea y sus botones. | Al tocar un cambio de estado. |
+| [Cómo se desarrolla la Software Factory](como-se-desarrolla-la-software-factory.md) | El flujo de trabajo, de la tarea al cierre. | Para entender cómo se desarrolla. |
+| [Mejora continua](mejora-continua-a-la-software-factory.md) | Cómo se registra y se aplica una mejora o una decisión. | Al registrar una mejora o una decisión. |
+| [Uso del panel](uso-del-panel.md) | Plantilla para anotar fricciones y aciertos del panel. | Al anotar una fricción del panel. |
+
+## Documentos de método y proyecciones
+
+| Documento | Qué es | Cuándo abrirlo |
+| --- | --- | --- |
+| [Metodología](../plugins/sf/skills/metodologia/references/desarrollo-de-proyectos.md) | El método para desarrollar proyectos. | Al cambiar el método o necesitar un acuerdo. |
+| [Guía de diagramas SVG](../plugins/sf/skills/metodologia/references/diagramas-svg.md) | Cuándo y cómo dibujar un esquema. | Al dibujar un esquema a mano. |
+| [Especificación de la SF](specs/funcional/software-factory.md) | Qué hay que construir. | Al decidir qué construir. |
+| [El método](specs/vision/software-factory.md) | Proyección de caso de uso: construir LecturaFàcil, de la idea al código. | Para la imagen de conjunto. |
+| [El taller del hombre orquesta](specs/vision/hombre-orquesta.md) | Proyección de caso de uso: un lunes por la mañana con varios proyectos a la vez. | Al dudar de para quién se hace algo. |
+| [Sprints](specs/vision/sprints.md) | Proyección de caso de uso: un día sin daily ni sprint, y el bug de la humedad que se lo come. | Al tocar sprints o dailies. |
+| [Claude Code Commander](specs/vision/claude-code-commander.md) | Proyección de caso de uso: la noche del 27 de octubre, con tres sesiones de Claude Code a la vez. | Al pensar el panel a largo plazo. |
+| [Documento fundacional de la SF](specs/vision/fundacional-software-factory.md) | Presentación formal de la SF. | Para enseñarla a terceros. |
+| [Documento fundacional del panel](specs/vision/fundacional-panel-sf.md) | Presentación formal del panel. | Para enseñarlo a terceros. |
+
+## Documentos del plugin
+
+::: tarjetas 3
+### Orquestación {color=turquesa icono=rama}
+[orquestacion](../plugins/sf/skills/orquestacion/SKILL.md): reglas del agente principal en cada mensaje.
+
+### Flujo de tareas {color=turquesa icono=rama}
+[flujo_tareas](../plugins/sf/skills/flujo_tareas/SKILL.md): ciclo de vida de la cola y `cola.py`.
+
+### Método {color=turquesa icono=rama}
+[metodologia](../plugins/sf/skills/metodologia/SKILL.md): fases, kanban y estructura documental.
+
+### Incorporar proyecto {color=naranja icono=carpeta}
+[incorporar_proyecto_a_sf](../plugins/sf/skills/incorporar_proyecto_a_sf/SKILL.md): incorporar, poner al día o diagnosticar un proyecto.
+
+### Configurar proyecto {color=naranja icono=carpeta}
+[configurar_proyecto](../plugins/sf/skills/configurar_proyecto/SKILL.md): cambiar `.sf/proyecto.json`.
+
+### Comprobar instalación {color=naranja icono=check}
+[comprobar_instalacion](../plugins/sf/skills/comprobar_instalacion/SKILL.md): revisar y arreglar el plugin y sus requisitos.
+
+### Crear documentos {color=verde icono=documento}
+[crear_documentos](../plugins/sf/skills/crear_documentos/SKILL.md): generador .md a HTML, recursos, temas y respaldo.
+
+### Documento de visión {color=verde icono=documento}
+[documento_vision](../plugins/sf/skills/documento_vision/SKILL.md): visión de primer nivel, en cuatro fases.
+
+### Documento fundacional {color=verde icono=documento}
+[documento_fundacional](../plugins/sf/skills/documento_fundacional/SKILL.md): presentación formal con evidencias.
+
+### Informe deliberativo {color=verde icono=documento}
+[informe_deliberativa](../plugins/sf/skills/informe_deliberativa/SKILL.md): informe con preguntas y respuestas en la página.
+
+### Fijar estilo {color=verde icono=documento}
+[fijar_estilo](../plugins/sf/skills/fijar_estilo/SKILL.md): estilo de los documentos de un proyecto.
+
+### Diagramas {color=verde icono=documento}
+[diagramas](../plugins/sf/skills/diagramas/SKILL.md): diagramas SVG con ficha por nodo.
+
+### Diseño de interfaz {color=frambuesa icono=lupa}
+[diseno_interfaz](../plugins/sf/skills/diseno_interfaz/SKILL.md): recorridos, pantallas y estados antes de la técnica.
+
+### Definición técnica {color=frambuesa icono=lupa}
+[definicion_tecnica](../plugins/sf/skills/definicion_tecnica/SKILL.md): arquitectura, stack y decisiones.
+
+### Infografía técnica {color=frambuesa icono=lupa}
+[infografia_tecnica](../plugins/sf/skills/infografia_tecnica/SKILL.md): infografías 3D con three.js.
+:::
+
+| Documento | Qué es | Cuándo abrirlo |
+| --- | --- | --- |
+| [README del plugin](../plugins/sf/README.md) | Instalación y uso del plugin. | Al instalar o actualizar el plugin. |
+| [Licencias de terceros](../plugins/sf/LICENCIAS-DE-TERCEROS.md) | Lo que la SF toma de otros. | Al incorporar algo ajeno. |
+| [Reglas de los proyectos](../plugins/sf/templates/claude-sf.md) y [de la metodología](../plugins/sf/templates/claude-sf-metodologia.md) | Lo que el mod entrega a cada proyecto. | Al cambiar las reglas que reciben los proyectos. |
+| [Propuestas vacías](../plugins/sf/templates/propuestas.md) y [estructuras de código](../plugins/sf/templates/estructuras/) | Plantillas de la incorporación y estructuras por perfil. | Al incorporar un proyecto o elegir su estructura. |
+| [Estados de la cola](../plugins/sf/skills/flujo_tareas/references/estados.md) | Cada transición de estado de una tarea. | Al tocar `cola.py` o un estado. |
+| [Referencias de diagramas](../plugins/sf/skills/diagramas/references/tipos.md) | Tipos, datos, estilo, interacción y lectura de los diagramas. | Al diseñar un diagrama. |
+| [Plantillas de documento](../plugins/sf/skills/informe_deliberativa/assets/plantilla-informe.md) | Informe, interfaz, definición técnica y página de decisión. | Al empezar uno de esos documentos. |
+
+## Documentos de registro
+
+| Carpeta | Qué hay | Cuándo abrirla |
+| --- | --- | --- |
+| [Decisiones](../sf/decisiones/README.md) | Lo decidido, una por archivo; solo las [vigentes](../sf/decisiones/vigentes.md). | Al buscar el porqué de algo. |
+| [Propuestas](../sf/propuestas.md) | Ideas aún sin decidir. | Si el propietario pregunta por una idea. |
+| [Informes](../sf/informes/) | Un informe por tarea deliberativa o de investigación. | Para ver cómo se llegó a una decisión. |
+
+### Informes
+
+<!-- informes:inicio -->
+| Informe | Tipo | Fecha |
+| --- | --- | --- |
+| [Auditoría de la orquestación](../sf/informes/Auditor%C3%ADa%20de%20la%20orquestaci%C3%B3n.md) | — | — |
+| [Configuración inicial](../sf/informes/Configuraci%C3%B3n%20inicial.md) | Informe de diseño | Noviembre 2026 |
+| [Copiar piezas sueltas, construir la cartera propia](../sf/informes/Recursos%20para%20la%20SoftwareFactory.md) | — | — |
+| [Cuidar lo que se publica](../sf/informes/Cuidar%20lo%20que%20se%20publica.md) | Informe de diseño | Noviembre 2026 |
+| [El off-topic con una tarea en foco](../sf/informes/El%20off-topic%20con%20una%20tarea%20en%20foco.md) | Informe de investigación | Noviembre 2026 |
+| [El trabajo con la SF](../sf/informes/Trabajo%20con%20la%20SF%20y%20sin%20ella.md) | Informe de análisis | Octubre 2026 |
+| [En observación: inventario de lo que habla de Testing](../sf/informes/En%20observaci%C3%B3n.md) | — | — |
+| [Incorporar sin cambiar el proyecto](../sf/informes/Incorporar%20sin%20cambiar%20el%20proyecto.md) | Informe de análisis | Noviembre 2026 |
+| [La persona, no el agente, es el cuello de botella](../sf/informes/Fricciones%20humanas%20del%20desarrollo%20con%20IA.md) | — | — |
+| [Muestras de estilo y estilo de partida de la SF](../sf/informes/Muestras%20de%20estilo%20y%20estilo%20de%20la%20SF.md) | Informe de diseño | Noviembre 2026 |
+| [Normas y CLAUDE.md en los proyectos](../sf/informes/Normas%20y%20CLAUDE.md%20en%20los%20proyectos.md) | Informe de análisis | Octubre 2026 |
+| [Parámetros del estilo de un proyecto: qué lleva, dónde vive y cómo evoluciona](../sf/informes/Par%C3%A1metros%20del%20estilo%20de%20un%20proyecto.md) | Informe de diseño | Noviembre 2026 |
+| [Plugin en otros proyectos](../sf/informes/Plugin%20en%20otros%20proyectos.md) | Informe de análisis | Octubre 2026 |
+| [Poner al día las decisiones](../sf/informes/Poner%20al%20d%C3%ADa%20las%20decisiones.md) | Informe de análisis | Noviembre 2026 |
+| [Primeros cinco minutos](../sf/informes/Primeros%20cinco%20minutos.md) | Informe de diagnóstico | Noviembre 2026 |
+| [Prueba de diagramas: el flujo de audio de LupDub](../sf/informes/Prueba%20de%20diagramas%20con%20el%20flujo%20de%20audio%20de%20LupDub.md) | Informe de investigación | Noviembre 2026 |
+| [Que la cola no frene al principal: subagente de la cola u órdenes compuestas](../sf/informes/Liberar%20al%20agente%20principal.md) | Informe de análisis | Noviembre 2026 |
+| [Reauditoría de la orquestación](../sf/informes/Reauditor%C3%ADa%20de%20la%20orquestaci%C3%B3n.md) | — | — |
+| [Responder a un informe desde la página](../sf/informes/Responder%20a%20un%20informe%20desde%20la%20p%C3%A1gina.md) | Informe de diseño | Noviembre 2026 |
+| [Skills externas de la SF](../sf/informes/Skills%20externas%20de%20la%20SF.md) | — | — |
+| [Sprints con objetivo](../sf/informes/Sprints%20con%20objetivo.md) | Informe de análisis | Noviembre 2026 |
+| [Tareas de documentos de punta a punta](../sf/informes/Tareas%20de%20documentos%20de%20punta%20a%20punta.md) | Informe de análisis | Noviembre 2026 |
+| [Testear con una sola orden](../sf/informes/Gastar%20menos%20tokens%20al%20probar.md) | Informe de investigación | Noviembre 2026 |
+| [Tipos de tarea](../sf/informes/Tipos%20de%20tarea.md) | Informe de análisis | Noviembre 2026 |
+| [Un estilo de documentos por proyecto: un generador único con el estilo del proyecto](../sf/informes/Un%20estilo%20de%20documentos%20por%20proyecto.md) | Informe de investigación | Noviembre 2026 |
+<!-- informes:fin -->
+
+## Documentos de referencia
+
+| Documento | Qué es | Cuándo abrirlo |
+| --- | --- | --- |
+| [Procedencia](referencias/procedencia/README.md) | De dónde viene cada skill y herramienta. | Al revisar una skill o herramienta. |
+| [Notas de investigación](referencias/research_notes/) | Las notas y fuentes de dos investigaciones. | Al comprobar una fuente de un informe. |
+| [Claude Agent SDK](referencias/claude-agent-sdk.md) | Datos de la documentación oficial para agentes dentro de una aplicación. | Al construir un agente de Claude Code. |
