@@ -4,7 +4,7 @@ Estado del documento: **borrador de trabajo**, pendiente de revisión y aprobaci
 
 ## Cómo interpretar este documento
 
-- **Acuerdos:** principios y dinámica decididos por el propietario. Su porqué está en las [decisiones de la SF](https://github.com/jumibot/SoftwareFactory/tree/main/sf/decisiones).
+- **Acuerdos:** principios y dinámica decididos por el propietario. El porqué de los que citan una decisión por su número está en [porque.md](porque.md), que viaja con el plugin.
 - **Preferencias:** opciones favoritas que deben confirmarse para cada proyecto.
 - **Pendientes:** decisiones que faltan, reunidas al final.
 - **Ejemplos:** empiezan por «Ejemplo:» e ilustran una regla; no mandan nada.
@@ -93,6 +93,9 @@ Una deliberativa da un informe y las tareas que salgan de él; sus dilemas viven
 - **Pasos.** Concretar, definir, diseñar y decidir son pasos, y se anotan en cuanto empiezan. Pendiente o en curso, en infinitivo; hecho, en participio, con el verbo del oficio. Los dos pasos de cierre los pone `cola.py` desde que la tarea entra en curso (acuerdo del propietario, 2026-11-01).
 - **Probar y cerrar.** Al terminar una tarea, Claude enseña lo hecho y propone probarla, con cómo. Si no tiene nada que probar (deliberar, investigar, documentar, especificar…), propone cerrarla directamente, enseñando el resultado (acuerdo del propietario, 2026-10-31).
 - **En observación.** Una tarea cerrada que espera el OK del propietario queda «en observación». Se cierra si va bien o se revierte si va mal (acuerdo del propietario, 2026-11-02).
+- **El foco.** Es una sola tarea, la del propietario, y solo él lo mueve: anotar, poner en curso o cerrar otra no lo cambia. Con foco, la respuesta empieza por su línea y lo de otras tareas va al final, aparte. Se guarda en la cola (`cola.py foco`), el mod lo da al empezar la sesión, tras `/clear` y tras compactar, y sigue en observación (decisiones 337 y 382).
+- **Esperas.** Una tarea que espera a otra se anota con `cola.py espera M N`: su subagente no trabaja hasta que la otra se cierre o pase a observación. Si espera al propietario, lleva el paso «Esperar al propietario: …» (decisiones 382 y 368).
+- **Estados, con el nombre del panel.** Una tarea se nombra en PENDIENTES, EN CURSO, EN OBSERVACIÓN o CERRADAS, nunca con el del archivo de la cola; también en el menú al anotar, que ofrece ponerla EN CURSO o dejarla en PENDIENTES (decisión 204).
 - **Comprobaciones, pasos hechos.** Cada comprobación o prueba hecha en una tarea se anota como paso hecho, con lo comprobado y su resultado (`cola.py comprobado`); lo no comprobado se dice como tal (acuerdo del propietario, 2026-11-05).
 - **El OK.** El cierre, el paso a observación y la publicación esperan el OK del propietario; los commits de trabajo en la rama de la tarea, no.
 - **Cerrar antes que abrir.** El principal empuja primero a cerrar las tareas en curso que se pueden cerrar, llevando al propietario lo que necesitan para probar, decidir o cerrar. Solo después propone poner en curso tareas nuevas. Las peticiones y los defectos nuevos se siguen anotando al llegar (acuerdo del propietario, 2026-10-31).
@@ -110,7 +113,7 @@ Una deliberativa da un informe y las tareas que salgan de él; sus dilemas viven
 
 Una tarea que necesita cambiar uno de ellos no lo cambia: añade a la tarea del documento un solo paso, «Reflejar «<título de la tarea>» (NN)», al ponerse en curso o en cuanto se ve que le afecta. Quien actualiza el documento mira lo que hizo la tarea.
 
-Una tarea de código (implementar, corregir) no lleva pasos de documentación, sea cual sea el documento: lo que haga falta escribir o cambiar por lo que hace va a una tarea documental (especificar, documentar), la de su documento si existe o una nueva. Los comentarios del código y la documentación técnica que va con él (docstrings, README del módulo) son de la tarea de código (acuerdo del propietario, 2026-11-02).
+Una tarea de código (implementar, corregir) no lleva pasos de documentación ni crea documentos, sea cual sea el documento: lo que haga falta crear, escribir o cambiar por lo que hace (también un catálogo o un informe generado) va a una tarea documental (especificar, documentar), la de su documento si existe o una nueva. Los comentarios del código y la documentación técnica que va con él (docstrings, README del módulo) son de la tarea de código (acuerdo del propietario, 2026-11-02; decisión 369).
 
 Dos tareas del mismo documento se fusionan directamente. La metodología, la plantilla de reglas y el `CLAUDE.md` de la SF comparten una sola tarea.
 
@@ -130,7 +133,7 @@ La tarea entra en `develop` al cerrarla, con el OK del propietario, por **squash
 
 **Cómo se prueba una tarea en su rama.** Con la rama activa en la carpeta principal: «Activar rama» del panel integra `develop` en ella, la activa y adelanta la rama auxiliar del subagente, sin pisar cambios sin commit. Si choca o encuentra trabajo sin traer, pasa el fallo a Claude (acuerdo del propietario, 2026-11-01).
 
-Un documento se prueba abriéndolo. El plugin, en la SF, con sus pruebas (`claude plugin test plugins/sf` para el panel y `python -I -X utf8 -m unittest discover -s plugins/sf/tests -p "test_*.py"` para las herramientas de Python), con el modo prueba y `/reload-plugins`. Si su efecto se ve en otro proyecto, en una sesión de ese proyecto abierta con `claude --plugin-dir` apuntando a `plugins/sf` de la SF.
+Un documento se prueba abriéndolo. Los tests y comprobaciones de cualquier proyecto, con una sola orden del plugin, `tools/comprobar.py`: elige los que toca lo cambiado frente a `develop`, los lanza a la vez y resume en pocas líneas. El subagente la llama una vez al acabar cada vuelta, con plazo de 10 minutos, y copia su línea «Comprobado: …» tal cual a su informe; antes de dejar la tarea lista para probar, con `--todo --sin-cache`. Las órdenes sueltas, solo para depurar un fallo (decisión 430). Sabe qué tests hay por lo que detecta del stack, por lo que el proyecto declara en `.sf/comprobar.json` (solo lo que la detección no sabe, también en la SF, decisión 467) y por lo que ha visto lanzar, en `sf/comprobaciones-vistas.json` (decisión 457). El plugin, en la SF, además con el modo prueba y `/reload-plugins`. Si su efecto se ve en otro proyecto, en una sesión de ese proyecto abierta con `claude --plugin-dir` apuntando a `plugins/sf` de la SF.
 
 En un proyecto, con la aplicación reiniciada; con migraciones, sobre una base de pruebas; con dependencias nuevas, instaladas antes. Hay una sola rama activa por carpeta; antes de cambiarla, Claude hace commit de guardado en la que deja.
 
@@ -146,9 +149,9 @@ El subagente trabaja en su propio worktree, en una rama auxiliar desde la de la 
 
 Las reglas completas, en la skill `sf:orquestacion`.
 
-**Una sola sesión con la SF por proyecto** (decisiones 296, 297 y 298). Solo una sesión de cada proyecto lleva la SF: la cola, los subagentes, sus avisos, las órdenes `/sf_*` y el panel. Esa sesión deja un latido cada minuto, fuera del proyecto; tras unos tres minutos sin latido se da por cerrada, y la siguiente sesión que arranca toma la SF.
+**Una sola sesión con la SF por proyecto** (decisión 193). Solo una sesión de cada proyecto lleva la SF: la cola, los subagentes, sus avisos, las órdenes `/sf_*` y el panel. Esa sesión deja un latido cada minuto, fuera del proyecto; tras unos tres minutos sin latido se da por cerrada, y la siguiente sesión que arranca toma la SF.
 
-Las demás arrancan con la SF apagada y lo dicen una vez, en un aviso y en una línea del historial. Apagada, la sesión es Claude Code sin más: sin panel, sin reglas ni orquestación de la SF, sin el control de un proyecto por sesión y sin el color ni el nombre del proyecto. No toma la SF sola aunque la otra deje de latir: lo avisa y propone `/sf_forzar_activa`.
+Las demás arrancan con la SF apagada y lo dicen una vez, en un aviso y en una línea del historial. Apagada, la sesión es Claude Code sin más: sin panel, sin reglas ni orquestación de la SF, sin el control de un proyecto por sesión y sin el color ni el nombre del proyecto. No toma la SF sola aunque la otra deje de latir: lo avisa y propone `/sf_forzar_activa` (decisiones 296, 297 y 298).
 
 `/sf_forzar_activa` trae la SF a la sesión donde se escribe, con sus reglas; la otra se apaga en su siguiente latido, un minuto como mucho. `/sf_forzar_inactiva` la apaga en la sesión donde se escribe, que suelta el latido para que otra la tome al arrancar.
 
@@ -197,7 +200,8 @@ Junto a la visión, cada proyecto tiene un **documento fundacional** (skill `doc
 
 - **visiones desde otras perspectivas**, en `docs/specs/vision/` (skill `documento_vision`): la misma idea contada a otro lector, por ejemplo la del propietario que trabaja solo con la SF;
 - **infografías técnicas**, en `docs/specs/vision/infografias/` (skill `infografia_tecnica`): una pieza del producto explicada visualmente;
-- **«Cómo funciona la Software Factory»**, en `docs/como-funciona-la-software-factory.md`: el mapa del sistema, con sus componentes, dónde está cada uno y cómo se relacionan, sin reglas.
+- **«Cómo funciona la Software Factory»**, en `docs/como-funciona-la-software-factory.md`: el mapa de uso, lo que sirve a quien la usa: sus componentes, qué hace cada uno y cómo se relacionan, sin reglas;
+- **«Cómo se desarrolla la Software Factory»**, en `docs/como-se-desarrolla-la-software-factory.md`: para quien la desarrolla: dónde se escribe, qué piezas hay en el repositorio y cómo se prueba y se publica un cambio, sin reglas.
 
 Las guías de instalación y de actualización no son opcionales («Qué pertenece a cada proyecto consumidor»).
 
@@ -374,12 +378,14 @@ Las dos carpetas de la SF conviven con una regla clara: `.sf/` es la máquina y 
   - `estado.json`, fuera de git, solo con metodología: el estado en el método. Campos: `fase` (`vision`, `especificacion`, `tecnica`, `planificacion`, `preparacion`, `desarrollo` o `cierre`, una por apartado de «Ciclo de creación y desarrollo»), `detalle`, `devslice` (nombre descriptivo de la devslice en curso), `hechas` (fases cubiertas; si falta, se dan por hechas las anteriores a la actual), `actualizado` (fecha) y `pendientes` (lista). Se actualiza al cambiar de fase o de devslice.
   - `peticiones.json`, fuera de git: la cola de tareas del proyecto. Su formato, sus copias y su historial están en la skill `sf:flujo_tareas`; solo se escribe con `cola.py`.
   - `subagentes.json`, fuera de git: la memoria del mod sobre los subagentes de la sesión y los avisos que ya ha dado.
+  - `comprobar.json`, versionado y solo si hace falta: lo que la orden de comprobar no detecta sola (qué cubre un test, órdenes propias; decisión 467).
 
   El estado tiene una sola fuente. Sin kanban, es `estado.json`, y la cola es `peticiones.json`. Con JKanban incorporado, el estado vivirá en el kanban y `estado.json` será su última copia, para cuando no hay conexión. Lo mismo valdrá para la cola: cada tarea pendiente será una tarea del backlog del proyecto en JKanban, y `peticiones.json`, su copia sin conexión (acuerdo del propietario, 2026-10-27).
 - `sf/`: los documentos de la SF en el proyecto (acuerdo del propietario, 2026-11-02).
   - `propuestas.md`: lo que no está decidido, con su número fijo (`### P<nn> <título>`). Solo propuestas de este proyecto («Automejora durante el uso de la SF»).
   - `decisiones/`: el registro de decisiones (más abajo).
   - `informes/`: los informes que escribe Claude en el proyecto (análisis, auditorías, diagnósticos, el de cada deliberativa). Se crea con el primero.
+  - `comprobaciones-vistas.json`: lo que la orden de comprobar ha visto lanzar, con lo que cubre y su duración; lo pone al día la orden, con commit en `develop` solo si cambia qué comprobaciones hay (decisión 457).
 - `specs/`: definición del producto y de su solución.
 - `specs/vision/`: los documentos fundacionales del proyecto, juntos. Son el documento de visión, el documento fundacional (`fundacional-<proyecto>.md`, y uno por producto si los hay) y las infografías técnicas, en `infografias/`. Los originales que se convirtieron (PDF, HTML) se conservan junto a ellos o en `_respaldo/`.
 - `guias/`: la guía de instalación desde cero (`instalacion.md`) y la de actualización (`actualizacion.md`). Cada una es un procedimiento que se sigue paso a paso: requisitos, órdenes en bloques de código con su lenguaje y una comprobación final de que funciona. La de actualización dice, para cada versión, qué cambia y qué hay que hacer (migraciones, configuración, datos).
@@ -389,13 +395,13 @@ Las dos carpetas de la SF conviven con una regla clara: `.sf/` es la máquina y 
 
 **El registro de decisiones** es obligatorio y es material de la SF: va siempre en `sf/decisiones/`, con el formato de la SF, tenga o no el proyecto otro sitio propio (acuerdos del propietario, 2026-10-30 y 2026-11-02). Recoge todas las decisiones del proyecto: de producto, de interfaz y técnicas.
 
-Cada decisión se registra en cuanto se toma, con su porqué: contexto y problema, opciones, decisión y consecuencias (el formato MADR mínimo). Si una decisión cambia otra, lo dice, y la antigua se marca como sustituida con la línea «**Sustituida** el … por «…»» bajo su título.
+Cada decisión se registra en cuanto se toma, en un solo formato, regla y porqué (decisión 388): el título dice la regla decidida, no el tema; debajo, lo decidido en párrafos cortos o en lista; «Opciones:», solo si hubo alternativas reales; «Sustituye a…» o «Recoge lo que sigue valiendo de «…» (NNN), que queda deprecada», si cambia otra; «Porqué:», el problema y la razón, y «Aplicada en:», dónde se recoge y lo pendiente. Sin «Fecha» ni «Decide». Una vigente no lleva estado; la que otra supera no se borra: lleva bajo el título «Estado: deprecada el AAAA-MM-DD por «…» (NNN)». Las antiguas no se reescriben.
 
-**Una decisión por archivo** (acuerdo del propietario, 2026-10-29): `NNN-AAAA-MM-DD-titulo.md`, con la fecha del origen y el título sin tildes ni signos, que empieza por `# Título`.
+**Una decisión por archivo** (acuerdo del propietario, 2026-10-29): `NNN-AAAA-MM-DD-titulo.md`, con la fecha del registro (decisión 390) y el título sin tildes ni signos, que empieza por `# Título`.
 
 Se registra con `cola.py decision "Título" --archivo RUTA` (o `--texto`). La orden da el número, escribe el archivo, rehace el índice y hace el commit en `develop`, también si la rama activa es otra, sin cambiarla (acuerdo del propietario, 2026-11-02). Así las decisiones están en `develop` en cuanto se toman y no chocan con las ramas de las tareas (acuerdo del propietario, 2026-10-31). Nunca se escribe a mano en la rama de una tarea.
 
-El índice, `sf/decisiones/README.md`, no se escribe a mano: lo regenera `tools/indice_decisiones.py` del plugin `sf`, y `.gitattributes` lo junta con `merge=union`. Su versión HTML, `README.html`, no se versiona: se genera al abrirla desde el panel (acuerdo del propietario, 2026-11-01).
+El índice no se escribe a mano: lo regenera `tools/indice_decisiones.py` del plugin `sf`, en dos catálogos, `vigentes.md` y `deprecadas.md`, con `sf/decisiones/README.md` como entrada común (decisión 389), y `.gitattributes` los junta con `merge=union`. Sus versiones HTML no se versionan: se generan al abrirlas desde el panel (acuerdo del propietario, 2026-11-01).
 
 Un proyecto con decisiones en otro sitio (el antiguo `docs/decisiones/`, un `docs/decisiones.md` u otro registro propio) las pasa a `sf/decisiones/` al incorporarlo o ponerlo al día, con el OK del propietario. Si un archivo mezcla decisiones con otras cosas, sus decisiones pasan a `sf/decisiones/` y su sección se cambia por un enlace a ellas. La skill `definicion_tecnica` trae la plantilla de una decisión.
 

@@ -1,16 +1,22 @@
+---
+version: 29-11-2026 · sf 2.0.1
+destino: proyecto
+herramientas: recomendadas
+---
 # SoftwareFactory: guía de desarrollo y mejora de la fábrica de software
 
 Guía para quien desarrolla la SF. Presentación pública: [README](README.md), [castellano](README.es.md) y [web](https://jumibot.github.io/SoftwareFactory/).
 
-La SF es un método y unas herramientas sobre Claude Code para que una sola persona lleve varios proyectos a la vez.
-
-Su objetivo no es producir más, sino pedir menos atención.
-
-**Estado (2 de noviembre de 2026):** en desarrollo. La SF se distribuye como el plugin `sf`, cuya versión publicada es la del último tag `vX.Y.Z` (y la `version` de [`plugin.json`](plugins/sf/.claude-plugin/plugin.json) en `main`); JKanban tiene MCP, pero aún no está instalado en la SF; varias propuestas esperan aprobación.
-
-Los documentos distinguen acuerdos, propuestas y pendientes.
-
-Para leer esta guía en local con el estilo de la SF, abre [DESARROLLO.html](DESARROLLO.html): sus enlaces llevan a las versiones html.
+> **Qué es**
+> La SF es un método y unas herramientas sobre Claude Code para que una sola persona lleve varios proyectos a la vez.
+>
+> Su objetivo no es producir más, sino pedir menos atención.
+>
+> Los documentos distinguen acuerdos, propuestas y pendientes.
+>
+> Para leer esta guía en local con el estilo de la SF, abre [DESARROLLO.html](DESARROLLO.html): sus enlaces llevan a las versiones html.
+>
+> **Estado:** en desarrollo. La SF se distribuye como el plugin `sf`, cuya versión publicada es la del último tag `vX.Y.Z` (y la `version` de [`plugin.json`](plugins/sf/.claude-plugin/plugin.json) en `main`); JKanban tiene MCP, pero aún no está instalado en la SF; varias propuestas esperan aprobación.
 
 ## Qué te aporta la SF
 
@@ -41,7 +47,8 @@ La SF tiene licencia MIT ([LICENSE](LICENSE)); lo que toma de terceros y sus lic
 
 ## Vamos a empezar
 
-- **Si eres el propietario:** las proyecciones de caso de uso (en el [índice](docs/indice-de-la-documentacion.md)) cuentan la SF ya funcionando, tal como la imaginamos, a través de un caso concreto. [Cómo funciona la Software Factory](docs/como-funciona-la-software-factory.md) describe los componentes de la SF, cómo se instala y cómo se mejora. Después, la metodología y la especificación.
+- **Si eres el propietario:** las proyecciones de caso de uso (en el [índice](docs/indice-de-la-documentacion.md)) cuentan la SF ya funcionando, tal como la imaginamos, a través de un caso concreto. [Cómo funciona la Software Factory](docs/como-funciona-la-software-factory.md) describe los componentes de la SF y lo que ve quien la usa. Después, la metodología y la especificación.
+- **Si desarrollas la SF:** [Cómo se desarrolla la Software Factory](docs/como-se-desarrolla-la-software-factory.md) dice dónde se escribe, qué hay en el repositorio y cómo se prueba y se publica un cambio.
 - **Si eres Claude Code:** empieza por [CLAUDE.md](CLAUDE.md), que tiene las instrucciones de entrada y de colaboración.
 - **Cambios en la SF:** cada tarea, en su rama `feature/NN-nombre` desde `develop`; probada, entra en `develop` por squash y push. Publicar es pasar `develop` a `main` con el tag `vX.Y.Z` ([metodología, 2](plugins/sf/skills/metodologia/references/desarrollo-de-proyectos.md)).
 - **Mejoras:** se registran en [propuestas](sf/propuestas.md) con su origen, aunque surjan en otro proyecto, y se aplican solo con aprobación del propietario. Al decidirse, pasan a [decisiones](sf/decisiones/README.md).

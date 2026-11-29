@@ -51,7 +51,7 @@ Excepción: los árboles de carpetas no son diagramas y siguen en un bloque de t
 ## Revisión
 
 - Ningún texto se sale de su caja ni del `viewBox`; no hay solapes; las flechas siguen la lógica correcta.
-- Cada SVG se revisa en el HTML generado, no solo en el código: con el comprobador de `sf:diagramas` (solapes, desbordes, contraste y letra mínima a 375) o, a mano, en una captura (Chrome sin cabeza, `--screenshot`).
+- Cada SVG se revisa en el HTML generado, no solo en el código: con la orden de comprobar del plugin, una sola llamada al acabar cada vuelta, que le pasa el comprobador de `sf:diagramas` (solapes, desbordes, contraste y letra mínima a 375); el comprobador suelto, solo para depurar un fallo. Como un diagrama es visual, además una captura, la de la figura cambiada y no una por figura.
 - El diagrama es coherente con el texto y con los demás diagramas.
 - Al rehacer un diagrama, listar antes las piezas que nombraba y comprobar después que siguen todas.
 - Una regla de estilo se aplica a todos los diagramas equivalentes del documento, no solo al primero.

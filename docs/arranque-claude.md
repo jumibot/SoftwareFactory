@@ -9,8 +9,8 @@ Para Claude: lo único que se lee al empezar una sesión en la SF. Se mantiene a
 - Se desarrolla en `develop`; cada tarea, en `feature/NN-nombre`, con squash a `develop` al cerrar (`sf:flujo_tareas`).
 - Publicar: RELEASE del panel. Revisa lo que sale (datos privados, `.sf/publicable.txt`), sube la `version` de `plugins/sf/.claude-plugin/plugin.json`, pasa `develop` a `main` con el tag `vX.Y.Z` y hace push. ACTUALIZAR instala la versión publicada en el equipo.
 - Ver un cambio sin publicar: modo prueba (etiqueta PRUEBA del panel o `/sf_prueba`), que activa `sf@softwarefactory-dev` (la copia de trabajo) y `/reload-plugins`. Solo en la SF.
-- Comprobar el plugin: `python -I -X utf8 -m pytest plugins/sf/tests`, `claude plugin test plugins/sf` y `claude plugin validate plugins/sf`.
-- En la SF el mod no entrega las reglas ni la orquestación: el principal carga `sf:orquestacion` (CLAUDE.md). No hay `.sf/proyecto.json`.
+- Comprobar: `python -I -X utf8 plugins/sf/tools/comprobar.py`, que detecta los tests del proyecto (o los lee de `.sf/comprobar.json`), selecciona los que toca lo cambiado frente a develop (los que no declaran qué cubren corren siempre), los lanza a la vez y resume; `--todo --sin-cache` antes de dejar una tarea lista para probar. Las órdenes sueltas (`pytest`, `claude plugin test`, `claude plugin validate`), solo para depurar un fallo.
+- En la SF, las reglas y `sf:orquestacion` las entrega el mod, como en los demás proyectos: al empezar la sesión, tras `/clear` y tras compactar; con la SF apagada en la sesión, nada (decisión 298). Su configuración está en `.sf/proyecto.json`, con metodología, como la de cualquier proyecto (decisión 299).
 
 ## Piezas del plugin (`plugins/sf/`)
 
@@ -26,13 +26,15 @@ Para Claude: lo único que se lee al empezar una sesión en la SF. Se mantiene a
 | `skills/documento_vision/`, `documento_fundacional/`, `informe_deliberativa/` | Un tipo de documento cada una, encima de `crear_documentos`. |
 | `skills/diseno_interfaz/`, `definicion_tecnica/` | Fases de interfaz y de técnica del método. |
 | `skills/infografia_tecnica/` | Infografías 3D con three.js. |
+| `tools/comprobar.py` | La orden de comprobar: elige los tests que toca lo cambiado, los lanza a la vez y resume. |
+| `tools/sf_proxy.py` | Servidor local de la sesión: sirve las páginas de la SF y lleva al chat lo que se contesta o comenta en ellas. |
 | `tools/cola.py` | Único escritor de la cola. Claude lo lanza siempre por `~/.claude/sf/cola.py` (lanzador `tools/cola_sesion.py`). |
 | `tools/configuracion.py` | Ver, comprobar y detectar la configuración de un proyecto. Solo lee. |
 | `tools/indice_decisiones.py` | Regenera el índice de decisiones. |
 | `tools/revision_publica.py` | Revisión de datos privados antes de RELEASE y de subir `develop`. |
 | `tools/plugin_sf.py`, `tools/incorporacion.py` | Versión del plugin al día; progreso de una incorporación para el panel. |
 | `tools/kit_documentos/` | Barra y herramientas de los documentos HTML. |
-| `hooks/` | El mod: panel `/sf` (`panel.tsx`), comandos `/sf_…` (`register.tsx`), cola y RELEASE (`cola.ts`), reglas entregadas (`contexto.ts`), avisos, subagentes, bloqueo de otros proyectos (`control.ts`), modo prueba (`prueba.ts`), Python detectado (`python.ts`), revisión (`revision.ts`). |
+| `hooks/` | El mod: panel `/sf` (`panel.tsx`), comandos `/sf_…` (`register.tsx`), cola y RELEASE (`cola.ts`), reglas entregadas (`contexto.ts`), avisos, subagentes, bloqueo de otros proyectos (`control.ts`), modo prueba (`prueba.ts`), Python detectado (`python.ts`), revisión (`revision.ts`), `sf_proxy` y la herramienta del mod que abre las páginas, `abrir_pagina` (`proxy.ts`). |
 | `templates/claude-sf.md`, `claude-sf-metodologia.md` | Reglas que el mod entrega a los proyectos. |
 | `templates/estructuras/`, `templates/propuestas.md` | Estructuras de código por perfil; propuestas vacías para la incorporación. |
 | `tests/` | Pruebas de Python (`test_*.py`) y del panel (`panel.test.tsx`). |
@@ -45,13 +47,16 @@ El catálogo es `.claude-plugin/marketplace.json`, en la raíz.
 | Qué | Dónde |
 | --- | --- |
 | Cola de la SF | `.sf/peticiones.json`, fuera de git; solo con `cola.py`. |
-| Decisiones | `docs/decisiones/`, una por archivo; con `cola.py decision`. Aquí no van a `sf/`. |
-| Propuestas | `docs/propuestas.md`. |
-| Informes de deliberativas e investigación | `docs/referencias/reports/`. |
+| Configuración de la SF | `.sf/proyecto.json` (con metodología) y `.sf/comprobar.json` (lo que la orden de comprobar no detecta sola). |
+| Decisiones | `sf/decisiones/`, una por archivo; con `cola.py decision`. |
+| Propuestas | `sf/propuestas.md`. |
+| Informes de deliberativas e investigación | `sf/informes/`. |
 | Especificación de la SF | `docs/specs/funcional/software-factory.md`. |
 | Visiones | `docs/specs/vision/`. |
-| Índice para quien desarrolla la SF | `DESARROLLO.md`. |
+| Índice de la documentación | `docs/indice-de-la-documentacion.md`. |
+| Guía para desarrollar la SF | `DESARROLLO.md`. |
 | Presentación pública | `README.md` (inglés), `README.es.md` y la web de `site/` (GitHub Pages desde `main`). |
+| Estilo de la web | `scripts/estilo_web.py` pone en `site/` los colores, la letra y los logos de `docs/identidad/estilo.json`. |
 | Pantallazos de la web | `scripts/capturas_web.py` → `site/img/`. |
 | Permitidos de la revisión | `.sf/publicable.txt`. |
 
@@ -59,7 +64,9 @@ El catálogo es `.claude-plugin/marketplace.json`, en la raíz.
 
 | Documento | Léelo si… |
 | --- | --- |
-| [Cómo funciona la Software Factory](como-funciona-la-software-factory.md) | cambias una pieza, la publicación o lo que recibe la sesión de un proyecto. |
+| [Índice de la documentación](indice-de-la-documentacion.md) | buscas un documento que no está en esta tabla. |
+| [Cómo se desarrolla la Software Factory](como-se-desarrolla-la-software-factory.md) | cambias una pieza, la publicación o dónde vive algo en el repositorio. |
+| [Cómo funciona la Software Factory](como-funciona-la-software-factory.md) | cambias lo que recibe la sesión o ve quien usa la SF. |
 | [Cómo funciona el panel](como-funciona-el-panel.md) | tocas el panel o el mod. |
 | [Cómo funcionan los estados](como-funcionan-los-estados.md) | tocas un cambio de estado de una tarea. |
 | [Metodología](../plugins/sf/skills/metodologia/references/desarrollo-de-proyectos.md) | cambias el método o necesitas un acuerdo. |
@@ -68,4 +75,4 @@ El catálogo es `.claude-plugin/marketplace.json`, en la raíz.
 | [Propuestas](../sf/propuestas.md) | el propietario pregunta por una idea sin decidir. |
 | [Índice de decisiones](../sf/decisiones/README.md) | buscas el porqué de algo. |
 | [Uso del panel](uso-del-panel.md) | revisas fricciones del panel. |
-| [DESARROLLO.md](../DESARROLLO.md) | quieres el índice completo de la SF. |
+| [DESARROLLO.md](../DESARROLLO.md) | quieres la guía para desarrollar la SF. |
