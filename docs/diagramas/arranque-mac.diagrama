@@ -1,0 +1,42 @@
+tipo: proceso
+titulo: De cero a tu primera tarea
+descripcion: Seis pasos; los dos primeros, una sola vez por equipo.
+objetivo: Que quien prueba la SF en un Mac vea de un vistazo, al abrir la guía, los seis pasos que le esperan y que solo los dos primeros son de la terminal.
+concepto: Se prepara el Mac y se instala la SF una vez. Después, en cada proyecto, se abre la carpeta, se incorpora con unos menús y se pide la primera tarea, que Claude hace en su rama.
+puntos-clave:
+  El Mac se prepara antes de instalar. | mac > inst
+  Claude comprueba la instalación tras instalar. | inst > comp
+  La primera tarea llega tras incorporar el proyecto. | inc > tarea
+modulos-clave: mac, inst, comp, abrir, inc, tarea
+interconexiones-clave:
+  mac > inst
+  inc > tarea
+actores: usuario, Claude
+glosario:
+  SF | la Software Factory, el plugin sf de Claude Code
+  incorporar | preparar la carpeta para la SF, con unos menús y tu OK
+  tarea | una petición que Claude anota en la cola y hace en su rama
+  rama | la copia de trabajo de git donde se hace cada tarea
+  Mac | el equipo con macOS donde se prueba
+foco: tarea
+nodos:
+  mac: Preparar el Mac | Claude Code, git, gh y Python
+  inst: Instalar la SF | dos órdenes en la terminal
+  comp: Pedir la comprobación | Claude revisa y arregla
+  abrir: Abrir la carpeta | claude y pantalla completa
+  inc: Incorporar el proyecto | unos menús y tu OK
+  tarea: Pedir la primera tarea | Claude la hace en su rama
+flechas:
+  inicio > mac
+  mac > inst
+  inst > comp
+  comp > abrir
+  abrir > inc
+  inc > tarea
+fichas:
+  mac: Claude Code con tu sesión, las herramientas de línea de órdenes de Apple (traen git y python3) y gh con tu cuenta de GitHub.
+  inst: Añade el catálogo de la SF e instala el plugin sf, que trae solas sus tres dependencias.
+  comp: Escribe «comprueba la instalación de la SF». Claude mira el plugin y los requisitos, y te propone arreglar lo que falte.
+  abrir: Una carpeta vacía o un proyecto tuyo. Con /tui fullscreen, el panel de la SF sale a la derecha con su bienvenida.
+  inc: Pulsa la orden de la bienvenida o escribe «incorpora este proyecto a la SF». Contesta los menús y da el OK.
+  tarea: Por ejemplo, «añade un README que explique el proyecto». Va a la cola, la hace un subagente en su rama y te pide probarla.

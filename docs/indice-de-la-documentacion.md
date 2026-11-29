@@ -1,5 +1,5 @@
 ---
-version: 29/11/2026 · v2
+version: 29/11/2026 · v3
 tipo: Índice
 destino: proyecto
 herramientas: -notas -nota-texto -nota-seccion -nota-global
@@ -16,6 +16,7 @@ herramientas: -notas -nota-texto -nota-seccion -nota-global
 | [Guía de desarrollo](../DESARROLLO.md) | Instalación, uso y trucos. | Para instalar la SF o buscar una orden. |
 | [README](../README.md) y [en castellano](../README.es.md) | Presentación pública. | Para contar qué es la SF. |
 | [Web](../site/index.html) | La página pública, con su recorrido. | Para enseñar la SF. |
+| [Guía de arranque en Mac](guia-de-arranque-en-mac.md) | Los primeros pasos con la SF en un Mac, de la instalación a la primera tarea. | Al preparar a alguien que prueba la SF por primera vez. |
 
 ## Documentos de cómo funciona
 
