@@ -1067,6 +1067,8 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
   .d-gen > .d-vista:not([data-vista="todo"]) { display: none !important; }
   .diagrama.d-resaltando [data-nodo], .diagrama.d-resaltando [data-de] { opacity: 1; }
   .diagrama { break-inside: avoid; }
+  /* Una figura vertical alta se escala para caber con su título y su pie en una página A4 */
+  .d-gen svg { max-height: 680px; width: auto; max-width: 100%; display: block; margin-inline: auto; }
 }
 
 /* Piezas del generador (scripts/generar_diagrama.py). Mismos grosores y letra que el ejemplo, a la espera del análisis. */
@@ -1597,7 +1599,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <p>Dentro de Claude Code, escribe <code>/tui fullscreen</code>. El panel de la SF sale a la derecha, con una bienvenida: el logo, una frase y la orden para empezar, «incorpora este proyecto a la SF». Sin pantalla completa la SF funciona igual, pero el panel queda reducido a una caja sobre el prompt.</p>
 <p>Si escribes otra cosa antes de incorporar, Claude te preguntará primero si quieres incorporar la carpeta: «Sí, incorporarlo», «Ahora no» o «No, y no vuelvas a preguntar en esta carpeta».</p></div></details><details class="seccion" id="incorporar"><summary class="seccion-titulo"><span class="etiqueta">05 / Incorporar</span><h2>Unos menús y tu OK</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Pulsa la orden de la bienvenida o escribe «incorpora este proyecto a la SF». Claude va paso a paso, y el panel enseña la lista de pasos con lo que vas contestando. Cada menú trae primero la opción recomendada: en la prueba, basta con aceptarla, salvo en la metodología.</p>
 <div class="tarjetas cols-2">
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><h3 class="tarjeta-titulo">Plugin y caso</h3></summary>
 <div class="tarjeta-cuerpo">
 <dl>
@@ -1608,7 +1610,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </dl>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="7" r="2.2"/><path d="M6 7.2v9.6M18 9.2c0 5-12 3-12 7.6"/></svg><h3 class="tarjeta-titulo">Repositorio</h3></summary>
 <div class="tarjeta-cuerpo">
 <dl>
@@ -1619,7 +1621,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </dl>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M8 13h8M8 17h6"/></svg><h3 class="tarjeta-titulo">Identidad</h3></summary>
 <div class="tarjeta-cuerpo">
 <dl>
@@ -1630,7 +1632,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </dl>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M19 9h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-3-3h-3"/></svg><h3 class="tarjeta-titulo">Convenciones</h3></summary>
 <div class="tarjeta-cuerpo">
 <dl>
@@ -1698,7 +1700,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <li>lo que esperabas y no pasó, o pasó distinto de como lo cuenta esta guía.</li>
 </ul>
 <p>Al terminar, pulsa «Guardar» y envíanos el archivo. Si quieres, borra después el repositorio de prueba desde su página de GitHub («Settings», al final) o con <code>gh repo delete</code>, que antes pide <code>gh auth refresh -s delete_repo</code>.</p></div></details></main>
-  <footer class="pie"><p>SoftwareFactory · Documento de visión · Versión 1.3 · 29/11/2026 · Para la prueba con un colega en Mac · SF 2.0.5</p><p>Guía para quien prueba la Software Factory por primera vez en un Mac. Contrastada con el plugin sf 2.0.5 publicado en jumibot/SoftwareFactory. Tus notas en este documento nos sirven: guárdalo con «Guardar» y envíanoslo.</p><p class="procedencia">Generado el 29/11/2026 14:21 · fuente guia-de-arranque-en-mac.md · huella 92cc5dc8bc2d · commit daf86ce · estilo v8</p></footer>
+  <footer class="pie"><p>SoftwareFactory · Documento de visión · Versión 1.3 · 29/11/2026 · Para la prueba con un colega en Mac · SF 2.0.5</p><p>Guía para quien prueba la Software Factory por primera vez en un Mac. Contrastada con el plugin sf 2.0.5 publicado en jumibot/SoftwareFactory. Tus notas en este documento nos sirven: guárdalo con «Guardar» y envíanoslo.</p><p class="procedencia">Generado el 29/11/2026 15:04 · fuente guia-de-arranque-en-mac.md · huella 92cc5dc8bc2d · commit daf86ce · estilo v8</p></footer>
 </div>
 <script data-kit="skills/crear_documentos/assets/plegado.js">
 /* Secciones y tarjetas plegables de los documentos del generador común (skill crear_documentos).

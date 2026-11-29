@@ -1067,6 +1067,8 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
   .d-gen > .d-vista:not([data-vista="todo"]) { display: none !important; }
   .diagrama.d-resaltando [data-nodo], .diagrama.d-resaltando [data-de] { opacity: 1; }
   .diagrama { break-inside: avoid; }
+  /* Una figura vertical alta se escala para caber con su título y su pie en una página A4 */
+  .d-gen svg { max-height: 680px; width: auto; max-width: 100%; display: block; margin-inline: auto; }
 }
 
 /* Piezas del generador (scripts/generar_diagrama.py). Mismos grosores y letra que el ejemplo, a la espera del análisis. */
@@ -1852,7 +1854,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </tbody>
 </table>
 <p>En los proyectos, en una sesión abierta en cada uno: SpriteAnimation quita <code>modo-claro.js</code>, y <code>codigo.css</code> y <code>cabecera.css</code> cuando su generador tenga <code>pagina.codigo</code> y el arreglo de la portada.</p></div></details></main>
-  <footer class="pie"><p>SoftwareFactory · Informe de diseño · Versión 1.1 · 06/11/2026 · Decidido · Tarea 387</p><p>Informe de la tarea «Diseñar los parámetros del estilo de un proyecto y dónde se guardan» (387), que sale del informe «Un estilo de documentos por proyecto» (385, decisiones 305 a 315). Parte de tema_identidad.py, documento_a_html.py, los temas de crear_documentos, los identidad.json de la SF, SpriteAnimation, SmartColdBox, LecturaFàcil, MedRol y SocratIX, y la web de la SF, leídos sin cambiarlos. Lo decidió el propietario de la Software Factory (decisiones 316 a 324).</p><p class="procedencia">Generado el 29/11/2026 13:30 · fuente Parámetros del estilo de un proyecto.md · huella 29543dea84da · commit 3976d6a · estilo v8</p></footer>
+  <footer class="pie"><p>SoftwareFactory · Informe de diseño · Versión 1.1 · 06/11/2026 · Decidido · Tarea 387</p><p>Informe de la tarea «Diseñar los parámetros del estilo de un proyecto y dónde se guardan» (387), que sale del informe «Un estilo de documentos por proyecto» (385, decisiones 305 a 315). Parte de tema_identidad.py, documento_a_html.py, los temas de crear_documentos, los identidad.json de la SF, SpriteAnimation, SmartColdBox, LecturaFàcil, MedRol y SocratIX, y la web de la SF, leídos sin cambiarlos. Lo decidió el propietario de la Software Factory (decisiones 316 a 324).</p><p class="procedencia">Generado el 29/11/2026 15:04 · fuente Parámetros del estilo de un proyecto.md · huella 27da6b43c059 · commit 213db54 · estilo v8</p></footer>
 </div>
 <script data-kit="skills/crear_documentos/assets/plegado.js">
 /* Secciones y tarjetas plegables de los documentos del generador común (skill crear_documentos).
@@ -4130,7 +4132,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   window.sfActualizar = { VERSION, trabajo, piezas, planear, cambios, aplicar: ejecutar, ofrecer, aviso, irA, get porVer() { return porVer.length; }, get conectada() { return conectada; }, get pendiente() { return pendiente; } };
 })();
 </script>
-<script type="application/json" id="sf-documento">{"titulo": "Parámetros del estilo de un proyecto: qué lleva, dónde vive y cómo evoluciona", "tipo": "Informe de diseño", "version": "1.1", "tarea": "387", "fuente": "Parámetros del estilo de un proyecto.md", "huella": "29543dea84da", "skill": "informe_deliberativa", "alResponder": ""}</script>
+<script type="application/json" id="sf-documento">{"titulo": "Parámetros del estilo de un proyecto: qué lleva, dónde vive y cómo evoluciona", "tipo": "Informe de diseño", "version": "1.1", "tarea": "387", "fuente": "Parámetros del estilo de un proyecto.md", "huella": "27da6b43c059", "skill": "informe_deliberativa", "alResponder": ""}</script>
 <script data-kit="tools/kit_documentos/comentarios.js">
 /* Comentarios en la página (kit de la SF, tarea 475): en una página conectada, Ctrl+Mayús+clic (o Cmd+Mayús+clic) sobre cualquier punto
  * abre una ventana para escribir un comentario; al enviarlo, llega a Claude por sf_proxy como un mensaje del propietario

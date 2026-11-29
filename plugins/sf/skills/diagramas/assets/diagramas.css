@@ -74,6 +74,8 @@
   .d-gen > .d-vista:not([data-vista="todo"]) { display: none !important; }
   .diagrama.d-resaltando [data-nodo], .diagrama.d-resaltando [data-de] { opacity: 1; }
   .diagrama { break-inside: avoid; }
+  /* Una figura vertical alta se escala para caber con su título y su pie en una página A4 */
+  .d-gen svg { max-height: 680px; width: auto; max-width: 100%; display: block; margin-inline: auto; }
 }
 
 /* Piezas del generador (scripts/generar_diagrama.py). Mismos grosores y letra que el ejemplo, a la espera del análisis. */

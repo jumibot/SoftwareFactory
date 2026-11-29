@@ -696,6 +696,50 @@ class PrimarioLinea(Base):
         self.assertNotRegex(css, r'(?<!, )var\(--primario, #00726b\)')  # siempre dentro de primario-linea o -texto
         self.assertIn('.d-gen .d-fl.d-principal { stroke: var(--primario-linea, var(--primario, #00726b)); }', css)
 
+    def test_la_figura_vertical_alta_se_escala_al_imprimir(self):
+        css = (SKILLS / 'diagramas' / 'assets' / 'diagramas.css').read_text(encoding='utf-8')
+        impresion = css[css.index('@media print'):]
+        self.assertIn('.d-gen svg { max-height: 680px; width: auto;', impresion)
+
+
+class EsquemasEnOscuro(Base):
+    """El texto de un esquema SVG escrito a mano, con su color fijo, se aclara en oscuro hasta 4,5:1 (542)."""
+
+    def cargar(self):
+        import importlib.util
+        sys.path.insert(0, str(SCRIPTS))
+        spec = importlib.util.spec_from_file_location('documento_a_html_542', SCRIPTS / 'documento_a_html.py')
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        mod.OSCURO.update({'pagina': '#1b1d2c', 'superficie': '#23263a', 'fondo-suave': '#23263a', 'fondo': '#3e3825',
+                           'oscuro': '#383a4c'})
+        return mod
+
+    def test_texto_sobre_la_pagina_oscura_se_aclara(self):
+        mod = self.cargar()
+        h, css = mod.texto_svg_en_oscuro('<svg><text x="5" y="9" fill="#1f7a7a">Hola</text>'
+                                         '<text x="5" y="20" fill="var(--oscuro)">Foco</text></svg>')
+        self.assertEqual(h.count('class="ts-'), 2)
+        for color in re.findall(r'fill: (#[0-9a-f]{6}) !important', css):
+            self.assertGreaterEqual(mod.contraste(color, '#1b1d2c'), 4.5)
+
+    def test_sobre_una_caja_clara_fija_no_se_toca(self):
+        mod = self.cargar()
+        h, css = mod.texto_svg_en_oscuro('<svg><rect width="180" height="150" fill="#f6f6f4"/>'
+                                         '<text x="90" y="112" fill="#211c17">Aa</text></svg>')
+        self.assertNotIn('ts-', h)
+        self.assertEqual(css, '')
+
+    def test_dentro_de_un_grupo_transformado_no_se_adivina(self):
+        mod = self.cargar()
+        h, css = mod.texto_svg_en_oscuro('<svg><g transform="translate(3,4)"><text x="1" y="2" fill="#1f7a7a">X</text></g></svg>')
+        self.assertNotIn('ts-', h)
+
+    def test_los_chips_de_las_tarjetas_se_leen_en_oscuro(self):
+        mod = self.cargar()
+        claro = mod.legible_sobre_su_fondo('#2f5597', ['#1b1d2c', '#23263a', '#23263a'], '#23263a', .16)
+        self.assertGreaterEqual(mod.contraste(claro, mod.mezclar('#23263a', claro, .16)), 4.5)
+
 
 class MarcaElegida(Base):
     """La marca «Elegida» de una pregunta decidida se lee con un primario claro, en claro y en oscuro (427)."""

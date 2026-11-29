@@ -990,6 +990,9 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 .dg-ajustes .lc-fila { margin: .3rem 0; min-height: 24px; }
 .dg-ajustes label:has(input:disabled) { opacity: .55; cursor: default; }
 </style>
+  <style data-svg-oscuro>
+    :root[data-theme="dark"] text.ts-383a4c-1b1d2c { fill: #888994 !important; }
+  </style>
   <style data-kit="tools/kit_documentos/respuestas.css">
 /* Respuestas de las preguntas de un documento (respuestas.js, tarea 475): elegir una opción, el matiz, la barra de
  * Enviar o Copiar y el estado de cada ficha; desde el disco, solo cómo contestarla. Solo usa las variables del tema; no sale al imprimir. */
@@ -1300,7 +1303,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <path d="M260 147 H 280 M260 215 H 280 M260 283 H 280 M260 351 H 280 M280 147 V 351 M280 249 H 298" stroke="var(--primario)" stroke-width="1.5" fill="none"/>
 <path d="M290 243 L300 249 L290 255" stroke="var(--primario)" stroke-width="1.5" fill="none"/>
 <rect x="300" y="118" width="250" height="262" rx="8" fill="none" stroke="var(--oscuro)" stroke-width="2"/>
-<text x="316" y="146" font-size="18" font-weight="600" fill="var(--oscuro)">Respuesta con foco</text>
+<text x="316" y="146" font-size="18" font-weight="600" fill="var(--oscuro)" class="ts-383a4c-1b1d2c">Respuesta con foco</text>
 <rect x="314" y="160" width="222" height="56" rx="6" fill="var(--fondo)" stroke="var(--linea)"/>
 <text x="326" y="184" font-size="15" font-weight="600" fill="var(--texto)">1 · Línea del foco</text>
 <text x="326" y="205" font-size="15" fill="var(--texto-suave)">una sola tarea</text>
@@ -1319,7 +1322,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <p>Quedan once preguntas: ocho sobre la regla y tres sobre el mod. Salen dos tareas de implementar, un paso para una tarea en cola afín, una tarea de documentar y pasos para «Actualizar Cómo funciona la Software Factory» (313), con su texto propuesto.</p>
 <p><a class="salto" href="#por-decidir">Ver las once preguntas</a> <a class="salto" href="#anexo-texto">Ver el texto propuesto para la skill</a></p></div></details><details class="seccion" id="fallos"><summary class="seccion-titulo"><span class="etiqueta">02 / Los fallos</span><h2>Qué tenía Claude delante en cada uno</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Los dos fallos son de la misma conversación de la SF. Entre uno y otro, <code>/reload-plugins</code> cargó el mod 1.9.8, pero los dos se dieron con la orquestación de la 1.9.7 en el contexto. Esa versión ya decía que anotar otra tarea no cambia el foco y que lo de otras tareas va al final. Le faltaba lo que añadió la tarea «Afinar las reglas del foco con el uso» (417): «Solo el propietario mueve el foco», «también cuando el propietario pregunta por otra tarea» y «nunca en el cuerpo». Esa tarea se cerró a las 11:09 y la 1.9.8 se publicó a las 11:16; la sesión había recibido la orquestación a las 11:07. Aun así, el primer fallo incumple una regla que ya tenía, y el segundo cae en un caso que ninguna versión cubre.</p>
 <div class="tarjetas cols-2">
-<article class="tarjeta con-cabecera con-color" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<article class="tarjeta con-cabecera con-color" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/></svg><h3 class="tarjeta-titulo">1 · El bug del panel, en el cuerpo</h3></div>
 <div class="tarjeta-cuerpo">
 <dl>
@@ -1334,7 +1337,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </dl>
 </div>
 </article>
-<article class="tarjeta con-cabecera con-color" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<article class="tarjeta con-cabecera con-color" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M19 9h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-3-3h-3"/></svg><h3 class="tarjeta-titulo">2 · Una pregunta sin tarea, bajo el foco</h3></div>
 <div class="tarjeta-cuerpo">
 <dl>
@@ -1408,7 +1411,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <p>La línea del foco también se movió sola: a la 429 cuando el propietario la puso en curso desde el panel, de vuelta a la 397 un turno después, y a la 431 con «ponla en curso». La 1.9.8 dice que poner en curso no mueve el foco, pero no dice si un botón del panel o una orden expresa sobre otra tarea cuentan como «instrucción expresa».</p></div></details><details class="seccion" id="causas"><summary class="seccion-titulo"><span class="etiqueta">03 / Causas</span><h2>Trece causas, cada una con su cita</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Las causas se agrupan en cuatro clases, con un color cada una en las tarjetas: entrega (verde), instrucción poco concreta (turquesa), inconsistencia entre partes (naranja) y contradicción (frambuesa). Las citas son de <code>plugins/sf/skills/orquestacion/SKILL.md</code> en <code>develop</code>, salvo que digan otra cosa. Las más graves son las contradicciones: obligan a incumplir una regla para cumplir otra, y Claude resuelve el choque contando las cosas en el cuerpo.</p>
 <h3 id="causas-entrega">Entrega: la regla no estaba, o estaba lejos</h3>
 <div class="tarjetas cols-2">
-<details class="tarjeta con-cabecera con-color plegable" id="c1" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" id="c1" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M8 13h8M8 17h6"/></svg><h4 class="tarjeta-titulo">C1 · La sesión no tenía las reglas vigentes</h4></summary>
 <div class="tarjeta-cuerpo">
 <dl>
@@ -1421,7 +1424,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </dl>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" id="c2" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" id="c2" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M8 13h8M8 17h6"/></svg><h4 class="tarjeta-titulo">C2 · Una vez al principio frente a avisos en cada turno</h4></summary>
 <div class="tarjeta-cuerpo">
 <dl>
@@ -1437,7 +1440,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </div>
 <h3 id="causas-concretas">Instrucciones poco concretas</h3>
 <div class="tarjetas cols-2">
-<details class="tarjeta con-cabecera con-color plegable" id="c3" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" id="c3" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg><h4 class="tarjeta-titulo">C3 · Qué es «lo de otra tarea»</h4></summary>
 <div class="tarjeta-cuerpo">
 <dl>
@@ -1450,7 +1453,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </dl>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" id="c4" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" id="c4" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg><h4 class="tarjeta-titulo">C4 · Una pregunta sin tarea</h4></summary>
 <div class="tarjeta-cuerpo">
 <dl>
@@ -1463,7 +1466,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </dl>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" id="c5" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" id="c5" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg><h4 class="tarjeta-titulo">C5 · Qué mueve el foco</h4></summary>
 <div class="tarjeta-cuerpo">
 <dl>
@@ -1476,7 +1479,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </dl>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" id="c6" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" id="c6" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg><h4 class="tarjeta-titulo">C6 · Qué es «libre»</h4></summary>
 <div class="tarjeta-cuerpo">
 <dl>
@@ -1492,7 +1495,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </div>
 <h3 id="causas-inconsistencias">Inconsistencias entre partes</h3>
 <div class="tarjetas cols-2">
-<details class="tarjeta con-cabecera con-color plegable" id="c7" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" id="c7" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="7" r="2.2"/><path d="M6 7.2v9.6M18 9.2c0 5-12 3-12 7.6"/></svg><h4 class="tarjeta-titulo">C7 · Reglas que piden contar, sin la excepción del foco</h4></summary>
 <div class="tarjeta-cuerpo">
 <dl>
@@ -1505,7 +1508,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </dl>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" id="c8" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" id="c8" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="7" r="2.2"/><path d="M6 7.2v9.6M18 9.2c0 5-12 3-12 7.6"/></svg><h4 class="tarjeta-titulo">C8 · Silencio u off-topic en el mismo párrafo</h4></summary>
 <div class="tarjeta-cuerpo">
 <dl>
@@ -1518,7 +1521,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </dl>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" id="c9" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" id="c9" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="7" r="2.2"/><path d="M6 7.2v9.6M18 9.2c0 5-12 3-12 7.6"/></svg><h4 class="tarjeta-titulo">C9 · Decisiones y versiones que no dicen lo mismo</h4></summary>
 <div class="tarjeta-cuerpo">
 <dl>
@@ -1534,7 +1537,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </div>
 <h3 id="causas-contradicciones">Contradicciones</h3>
 <div class="tarjetas cols-2">
-<details class="tarjeta con-cabecera con-color plegable" id="c10" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" id="c10" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/></svg><h4 class="tarjeta-titulo">C10 · El foco que espera no deja decir nada</h4></summary>
 <div class="tarjeta-cuerpo">
 <dl>
@@ -1547,7 +1550,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </dl>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" id="c11" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" id="c11" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/></svg><h4 class="tarjeta-titulo">C11 · El menú al anotar frente a los menús con foco</h4></summary>
 <div class="tarjeta-cuerpo">
 <dl>
@@ -1560,7 +1563,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </dl>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" id="c12" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" id="c12" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/></svg><h4 class="tarjeta-titulo">C12 · Los avisos del mod frente a lo decidido con el propietario</h4></summary>
 <div class="tarjeta-cuerpo">
 <dl>
@@ -1573,7 +1576,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </dl>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" id="c13" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" id="c13" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/></svg><h4 class="tarjeta-titulo">C13 · ⭐ y ❓ quieren el mismo sitio</h4></summary>
 <div class="tarjeta-cuerpo">
 <dl>
@@ -1885,7 +1888,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </details>
 </div></div></details><details class="seccion" id="separar"><summary class="seccion-titulo"><span class="etiqueta">08 / Separar</span><h2>Tres destinos para aplicar lo que se decida</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Esta tarea solo escribe su informe: lo que se decida lo aplican tareas con rama. Las preguntas se separan cuando el propietario las responda o, si lo prefiere, ya, para decidirlas dentro de cada tarea.</p>
 <div class="tarjetas cols-3">
-<article class="tarjeta con-cabecera con-color" id="a-reglas" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<article class="tarjeta con-cabecera con-color" id="a-reglas" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg><h3 class="tarjeta-titulo">Regla del foco</h3></div>
 <div class="tarjeta-cuerpo">
 <dl>
@@ -1898,7 +1901,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </dl>
 </div>
 </article>
-<article class="tarjeta con-cabecera con-color" id="a-mod" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<article class="tarjeta con-cabecera con-color" id="a-mod" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg><h3 class="tarjeta-titulo">Avisos del mod</h3></div>
 <div class="tarjeta-cuerpo">
 <dl>
@@ -1911,7 +1914,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </dl>
 </div>
 </article>
-<article class="tarjeta con-cabecera con-color" id="a-entrega" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<article class="tarjeta con-cabecera con-color" id="a-entrega" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg><h3 class="tarjeta-titulo">Entrega de la orquestación</h3></div>
 <div class="tarjeta-cuerpo">
 <dl>
@@ -1997,7 +2000,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <span class="amb"><span class="amb-cabeza">+ No avisa de lanzar el subagente de una tarea cuyo siguiente paso es «Esperar a …». Los avisos que piden actuar dicen que, si hay foco, lo hecho se cuenta solo como off-topic, y cuando el mod trae algo de otras tareas añade una línea que lo recuerda.<span class="amb-marca"></span>
 </span><span class="amb-cuerpo">  Estos avisos se apagan con `"automatizaciones": {"avisos_subagentes": false}`. Llegan también en la SF.</span></span>
 </code></pre></div></div></details></main>
-  <footer class="pie"><p>SoftwareFactory · Informe de investigación · Versión 1.0 · 25/11/2026 · Propuesta · Tarea 431</p><p>Informe de la tarea «Que Claude respete siempre el off-topic cuando hay una tarea en foco» (431). Parte de sf:orquestacion y su porque.md, claude-sf.md, flujo_tareas, los avisos del mod en plugins/sf/hooks/, las decisiones del foco y la conversación del 25/11/2026. Espera la decisión del propietario de la Software Factory.</p><p class="procedencia">Generado el 29/11/2026 13:30 · fuente El off-topic con una tarea en foco.md · huella 4c474d34a3ba · commit 0d5f1d1 · estilo v8</p></footer>
+  <footer class="pie"><p>SoftwareFactory · Informe de investigación · Versión 1.0 · 25/11/2026 · Propuesta · Tarea 431</p><p>Informe de la tarea «Que Claude respete siempre el off-topic cuando hay una tarea en foco» (431). Parte de sf:orquestacion y su porque.md, claude-sf.md, flujo_tareas, los avisos del mod en plugins/sf/hooks/, las decisiones del foco y la conversación del 25/11/2026. Espera la decisión del propietario de la Software Factory.</p><p class="procedencia">Generado el 29/11/2026 14:50 · fuente El off-topic con una tarea en foco.md · huella 4c474d34a3ba · commit 0d5f1d1 · estilo v8</p></footer>
 </div>
 <script data-kit="skills/crear_documentos/assets/plegado.js">
 /* Secciones y tarjetas plegables de los documentos del generador común (skill crear_documentos).

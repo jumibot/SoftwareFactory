@@ -990,6 +990,10 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 .dg-ajustes .lc-fila { margin: .3rem 0; min-height: 24px; }
 .dg-ajustes label:has(input:disabled) { opacity: .55; cursor: default; }
 </style>
+  <style data-svg-oscuro>
+    :root[data-theme="dark"] text.ts-1f7a7a-1b1d2c { fill: #469191 !important; }
+    :root[data-theme="dark"] text.ts-a6501a-1b1d2c { fill: #ba774e !important; }
+  </style>
   <style data-kit="tools/kit_documentos/comentarios.css">
 /* Comentarios en la página (comentarios.js, tarea 475): la ventana para comentar con Ctrl+Mayús+clic, la marca del punto y la
  * pastilla de los comentarios sin enviar. Mismo diseño que los avisos del centro. Solo usa las variables del tema; no sale al imprimir. */
@@ -1176,30 +1180,30 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <marker id="sp-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a6501a"/></marker>
 </defs>
 <rect x="20" y="20" width="200" height="60" rx="10" fill="none" stroke="#1f7a7a" stroke-width="1.5"/>
-<text x="120" y="47" font-size="16" font-weight="700" fill="#1f7a7a" text-anchor="middle">Abrir Claude Code</text>
+<text x="120" y="47" font-size="16" font-weight="700" fill="#1f7a7a" text-anchor="middle" class="ts-1f7a7a-1b1d2c">Abrir Claude Code</text>
 <text x="120" y="67" font-size="13" text-anchor="middle" style="fill:var(--texto-suave)">o pedir la daily</text>
 <line x1="220" y1="50" x2="330" y2="50" stroke="#1f7a7a" stroke-width="1.5" marker-end="url(#sp-f)"/>
 <rect x="340" y="20" width="200" height="60" rx="10" fill="none" stroke="#1f7a7a" stroke-width="1.5"/>
-<text x="440" y="47" font-size="16" font-weight="700" fill="#1f7a7a" text-anchor="middle">Daily</text>
+<text x="440" y="47" font-size="16" font-weight="700" fill="#1f7a7a" text-anchor="middle" class="ts-1f7a7a-1b1d2c">Daily</text>
 <text x="440" y="67" font-size="13" text-anchor="middle" style="fill:var(--texto-suave)">3–4 líneas</text>
 <line x1="440" y1="80" x2="440" y2="128" stroke="#1f7a7a" stroke-width="1.5" marker-end="url(#sp-f)"/>
 <polygon points="440,135 540,180 440,225 340,180" fill="none" stroke="#1f7a7a" stroke-width="1.5"/>
 <text x="440" y="176" font-size="13" text-anchor="middle" style="fill:var(--texto)">¿Quedan tareas</text>
 <text x="440" y="194" font-size="13" text-anchor="middle" style="fill:var(--texto)">del objetivo?</text>
 <line x1="340" y1="180" x2="232" y2="180" stroke="#1f7a7a" stroke-width="1.5" marker-end="url(#sp-f)"/>
-<text x="286" y="170" font-size="13" font-weight="700" fill="#1f7a7a" text-anchor="middle">sí</text>
+<text x="286" y="170" font-size="13" font-weight="700" fill="#1f7a7a" text-anchor="middle" class="ts-1f7a7a-1b1d2c">sí</text>
 <rect x="20" y="150" width="200" height="60" rx="10" fill="none" stroke="#1f7a7a" stroke-width="1.5"/>
-<text x="120" y="177" font-size="16" font-weight="700" fill="#1f7a7a" text-anchor="middle">Seguir el sprint</text>
+<text x="120" y="177" font-size="16" font-weight="700" fill="#1f7a7a" text-anchor="middle" class="ts-1f7a7a-1b1d2c">Seguir el sprint</text>
 <text x="120" y="197" font-size="13" text-anchor="middle" style="fill:var(--texto-suave)">cerrar antes que abrir</text>
 <line x1="440" y1="225" x2="440" y2="273" stroke="#a6501a" stroke-width="1.5" marker-end="url(#sp-n)"/>
-<text x="452" y="254" font-size="13" font-weight="700" fill="#a6501a">no</text>
+<text x="452" y="254" font-size="13" font-weight="700" fill="#a6501a" class="ts-a6501a-1b1d2c">no</text>
 <rect x="340" y="280" width="200" height="70" rx="10" fill="none" stroke="#a6501a" stroke-width="1.5"/>
-<text x="440" y="307" font-size="15" font-weight="700" fill="#a6501a" text-anchor="middle">Revisión y</text>
-<text x="440" y="326" font-size="15" font-weight="700" fill="#a6501a" text-anchor="middle">planificación</text>
+<text x="440" y="307" font-size="15" font-weight="700" fill="#a6501a" text-anchor="middle" class="ts-a6501a-1b1d2c">Revisión y</text>
+<text x="440" y="326" font-size="15" font-weight="700" fill="#a6501a" text-anchor="middle" class="ts-a6501a-1b1d2c">planificación</text>
 <text x="440" y="343" font-size="12" text-anchor="middle" style="fill:var(--texto-suave)">del sprint que acaba</text>
 <line x1="340" y1="315" x2="232" y2="315" stroke="#a6501a" stroke-width="1.5" marker-end="url(#sp-n)"/>
 <rect x="20" y="280" width="200" height="70" rx="10" fill="none" stroke="#a6501a" stroke-width="1.5"/>
-<text x="120" y="307" font-size="15" font-weight="700" fill="#a6501a" text-anchor="middle">Objetivo nuevo</text>
+<text x="120" y="307" font-size="15" font-weight="700" fill="#a6501a" text-anchor="middle" class="ts-a6501a-1b1d2c">Objetivo nuevo</text>
 <text x="120" y="327" font-size="12" text-anchor="middle" style="fill:var(--texto-suave)">2–3 candidatos</text>
 <text x="120" y="342" font-size="12" text-anchor="middle" style="fill:var(--texto-suave)">con recomendación</text>
 <line x1="120" y1="280" x2="120" y2="218" stroke="#a6501a" stroke-width="1.5" marker-end="url(#sp-n)"/>
@@ -1210,7 +1214,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <p><strong>Lo que se pretende.</strong> Que el trabajo tenga un rumbo corto y visible (el objetivo del sprint), que situarse sea automático y barato (la daily), que cambiar de rumbo deje constancia de lo conseguido (la revisión y planificación) y que todo salga de la cola y las decisiones, sin trabajo a mano ni ceremonias que pesen.</p>
 <p><strong>Cómo usar este informe.</strong> Lo decidido está en <a href="#decidido">Decidido</a>, con su porqué; cada pregunta, en <a href="#por-decidir">Por decidir</a>, con sus opciones, la recomendación y lo elegido; y lo que hay que construir, en <a href="#tareas">Tareas</a>, listo para crear en la cola. Basta por sí solo para retomarlo sin la conversación.</p></div></details><details class="seccion" id="sprint"><summary class="seccion-titulo"><span class="etiqueta">03 / El sprint</span><h2>Qué es, cuándo empieza y cuándo acaba</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Se propone:</p>
 <div class="tarjetas cols-3">
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><h4 class="tarjeta-titulo">Objetivo</h4></summary>
 <div class="tarjeta-cuerpo">
 <p>Una frase con lo que se quiere conseguir, del tamaño de unas sesiones de trabajo. Es una parte de lo que persigue el devslice en curso (260), o, sin metodología, lo que el developer quiera conseguir ahora.</p>
@@ -1220,7 +1224,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </dl>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M19 9h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-3-3h-3"/></svg><h4 class="tarjeta-titulo">Daily</h4></summary>
 <div class="tarjeta-cuerpo">
 <p>Al abrir Claude Code, sin pedirlo (261), y con <code>/sf_daily</code> (262, 264). Abre una conversación: tras el resumen, el developer pregunta o aporta.</p>
@@ -1237,7 +1241,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </dl>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="7" r="2.2"/><path d="M6 7.2v9.6M18 9.2c0 5-12 3-12 7.6"/></svg><h4 class="tarjeta-titulo">Revisión y planificación</h4></summary>
 <div class="tarjeta-cuerpo">
 <p>Al cerrar un sprint y abrir el siguiente.</p>
@@ -1256,14 +1260,14 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </div>
 <p><strong>Sin fechas.</strong> Un sprint acaba cuando se cumple su objetivo o cuando el developer lo cambia (pregunta <a href="#p1">1</a>). Así encaja con cómo se trabaja con Claude Code: por sesiones de duración irregular, no por semanas.</p>
 <p><strong>Encaje con el método.</strong> Fase → devslice → sprint → tarea. La fase y el devslice siguen en <code>.sf/estado.json</code>; el sprint es más corto que el devslice (260) y agrupa tareas de la cola. Sin metodología no hay fase ni devslice, pero sí cola, así que el sprint existe igual (pregunta <a href="#p13">13</a>, 275).</p></div></details><details class="seccion" id="hoy"><summary class="seccion-titulo"><span class="etiqueta">04 / Lo que hay hoy</span><h2>Qué se puede aprovechar</h2></summary><div class="seccion-cuerpo"><div class="tarjetas cols-2">
-<article class="tarjeta con-cabecera con-color" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<article class="tarjeta con-cabecera con-color" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg><h4 class="tarjeta-titulo">Lo que entrega el mod al empezar</h4></div>
 <div class="tarjeta-cuerpo">
 <p>En <code>SessionStart</code> (empezar, <code>/clear</code>, compactar), las reglas de la SF, la orquestación y la línea de Python (<code>contexto.ts</code>). Con el primer mensaje, los avisos de subagentes: las en curso sin subagente y los terminados sin recoger (<code>subagentes.ts</code>).</p>
 <p><strong>No hay ningún resumen del estado.</strong> La daily es nueva. El mod ya sabe encargar algo a Claude «como si lo escribiera el propietario» (<code>encargarAClaude</code>, el de TURBO): con eso puede lanzar la daily sola al abrir (pregunta <a href="#p2">2</a>).</p>
 </div>
 </article>
-<article class="tarjeta con-cabecera con-color" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<article class="tarjeta con-cabecera con-color" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><h4 class="tarjeta-titulo">Lo que guarda la cola</h4></div>
 <div class="tarjeta-cuerpo">
 <p>Por tarea: número, texto, estado, tipo, descripción, pasos, rama, prueba, comprobado, commit e historial. No hay <strong>sprint</strong> ni <strong>prioridad</strong>: la posición en la cola es todo el orden que hay.</p>
@@ -1448,7 +1452,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </tbody>
 </table></div></details><details class="seccion" id="anexo"><summary class="seccion-titulo"><span class="etiqueta">08 / Anexo</span><h2>Texto propuesto para la metodología</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Para «Tareas y cola», en la tarea de las reglas del método:</p>
 <aside class="recuadro"><p class="recuadro-etiqueta">Sprints</p><p>El trabajo se organiza en sprints, cada uno con un objetivo de una frase, visible en el panel, que orienta qué se pone en curso y qué espera en cola. Un devslice puede tener muchos sprints (260). Al abrir Claude Code, y con <code>/sf_daily</code>, Claude hace la daily: un resumen introductorio del objetivo, lo que está en curso, lo que espera prueba o decisión y lo que hay en cola, en pocas líneas, tras el que el developer pregunta o aporta (261, 262, 264). Un sprint acaba al cumplirse su objetivo o al cambiarlo el developer; el siguiente empieza con la revisión y planificación del anterior. Lo que llega fuera del objetivo se anota, pero no se pone en curso sin que el developer lo decida. Los sprints no dependen de la metodología (275); con kanban, el sprint vive allí (276).</p></aside></div></details></main>
-  <footer class="pie"><p>SoftwareFactory · Informe de análisis · Versión 1.13 · 04/11/2026 · Validado · Tarea 347</p><p>Informe de la tarea «Que cada sprint tenga un objetivo y empiece con el resumen del anterior» (347). Parte de las decisiones 260 a 262, 264 a 266, 269 y 271 a 277, de la metodología, de sf:orquestacion, de cola.py y de lo que el mod entrega al empezar la sesión (contexto.ts, subagentes.ts). Todas las preguntas están decididas, y el propietario ha validado el informe. Las versiones anteriores, en _respaldo/.</p><p class="procedencia">Generado el 29/11/2026 13:33 · fuente Sprints con objetivo.md · huella 0e56c9524656 · commit 3976d6a · estilo v8</p></footer>
+  <footer class="pie"><p>SoftwareFactory · Informe de análisis · Versión 1.13 · 04/11/2026 · Validado · Tarea 347</p><p>Informe de la tarea «Que cada sprint tenga un objetivo y empiece con el resumen del anterior» (347). Parte de las decisiones 260 a 262, 264 a 266, 269 y 271 a 277, de la metodología, de sf:orquestacion, de cola.py y de lo que el mod entrega al empezar la sesión (contexto.ts, subagentes.ts). Todas las preguntas están decididas, y el propietario ha validado el informe. Las versiones anteriores, en _respaldo/.</p><p class="procedencia">Generado el 29/11/2026 15:04 · fuente Sprints con objetivo.md · huella 39949f35b2e7 · commit 213db54 · estilo v8</p></footer>
 </div>
 <script data-kit="skills/crear_documentos/assets/plegado.js">
 /* Secciones y tarjetas plegables de los documentos del generador común (skill crear_documentos).
@@ -3599,7 +3603,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   window.sfActualizar = { VERSION, trabajo, piezas, planear, cambios, aplicar: ejecutar, ofrecer, aviso, irA, get porVer() { return porVer.length; }, get conectada() { return conectada; }, get pendiente() { return pendiente; } };
 })();
 </script>
-<script type="application/json" id="sf-documento">{"titulo": "Sprints con objetivo", "tipo": "Informe de análisis", "version": "1.13", "tarea": "347", "fuente": "Sprints con objetivo.md", "huella": "0e56c9524656", "skill": "informe_deliberativa", "alResponder": ""}</script>
+<script type="application/json" id="sf-documento">{"titulo": "Sprints con objetivo", "tipo": "Informe de análisis", "version": "1.13", "tarea": "347", "fuente": "Sprints con objetivo.md", "huella": "39949f35b2e7", "skill": "informe_deliberativa", "alResponder": ""}</script>
 <script data-kit="tools/kit_documentos/comentarios.js">
 /* Comentarios en la página (kit de la SF, tarea 475): en una página conectada, Ctrl+Mayús+clic (o Cmd+Mayús+clic) sobre cualquier punto
  * abre una ventana para escribir un comentario; al enviarlo, llega a Claude por sf_proxy como un mensaje del propietario

@@ -1271,55 +1271,55 @@ del comentario a la página cambiada</p></div>
 </table>
 <p>Las cifras de regenerar y comprobar se han medido aquí, con «Tipos de tarea» (0,6 s y 56 s). Las del principal y el subagente son estimaciones por cuántas herramientas usan: cada llamada tarda unos segundos, y leer las skills de documentos, un par de minutos. En el mejor caso, con el principal libre y el subagente vivo, son unos 2 min; lo normal, de 3 a 6; con el principal ocupado o un subagente nuevo, más de 10.</p></div></details><details class="seccion" id="fallos"><summary class="seccion-titulo"><span class="etiqueta">03 / Lo que falla</span><h2>Nueve puntos flojos, confirmados en el código</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Los seis puntos observados en la sesión se confirman, con matices, y salen tres más que no se veían: el «terminado» falso, la ventana de diez minutos y la puesta al día que se confunde con la pedida.</p>
 <div class="tarjetas cols-2">
-<details class="tarjeta con-cabecera con-color plegable" id="f1" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" id="f1" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/></svg><h3 class="tarjeta-titulo">1 · Minutos con solo «Claude está con ello»</h3></summary>
 <div class="tarjeta-cuerpo">
 <p>Confirmado. El kit solo tiene tres estados en la tarjeta (sin enviar, enviado, resuelto) y uno en la cabecera. <strong>El subagente no puede mandar avisos</strong>: la herramienta de páginas es solo del principal (decisión «La herramienta que abre páginas conectadas… solo para el principal», 456). Entre el aviso del principal y la regeneración, la página no sabe nada.</p>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" id="f2" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" id="f2" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/></svg><h3 class="tarjeta-titulo">2 · «Terminado» antes de empezar</h3></summary>
 <div class="tarjeta-cuerpo">
 <p>Nuevo. El aviso corto del principal («se lo paso al subagente») marca la tarjeta como «Resuelto». Al acabar su turno, el mod manda «Claude ha acabado con lo que enviaste» y la cabecera dice «Claude ha terminado». <strong>Ninguno de los dos sabe que el trabajo sigue en el subagente.</strong></p>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" id="f3" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" id="f3" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M19 9h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-3-3h-3"/></svg><h3 class="tarjeta-titulo">3 · Avisos sin cuándo</h3></summary>
 <div class="tarjeta-cuerpo">
 <p>Confirmado. La herramienta solo lleva texto libre, y la orquestación pide «un aviso corto» sin estimación. <strong>La página no cuenta el tiempo que lleva esperando.</strong></p>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" id="f4" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" id="f4" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="7" r="2.2"/><path d="M6 7.2v9.6M18 9.2c0 5-12 3-12 7.6"/></svg><h3 class="tarjeta-titulo">4 · Subagente no vivo</h3></summary>
 <div class="tarjeta-cuerpo">
 <p>Confirmado. Tras <code>/clear</code>, al reabrir la sesión o si la tarea no tenía subagente, hay que lanzarlo con su encargo, y lee crear_documentos (más de 400 líneas), la skill del tipo y el documento antes de tocar nada: <strong>de 1 a 3 min para un cambio de una frase</strong>.</p>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" id="f5" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" id="f5" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M19 9h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-3-3h-3"/></svg><h3 class="tarjeta-titulo">5 · El principal ocupado</h3></summary>
 <div class="tarjeta-cuerpo">
 <p>Confirmado en parte. El mensaje entra en el chat al momento, pero el principal lo lee al acabar su turno o, según el motor, entre dos herramientas. En el segundo caso no empieza turno nuevo, y la página no recibe ni el «está con ello» ni el «ha acabado» del mod (a confirmar con una prueba). Nada dice en la página «Claude está con otra cosa».</p>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" id="f6" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" id="f6" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><h3 class="tarjeta-titulo">6 · Comprobar antes de regenerar</h3></summary>
 <div class="tarjeta-cuerpo">
 <p>Matizado. En las skills, regenerar va antes de comprobar (comprobar_documento.py lee el HTML), y regenerar tarda menos de un segundo. El retraso sale de lo que el subagente hace antes: leer, respaldar, varios cambios seguidos, la orden de comprobar del proyecto o arreglar avisos, y en una tarea con worktree, de que regenera en otra copia (punto 7).</p>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" id="f7" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" id="f7" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><h3 class="tarjeta-titulo">7 · Página de otra copia</h3></summary>
 <div class="tarjeta-cuerpo">
 <p>Confirmado, y más amplio. sf_proxy vigila el archivo exacto que se abrió. Abrir y Activar rama del panel abren una copia temporal; un subagente con worktree regenera en el suyo; y la carpeta del proyecto puede estar en la rama de otra tarea (hoy lo está). En esos casos <strong>la página no cambia nunca</strong>. Además, el aviso del principal se busca por la ruta del proyecto, no por la de la copia: no llega (a confirmar con una prueba).</p>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" id="f8" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" id="f8" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M8 13h8M8 17h6"/></svg><h3 class="tarjeta-titulo">8 · La ventana de diez minutos</h3></summary>
 <div class="tarjeta-cuerpo">
 <p>Nuevo. La página se pone al día sola si el comentario se envió hace menos de 10 min; si el cambio tarda más, sale el aviso «Actualizar / Más tarde» y, si el propietario no mira, <strong>se queda con la versión vieja</strong>.</p>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" id="f9" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" id="f9" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M8 13h8M8 17h6"/></svg><h3 class="tarjeta-titulo">9 · Un cambio ajeno se confunde con el pedido</h3></summary>
 <div class="tarjeta-cuerpo">
 <p>Nuevo, visto en el uso. Si el documento cambia por otra causa (una puesta al día parcial de otro cambio, otra vuelta de la tarea), la página lo toma como la respuesta al comentario que espera, y el propietario cree que se ha hecho lo que pidió. Nada en la página dice a qué comentario responde cada versión nueva.</p>
@@ -1540,7 +1540,7 @@ del comentario a la página cambiada</p></div>
 </tbody>
 </table></div></details><details class="seccion" id="anexo"><summary class="seccion-titulo"><span class="etiqueta">09 / Anexo</span><h2>Texto propuesto para «Cómo funciona la Software Factory»</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Para «Documentos del proyecto», como tarjeta nueva, una vez hechas las tareas del kit, el mod y la copia (lo escribe su tarea «Actualizar…», con el OK del propietario):</p>
 <aside class="recuadro"><p class="recuadro-etiqueta">Páginas que contestan en el momento</p><p>Un comentario o unas respuestas enviados desde una página abierta por sf_proxy llegan al chat como mensaje tuyo. La tarjeta del comentario cuenta en qué va, con un reloj: recibido, en cola si Claude está con otra cosa, en ello (con lo que Claude calcula que tardará), cambiando el documento, regenerando o comprobando, y hecho. Los pasos del subagente los deduce el mod de lo que hace, sin que nadie tenga que avisar. La página se pone al día sola en cuanto el documento se regenera, también si la abriste desde el panel, y destaca lo cambiado.</p></aside></div></details></main>
-  <footer class="pie"><p>SoftwareFactory · Informe de investigación · Versión 1.4 · 29/11/2026 · Seis decididas · Tarea 516</p><p>Informe de la tarea «Mejorar la atención en tiempo real a los documentos interactivos» (516). Parte del código de hooks/proxy.ts, register.tsx, avisos.ts, documentos.ts y cola.ts del mod, de tools/sf_proxy.py, del kit (comentarios.js, respuestas.js, actualizar.js), de las skills crear_documentos, informe_deliberativa y orquestación, de las decisiones sobre las páginas conectadas y de dos medidas hechas aquí. Decididas las seis preguntas por el propietario de la Software Factory (decisiones 503 a 507 y 510); las tareas que salen de ellas están en el apartado Tareas.</p><p class="procedencia">Generado el 29/11/2026 13:30 · fuente Atención en tiempo real a las páginas.md · huella 4bf5ffbdb3ed · commit aace6ad · estilo v8</p></footer>
+  <footer class="pie"><p>SoftwareFactory · Informe de investigación · Versión 1.4 · 29/11/2026 · Seis decididas · Tarea 516</p><p>Informe de la tarea «Mejorar la atención en tiempo real a los documentos interactivos» (516). Parte del código de hooks/proxy.ts, register.tsx, avisos.ts, documentos.ts y cola.ts del mod, de tools/sf_proxy.py, del kit (comentarios.js, respuestas.js, actualizar.js), de las skills crear_documentos, informe_deliberativa y orquestación, de las decisiones sobre las páginas conectadas y de dos medidas hechas aquí. Decididas las seis preguntas por el propietario de la Software Factory (decisiones 503 a 507 y 510); las tareas que salen de ellas están en el apartado Tareas.</p><p class="procedencia">Generado el 29/11/2026 15:04 · fuente Atención en tiempo real a las páginas.md · huella 4db5660d5f51 · commit 213db54 · estilo v8</p></footer>
 </div>
 <script data-kit="skills/crear_documentos/assets/plegado.js">
 /* Secciones y tarjetas plegables de los documentos del generador común (skill crear_documentos).
@@ -3691,7 +3691,7 @@ del comentario a la página cambiada</p></div>
   window.sfActualizar = { VERSION, trabajo, piezas, planear, cambios, aplicar: ejecutar, ofrecer, aviso, irA, get porVer() { return porVer.length; }, get conectada() { return conectada; }, get pendiente() { return pendiente; } };
 })();
 </script>
-<script type="application/json" id="sf-documento">{"titulo": "Atención en tiempo real a las páginas", "tipo": "Informe de investigación", "version": "1.4", "tarea": "516", "fuente": "Atención en tiempo real a las páginas.md", "huella": "4bf5ffbdb3ed", "skill": "informe_deliberativa", "alResponder": ""}</script>
+<script type="application/json" id="sf-documento">{"titulo": "Atención en tiempo real a las páginas", "tipo": "Informe de investigación", "version": "1.4", "tarea": "516", "fuente": "Atención en tiempo real a las páginas.md", "huella": "4db5660d5f51", "skill": "informe_deliberativa", "alResponder": ""}</script>
 <script data-kit="tools/kit_documentos/comentarios.js">
 /* Comentarios en la página (kit de la SF, tarea 475): en una página conectada, Ctrl+Mayús+clic (o Cmd+Mayús+clic) sobre cualquier punto
  * abre una ventana para escribir un comentario; al enviarlo, llega a Claude por sf_proxy como un mensaje del propietario

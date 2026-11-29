@@ -23,9 +23,9 @@ import markdown
 
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
-from tema_identidad import (BASE, CLAVES_IDENTIDAD, bloque_kit, buscar_identidad, cargar_tema,  # noqa: E402
+from tema_identidad import (BASE, BLANCO, CLAVES_IDENTIDAD, NEGRO, bloque_kit, buscar_identidad, cargar_tema,  # noqa: E402
                             colores_a_variables, contraste, destino_documento, diagramas_estilos, diagramas_scripts, enlaces_externos,
-                            herramientas_activas, kit_estilos, kit_scripts, luminancia,
+                            herramientas_activas, kit_estilos, legible, legible_sobre_su_fondo, kit_scripts, luminancia,
                             lector_estilos, lector_scripts,
                             logo_data_uri, oscuro_de, procedencia, traducir_colores, variables_css)
 import diagramas_recurso  # noqa: E402
@@ -232,7 +232,9 @@ def tarjeta(clase: str, piezas: list, plegable: bool, pregunta: bool = False) ->
         estilo = (f' style="--c:{fondo};--c-oscuro:{mezclar(color, "#000000", .35)};'
                   f'--c-borde:{mezclar(color, "#ffffff", .7)};--c-suave:{mezclar(color, "#ffffff", .9)}')
         if OSCURO:  # en oscuro, los campos y los chips con el color aclarado hasta 4,5:1 (decisión 350)
-            claro = oscuro_de(color, OSCURO)
+            # Los chips (dd > ul > li) llevan ese color sobre su propio fondo, más claro que la página: cuenta también.
+            claro = legible_sobre_su_fondo(color, [OSCURO["pagina"], OSCURO["superficie"], OSCURO["fondo-suave"]],
+                                           OSCURO["superficie"], .16)
             estilo += (f';--c-oscuro-o:{claro};--c-borde-o:{mezclar(OSCURO["pagina"], claro, .55)};'
                        f'--c-suave-o:{mezclar(OSCURO["superficie"], claro, .16)}')
         estilo += '"'
@@ -557,6 +559,101 @@ def colores_al_tema(h: str, tema: dict) -> str:
         ultimo = m.end()
     partes.append(traducir_colores(colores_a_variables(h[ultimo:]), tema))
     return "".join(partes)
+
+
+SVG_BLOQUE = re.compile(r'<svg\b.*?</svg>', re.S)
+SVG_ETIQUETA = re.compile(r'<(rect|text|g)\b([^>]*?)(/?)>|</(g)>')
+SVG_RELLENO = re.compile(r'\bfill="([^"]+)"|\bstyle="[^"]*?\bfill:\s*([^;"]+)')
+
+
+def _atributo(atributos: str, nombre: str):
+    m = re.search(rf'\b{nombre}="([^"]*)"', atributos)
+    try:
+        return float(m.group(1)) if m else None
+    except ValueError:
+        return None
+
+
+def _relleno(atributos: str) -> str:
+    m = SVG_RELLENO.search(atributos)
+    return ((m.group(1) or m.group(2)) if m else "").strip()
+
+
+def _fondo_oscuro(relleno: str):
+    """El color de un relleno en la página oscura: un #rrggbb fijo, un rol del tema (en su valor oscuro) o None."""
+    if re.fullmatch(r"#[0-9a-fA-F]{6}", relleno):
+        return relleno.lower()
+    m = re.fullmatch(r"var\(--([\w-]+)\)", relleno)
+    return OSCURO.get(m.group(1)) if m else None
+
+
+def texto_svg_en_oscuro(h: str) -> tuple:
+    """El texto de los esquemas SVG escritos a mano en el .md lleva su color fijo (#1f7a7a, var(--oscuro)) y, sobre la
+    página oscura o sobre una caja que se oscurece, no se lee. Cada <text> cuyo color no llega a 4,5:1 sobre su caja
+    (la más pequeña que lo contiene) o sobre la página, en oscuro, recibe una clase, y el CSS que sale lo aclara (o lo
+    oscurece, si la caja es clara y fija) lo justo. Devuelve (html, css)."""
+    reglas = {}
+    pagina = OSCURO.get("pagina", "#1b1d2c") if OSCURO else None
+
+    def svg(m):
+        if not OSCURO:
+            return m.group(0)
+        # Solo cuenta lo que está fuera de un <g transform>: dentro, las coordenadas son otras.
+        cajas, pila = [], []
+        for e in SVG_ETIQUETA.finditer(m.group(0)):
+            if e.group(4):
+                if pila:
+                    pila.pop()
+            elif e.group(1) == "g":
+                if not e.group(3):
+                    pila.append("transform=" in e.group(2))
+            elif e.group(1) == "rect" and not any(pila):
+                x, y = (_atributo(e.group(2), k) or 0.0 for k in ("x", "y"))
+                an, al = (_atributo(e.group(2), k) for k in ("width", "height"))
+                fondo = _fondo_oscuro(_relleno(e.group(2)))
+                if None not in (an, al) and fondo:
+                    cajas.append((an * al, x, y, an, al, fondo))
+        profundidad = []
+
+        def texto(e):
+            if e.group(4):
+                if profundidad:
+                    profundidad.pop()
+                return e.group(0)
+            if e.group(1) == "g":
+                if not e.group(3):
+                    profundidad.append("transform=" in e.group(2))
+                return e.group(0)
+            if e.group(1) != "text" or any(profundidad):
+                return e.group(0)
+            atributos = e.group(2)
+            color = _relleno(atributos)
+            propio = OSCURO.get("oscuro") if color == "var(--oscuro)" else (color.lower() if re.fullmatch(r"#[0-9a-fA-F]{6}", color) else None)
+            if not propio:
+                return e.group(0)
+            x, y = _atributo(atributos, "x"), _atributo(atributos, "y")
+            fondo = pagina
+            if x is not None and y is not None:
+                dentro = [c for c in cajas if c[1] <= x <= c[1] + c[3] and c[2] <= y <= c[2] + c[4]]
+                if dentro:
+                    fondo = min(dentro)[5]
+            if contraste(propio, fondo) >= 4.5:
+                return e.group(0)
+            hacia = BLANCO if luminancia(fondo) < .4 else NEGRO
+            nuevo = legible(propio, [fondo], hacia)
+            clave = f"{propio[1:]}-{fondo[1:]}"
+            reglas[clave] = nuevo
+            if re.search(r'class="', atributos):
+                atributos = re.sub(r'class="', f'class="ts-{clave} ', atributos, count=1)
+            else:
+                atributos += f' class="ts-{clave}"'
+            return f"<text{atributos}{e.group(3)}>"
+
+        return SVG_ETIQUETA.sub(texto, m.group(0))
+
+    h = SVG_BLOQUE.sub(svg, h)
+    css = "\n    ".join(f':root[data-theme="dark"] text.ts-{k} {{ fill: {v} !important; }}' for k, v in sorted(reglas.items()))
+    return h, css
 
 
 # Clases de los recursos que vienen de la visión (assets/narrativa.css): su estilo solo entra si el documento los usa.
@@ -1090,6 +1187,8 @@ def main():
     cuerpo = "".join(seccion(n, e, t, i, md, estilo) for n, ((e, t, _, i), md) in enumerate(secciones, 1))
     cuerpo = estilo_proyecto.aplicar_diagramas(colores_al_tema(etiquetar_tablas(cuerpo), tema), estilo)
     cuerpo = sin_opciones_de_ocultas(cuerpo)
+    cuerpo, css_svg = texto_svg_en_oscuro(cuerpo)
+    css_svg = f'\n  <style data-svg-oscuro>\n    {css_svg}\n  </style>' if css_svg else ""
     portada_y_cuerpo = "".join(p) + avisos + cuerpo  # un .lector o una escena pueden ir antes de la primera sección
     css_narrativa = "\n  " + bloque_kit(NARRATIVA_CSS) if USA_NARRATIVA.search(portada_y_cuerpo) else ""
     js = "\n" + bloque_kit("skills/crear_documentos/assets/plegado.js") + kit_scripts() if secciones else ""
@@ -1152,7 +1251,7 @@ def main():
   </style>
   <style data-kit="{RUTA_CSS}">
 {CSS}
-  </style>{css_narrativa}{css_estilo}{kit_estilos()}{lector_estilos(portada_y_cuerpo)}{diagramas_estilos(cuerpo)}{css_respuestas}{css_comentarios}{css_tipo}{css_proyecto}
+  </style>{css_narrativa}{css_estilo}{kit_estilos()}{lector_estilos(portada_y_cuerpo)}{diagramas_estilos(cuerpo)}{css_svg}{css_respuestas}{css_comentarios}{css_tipo}{css_proyecto}
 </head>
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>

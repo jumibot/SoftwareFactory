@@ -1067,6 +1067,8 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
   .d-gen > .d-vista:not([data-vista="todo"]) { display: none !important; }
   .diagrama.d-resaltando [data-nodo], .diagrama.d-resaltando [data-de] { opacity: 1; }
   .diagrama { break-inside: avoid; }
+  /* Una figura vertical alta se escala para caber con su título y su pie en una página A4 */
+  .d-gen svg { max-height: 680px; width: auto; max-width: 100%; display: block; margin-inline: auto; }
 }
 
 /* Piezas del generador (scripts/generar_diagrama.py). Mismos grosores y letra que el ejemplo, a la espera del análisis. */
@@ -1700,7 +1702,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <h4 id="repeticiones">Repeticiones por subagente</h4>
 <p>Entre los subagentes de la SF que usan cada comprobación, la mediana y el percentil 90: pytest 2 y 9 (82 como mucho); <code>claude plugin test</code> 3 y 10; <code>claude plugin validate</code> 1 y 3; <code>comprobar_documento.py</code> 3,5 y 17; <code>comprobar_diagramas.py</code> 3 y 12; generar un documento 4 y 25; capturas 3 y 8. En 731 llamadas el subagente ya junta varias comprobaciones en una orden, a mano.</p></div></details><details class="seccion" id="stacks"><summary class="seccion-titulo"><span class="etiqueta">03 / Stacks</span><h2>Qué tests tiene cada proyecto</h2></summary><div class="seccion-cuerpo"><p class="entradilla">La orden no puede traer las reglas de todos los proyectos, pero casi todos los tests se lanzan con unas pocas órdenes conocidas, y esas órdenes ya saben repartirse y filtrar. Cada detector reconoce su stack por los archivos del proyecto y dice cómo lanzar, cómo filtrar por lo cambiado y qué dejar del resultado. Las opciones de cada runner están por verificar en la tarea de desarrollo (anexo de medida).</p>
 <div class="tarjetas cols-3">
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#1f812d;--c-oscuro:#14541d;--c-borde:#bcd9c0;--c-suave:#e9f2ea;--c-oscuro-o:#57a062;--c-borde-o:#3c654a;--c-suave-o:#2b3a40">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#1f812d;--c-oscuro:#14541d;--c-borde:#bcd9c0;--c-suave:#e9f2ea;--c-oscuro-o:#79b381;--c-borde-o:#4f705b;--c-suave-o:#313d45">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg><h3 class="tarjeta-titulo">Python con pytest</h3></summary>
 <div class="tarjeta-cuerpo">
 <dl>
@@ -1715,7 +1717,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </dl>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#1f812d;--c-oscuro:#14541d;--c-borde:#bcd9c0;--c-suave:#e9f2ea;--c-oscuro-o:#57a062;--c-borde-o:#3c654a;--c-suave-o:#2b3a40">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#1f812d;--c-oscuro:#14541d;--c-borde:#bcd9c0;--c-suave:#e9f2ea;--c-oscuro-o:#79b381;--c-borde-o:#4f705b;--c-suave-o:#313d45">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg><h3 class="tarjeta-titulo">Node con vitest o jest</h3></summary>
 <div class="tarjeta-cuerpo">
 <dl>
@@ -1730,7 +1732,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </dl>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#1f812d;--c-oscuro:#14541d;--c-borde:#bcd9c0;--c-suave:#e9f2ea;--c-oscuro-o:#57a062;--c-borde-o:#3c654a;--c-suave-o:#2b3a40">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#1f812d;--c-oscuro:#14541d;--c-borde:#bcd9c0;--c-suave:#e9f2ea;--c-oscuro-o:#79b381;--c-borde-o:#4f705b;--c-suave-o:#313d45">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><h3 class="tarjeta-titulo">TypeScript, eslint y ruff</h3></summary>
 <div class="tarjeta-cuerpo">
 <dl>
@@ -1745,7 +1747,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </dl>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#a6501a;--c-oscuro:#6c3411;--c-borde:#e4caba;--c-suave:#f6eee8;--c-oscuro-o:#be8059;--c-borde-o:#755345;--c-suave-o:#3c343f">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#a6501a;--c-oscuro:#6c3411;--c-borde:#e4caba;--c-suave:#f6eee8;--c-oscuro-o:#cc9a7b;--c-borde-o:#7c6257;--c-suave-o:#3e3944">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg><h3 class="tarjeta-titulo">Rust con cargo</h3></summary>
 <div class="tarjeta-cuerpo">
 <dl>
@@ -1760,7 +1762,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </dl>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#a6501a;--c-oscuro:#6c3411;--c-borde:#e4caba;--c-suave:#f6eee8;--c-oscuro-o:#be8059;--c-borde-o:#755345;--c-suave-o:#3c343f">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#a6501a;--c-oscuro:#6c3411;--c-borde:#e4caba;--c-suave:#f6eee8;--c-oscuro-o:#cc9a7b;--c-borde-o:#7c6257;--c-suave-o:#3e3944">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg><h3 class="tarjeta-titulo">Go y .NET</h3></summary>
 <div class="tarjeta-cuerpo">
 <dl>
@@ -1775,7 +1777,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </dl>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#be185d;--c-oscuro:#7c103c;--c-borde:#ecbace;--c-suave:#f8e8ef;--c-oscuro-o:#d66f9a;--c-borde-o:#824a68;--c-suave-o:#403249">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:#be185d;--c-oscuro:#7c103c;--c-borde:#ecbace;--c-suave:#f8e8ef;--c-oscuro-o:#de8cae;--c-borde-o:#865a74;--c-suave-o:#41364d">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg><h3 class="tarjeta-titulo">Playwright</h3></summary>
 <div class="tarjeta-cuerpo">
 <dl>
@@ -1976,7 +1978,7 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
 <p>Límites: una orden que junta varias comprobaciones cuenta en la primera que nombra; una llamada repetida en una transcripción reanudada puede contar dos veces en el tamaño de los resultados, no en los turnos. En los otros proyectos hay pocos subagentes (93), concentrados en uno (42), y el stack se deduce de sus archivos y de las órdenes que lanzan: son órdenes de magnitud, no una medida fina. Los tiempos se midieron en este equipo (24 núcleos), con otras sesiones abiertas: el de la suite en paralelo es con 8 procesos a la vez, y <code>claude plugin test</code> tardó 66 s solo y 116 s acompañado. El ahorro de dos tercios es una estimación: supone pasar de unas 6 llamadas de test por vuelta a una o dos. Las opciones de los runners de la tarjeta de cada stack (<code>--changed</code>, <code>--changedSince</code>, <code>--only-changed</code>, <code>-p</code>, <code>go list</code>) salen de su documentación y no se han probado todavía.</p></div></details><details class="seccion" id="documentos"><summary class="seccion-titulo"><span class="etiqueta">11 / Anexo · Documentos compartidos</span><h2>Texto propuesto para otras tareas</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Cuando exista la orden, el arranque (<code>docs/arranque-claude.md</code>) cambiaría su línea de comprobar el plugin por esta, con el OK del propietario:</p>
 <blockquote class="destacado"><p>«Comprobar: <code>python -I -X utf8 plugins/sf/tools/comprobar.py</code>, que detecta los tests del proyecto (o los lee de <code>.sf/comprobar.json</code>), selecciona los que toca lo cambiado frente a develop (los que no declaran qué cubren corren siempre), los lanza a la vez y resume; <code>--todo --sin-cache</code> antes de dejar una tarea lista para probar. Las órdenes sueltas (<code>pytest</code>, <code>claude plugin test</code>, <code>claude plugin validate</code>), solo para depurar un fallo.»</p></blockquote>
 <p>En «Cómo se desarrolla la Software Factory», el paso 3 de comprobar quedaría: «Comprobar con <code>comprobar.py --todo</code>, que pasa <code>claude plugin validate</code>, <code>claude plugin test</code>, los tests de Python de <code>plugins/sf/tests/</code> y los documentos cambiados». La referencia de desarrollo de la metodología nombra hoy <code>unittest discover</code> para los tests de Python, cuando el arranque dice <code>pytest</code>: la tarea que la ponga al día debería dejar una sola orden. La metodología y la plantilla de proyecto añadirían la línea del encargo y la existencia de <code>.sf/comprobar.json</code>.</p></div></details></main>
-  <footer class="pie"><p>SoftwareFactory · Informe de investigación · Versión 2.1 · 28/11/2026 · Decidido · Tarea 474</p><p>Informe de la tarea «Gastar menos tokens al probar, con una herramienta de Python que lo resuma» (474). Parte de 418 transcripciones de subagentes de la SF y 93 de otros siete proyectos del propietario (del 25/10 al 27/11/2026), de ejecuciones reales de cada comprobación en develop y de las skills crear_documentos, diagramas y orquestación. De los otros proyectos solo se usan cifras y el nombre de su stack. Decidido por el propietario de la Software Factory el 28/11/2026: la opción recomendada en las seis preguntas.</p><p class="procedencia">Generado el 29/11/2026 13:30 · fuente Gastar menos tokens al probar.md · huella 9bdcd2baf813 · commit 9d7c7c6 · estilo v8</p></footer>
+  <footer class="pie"><p>SoftwareFactory · Informe de investigación · Versión 2.1 · 28/11/2026 · Decidido · Tarea 474</p><p>Informe de la tarea «Gastar menos tokens al probar, con una herramienta de Python que lo resuma» (474). Parte de 418 transcripciones de subagentes de la SF y 93 de otros siete proyectos del propietario (del 25/10 al 27/11/2026), de ejecuciones reales de cada comprobación en develop y de las skills crear_documentos, diagramas y orquestación. De los otros proyectos solo se usan cifras y el nombre de su stack. Decidido por el propietario de la Software Factory el 28/11/2026: la opción recomendada en las seis preguntas.</p><p class="procedencia">Generado el 29/11/2026 15:04 · fuente Gastar menos tokens al probar.md · huella 9bdcd2baf813 · commit 9d7c7c6 · estilo v8</p></footer>
 </div>
 <script data-kit="skills/crear_documentos/assets/plegado.js">
 /* Secciones y tarjetas plegables de los documentos del generador común (skill crear_documentos).

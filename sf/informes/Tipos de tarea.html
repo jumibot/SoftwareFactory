@@ -990,6 +990,11 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 .dg-ajustes .lc-fila { margin: .3rem 0; min-height: 24px; }
 .dg-ajustes label:has(input:disabled) { opacity: .55; cursor: default; }
 </style>
+  <style data-svg-oscuro>
+    :root[data-theme="dark"] text.ts-1f7a7a-1b1d2c { fill: #469191 !important; }
+    :root[data-theme="dark"] text.ts-1f812d-1b1d2c { fill: #469752 !important; }
+    :root[data-theme="dark"] text.ts-a6501a-1b1d2c { fill: #ba774e !important; }
+  </style>
   <style data-kit="tools/kit_documentos/comentarios.css">
 /* Comentarios en la página (comentarios.js, tarea 475): la ventana para comentar con Ctrl+Mayús+clic, la marca del punto y la
  * pastilla de los comentarios sin enviar. Mismo diseño que los avisos del centro. Solo usa las variables del tema; no sale al imprimir. */
@@ -1177,16 +1182,16 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </defs>
 <rect x="10" y="10" width="230" height="110" rx="10" fill="none" stroke="#1f7a7a" stroke-width="1.5"/>
 <rect x="10" y="10" width="230" height="5" rx="2" fill="#1f7a7a"/>
-<text x="26" y="44" font-size="18" font-weight="700" fill="#1f7a7a">Código</text>
+<text x="26" y="44" font-size="18" font-weight="700" fill="#1f7a7a" class="ts-1f7a7a-1b1d2c">Código</text>
 <text x="26" y="70" font-size="15" style="fill:var(--texto-suave)">implementar y corregir</text>
 <rect x="10" y="140" width="230" height="110" rx="10" fill="none" stroke="#a6501a" stroke-width="1.5"/>
 <rect x="10" y="140" width="230" height="5" rx="2" fill="#a6501a"/>
-<text x="26" y="174" font-size="18" font-weight="700" fill="#a6501a">Deliberativas</text>
+<text x="26" y="174" font-size="18" font-weight="700" fill="#a6501a" class="ts-a6501a-1b1d2c">Deliberativas</text>
 <text x="26" y="200" font-size="15" style="fill:var(--texto-suave)">investigar, deliberar</text>
 <text x="26" y="219" font-size="15" style="fill:var(--texto-suave)">y diseñar</text>
 <rect x="10" y="270" width="230" height="110" rx="10" fill="none" stroke="#1f812d" stroke-width="1.5"/>
 <rect x="10" y="270" width="230" height="5" rx="2" fill="#1f812d"/>
-<text x="26" y="304" font-size="18" font-weight="700" fill="#1f812d">Documentales</text>
+<text x="26" y="304" font-size="18" font-weight="700" fill="#1f812d" class="ts-1f812d-1b1d2c">Documentales</text>
 <text x="26" y="330" font-size="15" style="fill:var(--texto-suave)">especificar y documentar</text>
 <line x1="242" y1="65" x2="316" y2="65" stroke="#1f7a7a" stroke-width="2" marker-end="url(#fl-cod)"/>
 <line x1="242" y1="195" x2="316" y2="195" stroke="#a6501a" stroke-width="2" marker-end="url(#fl-del)"/>
@@ -1216,7 +1221,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <p><a class="salto" href="#por-decidir">Ver las 17 preguntas</a> · <a class="salto" href="#separar">Ver las separaciones</a></p></div></details><details class="seccion" id="familias"><summary class="seccion-titulo"><span class="etiqueta">02 / Familias</span><h2>Qué es cada una y cómo usa el repositorio</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Deliberativas y documentales comparten el manejo del repositorio. Son familias distintas porque su trabajo es distinto y cada una tendrá su propio agente.</p>
 <h3>Las tres familias</h3>
 <div class="tarjetas cols-3">
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg><h4 class="tarjeta-titulo">Código</h4></summary>
 <div class="tarjeta-cuerpo">
 <dl>
@@ -1236,7 +1241,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </dl>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M19 9h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-3-3h-3"/></svg><h4 class="tarjeta-titulo">Deliberativas</h4></summary>
 <div class="tarjeta-cuerpo">
 <p>Dialogan, deciden y separan temas.</p>
@@ -1260,7 +1265,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </dl>
 </div>
 </details>
-<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#7890bb;--c-borde-o:#4e5c7b;--c-suave-o:#31374f">
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M8 13h8M8 17h6"/></svg><h4 class="tarjeta-titulo">Documentales</h4></summary>
 <div class="tarjeta-cuerpo">
 <p>Escriben lo que ya está acordado.</p>
@@ -1326,7 +1331,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <text x="56" y="431" font-size="18" font-weight="700" style="fill:var(--tinta-oscura)">Se cierra</text>
 <text x="56" y="452" font-size="15" style="fill:var(--texto-suave)">«Finalizar deliberación»; sin prueba ni observación</text>
 <path d="M470 369 C 528 369 528 158 470 158" fill="none" stroke="#a6501a" stroke-width="2" marker-end="url(#fl-vuelta)"/>
-<text x="548" y="263" font-size="15" fill="#a6501a" text-anchor="middle" transform="rotate(-90 548 263)">con cada respuesta</text>
+<text x="548" y="263" font-size="15" fill="#a6501a" text-anchor="middle" transform="rotate(-90 548 263)" class="ts-a6501a-1b1d2c">con cada respuesta</text>
 </svg>
 <figcaption style="font-size:.82rem;text-align:center;font-style:italic;margin-top:.3rem;">La flecha marca la vuelta: del informe a las tareas que salen, se repite hasta finalizar.</figcaption>
 </figure>
@@ -1378,7 +1383,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <text x="56" y="318" font-size="15" style="fill:var(--texto-suave)">nuevo: ya en develop; existente: por squash</text>
 <text x="56" y="337" font-size="15" style="fill:var(--texto-suave)">sin observación</text>
 <path d="M440 215 C 510 215 510 104 440 104" fill="none" stroke="#1f812d" stroke-width="2" marker-end="url(#fl-afinado)"/>
-<text x="530" y="160" font-size="15" fill="#1f812d" text-anchor="middle" transform="rotate(-90 530 160)">afinado</text>
+<text x="530" y="160" font-size="15" fill="#1f812d" text-anchor="middle" transform="rotate(-90 530 160)" class="ts-1f812d-1b1d2c">afinado</text>
 </svg>
 <figcaption style="font-size:.82rem;text-align:center;font-style:italic;margin-top:.3rem;">El camino del repositorio depende de si el documento es nuevo o ya existe; la vuelta de afinado, no.</figcaption>
 </figure>
@@ -1567,7 +1572,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <li><strong>Documentales</strong> (especificar, documentar): escriben un documento acordado y solo tocan ese documento.</li>
 </ul>
 <p>Deliberativas y documentales comparten el manejo del repositorio. Un documento nuevo va sin rama: en cada vuelta se respalda la versión anterior en <code>_respaldo/</code>, se copia a <code>develop</code>, se regenera su HTML y se ofrece abrirlo. Uno que ya existe se cambia en su rama y entra por squash. Se cierran con la aprobación del propietario, sin observación: pasos de cierre «Aprobar el resultado» y «Cerrar la tarea».</p></aside></div></details></main>
-  <footer class="pie"><p>SoftwareFactory · Informe de análisis · Versión 2.6 · 02/11/2026 · Decidido y separado · Tarea 274</p><p>Informe de la tarea «Tipos de tarea: tres familias, cómo usa el repositorio cada una y cómo se cierran» (274). Parte de las decisiones 212 y 215-223, de sf:flujo_tareas, sf:orquestacion, cola.py y el panel en develop, y de las tareas 190, 222 y 263 como casos. Las versiones anteriores, con el título «Tareas deliberativas», están en _respaldo/. Desde la 2.6, con la skill informe_deliberativa.</p><p class="procedencia">Generado el 29/11/2026 13:33 · fuente Tipos de tarea.md · huella 12af1d779baa · commit 3976d6a · estilo v8</p></footer>
+  <footer class="pie"><p>SoftwareFactory · Informe de análisis · Versión 2.6 · 02/11/2026 · Decidido y separado · Tarea 274</p><p>Informe de la tarea «Tipos de tarea: tres familias, cómo usa el repositorio cada una y cómo se cierran» (274). Parte de las decisiones 212 y 215-223, de sf:flujo_tareas, sf:orquestacion, cola.py y el panel en develop, y de las tareas 190, 222 y 263 como casos. Las versiones anteriores, con el título «Tareas deliberativas», están en _respaldo/. Desde la 2.6, con la skill informe_deliberativa.</p><p class="procedencia">Generado el 29/11/2026 14:53 · fuente Tipos de tarea.md · huella 1c81b4641f7f · commit 213db54 · estilo v8</p></footer>
 </div>
 <script data-kit="skills/crear_documentos/assets/plegado.js">
 /* Secciones y tarjetas plegables de los documentos del generador común (skill crear_documentos).
@@ -3718,7 +3723,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   window.sfActualizar = { VERSION, trabajo, piezas, planear, cambios, aplicar: ejecutar, ofrecer, aviso, irA, get porVer() { return porVer.length; }, get conectada() { return conectada; }, get pendiente() { return pendiente; } };
 })();
 </script>
-<script type="application/json" id="sf-documento">{"titulo": "Tipos de tarea", "tipo": "Informe de análisis", "version": "2.6", "tarea": "274", "fuente": "Tipos de tarea.md", "huella": "12af1d779baa", "skill": "informe_deliberativa", "alResponder": ""}</script>
+<script type="application/json" id="sf-documento">{"titulo": "Tipos de tarea", "tipo": "Informe de análisis", "version": "2.6", "tarea": "274", "fuente": "Tipos de tarea.md", "huella": "1c81b4641f7f", "skill": "informe_deliberativa", "alResponder": ""}</script>
 <script data-kit="tools/kit_documentos/comentarios.js">
 /* Comentarios en la página (kit de la SF, tarea 475): en una página conectada, Ctrl+Mayús+clic (o Cmd+Mayús+clic) sobre cualquier punto
  * abre una ventana para escribir un comentario; al enviarlo, llega a Claude por sf_proxy como un mensaje del propietario
