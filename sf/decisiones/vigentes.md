@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 501 | 2026-11-29 | [Las herramientas de lectura de los documentos valen como están](501-2026-11-29-las-herramientas-de-lectura-de-los-documentos-valen-como-estan.md) |
 | 500 | 2026-11-29 | [Las evidencias de la web se quedan como están](500-2026-11-29-las-evidencias-de-la-web-se-quedan-como-estan.md) |
 | 499 | 2026-11-29 | [El fundacional del puesto de mando conserva su nombre](499-2026-11-29-el-fundacional-del-puesto-de-mando-conserva-su-nombre.md) |
 | 498 | 2026-11-29 | [La evidencia propia de la SF sale solo de la cola y de git](498-2026-11-29-la-evidencia-propia-de-la-sf-sale-solo-de-la-cola-y-de-git.md) |
