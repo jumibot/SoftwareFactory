@@ -97,3 +97,21 @@ class Marcadores(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class ResalteDeLoCambiado(unittest.TestCase):
+    """El resalte de lo cambiado al ponerse al día: clase, duración larga, sin movimiento si se pide y sin imprimirse."""
+    KIT = PLUGIN / 'tools' / 'kit_documentos'
+
+    def test_duracion_y_clase_coinciden_en_js_y_css(self):
+        js = (self.KIT / 'actualizar.js').read_text(encoding='utf-8')
+        css = (self.KIT / 'actualizar.css').read_text(encoding='utf-8')
+        self.assertRegex(js, r'DESTELLO = 5000')
+        self.assertIn('sf-seccion-cambiada', js)
+        self.assertRegex(css, r'details\.seccion\.sf-seccion-cambiada \{ animation: sf-cambiada 5s')
+        self.assertIn('var(--primario-linea, var(--primario))', css)
+
+    def test_poco_movimiento_e_impresion(self):
+        css = (self.KIT / 'actualizar.css').read_text(encoding='utf-8')
+        self.assertRegex(css, r'prefers-reduced-motion: reduce\) \{ details\.seccion\.sf-seccion-cambiada \{ animation: sf-cambiada-suave')
+        self.assertRegex(css, r'@media print \{[^\n]*sf-seccion-cambiada \{ animation: none')

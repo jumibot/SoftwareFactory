@@ -28,10 +28,19 @@
 .sf-recargar-flota { position: fixed; z-index: 58; left: 1rem; bottom: 1rem; padding: .3rem .8rem; font: inherit; font-size: .75rem; font-weight: 700; cursor: pointer; border-radius: 999px;
   background: var(--superficie); color: var(--primario-texto, var(--primario)); border: 1.5px dashed var(--primario); }
 .sf-recargar-flota[hidden] { display: none; }
-@keyframes sf-cambiada { from { box-shadow: inset 0 0 0 3px var(--acento, var(--primario)); } to { box-shadow: inset 0 0 0 3px transparent; } }
-details.seccion.sf-seccion-cambiada { animation: sf-cambiada 3.2s ease-out; }
-@media (prefers-reduced-motion: reduce) { details.seccion.sf-seccion-cambiada { animation: none; outline: 3px solid var(--acento, var(--primario)); outline-offset: -3px; } }
-@media print { .sf-toast, .sf-recargar-flota { display: none !important; } }
+/* Lo que cambia al ponerse al día: halo y fondo en el color primario del tema, un pulso al llegar y un desvanecido lento (5 s; DESTELLO en actualizar.js).
+ * Si la sección está fuera de la vista espera (.sf-pendiente) y arranca al verla. Con poco movimiento: sin pulso, solo el color que se desvanece. */
+@keyframes sf-cambiada {
+  0% { background-color: color-mix(in srgb, var(--primario-linea, var(--primario)) 38%, transparent); box-shadow: inset 0 0 0 4px var(--primario-linea, var(--primario)), 0 0 0 0 var(--primario-linea, var(--primario)); }
+  12% { box-shadow: inset 0 0 0 4px var(--primario-linea, var(--primario)), 0 0 0 10px color-mix(in srgb, var(--primario-linea, var(--primario)) 45%, transparent); }
+  26% { background-color: color-mix(in srgb, var(--primario-linea, var(--primario)) 30%, transparent); box-shadow: inset 0 0 0 4px var(--primario-linea, var(--primario)), 0 0 0 4px color-mix(in srgb, var(--primario-linea, var(--primario)) 25%, transparent); }
+  100% { background-color: transparent; box-shadow: inset 0 0 0 4px transparent, 0 0 0 0 transparent; }
+}
+@keyframes sf-cambiada-suave { from { background-color: color-mix(in srgb, var(--primario-linea, var(--primario)) 32%, transparent); } to { background-color: transparent; } }
+details.seccion.sf-seccion-cambiada { animation: sf-cambiada 5s ease-out; }
+details.seccion.sf-seccion-cambiada.sf-pendiente { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { details.seccion.sf-seccion-cambiada { animation: sf-cambiada-suave 5s ease-out; } }
+@media print { .sf-toast, .sf-recargar-flota { display: none !important; } details.seccion.sf-seccion-cambiada { animation: none !important; background-color: transparent !important; box-shadow: none !important; } }
 /* El led de conexión, junto al título de la herramienta: verde conectada; rojo sin conexión, y rojo que parpadea mientras reconecta. */
 .sf-led { display: inline-block; width: .7rem; height: .7rem; margin-left: .5rem; border-radius: 50%; vertical-align: middle; flex: none;
   background: var(--ok, #1b7a3d); box-shadow: 0 0 0 2px var(--superficie), 0 0 0 3px var(--ok, #1b7a3d); }

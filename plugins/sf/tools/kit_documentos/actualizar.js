@@ -9,7 +9,7 @@
  * recarga la página entera guardando el sitio donde se leía (sección, desplazamiento y secciones abiertas).
  * Si el propietario envió un comentario hace poco (comentarios.js), se aplica solo: la regeneración es la respuesta; si no,
  * sale el aviso del centro con «Actualizar» y «Más tarde»; «Más tarde» deja la marca «Versión nueva». No se aplica solo
- * mientras haya una ventana de comentario o un campo a medio escribir. Las secciones cambiadas destellan un momento.
+ * mientras haya una ventana de comentario o un campo a medio escribir. Las secciones cambiadas destellan unos 5 s (esperan a verse).
  * Antes de actualizar, el aviso lista lo que trae la versión nueva: las secciones que se añaden, se quitan o cambian, por su
  * título, y en las cambiadas, qué partes (un título, un párrafo, una tabla, una tarjeta…), con un máximo y «y N más».
  * También avisa del estado de la conexión (evento «sf-conexion» en document, con detail.conectada) y guarda el
@@ -21,7 +21,7 @@
 (function () {
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
-  const VERSION = '1.1.0', CADA = 4000, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000, DESTELLO = 3200;
+  const VERSION = '1.1.0', CADA = 4000, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000, DESTELLO = 5000;
   const CLAVE_POS = 'sf-posicion:' + SF.ruta, CLAVE_REC = 'sf-recargada:' + SF.ruta, CLAVE_COM = 'sf-comentario-enviado:' + SF.ruta;
   // Lo que no se puede reinicializar sin más (scripts propios, lector de libros, escenas, lienzos): recarga entera.
   const SIN_REINICIO = 'script, .lector, .escena, canvas, iframe, video';
@@ -352,6 +352,17 @@
     }
     return { modo: 'secciones', cambiadas, estatico, doc };
   }
+  // Marca la sección cambiada; si está fuera de la vista, el destello espera (sf-pendiente) y empieza al verla.
+  function destacar(el) {
+    const fin = () => { el.classList.remove('sf-seccion-cambiada', 'sf-pendiente'); };
+    const arranca = () => { el.classList.remove('sf-pendiente'); setTimeout(fin, DESTELLO); };
+    el.classList.add('sf-seccion-cambiada');
+    if (typeof IntersectionObserver !== 'function') { setTimeout(fin, DESTELLO); return; }
+    el.classList.add('sf-pendiente');
+    const o = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { o.disconnect(); arranca(); } }, { threshold: 0.1 });
+    o.observe(el);
+  }
+  window.addEventListener('beforeprint', () => document.querySelectorAll('.sf-seccion-cambiada').forEach(e => e.classList.remove('sf-seccion-cambiada', 'sf-pendiente')));
   function aplicarSecciones(plan) {
     const a = ancla();
     try {
@@ -367,8 +378,7 @@
         if (viva.open) nueva.setAttribute('open', ''); else nueva.removeAttribute('open');
         viva.replaceWith(nueva);
         piezas.forEach((p, i) => { if (p.reiniciar) p.reiniciar(nueva, ctx[i]); });
-        nueva.classList.add('sf-seccion-cambiada');
-        setTimeout(() => nueva.classList.remove('sf-seccion-cambiada'), DESTELLO);
+        destacar(nueva);
       }
     } catch (err) {
       try { console.error('sf: no se pudo poner al día por secciones', err); } catch (_) {}
