@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 486 | 2026-11-29 | [El estado de un documento va breve y discreto, arriba a la derecha, sin ocupar líneas de la portada](486-2026-11-29-el-estado-de-un-documento-va-breve-y-discreto-arriba-a-la-derecha-sin-ocupar-lineas-de-la-portada.md) |
 | 485 | 2026-11-29 | [La orden de comprobar saca una captura de lo cambiado solo si cambia un documento o un diagrama](485-2026-11-29-la-orden-de-comprobar-saca-una-captura-de-lo-cambiado-solo-si-cambia-un-documento-o-un-diagrama.md) |
 | 484 | 2026-11-29 | [El aspecto de los documentos se ajusta solo en el estilo del proyecto, no con un tema en identidad.json](484-2026-11-29-el-aspecto-de-los-documentos-se-ajusta-solo-en-el-estilo-del-proyecto-no-con-un-tema-en-identidad-json.md) |
 | 483 | 2026-11-29 | [Toda página con preguntas lleva la barra de herramientas, aunque su autor escriba que no](483-2026-11-29-toda-pagina-con-preguntas-lleva-la-barra-de-herramientas-aunque-su-autor-escriba-que-no.md) |
