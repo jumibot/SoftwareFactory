@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 490 | 2026-11-29 | [Las tarjetas de los documentos de la SF van de un solo color](490-2026-11-29-las-tarjetas-de-los-documentos-de-la-sf-van-de-un-solo-color.md) |
 | 489 | 2026-11-29 | [En la prosa de los documentos, alguna negrita para lo importante, sin abusar](489-2026-11-29-en-la-prosa-de-los-documentos-alguna-negrita-para-lo-importante-sin-abusar.md) |
 | 488 | 2026-11-29 | [Al tocar un documento, se pone al día su kit de herramientas](488-2026-11-29-al-tocar-un-documento-se-pone-al-dia-su-kit-de-herramientas.md) |
 | 487 | 2026-11-29 | [El CLAUDE.md de la SF no lleva la regla de qué documento actualizar al cambiar algo](487-2026-11-29-el-claude-md-de-la-sf-no-lleva-la-regla-de-que-documento-actualizar-al-cambiar-algo.md) |
