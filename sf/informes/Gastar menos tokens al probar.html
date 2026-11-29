@@ -766,15 +766,14 @@ a.externo::after { content: " ↗"; font-size: .85em; }
 .herr-lectura .lc-tablas { margin-top: .4rem; font: inherit; font-size: .8125rem; padding: .3rem .6rem; border: 1px solid var(--borde); border-radius: 6px; background: var(--fondo-suave); color: var(--texto); cursor: pointer; }
 /* «Lectura» como modal: lo abre el engranaje junto a «Guardar». */
 /* Iconos de la barra (plegar, imprimir, lectura): solo el icono, sin fondo ni borde, pegados a la izquierda de «Guardar»
- * (margin-left: auto, también sin texto de estado). Los atajos de plegar e imprimir solo se ven con la columna. */
+ * (margin-left: auto, también sin texto de estado). Con la barra, plegar e imprimir van solo en ella, como iconos. */
 .dc-iconos { display: inline-flex; align-items: center; gap: .1rem; flex: 0 0 auto; margin-left: auto; margin-right: -.3rem; }
 .barra-doc .dc-icono { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 30px; height: 30px; min-height: 0; padding: 0;
   cursor: pointer; border: 0; border-radius: 50%; background: none; color: var(--texto-suave); }
 .barra-doc .dc-icono:hover { color: var(--tinta-oscura); background: none; }
 .barra-doc .dc-icono:focus-visible { outline: 2px solid var(--primario); outline-offset: 2px; }
-.dc-atajo { display: none !important; }
-html.con-columna .dc-atajo { display: inline-flex !important; }
-html.con-columna .menu-botones > .plegar, html.con-columna .menu-botones > .imprimir { display: none; }
+html.con-barra .menu-botones > .plegar, html.con-barra .menu-botones > .imprimir { display: none; }
+@media (max-width: 860px) { html:not(.con-columna) .dc-imprimir { display: none; } }  /* sin imprimir, como el menú */
 nav.menu.menu-vacio { display: none; }
 /* En la columna, el estado no ocupa sitio: está en el rótulo emergente de «Guardar» y, con cambios, en su led. */
 .columna-herramientas > .barra-doc .dc-estado { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -978,6 +977,13 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 /* Forma según el ancho de la figura: la horizontal desde 800 px de contenedor; por debajo, la vertical. */
 .diagrama .solo-estrecho { display: none; }
 @container (max-width: 799px) { .diagrama .solo-ancho { display: none; } .diagrama .solo-estrecho { display: block; } }
+/* Una horizontal más ancha que la figura (decisión 431): por defecto, la vertical; con «Horizontal», ella, con scroll
+   lateral dentro de la figura (la página no se desliza). */
+.diagrama .d-h-scroll { display: none; }
+.diagrama[data-d-orientacion="horizontal"] .d-h-scroll { display: block; }
+.diagrama[data-d-orientacion="horizontal"] .d-v-scroll { display: none; }
+.diagrama .d-desliza { overflow-x: auto; max-width: 100%; }
+.diagrama .d-desliza > svg.ancho { max-width: none; }
 
 /* Nodos que se pulsan y resaltado del recorrido */
 .diagrama [data-nodo][tabindex] { cursor: pointer; outline: none; }
@@ -1130,6 +1136,9 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 .d-gen .d-punta { fill: var(--texto-suave, #555); fill: context-stroke; }
 .d-gen .d-punta-on { fill: var(--primario-linea, var(--primario, #00726b)); }
 .d-gen .d-ini, .d-gen .d-fin, .d-gen .d-punto { fill: var(--texto-suave, #555); }
+/* lo de fuera (447): la bolita sólida (la interfaz), quién está detrás y, si es una persona, su icono */
+.d-gen .d-fuera .d-bola, .d-gen .d-icono-persona { fill: var(--texto-suave, #555); }
+.d-gen text.d-fuera-n { fill: var(--d-rotulo, var(--texto-suave, #555)); font-family: ui-monospace, Consolas, monospace; letter-spacing: .04em; }
 .d-gen .foco .d-punto { fill: var(--primario-linea, var(--primario, #00726b)); }
 .d-gen .d-fin-a { fill: none; stroke: var(--texto-suave, #555); stroke-width: 1.2; }
 .d-gen .d-nota-c { fill: var(--fondo-medio, #ebeae7); stroke: none; }
@@ -1187,12 +1196,20 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 .d-gen:not([data-d-forma="croqueta"]) svg[data-forma="croqueta"], .d-gen[data-d-forma="croqueta"] svg[data-forma="redondeada"] { display: none !important; }
 .diagrama[data-d-orientacion="vertical"] .solo-ancho, .diagrama[data-d-orientacion="horizontal"] .solo-estrecho { display: none; }
 .diagrama[data-d-orientacion="vertical"] .solo-estrecho, .diagrama[data-d-orientacion="horizontal"] .solo-ancho { display: block; }
+/* La vertical ancha (decisión 454): del ancho de la página, para el ordenador; la de 400, para el móvil. La figura
+   enseña una u otra según su ancho; las dos siguen las demás reglas (orientación, variantes). */
+.diagrama svg.vertical.d-vw, .d-gen:not(.d-no-letra) svg.vertical.d-vw { max-width: 640px; }
+@container (max-width: 599px) { .diagrama svg.d-vw { display: none !important; } }
+@container (min-width: 600px) { .diagrama svg.d-vn { display: none !important; } }
 /* Sin horizontal en la variante que se ve (data-sin-h: las variantes sin ella): sus notas, las de la vertical; y, si se
    elige «Horizontal», el aviso de que no cabe. Nunca se queda sin dibujo: su vertical no es solo-estrecho. */
 .d-gen .d-aviso-h { display: none; margin: 0 0 .6rem; font-size: .875rem; color: var(--texto-suave, #555); }
 .d-gen:is([data-sin-h~="desplegadas-redondeada"][data-d-cajas="desplegadas"]:not([data-d-forma="croqueta"]), [data-sin-h~="desplegadas-croqueta"][data-d-cajas="desplegadas"][data-d-forma="croqueta"], [data-sin-h~="plegadas-redondeada"]:is([data-d-cajas="plegadas"], [data-d-cajas="acordeon"]):not([data-d-forma="croqueta"]), [data-sin-h~="plegadas-croqueta"]:is([data-d-cajas="plegadas"], [data-d-cajas="acordeon"])[data-d-forma="croqueta"]) svg.d-notas-svg.vertical { display: block; }
-.d-gen:is([data-sin-h~="desplegadas-redondeada"][data-d-cajas="desplegadas"]:not([data-d-forma="croqueta"]), [data-sin-h~="desplegadas-croqueta"][data-d-cajas="desplegadas"][data-d-forma="croqueta"], [data-sin-h~="plegadas-redondeada"]:is([data-d-cajas="plegadas"], [data-d-cajas="acordeon"]):not([data-d-forma="croqueta"]), [data-sin-h~="plegadas-croqueta"]:is([data-d-cajas="plegadas"], [data-d-cajas="acordeon"])[data-d-forma="croqueta"]) svg.d-notas-svg.solo-ancho { display: none !important; }
+.d-gen:is([data-sin-h~="desplegadas-redondeada"][data-d-cajas="desplegadas"]:not([data-d-forma="croqueta"]), [data-sin-h~="desplegadas-croqueta"][data-d-cajas="desplegadas"][data-d-forma="croqueta"], [data-sin-h~="plegadas-redondeada"]:is([data-d-cajas="plegadas"], [data-d-cajas="acordeon"]):not([data-d-forma="croqueta"]), [data-sin-h~="plegadas-croqueta"]:is([data-d-cajas="plegadas"], [data-d-cajas="acordeon"])[data-d-forma="croqueta"]) svg.d-notas-svg:is(.solo-ancho, .d-h-scroll) { display: none !important; }
 .d-gen:is([data-sin-h~="desplegadas-redondeada"][data-d-cajas="desplegadas"]:not([data-d-forma="croqueta"]), [data-sin-h~="desplegadas-croqueta"][data-d-cajas="desplegadas"][data-d-forma="croqueta"], [data-sin-h~="plegadas-redondeada"]:is([data-d-cajas="plegadas"], [data-d-cajas="acordeon"]):not([data-d-forma="croqueta"]), [data-sin-h~="plegadas-croqueta"]:is([data-d-cajas="plegadas"], [data-d-cajas="acordeon"])[data-d-forma="croqueta"])[data-d-orientacion="horizontal"] .d-aviso-h { display: block; }
+/* Una vista que no cabe en horizontal, en una figura que sí (474): su vertical siempre; si se elige «Horizontal», lo dice. */
+.d-gen .d-aviso-h-vista { display: none; margin: 0 0 .6rem; font-size: .875rem; color: var(--texto-suave, #555); }
+.d-gen[data-d-orientacion="horizontal"] .d-aviso-h-vista { display: block; }
 /* Plegar una caja sola: el circulito de su esquina (lo monta diagramas.js; sin JavaScript no sale). La caja crece o
    encoge en su sitio y sus flechas la siguen; las demás no se mueven. */
 .d-gen .d-plegado { display: none; }
@@ -1238,7 +1255,7 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 /* Con el chip a la vista, el nombre y el detalle bajan un poco para dejarle sitio (translate: se suma al de la letra). */
 .d-gen:not(.d-no-chips) .d-con-chip > :is(.d-nn, .d-sb) { translate: 0 7px; }
 .d-gen:not(.d-no-chips) .d-plegar[style] { translate: var(--dx) var(--dy); }
-.d-gen .d-chip-c { fill: none; stroke: var(--texto-suave, #555); stroke-opacity: .5; stroke-width: .8; }
+.d-gen .d-chip-c { fill: none; stroke: var(--texto-suave, #555); stroke-opacity: .8; stroke-width: .8; }   /* 3:1 o más (WCAG 1.4.11) */
 .d-gen text.d-chip { font-family: ui-monospace, Consolas, monospace; letter-spacing: .1em; fill: var(--texto, #1a1a1a); }
 /* Detalle de las cajas: sans o mono (la de diagram-design). */
 .d-gen[data-d-detalle="mono"] .d-nodo > text.d-sb { font-family: ui-monospace, Consolas, monospace; }
@@ -1254,8 +1271,8 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 .d-gen:is([data-d-tamano-nota="compacto"], [data-d-tamano-nota="amplio"]) [data-tam="normal"],
 .d-gen:not([data-d-lugar-nota="lado"]) svg[data-lugar="lado"],
 .d-gen:is([data-d-lugar-nota="lado"], [data-d-lugar-nota="debajo"]) svg.ancho .d-notas-g,
-.d-gen[data-d-lugar-nota="lado"] svg.solo-ancho[data-lugar="debajo"],
-.d-gen.d-hueco[data-d-lugar-nota="hueco"] svg.solo-ancho[data-lugar="debajo"] { display: none !important; }
+.d-gen[data-d-lugar-nota="lado"] svg:is(.solo-ancho, .d-h-scroll)[data-lugar="debajo"],
+.d-gen.d-hueco[data-d-lugar-nota="hueco"] svg:is(.solo-ancho, .d-h-scroll)[data-lugar="debajo"] { display: none !important; }
 .d-gen .d-fila > svg { min-width: 0; }
 .d-gen[data-d-lugar-nota="lado"] .d-fila:has(> svg.d-notas-svg) { display: flex; align-items: flex-start; }
 .d-gen[data-d-lugar-nota="lado"] .d-fila > svg.ancho { flex: 960 1 0; }
@@ -1868,7 +1885,7 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
  * Sin JavaScript, las secciones se ven abiertas y se pliegan igual tocando el título. */
 (function () {
   document.documentElement.classList.add('js');
-  const secciones = [...document.querySelectorAll('details.seccion')];
+  const secciones = () => [...document.querySelectorAll('details.seccion')];
   const abrirHasta = el => {
     for (let d = el && el.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
   };
@@ -1886,7 +1903,8 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
 
   // «Plegar las tarjetas / Desplegar las tarjetas» delante de cada bloque con tarjetas plegables (también preguntas y fichas).
   (window.alCopiarDocumento = window.alCopiarDocumento || []).push(c => c.querySelectorAll('.plegar-tarjetas').forEach(x => x.remove()));
-  document.querySelectorAll('.tarjetas, .fichas').forEach(bloque => {
+  // «raiz»: el documento al cargar, o la sección que se sustituye al ponerse al día la página (actualizar.js, decisión 471).
+  const iniciarBloques = raiz => raiz.querySelectorAll('.tarjetas, .fichas').forEach(bloque => {
     const tarjetas = [...bloque.querySelectorAll(':scope > details.tarjeta.plegable')];
     if (tarjetas.length < 2) return;
     const b = document.createElement('button');
@@ -1898,18 +1916,20 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
     rotularBloque();
     bloque.before(b);
   });
+  iniciarBloques(document);
+  (window.sfAlActualizar = window.sfAlActualizar || []).push({ nombre: 'plegado', reiniciar: nueva => { iniciarBloques(nueva); rotular(); } });
 
   window.addEventListener('hashchange', alCargar);
   alCargar();  // después de plegar las tarjetas, para que el destino del enlace quede abierto
 
   const boton = document.querySelector('.plegar');
-  const rotular = () => { if (boton) boton.textContent = secciones.some(d => d.open) ? 'Plegar todo' : 'Desplegar todo'; };
+  const rotular = () => { if (boton) boton.textContent = secciones().some(d => d.open) ? 'Plegar todo' : 'Desplegar todo'; };
   if (boton) boton.addEventListener('click', () => {
-    const abrir = !secciones.some(d => d.open);
-    secciones.forEach(d => { d.open = abrir; });
+    const abrir = !secciones().some(d => d.open);
+    secciones().forEach(d => { d.open = abrir; });
     rotular();
   });
-  secciones.forEach(d => d.addEventListener('toggle', rotular));
+  document.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('details.seccion')) rotular(); }, true);  // el evento toggle no sube: se oye en captura, también en las secciones que se sustituyan
   rotular();
 
   // Al imprimir se abre todo (secciones y tarjetas); después se recupera cómo estaba.
@@ -1922,7 +1942,8 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
 })();
 </script>
 <script data-kit="tools/kit_documentos/herramientas.js">
-/* Herramientas del documento: columna lateral con el buscador y las notas, y barra del documento con su versión.
+/* Herramientas del documento: columna lateral con el buscador y las notas, y barra del documento, la misma en todos:
+ * engranaje de «Lectura», chincheta, plegar o desplegar todo, imprimir y «Guardar».
  * Biblioteca de la SF (tools/kit_documentos/), con lectura.js (opciones de lectura) y edicion.js (párrafos editables).
  * Lo usan documento_vision (.report-body con bloques .bloque) y documento_fundacional (main con secciones .seccion);
  * el estilo está en herramientas.css. Al cambiar cualquiera de estos archivos, se sube VERSION (aquí).
@@ -1946,7 +1967,7 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
  *   #notas-documento) y sube la versión. Esa copia se puede pasar al autor: tools/kit_documentos/extraer_notas.py las lista.
  * Sin JavaScript no aparece nada; no se imprime. */
 (function () {
-  const VERSION = '1.10.1';
+  const VERSION = '1.11.0';
   const main = document.querySelector('main, .report-body');
   if (!main) return;
   const SECCION = 'details.seccion, details.bloque', TITULO = '.etiqueta, .bloque-title, .seccion-titulo h2';
@@ -2276,7 +2297,7 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
   alCopiar.push(c => c.querySelectorAll('mark.bd-hit').forEach(m => m.replaceWith(...m.childNodes)));
   }
 
-  // ── Notas y barra del documento (la barra también sirve a la edición de párrafos) ──
+  // ── Notas y barra del documento ──
   const CON_NOTAS = ACTIVAS.has('notas');
   // Clases de nota. Un documento que no nombra ninguna (anterior a la 1.3.0) las tiene todas.
   const CLASES = ['nota-texto', 'nota-seccion', 'nota-global'];
@@ -2286,9 +2307,10 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
   const ANTIGUO = TODAS && !ACTIVAS.has('nota-a-parrafo');
   const CONVIERTE = CON_NOTAS && (ACTIVAS.has('nota-a-parrafo') || (ANTIGUO && ACTIVAS.has('edicion')));
   let notasT = null, autorEl = null;
-  if (CON_NOTAS || ACTIVAS.has('edicion')) {
+  {
 
-  // ── Barra del documento: versión, estado de las notas, versión de las herramientas y «Guardar» ──
+  // ── Barra del documento, la misma en todos: engranaje (lectura.js), chincheta, plegar todo, imprimir y «Guardar» ──
+  // Va siempre, con notas o sin ellas, en la columna, en el menú o en la franja bajo la cabecera.
   let version = Number(datos.version) || 1;
   const TITULO_GUARDAR = ACTIVAS.has('mismo-archivo') ? 'Guarda el documento con tus cambios en el mismo archivo' : 'Guarda una copia del documento con tus notas y cambios, para conservarla o compartirla';
   const barra = document.createElement('div');
@@ -2298,9 +2320,10 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
     '<span class="dc-estado" role="status" aria-live="polite"></span>' +
     '<button type="button" class="dc-guardar" title="' + TITULO_GUARDAR + '">Guardar</button>';
   barra.prepend(pinB);  // lectura.js pone el engranaje delante: queda engranaje, chincheta
+  raiz.classList.add('con-barra');
 
-  // Con la columna, «Plegar todo» e «Imprimir / PDF» del menú pasan a la barra como iconos, a la izquierda de «Guardar»
-  // (el menú se queda vacío y se oculta). Son atajos a los botones originales, que siguen en el menú sin columna.
+  // «Plegar todo» e «Imprimir / PDF» del menú pasan a la barra como iconos, a la izquierda de «Guardar»: son atajos a
+  // los botones originales, que el CSS oculta en el menú (html.con-barra). Con la columna y sin enlaces, el menú se oculta.
   const iconos = document.createElement('span');
   iconos.className = 'dc-iconos';
   barra.querySelector('.dc-guardar').before(iconos);
@@ -2323,7 +2346,7 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
     rotular();
   }
   const aImprimir = atajo(oImprimir, SVG('<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>'));
-  if (aImprimir) { aImprimir.title = 'Imprimir / PDF'; aImprimir.setAttribute('aria-label', 'Imprimir o guardar como PDF'); }
+  if (aImprimir) { aImprimir.classList.add('dc-imprimir'); aImprimir.title = 'Imprimir / PDF'; aImprimir.setAttribute('aria-label', 'Imprimir o guardar como PDF'); }
   const menu = document.querySelector('.menu-dentro');
   // Sin columna, la barra va al menú o a la franja bajo la cabecera; si el documento no tiene franja (no lleva
   // línea de estado), se crea una para la barra, de modo que la chincheta y «Guardar» siguen arriba, a la vista.
@@ -2441,6 +2464,17 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
   }
   const perdidas = new Set();
   for (const n of notas) if (!localizar(n)) perdidas.add(n.id);
+  // Poner al día por secciones (actualizar.js, decisión 471): las citas de la sección nueva se vuelven a marcar y las zonas
+  // de notas se repintan sobre ella.
+  (window.sfAlActualizar = window.sfAlActualizar || []).push({ nombre: 'notas', reiniciar: nueva => {
+    for (const n of notas) {
+      if (!n.cita || !n.seccion) continue;
+      const donde = document.getElementById(n.seccion);
+      if (!donde || !nueva.contains(donde)) continue;
+      if (localizar(n)) perdidas.delete(n.id); else perdidas.add(n.id);
+    }
+    seguirSeccion(); pintarNotas();
+  } });
   const quitarMarcas = id => main.querySelectorAll(`mark.nota-cita[data-nota="${id}"]`).forEach(m => { const p = m.parentNode; m.replaceWith(...m.childNodes); p.normalize(); });
 
   // ── La sección en foco: la que se abre o se pulsa; al desplazarse, la que ocupa la parte alta de la pantalla ──
@@ -2802,7 +2836,7 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
     c.querySelectorAll('mark.nota-cita').forEach(m => m.replaceWith(...m.childNodes));
     c.querySelectorAll('.destello-seccion').forEach(x => x.classList.remove('destello-seccion'));
     for (const limpiar of alCopiar) { try { limpiar(c); } catch (_) {} }  // cada herramienta deja la copia sin su estado
-    c.classList.remove('js', 'con-columna', 'herr-estrecho', 'redimensionando');
+    c.classList.remove('js', 'con-columna', 'con-barra', 'herr-estrecho', 'redimensionando');
     if (!c.classList.length) c.removeAttribute('class');
     c.style.removeProperty('--ancho-columna');
     if (!c.getAttribute('style')) c.removeAttribute('style');
@@ -2883,10 +2917,11 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
   const api = window.herramientasDocumento;
   if (!api) return;
   const { ACTIVAS, main, raiz, SECCION, ruta, leer, escribir, alCopiar } = api;
-  const secciones = [...main.querySelectorAll(SECCION)];
-  const refs = [...document.querySelectorAll('a.ref[href^="#"], a[href^="#src-"]')];
-  const subDetalle = [...main.querySelectorAll('details.subsubseccion')];
-  const tablas = [...main.querySelectorAll('table')].filter(t => !t.closest('svg'));
+  // Lo que cambia al ponerse al día la página por secciones (actualizar.js, decisión 471) se pide cada vez: son funciones.
+  const secciones = () => [...main.querySelectorAll(SECCION)];
+  const refs = () => [...document.querySelectorAll('a.ref[href^="#"], a[href^="#src-"]')];
+  const subDetalle = () => [...main.querySelectorAll('details.subsubseccion')];
+  const tablas = () => [...main.querySelectorAll('table')].filter(t => !t.closest('svg'));
 
   // ── Preferencias del lector, con el valor del autor como punto de partida ──
   const CLAVE = 'documento-lectura:' + ruta;
@@ -2914,7 +2949,9 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
 
   // ── Un solo bloque abierto: al abrir uno se cierran los demás (no al abrir varios a la vez: «Desplegar todo», imprimir) ──
   let abiertos = [];
-  secciones.forEach(d => d.addEventListener('toggle', () => {
+  document.addEventListener('toggle', e => {   // el evento toggle no sube: se oye en captura, también en las secciones que se sustituyan
+    const d = e.target;
+    if (!d.matches || !d.matches(SECCION) || !main.contains(d)) return;
     if (!pref.acordeon || !d.open) return;
     abiertos.push(d);
     if (abiertos.length > 1) return;
@@ -2922,15 +2959,15 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
       const lote = abiertos; abiertos = [];
       if (lote.length !== 1) return;
       let arriba = false;
-      secciones.forEach(o => {
+      secciones().forEach(o => {
         if (o === d || !o.open) return;
         if (o.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING) arriba = true;
         o.open = false;
       });
       if (arriba) d.scrollIntoView({ behavior: 'instant', block: 'start' });  // cerrar lo de arriba no debe moverla
     }, 0);
-  }));
-  function cerrarDemas() { let uno = false; secciones.forEach(d => { if (d.open) { if (uno) d.open = false; uno = true; } }); }
+  }, true);
+  function cerrarDemas() { let uno = false; secciones().forEach(d => { if (d.open) { if (uno) d.open = false; uno = true; } }); }
   if (pref.acordeon) cerrarDemas();
 
   // ── Título de la sección abierta fijo arriba ──
@@ -2945,12 +2982,13 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
     }
     return getComputedStyle(raiz).getPropertyValue('--pagina').trim() || '#fff';
   };
-  const titulos = secciones.map(d => d.querySelector(':scope > summary')).filter(Boolean);
+  const titulos = () => secciones().map(d => d.querySelector(':scope > summary')).filter(Boolean);
   let cambioDeTema = false;
   function seguir() {
     const activo = pref.cabecera && innerWidth >= 700 && innerHeight >= 500;
     const tope = activo ? altoMenu() : 0;
-    for (const sm of titulos) {
+    raiz.style.setProperty('--cabecera-fija', (altoMenu() + (activo ? 40 : 0)) + 'px');   // al desplazarse a un enlace, que no lo tape
+    for (const sm of titulos()) {
       const d = sm.parentElement;
       sm.style.transform = '';
       if (!activo || !d.open) { sm.classList.remove('titulo-fijo'); continue; }
@@ -3044,13 +3082,14 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
     if (ya) hecho(); else tCerrar = setTimeout(hecho, 220);
   }
   let tAbrir = 0;
-  for (const ref of refs) {
+  const iniciarRefs = raizRefs => raizRefs.querySelectorAll('a.ref[href^="#"], a[href^="#src-"]').forEach(ref => {
     ref.addEventListener('mouseenter', () => { clearTimeout(tAbrir); tAbrir = setTimeout(() => abrirBocadillo(ref), 180); });
     ref.addEventListener('mouseleave', () => { clearTimeout(tAbrir); cerrarBocadillo(); });
     ref.addEventListener('focus', () => abrirBocadillo(ref));
     ref.addEventListener('blur', () => cerrarBocadillo());
     ref.addEventListener('click', () => cerrarBocadillo(true));
-  }
+  });
+  iniciarRefs(document);
   bocadillo.addEventListener('mouseenter', () => clearTimeout(tCerrar));
   bocadillo.addEventListener('mouseleave', () => cerrarBocadillo());
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !bocadillo.hidden) cerrarBocadillo(true); });
@@ -3062,24 +3101,25 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
   });
 
   // ── Subapartados de detalle en bocadillo (visión) ──
-  subDetalle.forEach(d => {
+  const iniciarSub = raizSub => raizSub.querySelectorAll('details.subsubseccion').forEach(d => {
     if (d.querySelector(':scope > .sub-cuerpo')) return;
     const caja = document.createElement('div'); caja.className = 'sub-cuerpo';
     [...d.childNodes].forEach(n => { if (!(n.nodeType === 1 && n.matches('summary'))) caja.appendChild(n); });
     d.appendChild(caja);
     d.addEventListener('toggle', () => {
       if (!pref.bocadillos || !d.open) return;
-      subDetalle.forEach(o => { if (o !== d && o.open) o.open = false; });
+      subDetalle().forEach(o => { if (o !== d && o.open) o.open = false; });
     });
   });
-  function aplicarBocadillos() { raiz.classList.toggle('sub-en-bocadillo', !!pref.bocadillos && subDetalle.length > 0); }
+  iniciarSub(document);
+  function aplicarBocadillos() { raiz.classList.toggle('sub-en-bocadillo', !!pref.bocadillos && subDetalle().length > 0); }
   document.addEventListener('pointerdown', e => {
     if (!raiz.classList.contains('sub-en-bocadillo')) return;
-    subDetalle.forEach(d => { if (d.open && !d.contains(e.target)) d.open = false; });
+    subDetalle().forEach(d => { if (d.open && !d.contains(e.target)) d.open = false; });
   });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || !raiz.classList.contains('sub-en-bocadillo')) return;
-    subDetalle.forEach(d => { if (d.open) { d.open = false; d.querySelector(':scope > summary').focus(); } });
+    subDetalle().forEach(d => { if (d.open) { d.open = false; d.querySelector(':scope > summary').focus(); } });
   });
   aplicarBocadillos();
   alCopiar.push(c => {
@@ -3089,8 +3129,9 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
 
   // ── Tablas: ancho de columna ajustable arrastrando el borde de su cabecera; doble clic, el ancho de partida ──
   const CLAVE_T = 'documento-tablas:' + ruta;
+  let reiniciarTablas = null;
   let anchos = leer(CLAVE_T, {}) || {};
-  const conTablas = ACTIVAS.has('tablas') && tablas.length > 0;
+  const conTablas = ACTIVAS.has('tablas') && tablas().length > 0;
   function ponerAnchos(t, lista) {
     const ths = [...t.querySelectorAll('tr:first-child > th')];
     if (!lista) { t.style.tableLayout = ''; t.style.width = ''; ths.forEach(th => { th.style.width = ''; }); t.classList.remove('anchos-propios'); return; }
@@ -3099,7 +3140,8 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
   }
   if (conTablas) {
     const ancho = matchMedia('(min-width: 700px)');
-    tablas.forEach((t, k) => {
+    const iniciarTablas = raizT => tablas().filter(t => raizT.contains(t)).forEach(t => {
+      const k = tablas().indexOf(t);
       const ths = [...t.querySelectorAll('tr:first-child > th')];
       if (ths.length < 2) return;
       ths.forEach((th, i) => {
@@ -3124,7 +3166,9 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
       });
       if (anchos[k] && ancho.matches) ponerAnchos(t, anchos[k]);
     });
-    ancho.addEventListener('change', () => tablas.forEach((t, k) => ponerAnchos(t, ancho.matches ? anchos[k] : null)));
+    iniciarTablas(document);
+    ancho.addEventListener('change', () => tablas().forEach((t, k) => ponerAnchos(t, ancho.matches ? anchos[k] : null)));
+    reiniciarTablas = iniciarTablas;
   }
   alCopiar.push(c => {
     c.querySelectorAll('.redim-th').forEach(x => x.remove());
@@ -3141,14 +3185,14 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
     const items = [];
     const muestra = sel => { const el = document.querySelector(sel); if (!el) return null; const c = el.cloneNode(true); c.removeAttribute('id'); c.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); c.inert = true; return c; };
     const anadir = (sel, texto, clase) => { const m = sel ? muestra(sel) : null; if (sel && !m) return; items.push([m, texto, clase]); };
-    if (secciones.length) items.push([null, 'Cada sección se abre y se pliega tocando su título: ▸ plegada, ▾ abierta.']);
+    if (secciones().length) items.push([null, 'Cada sección se abre y se pliega tocando su título: ▸ plegada, ▾ abierta.']);
     anadir('.seccion-titulo .etiqueta', 'Etiqueta de sección: el número y de qué trata.');
     anadir('.caso-etiqueta', 'El caso que acompaña todo el documento.');
     anadir('.escena-etiqueta', 'Una escena: cómo se vive el sistema en un momento concreto.');
     anadir('.recuadro-etiqueta', 'Recuadro con algo que conviene tener presente.');
-    if (refs.length) anadir('a.ref', 'Referencia a una fuente. Al pasar por ella ves la fuente y la frase que respalda; al pulsarla vas a la lista de fuentes.');
+    if (refs().length) anadir('a.ref', 'Referencia a una fuente. Al pasar por ella ves la fuente y la frase que respalda; al pulsarla vas a la lista de fuentes.');
     anadir('a.externo', 'Enlace a otra web: se abre en una pestaña nueva.');
-    if (subDetalle.length) items.push([null, 'Los apartados con ▸ más pequeños son detalle: se abren al tocarlos.']);
+    if (subDetalle().length) items.push([null, 'Los apartados con ▸ más pequeños son detalle: se abren al tocarlos.']);
     if (ACTIVAS.has('buscador')) items.push([null, 'Buscar: «/» abre el buscador; Intro o F3, el siguiente resultado; Mayús, el anterior.']);
     if (ACTIVAS.has('notas')) items.push([null, 'Notas: selecciona un texto y pulsa «Anotar». Quedan en tu navegador; «Guardar» las lleva a un archivo.']);
     if (ACTIVAS.has('edicion')) items.push([null, 'Editar: el lápiz junto a un párrafo lo abre para cambiarlo aquí mismo; «Modificado» dice cuándo y qué ponía antes.']);
@@ -3173,10 +3217,10 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
   if (ACTIVAS.has('lectura')) {
     const filas = [];
     const casilla = (clave, texto, ayuda) => filas.push(`<label class="lc-fila" title="${ayuda}"><input type="checkbox" name="lectura-${clave}" data-clave="${clave}"> ${texto}</label>`);
-    if (refs.length) casilla('fuentes', 'Ver la fuente al pasar por una referencia', 'Bocadillo con la fuente y la frase que respalda resaltada');
-    if (secciones.length) casilla('cabecera', 'Título de la sección fijo arriba', 'El título de la sección abierta se queda arriba mientras la lees');
-    if (secciones.length > 1) casilla('acordeon', 'Un solo bloque abierto a la vez', 'Al abrir una sección se cierran las demás');
-    if (subDetalle.length) casilla('bocadillos', 'Detalles en bocadillo', 'Los subapartados de detalle se abren encima del texto, sin desplazarlo');
+    if (refs().length) casilla('fuentes', 'Ver la fuente al pasar por una referencia', 'Bocadillo con la fuente y la frase que respalda resaltada');
+    if (secciones().length) casilla('cabecera', 'Título de la sección fijo arriba', 'El título de la sección abierta se queda arriba mientras la lees');
+    if (secciones().length > 1) casilla('acordeon', 'Un solo bloque abierto a la vez', 'Al abrir una sección se cierran las demás');
+    if (subDetalle().length) casilla('bocadillos', 'Detalles en bocadillo', 'Los subapartados de detalle se abren encima del texto, sin desplazarlo');
     // Es configuración, no una herramienta de trabajo: va en un modal que abre el engranaje junto a «Guardar».
     // Capa propia (no <dialog>), para que el modo oscuro, que invierte la página, también la invierta.
     const capa = document.createElement('div');
@@ -3231,10 +3275,17 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
       });
     });
     const bt = lec.q('.lc-tablas');
-    if (bt) bt.addEventListener('click', () => { anchos = {}; escribir(CLAVE_T, anchos); tablas.forEach(t => ponerAnchos(t, null)); });
+    if (bt) bt.addEventListener('click', () => { anchos = {}; escribir(CLAVE_T, anchos); tablas().forEach(t => ponerAnchos(t, null)); });
   }
   alCopiar.push(c => { delete c.dataset.modo; delete c.dataset.theme; });
   seguir();
+  // Poner al día por secciones (actualizar.js, decisión 471): lo que esta pieza ata a cada elemento, sobre la sección nueva.
+  (window.sfAlActualizar = window.sfAlActualizar || []).push({ nombre: 'lectura', reiniciar: nueva => {
+    iniciarRefs(nueva); iniciarSub(nueva);
+    if (reiniciarTablas) reiniciarTablas(nueva);
+    if (pref.acordeon) cerrarDemas();
+    aplicarBocadillos(); pedir();
+  } });
 })();
 </script>
 <script data-kit="tools/kit_documentos/edicion.js">
@@ -3409,6 +3460,8 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
   }
 
   document.querySelectorAll(EDITA ? SEL : 'p.parrafo-anadido').forEach(p => { if (editable(p)) pintar(p); });
+  // Poner al día por secciones (actualizar.js, decisión 471): los párrafos editables de la sección nueva.
+  (window.sfAlActualizar = window.sfAlActualizar || []).push({ nombre: 'edicion', reiniciar: nueva => nueva.querySelectorAll(EDITA ? SEL : 'p.parrafo-anadido').forEach(p => { if (editable(p)) pintar(p); }) });
   // Los párrafos que llegan después (una nota convertida en párrafo) también se editan.
   new MutationObserver(cs => cs.forEach(c => c.addedNodes.forEach(n => {
     if (n.nodeType !== 1 || n.closest('.ed-barra')) return;
@@ -3468,7 +3521,8 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
     });
   };
   let n = 0;
-  document.querySelectorAll('.codigo').forEach(caja => {
+  // «raiz»: el documento al cargar, o la sección que se sustituye al ponerse al día la página (actualizar.js, decisión 471).
+  const iniciar = raiz => raiz.querySelectorAll('.codigo').forEach(caja => {
     const pre = caja.querySelector(':scope > pre');
     const codigo = pre && pre.querySelector(':scope > code');
     if (!codigo || caja.querySelector('.codigo-plegar')) return;
@@ -3548,6 +3602,8 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
       cabeza.insertBefore(flecha, cabeza.firstChild);
     });
   });
+  iniciar(document);
+  (window.sfAlActualizar = window.sfAlActualizar || []).push({ nombre: 'codigo', reiniciar: nueva => iniciar(nueva) });
 })();
 </script>
 <script type="application/json" id="diagramas-temas">[["colorido", "Colorido"], ["morado", "Morado"], ["pool", "Pool"], ["rojo", "Rojo"], ["teal", "Teal"], ["tinta", "Tinta"]]</script>
@@ -3804,7 +3860,7 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
       enBarra(boton);
       if (barra.firstChild !== boton) barra.prepend(boton);
     }
-    document.addEventListener('pointerdown', e => { if (fijo && !rec && !fig.contains(e.target)) abre(null); });
+    document.addEventListener('pointerdown', e => { if (fijo && !rec && fig.isConnected && !fig.contains(e.target)) abre(null); });
 
     const modo = fig.dataset.modo;
     if (modo && api.modos[modo]) api.modos[modo](fig);
@@ -3903,6 +3959,8 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
   // Zonas que se pliegan: pulsar su nombre (o Intro o Espacio en él) pone encima una tapa con su nombre, en su sitio;
   // pulsar la tapa la quita.
   function zonas(fig) {
+    // con zonas que se pulsan, el <svg role="img"> esconde sus hijos al lector de pantalla: pasa a grupo
+    fig.querySelectorAll('svg[role="img"]').forEach(s => { if (s.querySelector('.d-zona-g')) s.setAttribute('role', 'group'); });
     fig.querySelectorAll('.d-zona-g').forEach(g => {
       const tapa = g.closest('svg').querySelector(`.d-tapa[data-zona="${g.dataset.zona}"]`);
       if (!tapa) return;
@@ -3915,8 +3973,9 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
       tapa.addEventListener('click', e => { e.stopPropagation(); pon(false); g.focus({ preventScroll: true }); });
     });
   }
-  // Bloques (decisión 415): la figura empieza con los bloques cerrados; pulsar uno lo abre en su sitio (su estado) y
-  // el nombre de su zona lo vuelve a cerrar. «Abrir todos», el dibujo entero; «Recorrer» también lo abre entero.
+  // Carpetas (por niveles, tarea 483): la figura empieza con las carpetas cerradas; pulsar una la abre en su sitio, con
+  // las que ya estén abiertas (la vista «b0-2»; todas, «todo»), y su nombre la cierra sola. «Abrir todas», el dibujo
+  // entero; «Recorrer» también lo abre entero.
   function bloques(fig) {
     const est = [...fig.querySelectorAll(':scope > .d-vista')];
     if (!est.length) return;
@@ -3942,27 +4001,48 @@ Log: C:\Users\…\Temp\sf-comprobar\2026-11-27-1047.log
       barra.querySelectorAll('.d-bloques-b').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ver === e || (b.dataset.ver === 'cerrado' && e !== 'todo'))));
       if (foco) { const n = [...fig.querySelectorAll(foco)].find(x => x.getBoundingClientRect().width); if (n) n.focus({ preventScroll: true }); }
     };
-    bt('Bloques cerrados', 'cerrado'); bt('Abrir todos', 'todo');
+    bt('Carpetas cerradas', 'cerrado');
+    if (est.some(d => d.dataset.vista === 'todo')) bt('Abrir todas', 'todo');
     const bloque = t => { const n = t.closest && t.closest('[data-nodo^="_b"]'); return n && fig.contains(n) ? n : null; };
-    const nombre = t => { const g = t.closest && t.closest('.d-zona-g'); const d = g && g.closest('.d-vista'); return g && d && /^b\d+$/.test(d.dataset.vista) ? d : null; };
+    const nombre = t => { const g = t.closest && t.closest('.d-zona-g'); const d = g && g.closest('.d-vista'); return g && d && d.dataset.vista !== 'cerrado' && g.dataset.bloque !== undefined ? g : null; };
+    // varias abiertas (decisión 445): la vista «b0-2», si la hay; pulsar una cerrada la añade y su nombre la quita
+    const nz = +fig.dataset.carpetas || 0;
+    const abiertas = e => (e === 'todo' ? [...Array(nz).keys()] : /^b[\d-]+$/.test(e || '') ? e.slice(1).split('-').map(Number) : []);
+    const clave = zs => { const u = [...new Set(zs)].sort((a, b) => a - b); return !u.length ? 'cerrado' : u.length === nz ? 'todo' : 'b' + u.join('-'); };
+    const hay = e => est.some(d => d.dataset.vista === e);
     // el foco sigue al bloque solo con el teclado; con el ratón no se mueve (sin anillo de foco)
-    const abre = (n, tecla) => { const z = `.d-vista[data-vista="b${n.dataset.nodo.slice(2)}"] .d-zona-g`; ver('b' + n.dataset.nodo.slice(2), tecla && z, [n, z]); };
-    const cierra = (d, tecla) => { const b = `.d-vista[data-vista="cerrado"] [data-nodo="_${d.dataset.vista}"]`;
-      ver('cerrado', tecla && b, [[...d.querySelectorAll('.d-zona-g')].find(x => x.getBoundingClientRect().width), b]); };
+    const abre = (n, tecla) => {
+      const z = +n.dataset.nodo.slice(2);
+      let e = clave([...abiertas(fig.dataset.bloque), z]);
+      if (!hay(e)) e = 'b' + z;
+      const v = est.find(d => d.dataset.vista === e);
+      const sel = `.d-vista[data-vista="${e}"] .d-zona-g` + (v && v.querySelector(`.d-zona-g[data-bloque="${z}"]`) ? `[data-bloque="${z}"]` : '');
+      ver(e, tecla && sel, [n, sel]);
+    };
+    const cierra = (g, tecla) => {
+      const d = g.closest('.d-vista'), ya = abiertas(d.dataset.vista);
+      const z = g.dataset.bloque !== undefined ? +g.dataset.bloque : ya[0];
+      let e = clave(ya.filter(x => x !== z));
+      if (!hay(e)) e = 'cerrado';
+      const b = `.d-vista[data-vista="${e}"] [data-nodo="_b${z}"]`;
+      ver(e, tecla && b, [g, b]);
+    };
     fig.addEventListener('click', e => {
       const n = bloque(e.target), d = !n && nombre(e.target);
       if (n) { e.stopPropagation(); abre(n); } else if (d) { e.stopPropagation(); cierra(d); }
-      else if (e.target.closest && e.target.closest('.d-rec:not(.d-bloques-b):not(.d-nuevo-b)') && fig.dataset.bloque !== 'todo') ver('todo');
+      else if (e.target.closest && e.target.closest('.d-rec:not(.d-bloques-b):not(.d-nuevo-b)') && fig.dataset.bloque !== 'todo' && est.some(d => d.dataset.vista === 'todo')) ver('todo');
     }, true);
     fig.addEventListener('keydown', e => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       const n = bloque(e.target), d = !n && nombre(e.target);
       if (n) { e.preventDefault(); e.stopPropagation(); abre(n, true); } else if (d) { e.preventDefault(); e.stopPropagation(); cierra(d, true); }
     }, true);
-    ver('cerrado');
+    ver(fig.dataset.vistaInicial || 'cerrado');
   }
-  const iniciar = () => { document.querySelectorAll('[data-diagrama]').forEach(montar); document.querySelectorAll('figure.d-gen').forEach(f => { esquinas(f); plegado(f); rotulos(f); zonas(f); bloques(f); }); };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+  // «raiz»: el documento al cargar, o la sección que se sustituye al ponerse al día la página (actualizar.js, decisión 471).
+  const iniciar = (raiz = document) => { raiz.querySelectorAll('[data-diagrama]').forEach(montar); raiz.querySelectorAll('figure.d-gen').forEach(f => { esquinas(f); plegado(f); rotulos(f); zonas(f); bloques(f); }); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => iniciar()); else iniciar();
+  (window.sfAlActualizar = window.sfAlActualizar || []).push({ nombre: 'diagramas', reiniciar: nueva => iniciar(nueva) });
 })();
 </script>
 </body>

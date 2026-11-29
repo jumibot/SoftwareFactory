@@ -1,4 +1,5 @@
-/* Herramientas del documento: columna lateral con el buscador y las notas, y barra del documento con su versión.
+/* Herramientas del documento: columna lateral con el buscador y las notas, y barra del documento, la misma en todos:
+ * engranaje de «Lectura», chincheta, plegar o desplegar todo, imprimir y «Guardar».
  * Biblioteca de la SF (tools/kit_documentos/), con lectura.js (opciones de lectura) y edicion.js (párrafos editables).
  * Lo usan documento_vision (.report-body con bloques .bloque) y documento_fundacional (main con secciones .seccion);
  * el estilo está en herramientas.css. Al cambiar cualquiera de estos archivos, se sube VERSION (aquí).
@@ -22,7 +23,7 @@
  *   #notas-documento) y sube la versión. Esa copia se puede pasar al autor: tools/kit_documentos/extraer_notas.py las lista.
  * Sin JavaScript no aparece nada; no se imprime. */
 (function () {
-  const VERSION = '1.10.1';
+  const VERSION = '1.11.0';
   const main = document.querySelector('main, .report-body');
   if (!main) return;
   const SECCION = 'details.seccion, details.bloque', TITULO = '.etiqueta, .bloque-title, .seccion-titulo h2';
@@ -352,7 +353,7 @@
   alCopiar.push(c => c.querySelectorAll('mark.bd-hit').forEach(m => m.replaceWith(...m.childNodes)));
   }
 
-  // ── Notas y barra del documento (la barra también sirve a la edición de párrafos) ──
+  // ── Notas y barra del documento ──
   const CON_NOTAS = ACTIVAS.has('notas');
   // Clases de nota. Un documento que no nombra ninguna (anterior a la 1.3.0) las tiene todas.
   const CLASES = ['nota-texto', 'nota-seccion', 'nota-global'];
@@ -362,9 +363,10 @@
   const ANTIGUO = TODAS && !ACTIVAS.has('nota-a-parrafo');
   const CONVIERTE = CON_NOTAS && (ACTIVAS.has('nota-a-parrafo') || (ANTIGUO && ACTIVAS.has('edicion')));
   let notasT = null, autorEl = null;
-  if (CON_NOTAS || ACTIVAS.has('edicion')) {
+  {
 
-  // ── Barra del documento: versión, estado de las notas, versión de las herramientas y «Guardar» ──
+  // ── Barra del documento, la misma en todos: engranaje (lectura.js), chincheta, plegar todo, imprimir y «Guardar» ──
+  // Va siempre, con notas o sin ellas, en la columna, en el menú o en la franja bajo la cabecera.
   let version = Number(datos.version) || 1;
   const TITULO_GUARDAR = ACTIVAS.has('mismo-archivo') ? 'Guarda el documento con tus cambios en el mismo archivo' : 'Guarda una copia del documento con tus notas y cambios, para conservarla o compartirla';
   const barra = document.createElement('div');
@@ -374,9 +376,10 @@
     '<span class="dc-estado" role="status" aria-live="polite"></span>' +
     '<button type="button" class="dc-guardar" title="' + TITULO_GUARDAR + '">Guardar</button>';
   barra.prepend(pinB);  // lectura.js pone el engranaje delante: queda engranaje, chincheta
+  raiz.classList.add('con-barra');
 
-  // Con la columna, «Plegar todo» e «Imprimir / PDF» del menú pasan a la barra como iconos, a la izquierda de «Guardar»
-  // (el menú se queda vacío y se oculta). Son atajos a los botones originales, que siguen en el menú sin columna.
+  // «Plegar todo» e «Imprimir / PDF» del menú pasan a la barra como iconos, a la izquierda de «Guardar»: son atajos a
+  // los botones originales, que el CSS oculta en el menú (html.con-barra). Con la columna y sin enlaces, el menú se oculta.
   const iconos = document.createElement('span');
   iconos.className = 'dc-iconos';
   barra.querySelector('.dc-guardar').before(iconos);
@@ -399,7 +402,7 @@
     rotular();
   }
   const aImprimir = atajo(oImprimir, SVG('<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>'));
-  if (aImprimir) { aImprimir.title = 'Imprimir / PDF'; aImprimir.setAttribute('aria-label', 'Imprimir o guardar como PDF'); }
+  if (aImprimir) { aImprimir.classList.add('dc-imprimir'); aImprimir.title = 'Imprimir / PDF'; aImprimir.setAttribute('aria-label', 'Imprimir o guardar como PDF'); }
   const menu = document.querySelector('.menu-dentro');
   // Sin columna, la barra va al menú o a la franja bajo la cabecera; si el documento no tiene franja (no lleva
   // línea de estado), se crea una para la barra, de modo que la chincheta y «Guardar» siguen arriba, a la vista.
@@ -889,7 +892,7 @@
     c.querySelectorAll('mark.nota-cita').forEach(m => m.replaceWith(...m.childNodes));
     c.querySelectorAll('.destello-seccion').forEach(x => x.classList.remove('destello-seccion'));
     for (const limpiar of alCopiar) { try { limpiar(c); } catch (_) {} }  // cada herramienta deja la copia sin su estado
-    c.classList.remove('js', 'con-columna', 'herr-estrecho', 'redimensionando');
+    c.classList.remove('js', 'con-columna', 'con-barra', 'herr-estrecho', 'redimensionando');
     if (!c.classList.length) c.removeAttribute('class');
     c.style.removeProperty('--ancho-columna');
     if (!c.getAttribute('style')) c.removeAttribute('style');

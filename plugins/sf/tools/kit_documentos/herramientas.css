@@ -184,15 +184,14 @@ a.externo::after { content: " ↗"; font-size: .85em; }
 .herr-lectura .lc-tablas { margin-top: .4rem; font: inherit; font-size: .8125rem; padding: .3rem .6rem; border: 1px solid var(--borde); border-radius: 6px; background: var(--fondo-suave); color: var(--texto); cursor: pointer; }
 /* «Lectura» como modal: lo abre el engranaje junto a «Guardar». */
 /* Iconos de la barra (plegar, imprimir, lectura): solo el icono, sin fondo ni borde, pegados a la izquierda de «Guardar»
- * (margin-left: auto, también sin texto de estado). Los atajos de plegar e imprimir solo se ven con la columna. */
+ * (margin-left: auto, también sin texto de estado). Con la barra, plegar e imprimir van solo en ella, como iconos. */
 .dc-iconos { display: inline-flex; align-items: center; gap: .1rem; flex: 0 0 auto; margin-left: auto; margin-right: -.3rem; }
 .barra-doc .dc-icono { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 30px; height: 30px; min-height: 0; padding: 0;
   cursor: pointer; border: 0; border-radius: 50%; background: none; color: var(--texto-suave); }
 .barra-doc .dc-icono:hover { color: var(--tinta-oscura); background: none; }
 .barra-doc .dc-icono:focus-visible { outline: 2px solid var(--primario); outline-offset: 2px; }
-.dc-atajo { display: none !important; }
-html.con-columna .dc-atajo { display: inline-flex !important; }
-html.con-columna .menu-botones > .plegar, html.con-columna .menu-botones > .imprimir { display: none; }
+html.con-barra .menu-botones > .plegar, html.con-barra .menu-botones > .imprimir { display: none; }
+@media (max-width: 860px) { html:not(.con-columna) .dc-imprimir { display: none; } }  /* sin imprimir, como el menú */
 nav.menu.menu-vacio { display: none; }
 /* En la columna, el estado no ocupa sitio: está en el rótulo emergente de «Guardar» y, con cambios, en su led. */
 .columna-herramientas > .barra-doc .dc-estado { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

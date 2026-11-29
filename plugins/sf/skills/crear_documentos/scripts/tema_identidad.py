@@ -448,7 +448,7 @@ CLAVES_IDENTIDAD = {"tema", "logo", "producto", "tipo", "css", "reglas", "js", "
 # ajusta aparecen en «Lectura» (el modal del engranaje, a la izquierda de la barra) con el valor que ha elegido el autor como punto de partida.
 HERRAMIENTAS = {
     "buscador": ("Buscar en el documento", True, True, False),
-    "notas": ("Notas personales; barra con la versión y «Guardar»", True, True, False),
+    "notas": ("Notas personales (la barra con «Guardar» va siempre, con notas o sin ellas)", True, True, False),
     "nota-texto": ("Con «notas»: anotar un texto seleccionado («Anotar»)", True, True, False),
     "nota-seccion": ("Con «notas»: una nota por sección, que aparece sola al leerla y se ve también en su sitio", True, True, False),
     "nota-global": ("Con «notas»: una nota general de todo el documento", True, True, False),

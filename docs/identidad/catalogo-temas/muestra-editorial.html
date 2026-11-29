@@ -766,15 +766,14 @@ a.externo::after { content: " ↗"; font-size: .85em; }
 .herr-lectura .lc-tablas { margin-top: .4rem; font: inherit; font-size: .8125rem; padding: .3rem .6rem; border: 1px solid var(--borde); border-radius: 6px; background: var(--fondo-suave); color: var(--texto); cursor: pointer; }
 /* «Lectura» como modal: lo abre el engranaje junto a «Guardar». */
 /* Iconos de la barra (plegar, imprimir, lectura): solo el icono, sin fondo ni borde, pegados a la izquierda de «Guardar»
- * (margin-left: auto, también sin texto de estado). Los atajos de plegar e imprimir solo se ven con la columna. */
+ * (margin-left: auto, también sin texto de estado). Con la barra, plegar e imprimir van solo en ella, como iconos. */
 .dc-iconos { display: inline-flex; align-items: center; gap: .1rem; flex: 0 0 auto; margin-left: auto; margin-right: -.3rem; }
 .barra-doc .dc-icono { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 30px; height: 30px; min-height: 0; padding: 0;
   cursor: pointer; border: 0; border-radius: 50%; background: none; color: var(--texto-suave); }
 .barra-doc .dc-icono:hover { color: var(--tinta-oscura); background: none; }
 .barra-doc .dc-icono:focus-visible { outline: 2px solid var(--primario); outline-offset: 2px; }
-.dc-atajo { display: none !important; }
-html.con-columna .dc-atajo { display: inline-flex !important; }
-html.con-columna .menu-botones > .plegar, html.con-columna .menu-botones > .imprimir { display: none; }
+html.con-barra .menu-botones > .plegar, html.con-barra .menu-botones > .imprimir { display: none; }
+@media (max-width: 860px) { html:not(.con-columna) .dc-imprimir { display: none; } }  /* sin imprimir, como el menú */
 nav.menu.menu-vacio { display: none; }
 /* En la columna, el estado no ocupa sitio: está en el rótulo emergente de «Guardar» y, con cambios, en su led. */
 .columna-herramientas > .barra-doc .dc-estado { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -1421,7 +1420,7 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
  * Sin JavaScript, las secciones se ven abiertas y se pliegan igual tocando el título. */
 (function () {
   document.documentElement.classList.add('js');
-  const secciones = [...document.querySelectorAll('details.seccion')];
+  const secciones = () => [...document.querySelectorAll('details.seccion')];
   const abrirHasta = el => {
     for (let d = el && el.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
   };
@@ -1439,7 +1438,8 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 
   // «Plegar las tarjetas / Desplegar las tarjetas» delante de cada bloque con tarjetas plegables (también preguntas y fichas).
   (window.alCopiarDocumento = window.alCopiarDocumento || []).push(c => c.querySelectorAll('.plegar-tarjetas').forEach(x => x.remove()));
-  document.querySelectorAll('.tarjetas, .fichas').forEach(bloque => {
+  // «raiz»: el documento al cargar, o la sección que se sustituye al ponerse al día la página (actualizar.js, decisión 471).
+  const iniciarBloques = raiz => raiz.querySelectorAll('.tarjetas, .fichas').forEach(bloque => {
     const tarjetas = [...bloque.querySelectorAll(':scope > details.tarjeta.plegable')];
     if (tarjetas.length < 2) return;
     const b = document.createElement('button');
@@ -1451,18 +1451,20 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
     rotularBloque();
     bloque.before(b);
   });
+  iniciarBloques(document);
+  (window.sfAlActualizar = window.sfAlActualizar || []).push({ nombre: 'plegado', reiniciar: nueva => { iniciarBloques(nueva); rotular(); } });
 
   window.addEventListener('hashchange', alCargar);
   alCargar();  // después de plegar las tarjetas, para que el destino del enlace quede abierto
 
   const boton = document.querySelector('.plegar');
-  const rotular = () => { if (boton) boton.textContent = secciones.some(d => d.open) ? 'Plegar todo' : 'Desplegar todo'; };
+  const rotular = () => { if (boton) boton.textContent = secciones().some(d => d.open) ? 'Plegar todo' : 'Desplegar todo'; };
   if (boton) boton.addEventListener('click', () => {
-    const abrir = !secciones.some(d => d.open);
-    secciones.forEach(d => { d.open = abrir; });
+    const abrir = !secciones().some(d => d.open);
+    secciones().forEach(d => { d.open = abrir; });
     rotular();
   });
-  secciones.forEach(d => d.addEventListener('toggle', rotular));
+  document.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('details.seccion')) rotular(); }, true);  // el evento toggle no sube: se oye en captura, también en las secciones que se sustituyan
   rotular();
 
   // Al imprimir se abre todo (secciones y tarjetas); después se recupera cómo estaba.
@@ -1475,7 +1477,8 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 })();
 </script>
 <script data-kit="tools/kit_documentos/herramientas.js">
-/* Herramientas del documento: columna lateral con el buscador y las notas, y barra del documento con su versión.
+/* Herramientas del documento: columna lateral con el buscador y las notas, y barra del documento, la misma en todos:
+ * engranaje de «Lectura», chincheta, plegar o desplegar todo, imprimir y «Guardar».
  * Biblioteca de la SF (tools/kit_documentos/), con lectura.js (opciones de lectura) y edicion.js (párrafos editables).
  * Lo usan documento_vision (.report-body con bloques .bloque) y documento_fundacional (main con secciones .seccion);
  * el estilo está en herramientas.css. Al cambiar cualquiera de estos archivos, se sube VERSION (aquí).
@@ -1499,7 +1502,7 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
  *   #notas-documento) y sube la versión. Esa copia se puede pasar al autor: tools/kit_documentos/extraer_notas.py las lista.
  * Sin JavaScript no aparece nada; no se imprime. */
 (function () {
-  const VERSION = '1.10.1';
+  const VERSION = '1.11.0';
   const main = document.querySelector('main, .report-body');
   if (!main) return;
   const SECCION = 'details.seccion, details.bloque', TITULO = '.etiqueta, .bloque-title, .seccion-titulo h2';
@@ -1829,7 +1832,7 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
   alCopiar.push(c => c.querySelectorAll('mark.bd-hit').forEach(m => m.replaceWith(...m.childNodes)));
   }
 
-  // ── Notas y barra del documento (la barra también sirve a la edición de párrafos) ──
+  // ── Notas y barra del documento ──
   const CON_NOTAS = ACTIVAS.has('notas');
   // Clases de nota. Un documento que no nombra ninguna (anterior a la 1.3.0) las tiene todas.
   const CLASES = ['nota-texto', 'nota-seccion', 'nota-global'];
@@ -1839,9 +1842,10 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
   const ANTIGUO = TODAS && !ACTIVAS.has('nota-a-parrafo');
   const CONVIERTE = CON_NOTAS && (ACTIVAS.has('nota-a-parrafo') || (ANTIGUO && ACTIVAS.has('edicion')));
   let notasT = null, autorEl = null;
-  if (CON_NOTAS || ACTIVAS.has('edicion')) {
+  {
 
-  // ── Barra del documento: versión, estado de las notas, versión de las herramientas y «Guardar» ──
+  // ── Barra del documento, la misma en todos: engranaje (lectura.js), chincheta, plegar todo, imprimir y «Guardar» ──
+  // Va siempre, con notas o sin ellas, en la columna, en el menú o en la franja bajo la cabecera.
   let version = Number(datos.version) || 1;
   const TITULO_GUARDAR = ACTIVAS.has('mismo-archivo') ? 'Guarda el documento con tus cambios en el mismo archivo' : 'Guarda una copia del documento con tus notas y cambios, para conservarla o compartirla';
   const barra = document.createElement('div');
@@ -1851,9 +1855,10 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
     '<span class="dc-estado" role="status" aria-live="polite"></span>' +
     '<button type="button" class="dc-guardar" title="' + TITULO_GUARDAR + '">Guardar</button>';
   barra.prepend(pinB);  // lectura.js pone el engranaje delante: queda engranaje, chincheta
+  raiz.classList.add('con-barra');
 
-  // Con la columna, «Plegar todo» e «Imprimir / PDF» del menú pasan a la barra como iconos, a la izquierda de «Guardar»
-  // (el menú se queda vacío y se oculta). Son atajos a los botones originales, que siguen en el menú sin columna.
+  // «Plegar todo» e «Imprimir / PDF» del menú pasan a la barra como iconos, a la izquierda de «Guardar»: son atajos a
+  // los botones originales, que el CSS oculta en el menú (html.con-barra). Con la columna y sin enlaces, el menú se oculta.
   const iconos = document.createElement('span');
   iconos.className = 'dc-iconos';
   barra.querySelector('.dc-guardar').before(iconos);
@@ -1876,7 +1881,7 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
     rotular();
   }
   const aImprimir = atajo(oImprimir, SVG('<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>'));
-  if (aImprimir) { aImprimir.title = 'Imprimir / PDF'; aImprimir.setAttribute('aria-label', 'Imprimir o guardar como PDF'); }
+  if (aImprimir) { aImprimir.classList.add('dc-imprimir'); aImprimir.title = 'Imprimir / PDF'; aImprimir.setAttribute('aria-label', 'Imprimir o guardar como PDF'); }
   const menu = document.querySelector('.menu-dentro');
   // Sin columna, la barra va al menú o a la franja bajo la cabecera; si el documento no tiene franja (no lleva
   // línea de estado), se crea una para la barra, de modo que la chincheta y «Guardar» siguen arriba, a la vista.
@@ -1994,6 +1999,17 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
   }
   const perdidas = new Set();
   for (const n of notas) if (!localizar(n)) perdidas.add(n.id);
+  // Poner al día por secciones (actualizar.js, decisión 471): las citas de la sección nueva se vuelven a marcar y las zonas
+  // de notas se repintan sobre ella.
+  (window.sfAlActualizar = window.sfAlActualizar || []).push({ nombre: 'notas', reiniciar: nueva => {
+    for (const n of notas) {
+      if (!n.cita || !n.seccion) continue;
+      const donde = document.getElementById(n.seccion);
+      if (!donde || !nueva.contains(donde)) continue;
+      if (localizar(n)) perdidas.delete(n.id); else perdidas.add(n.id);
+    }
+    seguirSeccion(); pintarNotas();
+  } });
   const quitarMarcas = id => main.querySelectorAll(`mark.nota-cita[data-nota="${id}"]`).forEach(m => { const p = m.parentNode; m.replaceWith(...m.childNodes); p.normalize(); });
 
   // ── La sección en foco: la que se abre o se pulsa; al desplazarse, la que ocupa la parte alta de la pantalla ──
@@ -2355,7 +2371,7 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
     c.querySelectorAll('mark.nota-cita').forEach(m => m.replaceWith(...m.childNodes));
     c.querySelectorAll('.destello-seccion').forEach(x => x.classList.remove('destello-seccion'));
     for (const limpiar of alCopiar) { try { limpiar(c); } catch (_) {} }  // cada herramienta deja la copia sin su estado
-    c.classList.remove('js', 'con-columna', 'herr-estrecho', 'redimensionando');
+    c.classList.remove('js', 'con-columna', 'con-barra', 'herr-estrecho', 'redimensionando');
     if (!c.classList.length) c.removeAttribute('class');
     c.style.removeProperty('--ancho-columna');
     if (!c.getAttribute('style')) c.removeAttribute('style');
@@ -2436,10 +2452,11 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
   const api = window.herramientasDocumento;
   if (!api) return;
   const { ACTIVAS, main, raiz, SECCION, ruta, leer, escribir, alCopiar } = api;
-  const secciones = [...main.querySelectorAll(SECCION)];
-  const refs = [...document.querySelectorAll('a.ref[href^="#"], a[href^="#src-"]')];
-  const subDetalle = [...main.querySelectorAll('details.subsubseccion')];
-  const tablas = [...main.querySelectorAll('table')].filter(t => !t.closest('svg'));
+  // Lo que cambia al ponerse al día la página por secciones (actualizar.js, decisión 471) se pide cada vez: son funciones.
+  const secciones = () => [...main.querySelectorAll(SECCION)];
+  const refs = () => [...document.querySelectorAll('a.ref[href^="#"], a[href^="#src-"]')];
+  const subDetalle = () => [...main.querySelectorAll('details.subsubseccion')];
+  const tablas = () => [...main.querySelectorAll('table')].filter(t => !t.closest('svg'));
 
   // ── Preferencias del lector, con el valor del autor como punto de partida ──
   const CLAVE = 'documento-lectura:' + ruta;
@@ -2467,7 +2484,9 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 
   // ── Un solo bloque abierto: al abrir uno se cierran los demás (no al abrir varios a la vez: «Desplegar todo», imprimir) ──
   let abiertos = [];
-  secciones.forEach(d => d.addEventListener('toggle', () => {
+  document.addEventListener('toggle', e => {   // el evento toggle no sube: se oye en captura, también en las secciones que se sustituyan
+    const d = e.target;
+    if (!d.matches || !d.matches(SECCION) || !main.contains(d)) return;
     if (!pref.acordeon || !d.open) return;
     abiertos.push(d);
     if (abiertos.length > 1) return;
@@ -2475,15 +2494,15 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
       const lote = abiertos; abiertos = [];
       if (lote.length !== 1) return;
       let arriba = false;
-      secciones.forEach(o => {
+      secciones().forEach(o => {
         if (o === d || !o.open) return;
         if (o.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING) arriba = true;
         o.open = false;
       });
       if (arriba) d.scrollIntoView({ behavior: 'instant', block: 'start' });  // cerrar lo de arriba no debe moverla
     }, 0);
-  }));
-  function cerrarDemas() { let uno = false; secciones.forEach(d => { if (d.open) { if (uno) d.open = false; uno = true; } }); }
+  }, true);
+  function cerrarDemas() { let uno = false; secciones().forEach(d => { if (d.open) { if (uno) d.open = false; uno = true; } }); }
   if (pref.acordeon) cerrarDemas();
 
   // ── Título de la sección abierta fijo arriba ──
@@ -2498,12 +2517,13 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
     }
     return getComputedStyle(raiz).getPropertyValue('--pagina').trim() || '#fff';
   };
-  const titulos = secciones.map(d => d.querySelector(':scope > summary')).filter(Boolean);
+  const titulos = () => secciones().map(d => d.querySelector(':scope > summary')).filter(Boolean);
   let cambioDeTema = false;
   function seguir() {
     const activo = pref.cabecera && innerWidth >= 700 && innerHeight >= 500;
     const tope = activo ? altoMenu() : 0;
-    for (const sm of titulos) {
+    raiz.style.setProperty('--cabecera-fija', (altoMenu() + (activo ? 40 : 0)) + 'px');   // al desplazarse a un enlace, que no lo tape
+    for (const sm of titulos()) {
       const d = sm.parentElement;
       sm.style.transform = '';
       if (!activo || !d.open) { sm.classList.remove('titulo-fijo'); continue; }
@@ -2597,13 +2617,14 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
     if (ya) hecho(); else tCerrar = setTimeout(hecho, 220);
   }
   let tAbrir = 0;
-  for (const ref of refs) {
+  const iniciarRefs = raizRefs => raizRefs.querySelectorAll('a.ref[href^="#"], a[href^="#src-"]').forEach(ref => {
     ref.addEventListener('mouseenter', () => { clearTimeout(tAbrir); tAbrir = setTimeout(() => abrirBocadillo(ref), 180); });
     ref.addEventListener('mouseleave', () => { clearTimeout(tAbrir); cerrarBocadillo(); });
     ref.addEventListener('focus', () => abrirBocadillo(ref));
     ref.addEventListener('blur', () => cerrarBocadillo());
     ref.addEventListener('click', () => cerrarBocadillo(true));
-  }
+  });
+  iniciarRefs(document);
   bocadillo.addEventListener('mouseenter', () => clearTimeout(tCerrar));
   bocadillo.addEventListener('mouseleave', () => cerrarBocadillo());
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !bocadillo.hidden) cerrarBocadillo(true); });
@@ -2615,24 +2636,25 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
   });
 
   // ── Subapartados de detalle en bocadillo (visión) ──
-  subDetalle.forEach(d => {
+  const iniciarSub = raizSub => raizSub.querySelectorAll('details.subsubseccion').forEach(d => {
     if (d.querySelector(':scope > .sub-cuerpo')) return;
     const caja = document.createElement('div'); caja.className = 'sub-cuerpo';
     [...d.childNodes].forEach(n => { if (!(n.nodeType === 1 && n.matches('summary'))) caja.appendChild(n); });
     d.appendChild(caja);
     d.addEventListener('toggle', () => {
       if (!pref.bocadillos || !d.open) return;
-      subDetalle.forEach(o => { if (o !== d && o.open) o.open = false; });
+      subDetalle().forEach(o => { if (o !== d && o.open) o.open = false; });
     });
   });
-  function aplicarBocadillos() { raiz.classList.toggle('sub-en-bocadillo', !!pref.bocadillos && subDetalle.length > 0); }
+  iniciarSub(document);
+  function aplicarBocadillos() { raiz.classList.toggle('sub-en-bocadillo', !!pref.bocadillos && subDetalle().length > 0); }
   document.addEventListener('pointerdown', e => {
     if (!raiz.classList.contains('sub-en-bocadillo')) return;
-    subDetalle.forEach(d => { if (d.open && !d.contains(e.target)) d.open = false; });
+    subDetalle().forEach(d => { if (d.open && !d.contains(e.target)) d.open = false; });
   });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || !raiz.classList.contains('sub-en-bocadillo')) return;
-    subDetalle.forEach(d => { if (d.open) { d.open = false; d.querySelector(':scope > summary').focus(); } });
+    subDetalle().forEach(d => { if (d.open) { d.open = false; d.querySelector(':scope > summary').focus(); } });
   });
   aplicarBocadillos();
   alCopiar.push(c => {
@@ -2642,8 +2664,9 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 
   // ── Tablas: ancho de columna ajustable arrastrando el borde de su cabecera; doble clic, el ancho de partida ──
   const CLAVE_T = 'documento-tablas:' + ruta;
+  let reiniciarTablas = null;
   let anchos = leer(CLAVE_T, {}) || {};
-  const conTablas = ACTIVAS.has('tablas') && tablas.length > 0;
+  const conTablas = ACTIVAS.has('tablas') && tablas().length > 0;
   function ponerAnchos(t, lista) {
     const ths = [...t.querySelectorAll('tr:first-child > th')];
     if (!lista) { t.style.tableLayout = ''; t.style.width = ''; ths.forEach(th => { th.style.width = ''; }); t.classList.remove('anchos-propios'); return; }
@@ -2652,7 +2675,8 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
   }
   if (conTablas) {
     const ancho = matchMedia('(min-width: 700px)');
-    tablas.forEach((t, k) => {
+    const iniciarTablas = raizT => tablas().filter(t => raizT.contains(t)).forEach(t => {
+      const k = tablas().indexOf(t);
       const ths = [...t.querySelectorAll('tr:first-child > th')];
       if (ths.length < 2) return;
       ths.forEach((th, i) => {
@@ -2677,7 +2701,9 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
       });
       if (anchos[k] && ancho.matches) ponerAnchos(t, anchos[k]);
     });
-    ancho.addEventListener('change', () => tablas.forEach((t, k) => ponerAnchos(t, ancho.matches ? anchos[k] : null)));
+    iniciarTablas(document);
+    ancho.addEventListener('change', () => tablas().forEach((t, k) => ponerAnchos(t, ancho.matches ? anchos[k] : null)));
+    reiniciarTablas = iniciarTablas;
   }
   alCopiar.push(c => {
     c.querySelectorAll('.redim-th').forEach(x => x.remove());
@@ -2694,14 +2720,14 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
     const items = [];
     const muestra = sel => { const el = document.querySelector(sel); if (!el) return null; const c = el.cloneNode(true); c.removeAttribute('id'); c.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); c.inert = true; return c; };
     const anadir = (sel, texto, clase) => { const m = sel ? muestra(sel) : null; if (sel && !m) return; items.push([m, texto, clase]); };
-    if (secciones.length) items.push([null, 'Cada sección se abre y se pliega tocando su título: ▸ plegada, ▾ abierta.']);
+    if (secciones().length) items.push([null, 'Cada sección se abre y se pliega tocando su título: ▸ plegada, ▾ abierta.']);
     anadir('.seccion-titulo .etiqueta', 'Etiqueta de sección: el número y de qué trata.');
     anadir('.caso-etiqueta', 'El caso que acompaña todo el documento.');
     anadir('.escena-etiqueta', 'Una escena: cómo se vive el sistema en un momento concreto.');
     anadir('.recuadro-etiqueta', 'Recuadro con algo que conviene tener presente.');
-    if (refs.length) anadir('a.ref', 'Referencia a una fuente. Al pasar por ella ves la fuente y la frase que respalda; al pulsarla vas a la lista de fuentes.');
+    if (refs().length) anadir('a.ref', 'Referencia a una fuente. Al pasar por ella ves la fuente y la frase que respalda; al pulsarla vas a la lista de fuentes.');
     anadir('a.externo', 'Enlace a otra web: se abre en una pestaña nueva.');
-    if (subDetalle.length) items.push([null, 'Los apartados con ▸ más pequeños son detalle: se abren al tocarlos.']);
+    if (subDetalle().length) items.push([null, 'Los apartados con ▸ más pequeños son detalle: se abren al tocarlos.']);
     if (ACTIVAS.has('buscador')) items.push([null, 'Buscar: «/» abre el buscador; Intro o F3, el siguiente resultado; Mayús, el anterior.']);
     if (ACTIVAS.has('notas')) items.push([null, 'Notas: selecciona un texto y pulsa «Anotar». Quedan en tu navegador; «Guardar» las lleva a un archivo.']);
     if (ACTIVAS.has('edicion')) items.push([null, 'Editar: el lápiz junto a un párrafo lo abre para cambiarlo aquí mismo; «Modificado» dice cuándo y qué ponía antes.']);
@@ -2726,10 +2752,10 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
   if (ACTIVAS.has('lectura')) {
     const filas = [];
     const casilla = (clave, texto, ayuda) => filas.push(`<label class="lc-fila" title="${ayuda}"><input type="checkbox" name="lectura-${clave}" data-clave="${clave}"> ${texto}</label>`);
-    if (refs.length) casilla('fuentes', 'Ver la fuente al pasar por una referencia', 'Bocadillo con la fuente y la frase que respalda resaltada');
-    if (secciones.length) casilla('cabecera', 'Título de la sección fijo arriba', 'El título de la sección abierta se queda arriba mientras la lees');
-    if (secciones.length > 1) casilla('acordeon', 'Un solo bloque abierto a la vez', 'Al abrir una sección se cierran las demás');
-    if (subDetalle.length) casilla('bocadillos', 'Detalles en bocadillo', 'Los subapartados de detalle se abren encima del texto, sin desplazarlo');
+    if (refs().length) casilla('fuentes', 'Ver la fuente al pasar por una referencia', 'Bocadillo con la fuente y la frase que respalda resaltada');
+    if (secciones().length) casilla('cabecera', 'Título de la sección fijo arriba', 'El título de la sección abierta se queda arriba mientras la lees');
+    if (secciones().length > 1) casilla('acordeon', 'Un solo bloque abierto a la vez', 'Al abrir una sección se cierran las demás');
+    if (subDetalle().length) casilla('bocadillos', 'Detalles en bocadillo', 'Los subapartados de detalle se abren encima del texto, sin desplazarlo');
     // Es configuración, no una herramienta de trabajo: va en un modal que abre el engranaje junto a «Guardar».
     // Capa propia (no <dialog>), para que el modo oscuro, que invierte la página, también la invierta.
     const capa = document.createElement('div');
@@ -2784,10 +2810,17 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
       });
     });
     const bt = lec.q('.lc-tablas');
-    if (bt) bt.addEventListener('click', () => { anchos = {}; escribir(CLAVE_T, anchos); tablas.forEach(t => ponerAnchos(t, null)); });
+    if (bt) bt.addEventListener('click', () => { anchos = {}; escribir(CLAVE_T, anchos); tablas().forEach(t => ponerAnchos(t, null)); });
   }
   alCopiar.push(c => { delete c.dataset.modo; delete c.dataset.theme; });
   seguir();
+  // Poner al día por secciones (actualizar.js, decisión 471): lo que esta pieza ata a cada elemento, sobre la sección nueva.
+  (window.sfAlActualizar = window.sfAlActualizar || []).push({ nombre: 'lectura', reiniciar: nueva => {
+    iniciarRefs(nueva); iniciarSub(nueva);
+    if (reiniciarTablas) reiniciarTablas(nueva);
+    if (pref.acordeon) cerrarDemas();
+    aplicarBocadillos(); pedir();
+  } });
 })();
 </script>
 <script data-kit="tools/kit_documentos/edicion.js">
@@ -2962,6 +2995,8 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
   }
 
   document.querySelectorAll(EDITA ? SEL : 'p.parrafo-anadido').forEach(p => { if (editable(p)) pintar(p); });
+  // Poner al día por secciones (actualizar.js, decisión 471): los párrafos editables de la sección nueva.
+  (window.sfAlActualizar = window.sfAlActualizar || []).push({ nombre: 'edicion', reiniciar: nueva => nueva.querySelectorAll(EDITA ? SEL : 'p.parrafo-anadido').forEach(p => { if (editable(p)) pintar(p); }) });
   // Los párrafos que llegan después (una nota convertida en párrafo) también se editan.
   new MutationObserver(cs => cs.forEach(c => c.addedNodes.forEach(n => {
     if (n.nodeType !== 1 || n.closest('.ed-barra')) return;
@@ -3021,7 +3056,8 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
     });
   };
   let n = 0;
-  document.querySelectorAll('.codigo').forEach(caja => {
+  // «raiz»: el documento al cargar, o la sección que se sustituye al ponerse al día la página (actualizar.js, decisión 471).
+  const iniciar = raiz => raiz.querySelectorAll('.codigo').forEach(caja => {
     const pre = caja.querySelector(':scope > pre');
     const codigo = pre && pre.querySelector(':scope > code');
     if (!codigo || caja.querySelector('.codigo-plegar')) return;
@@ -3101,6 +3137,8 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
       cabeza.insertBefore(flecha, cabeza.firstChild);
     });
   });
+  iniciar(document);
+  (window.sfAlActualizar = window.sfAlActualizar || []).push({ nombre: 'codigo', reiniciar: nueva => iniciar(nueva) });
 })();
 </script>
 <script type="application/json" id="diagramas-temas">[["colorido", "Colorido"], ["morado", "Morado"], ["pool", "Pool"], ["rojo", "Rojo"], ["teal", "Teal"], ["tinta", "Tinta"]]</script>
@@ -3357,7 +3395,7 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
       enBarra(boton);
       if (barra.firstChild !== boton) barra.prepend(boton);
     }
-    document.addEventListener('pointerdown', e => { if (fijo && !rec && !fig.contains(e.target)) abre(null); });
+    document.addEventListener('pointerdown', e => { if (fijo && !rec && fig.isConnected && !fig.contains(e.target)) abre(null); });
 
     const modo = fig.dataset.modo;
     if (modo && api.modos[modo]) api.modos[modo](fig);
@@ -3536,8 +3574,10 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
     }, true);
     ver(fig.dataset.vistaInicial || 'cerrado');
   }
-  const iniciar = () => { document.querySelectorAll('[data-diagrama]').forEach(montar); document.querySelectorAll('figure.d-gen').forEach(f => { esquinas(f); plegado(f); rotulos(f); zonas(f); bloques(f); }); };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+  // «raiz»: el documento al cargar, o la sección que se sustituye al ponerse al día la página (actualizar.js, decisión 471).
+  const iniciar = (raiz = document) => { raiz.querySelectorAll('[data-diagrama]').forEach(montar); raiz.querySelectorAll('figure.d-gen').forEach(f => { esquinas(f); plegado(f); rotulos(f); zonas(f); bloques(f); }); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => iniciar()); else iniciar();
+  (window.sfAlActualizar = window.sfAlActualizar || []).push({ nombre: 'diagramas', reiniciar: nueva => iniciar(nueva) });
 })();
 </script>
 <script data-kit="tools/kit_documentos/diagramas.js">
@@ -3555,7 +3595,7 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 (function () {
   const api = window.herramientasDocumento;
   if (!api || !api.ACTIVAS.has('diagramas')) return;
-  const figs = [...document.querySelectorAll('figure.diagrama')];
+  let figs = [...document.querySelectorAll('figure.diagrama')];
   if (!figs.length) return;
   const { ruta, leer, escribir, alCopiar, herramienta, aplicar } = api;
   const temas = (() => { try { return JSON.parse(document.getElementById('diagramas-temas').textContent); } catch (_) { return []; } })();
@@ -3606,7 +3646,7 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
   if (!temas.some(t => t[0] === 'tinta')) SELECTORES[0][5] = 'documento';
 
   // Lo que eligió el autor en cada figura, para la copia guardada.
-  const autor = figs.map(f => ({ clase: f.className, tema: f.getAttribute('data-d-tema'),
+  let autor = figs.map(f => ({ clase: f.className, tema: f.getAttribute('data-d-tema'),
     datos: Object.fromEntries(SELECTORES.slice(1).map(([k]) => [k, f.getAttribute('data-d-' + k)])) }));
   const leerFig = (f, k) => k === 'tema' ? (f.getAttribute('data-d-tema') || 'documento') : f.getAttribute('data-d-' + k);
   function poner(f, k, v) {
@@ -3618,6 +3658,14 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
   let pref = leer(CLAVE, {}) || {};
   const todo = () => { figs.forEach(f => Object.entries(pref).forEach(([k, v]) => poner(f, k, v))); };
   todo();
+  // Poner al día por secciones (actualizar.js, decisión 471): las figuras nuevas entran en la lista y reciben los ajustes.
+  (window.sfAlActualizar = window.sfAlActualizar || []).push({ nombre: 'diagramas-ajustes', reiniciar: () => {
+    const conocidas = new Map(figs.map((f, i) => [f, autor[i]]));
+    figs = [...document.querySelectorAll('figure.diagrama')];
+    autor = figs.map(f => conocidas.get(f) || { clase: f.className, tema: f.getAttribute('data-d-tema'),
+      datos: Object.fromEntries(SELECTORES.slice(1).map(([k]) => [k, f.getAttribute('data-d-' + k)])) });
+    todo();
+  } });
 
   // Carriles y chips solo existen si los datos de la figura los pidieron: si ninguna los lleva, la casilla no se usa.
   const hay = { carriles: !!document.querySelector('.diagrama .d-carril-g'), chips: !!document.querySelector('.diagrama .d-chip'),
