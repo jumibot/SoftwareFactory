@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 500 | 2026-11-29 | [Las evidencias de la web se quedan como están](500-2026-11-29-las-evidencias-de-la-web-se-quedan-como-estan.md) |
 | 499 | 2026-11-29 | [El fundacional del puesto de mando conserva su nombre](499-2026-11-29-el-fundacional-del-puesto-de-mando-conserva-su-nombre.md) |
 | 498 | 2026-11-29 | [La evidencia propia de la SF sale solo de la cola y de git](498-2026-11-29-la-evidencia-propia-de-la-sf-sale-solo-de-la-cola-y-de-git.md) |
 | 497 | 2026-11-29 | [La SF sigue siendo para quien desarrolla con Claude Code, y la portada pública se alinea con ello](497-2026-11-29-la-sf-sigue-siendo-para-quien-desarrolla-con-claude-code-y-la-portada-publica-se-alinea-con-ello.md) |
