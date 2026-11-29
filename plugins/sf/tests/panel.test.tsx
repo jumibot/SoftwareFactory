@@ -7,7 +7,7 @@ import { claveIncorporacion, colorDelEstilo, tareasEnDevelop } from '../hooks/le
 import { colorDeSesion } from '../hooks/constantes'
 import { numeroTarea } from '../hooks/foco'
 import { PRUEBA_PYTHON } from '../hooks/python'
-import { AVISO_ARRANQUE_EN_MARCHA, ESPERA_ARRANQUE } from '../hooks/subagentes'
+import { AVISO_ARRANQUE_EN_MARCHA, ESPERA_ARRANQUE, pasosPorPasar, textoArranque } from '../hooks/subagentes'
 import { CABECERA_EN_CURSO, NINGUNA, SIN_CAMBIOS, bloqueEnCurso, tituloCorto } from '../hooks/encurso'
 import { abrirPanelSolo, firmaEstructura, firmaLista, pedirArriba, vistaCuerpo } from '../hooks/panel'
 import { NOMBRE, NOMBRE_ANCHO, bienvenida, partir } from '../hooks/bienvenida'
@@ -6756,6 +6756,75 @@ test('Avisos de subagentes: el que termina pide recogerlo, en su notificación; 
   agentes[0]!.status = 'completed'
   await m[0].prompt.submit({ text: 'El subagente ha terminado', origin: { kind: 'task-notification' }, wait: false })
   expect(contextos.at(-1)).toEqual([`Subagentes: ${RECOGE(1)}.`])
+})
+
+// ── Pasos por pasar al subagente parado (tarea 521, decisión 495) ──
+const PASA = (n: number) => `La ${String(n)} tiene pasos que se pueden hacer y su subagente está parado: pásaselos todos de una vez (495).`
+const CIERRE = [{ texto: 'Activar rama para poder probar', estado: 'pendiente' }, { texto: 'Cerrar la tarea', estado: 'pendiente' }]
+// La 1, recogida (informe anotado) y con estos pasos, más los de cierre.
+const conPasos = (pasos: Pet[], extra: Pet = {}): Pet[] =>
+  INICIAL.map(p => (p.id === 1 ? { ...p, historial: [informe(8)], pasos: [...pasos, ...CIERRE], ...extra } : p))
+
+test('Pasos por pasar (495): recogido el subagente, con un paso por hacer, en cada mensaje pide pasárselos; hecho, nada', async (...m) => {
+  const agentes: Agente[] = [{ description: 'Tarea 1: panel', status: 'running' }, { description: 'Tarea 4: fondos', status: 'running' }]
+  const { contextos, reloj, cambiarCola } = await preparar(m, { agentes, reloj: true })
+  await escribe(m, 'hola')
+  await reloj!.advance(5000)
+  agentes[0]!.status = 'completed'
+  await m[0].prompt.submit({ text: 'El subagente ha terminado', origin: { kind: 'task-notification' }, wait: false })
+  expect(contextos.at(-1)).toEqual([`Subagentes: ${RECOGE(1)}.`])
+  await reloj!.advance(5000)
+  // Recogido, y con un paso nuevo sin pasárselo.
+  await cambiarCola(conPasos([{ texto: 'Hecho lo primero', estado: 'hecho' }, { texto: 'Corregir el color', estado: 'pendiente' }]))
+  await escribe(m, 'sigue')
+  expect(contextos.at(-1)).toEqual([PASA(1)])
+  await escribe(m, 'otra')
+  expect(contextos.at(-1)).toEqual([PASA(1)])
+  // Empezado también cuenta.
+  await cambiarCola(conPasos([{ texto: 'Corregir el color', estado: 'en-curso' }]))
+  await escribe(m, 'más')
+  expect(contextos.at(-1)).toEqual([PASA(1)])
+  await cambiarCola(conPasos([{ texto: 'Corregir el color', estado: 'hecho' }]))
+  await escribe(m, 'hecho')
+  expect(contextos.at(-1)).toBe(undefined)
+})
+
+test('Pasos por pasar (495): va justo detrás del de lanzar los que faltan', async (...m) => {
+  const agentes: Agente[] = [{ description: 'Tarea 1: panel', status: 'running' }, { description: 'Tarea 4: fondos', status: 'running' }]
+  const { contextos, reloj, cambiarCola } = await preparar(m, { agentes, reloj: true })
+  await escribe(m, 'hola')
+  await reloj!.advance(5000)
+  agentes[0]!.status = 'completed'
+  agentes[1]!.status = 'killed'
+  await reloj!.advance(5000)
+  await cambiarCola(conPasos([{ texto: 'Corregir el color', estado: 'pendiente' }]))
+  await escribe(m, 'sigue')
+  expect(contextos.at(-1)).toEqual([LANZA([4]), PASA(1)])
+})
+
+test('Pasos por pasar (495): ni con solo los de cierre, de prueba o la espera al propietario; ni si espera al propietario o a otra tarea abierta', () => {
+  const t = (pasos: Pet[], extra: Pet = {}) => pasosPorPasar(conPasos(pasos, extra)[0] as unknown as Peticion, conPasos(pasos, extra) as unknown as Peticion[])
+  const trabajo = { texto: 'Corregir el color', estado: 'pendiente' }
+  expect(t([trabajo])).toBe(true)
+  expect(t([])).toBe(false)
+  expect(t([{ texto: 'Mirar la C', estado: 'pendiente', ayuda: true }])).toBe(false)
+  expect(t([{ texto: 'Probar la tarea', estado: 'pendiente' }])).toBe(false)
+  expect(t([{ texto: 'Esperar al propietario: el texto', estado: 'pendiente' }])).toBe(false)
+  // Esperando al propietario, aunque tenga otros pasos: se queda parado.
+  expect(t([trabajo, { texto: 'Esperar al propietario: el texto', estado: 'pendiente' }])).toBe(false)
+  // Marcada la espera, ya no espera.
+  expect(t([trabajo, { texto: 'Esperar al propietario: el texto', estado: 'hecho' }])).toBe(true)
+  // Espera a la 4, en curso; si la esperada no está abierta, no espera.
+  expect(t([trabajo], { espera: 4 })).toBe(false)
+  expect(t([trabajo], { espera: 99 })).toBe(true)
+  expect(t([trabajo], { estado: 'en-observacion' })).toBe(false)
+})
+
+test('Pasos por pasar (495): el arranque lo encarga también', () => {
+  expect(textoArranque({ lanzar: null, recoger: null, pasar: PASA(1) })).toMatch(
+    /^Arranque de la SF, sin esperar a que el propietario escriba\. La 1 tiene pasos que se pueden hacer y su subagente está parado: pásaselos todos de una vez \(495\)\. /,
+  )
+  expect(textoArranque({ lanzar: null, recoger: null, pasar: null })).toBe(null)
 })
 
 test('Avisos de subagentes: el que se para vuelve a pedir lanzarlo; sin la lista del motor, no se avisa', async (...m) => {

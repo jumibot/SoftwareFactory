@@ -476,11 +476,13 @@ export const register: Register = on => {
     const aviso = await leerAvisoSubagentes($).catch(() => SIN_AVISO)
     const lanzar = aviso.lanzar && (await arranqueEnMarcha($)) ? AVISO_ARRANQUE_EN_MARCHA : aviso.lanzar
     const recoger = aviso.recoger
+    // Las en curso con pasos por hacer y el subagente parado: pasárselos (decisión 495).
+    const pasar = aviso.pasar ?? null
     // Las tareas en curso, o que siguen igual (tarea 442, decisión 284).
     const enCurso = delPropietario ? await tomarEnCurso($).catch(() => null) : null
     // Con el foco guardado, una línea si los avisos traen algo de otras tareas: va como off-topic (tarea 436).
     const foco = recordatorioFoco(aviso.foco ?? tomado?.foco, [...(panel ? (tomado?.tareas ?? []) : []), ...(aviso.tareas ?? [])])
-    const avisos = [avisoSesion, lanzar, reglas, incorporar, panel, enCurso?.texto, pantalla, recoger, foco].filter((x): x is string => !!x)
+    const avisos = [avisoSesion, lanzar, pasar, reglas, incorporar, panel, enCurso?.texto, pantalla, recoger, foco].filter((x): x is string => !!x)
     if (!avisos.length) return next(e)
     // Si el mensaje no llega a entrar (otro hook lo descarta), el aviso del panel y la lista quedan pendientes para el siguiente.
     const r = await next({ ...e, context: [...(e.context ?? []), ...avisos] }).catch(async (err: unknown) => {

@@ -8,6 +8,7 @@ import { guardarSesion, recordarSesion } from './memoria'
 import { recordatorioFoco } from './recordatorio'
 import type { $ } from './lectura'
 import { emergente } from './emergentes'
+import { esperaAlPropietario, listaParaProbar, pasoDeTrabajoPendiente } from './cola'
 
 // ── Avisos de subagentes (tarea 249) ──
 // Con cada mensaje del propietario, al volver un subagente (su notificación o el final del Agent en primer plano), el
@@ -34,6 +35,9 @@ function ultimoInforme(p: Peticion): number | null {
 // lista; o con uno que dejó de trabajar después del último informe anotado («cola.py informe» es recogerlo). Los de
 // las tareas que absorbió al fusionarse cuentan como suyos (tarea 426). La que espera a otra aún abierta
 // («cola.py espera M N») no pide su subagente hasta que la otra se cierre o pase a observación (tarea 436).
+// Con el subagente recogido y parado, si le quedan pasos de trabajo por hacer (ni de cierre, ni de prueba, ni la
+// espera al propietario), pide pasárselos todos de una vez, salvo si espera a otra tarea o al propietario o está
+// lista para probar (decisión 495).
 export function avisosSubagentes(peticiones: Peticion[], vistos: Record<string, SubagenteVisto>, conLista: boolean): AvisoSubagente[] {
   const avisos: AvisoSubagente[] = []
   const lista = Object.values(vistos)
@@ -52,24 +56,43 @@ export function avisosSubagentes(peticiones: Peticion[], vistos: Record<string, 
     // Por segundos enteros, como las fechas de cola.py.
     if (esperan.some(v => v.visto !== undefined && Math.floor(v.visto / 1000) * 1000 > informe))
       avisos.push({ clave: `fin:${n}`, texto: `el subagente de la ${n} ha terminado: recógelo (revisar el diff, merge --ff-only, \`${ordenColaClaude()} informe ${n}\`, pasos, listo)`, tarea: p.id })
+    else if (pasosPorPasar(p, peticiones))
+      avisos.push({ clave: `pasos:${n}`, texto: `La ${n} tiene pasos que se pueden hacer y su subagente está parado: pásaselos todos de una vez (495).`, tarea: p.id })
   }
   return avisos
 }
 
-// Las que hay que avisar ahora: las que no se habían avisado y, siempre, las que faltan por lanzar (tarea 351); y las
-// claves que quedan avisadas: las de ahora (las resueltas salen y vuelven a contar).
+// Una tarea en curso con pasos de trabajo por hacer que su subagente puede hacer ya (decisión 495): no espera a otra
+// tarea abierta ni al propietario y no está lista para probar.
+export function pasosPorPasar(p: Peticion, peticiones: Peticion[]): boolean {
+  return (
+    p.estado === 'en-curso' &&
+    p.pasos.some(pasoDeTrabajoPendiente) &&
+    esperaAbierta(p, peticiones) === null &&
+    !esperaAlPropietario(p) &&
+    !listaParaProbar(p)
+  )
+}
+
+// Los que se repiten en cada mensaje mientras sigan: los que faltan por lanzar (tarea 351) y los pasos por pasar (495).
+const repetido = (clave: string) => clave.startsWith('sin:') || clave.startsWith('pasos:')
+
+// Las que hay que avisar ahora: las que no se habían avisado y, siempre, las que se repiten; y las claves que quedan
+// avisadas: las de ahora (las resueltas salen y vuelven a contar).
 export function nuevos(avisos: AvisoSubagente[], claves: string[]): { nuevos: AvisoSubagente[]; claves: string[] } {
   const ya = new Set(claves)
-  return { nuevos: avisos.filter(a => a.clave.startsWith('sin:') || !ya.has(a.clave)), claves: avisos.map(a => a.clave) }
+  return { nuevos: avisos.filter(a => repetido(a.clave) || !ya.has(a.clave)), claves: avisos.map(a => a.clave) }
 }
 
 // Los textos del aviso: el de lanzar los que faltan, imperativo, y el de recoger los terminados; cada uno, null sin
 // nada que avisar. En una sesión recién abierta, recuerda que los de la anterior ya no viven.
 // tareas: las de los avisos; foco: el guardado en la cola, para el recordatorio del foco (tarea 436).
-export type TextosAviso = { lanzar: string | null; recoger: string | null; tareas?: number[]; foco?: FocoGuardado | null }
+// pasar: las de pasos por pasar a su subagente parado (decisión 495), una frase por tarea.
+export type TextosAviso = { lanzar: string | null; recoger: string | null; pasar?: string | null; tareas?: number[]; foco?: FocoGuardado | null }
 export function textoAviso(nuevosAvisos: AvisoSubagente[], nueva: boolean): TextosAviso {
   const sin = nuevosAvisos.filter(a => a.clave.startsWith('sin:'))
-  const fin = nuevosAvisos.filter(a => !a.clave.startsWith('sin:'))
+  const pasos = nuevosAvisos.filter(a => a.clave.startsWith('pasos:'))
+  const fin = nuevosAvisos.filter(a => a.clave.startsWith('fin:'))
   return {
     tareas: nuevosAvisos.flatMap(a => (a.tarea === undefined ? [] : [a.tarea])),
     lanzar: sin.length
@@ -77,6 +100,7 @@ export function textoAviso(nuevosAvisos: AvisoSubagente[], nueva: boolean): Text
         (nueva ? ' Sesión nueva: los de la anterior ya no viven.' : '')
       : null,
     recoger: fin.length ? `Subagentes: ${fin.map(a => a.texto).join('; ')}.` : null,
+    pasar: pasos.length ? pasos.map(a => a.texto).join(' ') : null,
   }
 }
 
@@ -139,13 +163,14 @@ export const DURACION_ARRANQUE = 10 * 60_000
 
 // El encargo del arranque, o null sin nada que hacer.
 export function textoArranque(t: TextosAviso): string | null {
-  if (!t.lanzar && !t.recoger) return null
+  if (!t.lanzar && !t.recoger && !t.pasar) return null
   const partes = ['Arranque de la SF, sin esperar a que el propietario escriba.']
   if (t.lanzar)
     partes.push(
       t.lanzar.replace(/^ANTES DE NADA, en este turno y antes de contestar: lanza/, 'Lanza') +
         ' Prepara sus encargos y lánzalos todos en segundo plano, a la vez en lo posible, sin otro trabajo antes.',
     )
+  if (t.pasar) partes.push(t.pasar)
   if (t.recoger) partes.push(t.recoger)
   const recordatorio = recordatorioFoco(t.foco, t.tareas ?? [])
   if (recordatorio) partes.push(recordatorio)
