@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 508 | 2026-11-29 | [La SF no tiene producto piloto](508-2026-11-29-la-sf-no-tiene-producto-piloto.md) |
 | 507 | 2026-11-29 | [El mod lleva una página abierta al archivo que se regenera](507-2026-11-29-el-mod-lleva-una-pagina-abierta-al-archivo-que-se-regenera.md) |
 | 506 | 2026-11-29 | [Un cambio pedido desde una página se regenera en cuanto está en el documento, y se comprueba después](506-2026-11-29-un-cambio-pedido-desde-una-pagina-se-regenera-en-cuanto-esta-en-el-documento-y-se-comprueba-despues.md) |
 | 505 | 2026-11-29 | [Las páginas primero: un comentario que llega mientras Claude trabaja se encarga y se avisa en el momento](505-2026-11-29-las-paginas-primero-un-comentario-que-llega-mientras-claude-trabaja-se-encarga-y-se-avisa-en-el-momento.md) |
