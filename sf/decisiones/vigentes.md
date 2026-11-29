@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 478 | 2026-11-29 | [Lo que pide un comentario de una página se resuelve en el momento](478-2026-11-29-lo-que-pide-un-comentario-de-una-pagina-se-resuelve-en-el-momento.md) |
 | 477 | 2026-11-29 | [Un índice de la documentación útil de la SF, en docs/, al que apuntan el arranque y DESARROLLO.md](477-2026-11-29-un-indice-de-la-documentacion-util-de-la-sf-en-docs-al-que-apuntan-el-arranque-y-desarrollo-md.md) |
 | 476 | 2026-11-28 | [Todo documento que crea la SF se abre por sf_proxy](476-2026-11-28-todo-documento-que-crea-la-sf-se-abre-por-sf-proxy.md) |
 | 475 | 2026-11-28 | [El árbol de Documentos del panel: qué entra, nombres por título, sitio y tema del proyecto también al activar rama](475-2026-11-28-el-arbol-de-documentos-del-panel-que-entra-nombres-por-titulo-sitio-y-tema-del-proyecto-tambien-al-activar-rama.md) |
