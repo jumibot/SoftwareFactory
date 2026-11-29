@@ -317,7 +317,7 @@ def emitir(nodos: list) -> list[str]:
                     sys.exit(f"«::: columnas figura {pct}»: el ancho de la explicación va de 30 a 60 (%).")
                 out += ["", f'<div class="columnas cols-2 figura-explicada" style="--explicacion:{pct}%" markdown="1">', ""]
                 out += abre("columna explicacion") + emitir(piezas[0]) + cierra()
-                out += abre("columna figura-fija") + emitir(piezas[1]) + cierra()
+                out += abre("columna figura-fija") + abre("figura-pegada") + emitir(piezas[1]) + cierra() + cierra()
                 out += cierra()
                 continue
             out += abre(f"columnas cols-{len(piezas) or 1}")
@@ -1041,6 +1041,7 @@ def main():
     js = "\n" + bloque_kit("skills/crear_documentos/assets/plegado.js") + kit_scripts() if secciones else ""
     js += "\n" + bloque_kit("skills/crear_documentos/assets/fichas.js") if 'class="fichas' in cuerpo else ""
     js += "\n" + bloque_kit("skills/crear_documentos/assets/codigo.js") if 'class="codigo"' in cuerpo else ""
+    js += "\n" + bloque_kit("skills/crear_documentos/assets/figura.js") if "figura-explicada" in cuerpo else ""
     # Con alguna pregunta abierta, se contesta en la página (tarea 475): el kit de respuestas y los datos del documento
     # que lleva el mensaje (título, versión, huella del .md), y la skill de su tipo, que registra las respuestas.
     # actualizar.js va antes que las piezas que lo usan (respuestas y comentarios): ellas lo encuentran en window.sfTrabajo.

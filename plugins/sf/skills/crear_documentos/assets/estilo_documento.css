@@ -202,11 +202,16 @@ button:disabled { opacity: .45; cursor: default; }
 .metricas > .metrica { margin: 0; min-width: 0; }
 .columnas { display: grid; gap: 1rem; margin: .6rem 0 .8rem; }
 .columnas.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-/* Figura explicada (decisión 491): explicación a la izquierda (--explicacion, 45 % por defecto) y figura a la derecha,
-   fija bajo el menú mientras se lee si es más corta. En pantalla estrecha y al imprimir, apiladas, la figura primero. */
-.columnas.figura-explicada { grid-template-columns: minmax(0, var(--explicacion, 45%)) minmax(0, 1fr); gap: 1.6rem; align-items: start; }
-.figura-explicada > .figura-fija { position: sticky; top: calc(var(--cabecera-fija, 3.5rem) + .75rem); }
-.figura-explicada > .figura-fija > :first-child { margin-top: 0; }
+/* Figura explicada (decisiones 491 y 520): dos columnas del mismo alto, la explicación a la izquierda (--explicacion, 45 % por
+   defecto) y la figura a la derecha, que nunca sale de su columna. Sin JavaScript, fija bajo la cabecera mientras se lee;
+   con él (assets/figura.js, clase figura-js), centrada en la parte visible de su columna. En pantalla estrecha y al
+   imprimir, apiladas, la figura primero. */
+.columnas.figura-explicada { grid-template-columns: minmax(0, var(--explicacion, 45%)) minmax(0, 1fr); gap: 1.6rem; align-items: stretch; }
+.figura-explicada > .figura-fija { display: flex; flex-direction: column; }
+.figura-explicada .figura-pegada { position: sticky; top: calc(var(--cabecera-fija, 3.5rem) + .75rem); }
+.figura-explicada.figura-js .figura-pegada { position: relative; top: 0; will-change: transform; }
+.figura-explicada .figura-pegada > :first-child { margin-top: 0; }
+.figura-explicada .figura-pegada > :last-child { margin-bottom: 0; }
 .columna { min-width: 0; }
 .fichas { display: grid; gap: 1.1rem; margin: 1rem 0 1.6rem; }
 .ficha { border-top: 4px solid var(--tenue); }
@@ -392,7 +397,8 @@ pre code .sx-c { color: var(--sx-comentario); font-style: italic; }
 @media (max-width: 860px) {
   .cols-3 { grid-template-columns: 1fr; }
   .columnas.figura-explicada { grid-template-columns: 1fr; }
-  .figura-explicada > .figura-fija { position: static; order: -1; }
+  .figura-explicada > .figura-fija { order: -1; }
+  .figura-explicada .figura-pegada, .figura-explicada.figura-js .figura-pegada { position: static; transform: none !important; }
   .fuentes { grid-template-columns: 1fr; }
   .imprimir { display: none; }
 }
@@ -430,7 +436,8 @@ pre code .sx-c { color: var(--sx-comentario); font-style: italic; }
   .seccion { padding-top: 1.4rem; }
   .cols-2, .cols-3, .columnas.cols-2 { display: block; }
   .figura-explicada { display: flex !important; flex-direction: column; }
-  .figura-explicada > .figura-fija { position: static; order: -1; break-inside: avoid; margin-bottom: .6rem; }
+  .figura-explicada > .figura-fija { order: -1; break-inside: avoid; margin-bottom: .6rem; }
+  .figura-explicada .figura-pegada, .figura-explicada.figura-js .figura-pegada { position: static; transform: none !important; }
   .tarjeta { break-inside: avoid; margin-bottom: .8rem; }
   details.tarjeta::details-content { content-visibility: visible; display: block; }
   summary.tarjeta-cabecera::after { display: none; }

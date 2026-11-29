@@ -4,6 +4,7 @@ con la figura primero.
 
 python -I -X utf8 -m pytest plugins/sf/tests/test_figura_explicada.py
 """
+import os
 import subprocess
 import sys
 import tempfile
@@ -74,12 +75,11 @@ class Generador(unittest.TestCase):
         self.assertIn('<div class="columnas cols-2">', h)
         self.assertNotIn('figura-explicada"', h)
 
-    def test_en_el_navegador_lado_a_lado_fija_y_apilada_en_movil_y_al_imprimir(self):
+    def _navegar(self, accion):
         try:
             from playwright.sync_api import sync_playwright
         except ImportError:
             self.skipTest('sin Playwright')
-        self.generar()
         with sync_playwright() as pw:
             nav = None
             for canal in (None, 'chrome', 'msedge'):
@@ -91,32 +91,93 @@ class Generador(unittest.TestCase):
             if not nav:
                 self.skipTest('sin navegador')
             try:
-                caja = "(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.width]; })"
-                p = nav.new_page(viewport={'width': 1300, 'height': 700})
-                p.goto(self.md.with_suffix('.html').resolve().as_uri())
-                ex = p.evaluate(caja + "('.figura-explicada > .explicacion')")
-                fi = p.evaluate(caja + "('.figura-explicada > .figura-fija')")
-                self.assertLess(ex[0], fi[0])                      # explicación a la izquierda
-                self.assertAlmostEqual(ex[2] / (ex[2] + fi[2]), 0.45, delta=0.04)
-                # Bajando por la explicación, la figura sigue a la vista.
-                p.evaluate("window.scrollTo(0, document.querySelector('.explicacion').getBoundingClientRect().bottom"
-                           " + scrollY - 650)")
-                fi2 = p.evaluate(caja + "('.figura-explicada > .figura-fija')")
-                self.assertGreaterEqual(fi2[1], 0)
-                self.assertLess(fi2[1], 200)
-                p.set_viewport_size({'width': 390, 'height': 844})
-                ex = p.evaluate(caja + "('.figura-explicada > .explicacion')")
-                fi = p.evaluate(caja + "('.figura-explicada > .figura-fija')")
-                self.assertLess(fi[1], ex[1])                      # apiladas, la figura primero
-                self.assertEqual(p.evaluate("getComputedStyle(document.querySelector('.figura-fija')).position"), 'static')
-                self.assertEqual(p.evaluate('document.documentElement.scrollWidth'), 390)
-                p.set_viewport_size({'width': 1300, 'height': 700})
-                p.emulate_media(media='print')
-                ex = p.evaluate(caja + "('.figura-explicada > .explicacion')")
-                fi = p.evaluate(caja + "('.figura-explicada > .figura-fija')")
-                self.assertLess(fi[1], ex[1])
+                accion(nav)
             finally:
                 nav.close()
+
+    CAJA = "(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })"
+
+    def test_en_el_navegador_lado_a_lado_y_apilada_en_movil_y_al_imprimir(self):
+        self.generar()
+
+        def accion(nav):
+            p = nav.new_page(viewport={'width': 1300, 'height': 700})
+            p.goto(self.md.with_suffix('.html').resolve().as_uri())
+            ex = p.evaluate(self.CAJA + "('.figura-explicada > .explicacion')")
+            fi = p.evaluate(self.CAJA + "('.figura-explicada > .figura-fija')")
+            self.assertLess(ex[0], fi[0])                      # explicación a la izquierda
+            self.assertAlmostEqual(ex[2] / (ex[2] + fi[2]), 0.45, delta=0.04)
+            self.assertAlmostEqual(ex[3], fi[3], delta=1)      # columnas del mismo alto
+            p.set_viewport_size({'width': 390, 'height': 844})
+            ex = p.evaluate(self.CAJA + "('.figura-explicada > .explicacion')")
+            fi = p.evaluate(self.CAJA + "('.figura-explicada > .figura-fija')")
+            self.assertLess(fi[1], ex[1])                      # apiladas, la figura primero
+            self.assertEqual(p.evaluate("getComputedStyle(document.querySelector('.figura-pegada')).position"), 'static')
+            self.assertEqual(p.evaluate('document.documentElement.scrollWidth'), 390)
+            p.set_viewport_size({'width': 1300, 'height': 700})
+            p.emulate_media(media='print')
+            ex = p.evaluate(self.CAJA + "('.figura-explicada > .explicacion')")
+            fi = p.evaluate(self.CAJA + "('.figura-explicada > .figura-fija')")
+            self.assertLess(fi[1], ex[1])
+        self._navegar(accion)
+
+    def test_figura_centrada_en_lo_visible_de_su_columna_con_explicacion_larga_y_corta(self):
+        carpeta = os.environ.get('SF_CAPTURAS')
+        # Título de sección fijo bajo el menú, como en los documentos con estilo propio: lo visible empieza bajo él.
+        fijo = ("(() => { let y = 0; for (const e of document.querySelectorAll('.menu, .seccion-titulo')) {"
+                " const r = e.getBoundingClientRect(); if (r.top <= 1 && r.bottom > 0) y = Math.max(y, r.bottom); } return y; })()")
+
+        def estado(p):
+            col = p.evaluate(self.CAJA + "('.figura-explicada > .figura-fija')")
+            fig = p.evaluate(self.CAJA + "('.figura-pegada')")
+            return col, fig, p.evaluate(fijo)
+
+        def a_la_posicion(p, col_top):
+            p.evaluate(f"window.scrollTo(0, scrollY + document.querySelector('.figura-fija').getBoundingClientRect().top - ({col_top}))")
+            p.wait_for_timeout(150)
+
+        def comprobar(p, nombre, larga):
+            p.add_style_tag(content='.seccion-titulo { position: sticky; top: 45px; background: #fff; z-index: 9; }')
+            p.goto(self.md.with_suffix('.html').resolve().as_uri())
+            p.add_style_tag(content='.seccion-titulo { position: sticky; top: 45px; background: #fff; z-index: 9; }')
+            p.wait_for_timeout(200)
+            if larga:
+                h = p.evaluate(self.CAJA + "('.figura-pegada')")[3]
+                col = p.evaluate(self.CAJA + "('.figura-explicada > .figura-fija')")
+                self.assertGreater(col[3], 2 * h)
+                posiciones = {'entrando': 800 - h - 120, 'a mitad': None, 'saliendo': -(col[3] - h - 120)}
+                for nom, pos in posiciones.items():
+                    if pos is None:
+                        pos = -(col[3] - 800) / 2
+                    a_la_posicion(p, pos)
+                    col, fig, cab = estado(p)
+                    v0, v1 = max(col[1], cab), min(col[1] + col[3], 800)
+                    self.assertAlmostEqual(fig[1] + fig[3] / 2, (v0 + v1) / 2, delta=4, msg=nom)
+                    self.assertGreaterEqual(fig[1], max(col[1], cab) - 1, nom)     # ni fuera de su columna ni bajo el título
+                    self.assertLessEqual(fig[1] + fig[3], col[1] + col[3] + 1, nom)
+                a_la_posicion(p, -(col[3] - 800) / 2)
+            else:
+                p.evaluate("document.querySelector('.figura-explicada').scrollIntoView({block: 'center'})")
+                p.wait_for_timeout(150)
+                ex = p.evaluate(self.CAJA + "('.figura-explicada > .explicacion')")
+                fig = p.evaluate(self.CAJA + "('.figura-pegada')")
+                self.assertAlmostEqual(fig[1] + fig[3] / 2, ex[1] + ex[3] / 2, delta=3)
+            if carpeta:
+                os.makedirs(carpeta, exist_ok=True)
+                p.screenshot(path=os.path.join(carpeta, nombre))
+
+        def accion(nav):
+            p = nav.new_page(viewport={'width': 1300, 'height': 800})
+            comprobar(p, 'figura_larga.png', True)
+        self.generar()
+        self._navegar(accion)
+        corta = chr(10).join(f'**{i}.** Marca {i}.' + chr(10) for i in range(1, 6))
+
+        def accion_corta(nav):
+            p = nav.new_page(viewport={'width': 1300, 'height': 800})
+            comprobar(p, 'figura_corta.png', False)
+        self.generar(explicacion=corta)
+        self._navegar(accion_corta)
 
 
 if __name__ == '__main__':
