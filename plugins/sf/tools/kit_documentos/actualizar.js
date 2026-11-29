@@ -10,6 +10,8 @@
  * Si el propietario envió un comentario hace poco (comentarios.js), se aplica solo: la regeneración es la respuesta; si no,
  * sale el aviso del centro con «Actualizar» y «Más tarde»; «Más tarde» deja la marca «Versión nueva». No se aplica solo
  * mientras haya una ventana de comentario o un campo a medio escribir. Las secciones cambiadas destellan un momento.
+ * Antes de actualizar, el aviso lista lo que trae la versión nueva: las secciones que se añaden, se quitan o cambian, por su
+ * título, y en las cambiadas, qué partes (un título, un párrafo, una tabla, una tarjeta…), con un máximo y «y N más».
  * También avisa del estado de la conexión (evento «sf-conexion» en document, con detail.conectada) y guarda el
  * «Página actualizada» que se enseña tras recargar.
  * Cada pieza del kit se registra en window.sfAlActualizar con {nombre, bloquea?, antes?(viva), reiniciar(nueva, ctx)}:
@@ -19,7 +21,7 @@
 (function () {
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
-  const VERSION = '1.0.0', CADA = 4000, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000, DESTELLO = 3200;
+  const VERSION = '1.1.0', CADA = 4000, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000, DESTELLO = 3200;
   const CLAVE_POS = 'sf-posicion:' + SF.ruta, CLAVE_REC = 'sf-recargada:' + SF.ruta, CLAVE_COM = 'sf-comentario-enviado:' + SF.ruta;
   // Lo que no se puede reinicializar sin más (scripts propios, lector de libros, escenas, lienzos): recarga entera.
   const SIN_REINICIO = 'script, .lector, .escena, canvas, iframe, video';
@@ -41,7 +43,112 @@
     c.querySelectorAll('nav.menu').forEach(m => m.replaceWith(doc.createTextNode([...m.querySelectorAll('a')].map(x => x.getAttribute('href') + x.textContent).join('|'))));
     return hash(c.innerHTML.replace(/\s+/g, ' '));
   };
-  const firmasDe = doc => ({ resto: firmaResto(doc), estatico: firmaEstatico(doc), secciones: new Map([...doc.querySelectorAll('details.seccion')].map(d => [d.id, firmaSeccion(d)])) });
+  const firmasDe = doc => ({ resto: firmaResto(doc), estatico: firmaEstatico(doc), secciones: new Map([...doc.querySelectorAll('details.seccion')].map(d => [d.id, firmaSeccion(d)])),
+    resumen: resumenDe(doc) });
+
+  // ── Qué cambia: la lista del aviso ──
+  // De cada sección se guarda su título y sus partes (título, párrafo, tabla, lista, tarjeta…), cada una con su huella; las
+  // tarjetas y las subsecciones se abren para ver sus partes. Al llegar una versión nueva se comparan con las de la que se
+  // ve: se emparejan primero las iguales, luego las del mismo id o nombre y luego las del mismo tipo por orden.
+  const NUM = /^\s*\d+\s*\/\s*/;
+  const textoLimpio = el => (el ? el.textContent : '').replace(/\s+/g, ' ').trim();
+  const corto = (t, n = 40) => (t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t);
+  function tituloSeccion(d) {
+    const h = d.querySelector(':scope > summary h2'), c = h ? h.cloneNode(true) : null;
+    if (c) c.querySelectorAll('.seccion-numero').forEach(x => x.remove());
+    return { titulo: textoLimpio(c), etiqueta: textoLimpio(d.querySelector(':scope > summary .etiqueta')).replace(NUM, '') };
+  }
+  function tipoDe(el) {
+    const t = el.tagName.toLowerCase(), cl = el.classList;
+    if (/^h[3-6]$/.test(t) || t === 'summary') return 'título';
+    if (cl.contains('tarjeta')) return cl.contains('pregunta') ? 'pregunta' : 'tarjeta';
+    if ([...cl].some(c => c.startsWith('recuadro'))) return 'recuadro';
+    if (t === 'table' || el.querySelector(':scope > table')) return 'tabla';
+    if (t === 'p') return 'párrafo';
+    if (/^(ul|ol|dl)$/.test(t)) return 'lista';
+    if (t === 'pre' || cl.contains('codigo')) return 'código';
+    if (cl.contains('diagrama') || t === 'svg' || el.querySelector('svg')) return 'diagrama';
+    if (cl.contains('fichas')) return 'fichas';
+    if (t === 'blockquote') return 'cita';
+    if (t === 'figure' || t === 'img') return 'figura';
+    return 'bloque';
+  }
+  function nombreDe(el, tipo) {
+    const sub = tipo === 'título' ? null : el.querySelector(tipo === 'tabla' ? 'th' : '.tarjeta-titulo, .recuadro-etiqueta');
+    return corto(textoLimpio(sub || el));
+  }
+  function partesDe(cont, out) {
+    for (const el of cont.children) {
+      if (el.matches('div.tarjetas, details.subseccion, details.subsubseccion')) { partesDe(el, out); continue; }
+      if (el.matches('script, style')) continue;
+      const tipo = tipoDe(el), c = el.cloneNode(true);
+      c.removeAttribute('open'); c.querySelectorAll('[open]').forEach(x => x.removeAttribute('open'));
+      const id = el.id || (el.tagName === 'SUMMARY' && el.parentElement.id ? el.parentElement.id : '');
+      out.push({ tipo, nombre: nombreDe(el, tipo), id, huella: hash(c.outerHTML.replace(/\s+/g, ' ')) });
+    }
+    return out;
+  }
+  function resumenDe(doc) {
+    return new Map([...doc.querySelectorAll('details.seccion')].map(d => {
+      const cuerpo = d.querySelector(':scope > .seccion-cuerpo');
+      return [d.id, Object.assign(tituloSeccion(d), { partes: cuerpo ? partesDe(cuerpo, []) : [] })];
+    }));
+  }
+  // Las partes que cambian, se añaden o se quitan en una sección.
+  function compararPartes(viejas, nuevas) {
+    const v = viejas.slice(), n = nuevas.slice(), cambia = [];
+    const quitar = (lista, x) => lista.splice(lista.indexOf(x), 1);
+    for (const x of nuevas) { const igual = v.find(y => y.huella === x.huella); if (igual) { quitar(v, igual); quitar(n, x); } }
+    const emparejar = misma => { for (const x of n.slice()) { const y = v.find(z => misma(z, x)); if (y) { quitar(v, y); quitar(n, x); cambia.push(x); } } };
+    emparejar((a, b) => a.id && a.id === b.id);
+    emparejar((a, b) => a.tipo === b.tipo && a.nombre && a.nombre === b.nombre);
+    emparejar((a, b) => a.tipo === b.tipo);
+    cambia.sort((a, b) => nuevas.indexOf(a) - nuevas.indexOf(b));
+    return { cambia, entra: n, sale: v };
+  }
+  // La lista de cambios entre lo que se ve y la versión nueva, en el orden de la nueva (las quitadas, al final). Un cambio
+  // solo de número (porque se añade o se quita otra sección antes) no cuenta.
+  function cambios(doc) {
+    if (!firmas || !firmas.resumen) return null;
+    const viejo = firmas.resumen, nuevo = resumenDe(doc), lista = [];
+    for (const [id, s] of nuevo) {
+      const antes = viejo.get(id), titulo = s.titulo || s.etiqueta || id;
+      if (!antes) { lista.push({ que: 'nueva', titulo }); continue; }
+      const partes = compararPartes(antes.partes, s.partes);
+      const retitulada = antes.titulo !== s.titulo || antes.etiqueta !== s.etiqueta;
+      if (retitulada || partes.cambia.length || partes.entra.length || partes.sale.length)
+        lista.push({ que: 'cambiada', titulo, antes: retitulada ? (antes.titulo || antes.etiqueta) : '', partes });
+    }
+    for (const [id, s] of viejo) if (!nuevo.has(id)) lista.push({ que: 'quitada', titulo: s.titulo || s.etiqueta || id });
+    return lista;
+  }
+  const MAX_SECCIONES = 5, MAX_PARTES = 3;
+  const parte = x => x.tipo + (x.nombre ? ' «' + x.nombre + '»' : '');
+  function textoCambio(c) {
+    if (c.que === 'nueva') return ['Se añade la sección', '«' + c.titulo + '»'];
+    if (c.que === 'quitada') return ['Se quita la sección', '«' + c.titulo + '»'];
+    const trozos = c.antes ? ['título cambiado, antes «' + c.antes + '»'] : [];
+    const todas = [['cambia', c.partes.cambia], ['se añade', c.partes.entra], ['se quita', c.partes.sale]].flatMap(([v, l]) => l.map(x => [v, x]));
+    let verbo = '';
+    for (const [v, x] of todas.slice(0, MAX_PARTES)) { trozos.push((v !== verbo ? v + ' ' : '') + parte(x)); verbo = v; }
+    const mas = todas.length > MAX_PARTES ? ' y ' + (todas.length - MAX_PARTES) + ' más' : '';
+    return ['«' + c.titulo + '»', trozos.join(', ') + mas];
+  }
+  function pintarCambios(ul, lista) {
+    ul.textContent = '';
+    ul.hidden = !lista || !lista.length;
+    if (ul.hidden) return;
+    for (const c of lista.slice(0, MAX_SECCIONES)) {
+      const [a, b] = textoCambio(c), li = document.createElement('li'), fuerte = document.createElement('strong');
+      fuerte.textContent = a; li.appendChild(fuerte);
+      if (b) li.appendChild(document.createTextNode((c.que === 'cambiada' ? ': ' : ' ') + b));
+      li.dataset.que = c.que; ul.appendChild(li);
+    }
+    if (lista.length > MAX_SECCIONES) {
+      const li = document.createElement('li'); li.className = 'sf-cambios-mas';
+      li.textContent = 'y ' + (lista.length - MAX_SECCIONES) + ' secciones más'; ul.appendChild(li);
+    }
+  }
   async function bajar() {
     const r = await fetch(location.pathname, { cache: 'no-store' });
     if (!r.ok) throw new Error('estado ' + r.status);
@@ -76,17 +183,19 @@
     return marca;
   }
   function cerrarDialogo() { if (!dialogo) return; dialogo.el.remove(); document.removeEventListener('keydown', dialogo.tecla); dialogo = null; }
-  function ofrecer(modo) {
+  // «lista»: los cambios que trae la versión nueva (cambios(doc)); sin ella, el aviso no enseña ninguno.
+  function ofrecer(modo, lista) {
     pendiente = modo;
     const m = lugarDeLaMarca();
-    if (dialogo) return;
+    if (dialogo) { if (lista !== undefined) pintarCambios(dialogo.el.querySelector('.sf-toast-cambios'), lista); return; }
     m.hidden = true;
     const el = document.createElement('div');
     el.className = 'sf-toast sf-toast-grande sf-toast-pregunta sf-resp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Hay una versión nueva de esta página');
     const l = logo(); if (l) el.appendChild(l);
     const nota = modo === 'secciones' ? 'Se cambian solo las secciones que han cambiado; lo que has elegido se conserva.' : 'Se recarga la página; lo que has elegido se conserva.';
-    el.insertAdjacentHTML('beforeend', '<p>Hay una versión nueva de esta página.</p><p class="sf-toast-nota"></p><div class="sf-toast-botones"><button type="button" class="sf-toast-si"></button><button type="button" class="sf-toast-luego">Más tarde</button></div>');
+    el.insertAdjacentHTML('beforeend', '<p>Hay una versión nueva de esta página.</p><ul class="sf-toast-cambios" aria-label="Qué cambia"></ul><p class="sf-toast-nota"></p><div class="sf-toast-botones"><button type="button" class="sf-toast-si"></button><button type="button" class="sf-toast-luego">Más tarde</button></div>');
     el.querySelector('.sf-toast-nota').textContent = nota;
+    pintarCambios(el.querySelector('.sf-toast-cambios'), lista);
     el.querySelector('.sf-toast-si').textContent = modo === 'recargar' ? 'Recargar' : 'Actualizar';
     const luego = () => { cerrarDialogo(); m.hidden = false; };
     const tecla = ev => { if (ev.key === 'Escape') luego(); };
@@ -294,7 +403,7 @@
       const plan = planear(doc);
       if (plan.modo === 'nada') { firmas = firmasDe(doc); return; }
       if (reciente()) { if (ocupado()) { setTimeout(hayVersionNueva, 2000); return; } pendiente = plan.modo; await ejecutar(true); return; }
-      ofrecer(plan.modo);
+      ofrecer(plan.modo, cambios(doc));
     } catch (_) { ofrecer('entera'); }
   }
 
@@ -325,5 +434,5 @@
   const versionDe = doc => { const m = /"version":\s*"([^"]*)"/.exec((doc.getElementById('sf-conexion') || {}).textContent || ''); return m ? m[1] : null; };
   setTimeout(() => { bajar().then(doc => { if (!firmas && versionDe(doc) === (SF.version || '')) firmas = firmasDe(doc); }).catch(() => undefined); }, 50);
   temporizador = setTimeout(consultar, 900);
-  window.sfActualizar = { VERSION, trabajo, piezas, planear, aplicar: ejecutar, ofrecer, aviso, get conectada() { return conectada; }, get pendiente() { return pendiente; } };
+  window.sfActualizar = { VERSION, trabajo, piezas, planear, cambios, aplicar: ejecutar, ofrecer, aviso, get conectada() { return conectada; }, get pendiente() { return pendiente; } };
 })();

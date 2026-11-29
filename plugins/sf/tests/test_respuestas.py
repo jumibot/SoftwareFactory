@@ -393,6 +393,9 @@ class SePoneAlDia(Navegador):
         p.wait_for_selector('.sf-toast-pregunta', state='visible', timeout=10000)
         self.assertIn('Hay una versión nueva de esta página', p.locator('.sf-toast-pregunta').inner_text())
         self.assertEqual(p.locator('.sf-toast-si').inner_text(), 'Actualizar')
+        # Antes de actualizar, dice qué trae: la sección y, dentro, las preguntas que cambian y la que se añade.
+        self.assertEqual(p.locator('.sf-toast-cambios li').all_inner_texts(),
+                         ['«Lo que falta»: cambia pregunta «Cómo se envía (7)», pregunta «Si recibe (8)», se añade pregunta «Nueva (9)»'])
         self.assertEqual(p.locator('.sf-nueva').count(), 0)
         self.assertTrue(p.evaluate('window.sinRecargar === true'))
         p.locator('.sf-toast-si').click()
@@ -406,6 +409,37 @@ class SePoneAlDia(Navegador):
         self.assertTrue(p.evaluate('window.sinRecargar === true'))
         guardado = p.evaluate("JSON.parse(localStorage.getItem('sf-respuestas:informe.html'))")
         self.assertEqual(sorted(guardado['preguntas']), ['p8'])
+
+    def test_el_aviso_lista_las_secciones_que_se_anaden_se_quitan_o_cambian(self):
+        vieja = '\n## Vieja | Vieja | V {#vieja}\n\nSe irá.\n'
+        otra = '\n## Otra | Otra | O {#otra}\n\nUno.\n\nDos.\n\n| a | b |\n|---|---|\n| 1 | 2 |\n'
+        generar(self.md, MD + vieja + otra)
+        p, _ = self.abrir()
+        p.wait_for_function('window.sfActualizar && window.sfActualizar.conectada === true')
+        time.sleep(0.3)   # que haya tomado la huella de lo que se ve
+        generar(self.md, MD.replace('version: Versión 1.2', 'version: Versión 1.3')
+                + otra.replace('Dos.', 'Dos, cambiado.').replace('| 1 | 2 |', '| 1 | 3 |')
+                + '\n## Nueva | Nueva | N {#nueva}\n\nRecién llegada.\n')
+        p.wait_for_selector('.sf-toast-pregunta', state='visible', timeout=10000)
+        # La portada cambia (la versión) y los números de las secciones se corren: eso no sale en la lista.
+        self.assertEqual(p.locator('.sf-toast-cambios li').all_inner_texts(), [
+            '«Otra»: cambia párrafo «Dos, cambiado.», tabla «a»',
+            'Se añade la sección «Nueva»',
+            'Se quita la sección «Vieja»'])
+
+    def test_con_muchos_cambios_pone_un_maximo_y_cuantos_mas(self):
+        p, _ = self.abrir()
+        p.wait_for_function('window.sfActualizar && window.sfActualizar.conectada === true')
+        p.evaluate("""() => {
+            const parte = n => ({ tipo: 'párrafo', nombre: 'P' + n });
+            const lista = [{ que: 'cambiada', titulo: 'Grande', antes: '', partes: { cambia: [1, 2, 3, 4].map(parte), entra: [parte(5)], sale: [] } }]
+              .concat([1, 2, 3, 4, 5, 6].map(n => ({ que: 'nueva', titulo: 'S' + n })));
+            window.sfActualizar.ofrecer('entera', lista);
+        }""")
+        self.assertEqual(p.locator('.sf-toast-cambios li').all_inner_texts(), [
+            '«Grande»: cambia párrafo «P1», párrafo «P2», párrafo «P3» y 2 más',
+            'Se añade la sección «S1»', 'Se añade la sección «S2»', 'Se añade la sección «S3»', 'Se añade la sección «S4»',
+            'y 2 secciones más'])
 
     def test_con_una_sesion_nueva_dice_que_ya_no_esta_conectada(self):
         p, _ = self.abrir()
