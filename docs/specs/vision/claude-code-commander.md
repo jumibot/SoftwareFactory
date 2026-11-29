@@ -283,7 +283,7 @@ Mucho de lo que necesita la SF ya existe, y en algunos puntos va por delante. Lo
 
 **Las métricas** de la [telemetría oficial](https://code.claude.com/docs/en/monitoring-usage.md) y de [ccusage](https://github.com/ryoppippi/ccusage) cuentan tokens, coste y commits. La SF las consumirá; lo que añade es medir la dirección.
 
-Esa medida importa. Un estudio de BCG con casi 1.500 trabajadores lo midió. La productividad sube con los tres primeros agentes y cae con el cuarto ([Built In, 10 de junio de 2026](https://builtin.com/articles/ai-brain-fry-software-developers)). La noche del 27 llevabas tres frentes. Un director lo habría visto.
+Esa medida importa. La noche del 27 llevabas tres frentes. Un director lo habría visto.
 
 #### Los productos del gráfico, uno a uno
 
@@ -333,7 +333,6 @@ Consultadas el 27 de octubre de 2026.
 - Bainbridge, [Ironies of Automation](https://gwern.net/doc/sociology/technology/1983-bainbridge.pdf), 1983.
 - Visión de SoftwareFactory [«el hombre orquesta»](hombre-orquesta.html), con su verificación de citas.
 - Govern de les Illes Balears, [subvenciones para la innovación](https://www.caib.es/sites/innovacio/es/n/subvencions_per_a_la_innovacia/).
-- Built In, [AI brain fry](https://builtin.com/articles/ai-brain-fry-software-developers), 10 de junio de 2026, sobre el estudio de BCG. La fecha del estudio no es clara: el artículo dice abril y la página de BCG, 5 de marzo.
 - Documentación de Claude Code: [vista de agentes](https://code.claude.com/docs/en/agent-view.md), [control remoto](https://code.claude.com/docs/en/remote-control.md), [mensajes entre sesiones](https://code.claude.com/docs/en/cross-session-messaging.md), [telemetría](https://code.claude.com/docs/en/monitoring-usage.md).
 - Productos de la comparación: los enlaces de «Los productos del gráfico, uno a uno». Comparación fechada el 27 de octubre de 2026; Terragon y Crystal, discontinuados, no se incluyen.
 

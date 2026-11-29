@@ -57,7 +57,7 @@ Lo que te pasa esta mañana ya tiene cifras. Un estudio del NBER con más de 500
 <figcaption style="font-size:.82rem;color:#555;text-align:center;font-style:italic;margin-top:.3rem;">Con agentes autónomos, según el NBER. Resultados de estudio, no una predicción para tus proyectos.</figcaption>
 </figure>
 
-El eslabón que no se acelera es humano: revisar, decidir y cerrar. Faros, que analiza la actividad de 22.000 desarrolladores, ve cómo el tiempo de revisión se multiplica por cinco ([Faros, 2026](https://www.faros.ai/research/ai-acceleration-whiplash)). Es un informe de un proveedor, pero apunta en la misma dirección.
+El eslabón que no se acelera es humano: revisar, decidir y cerrar. Faros, que analiza la actividad de 22.000 desarrolladores, ve cómo la mediana del tiempo de revisión se multiplica por cinco ([Faros, 2026](https://www.faros.ai/research/ai-acceleration-whiplash)). Es un informe de un proveedor, pero apunta en la misma dirección.
 
 Además, cuesta notarlo desde dentro. En el ensayo de METR, desarrolladores expertos tardaron un 19 % más con IA y creían haber ido un 20 % más rápido ([METR, 2025](https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/)). La sensación de avanzar no es una medida. Por eso la SF cuenta lo que se cierra, no lo que se abre.
 
@@ -73,7 +73,7 @@ Además, cuesta notarlo desde dentro. En el ensayo de METR, desarrolladores expe
 No lo es. Todo es crear software, pero cada trabajo pide una atención distinta y termina de otra manera. Ordenados de más a menos delegable:
 
 - **Desarrollar.** Convergente: el qué ya está decidido. Termina en una devslice cerrada. Lo tocan el tablero, las devslices y los agentes.
-- **Investigar.** Parte de una pregunta acotada. Se delega bien, pero hay que verificar. Termina en un informe con sus fuentes, en `docs/referencias/`.
+- **Investigar.** Parte de una pregunta acotada. Se delega bien, pero hay que verificar. Termina en un informe con sus fuentes, en `sf/informes/`.
 - **Estar al día.** Vigilancia de tu contexto tecnológico: Claude Code, BMAD, las herramientas nuevas. Termina en una decisión: adoptar, probar o ignorar.
 - **Crear proyectos y visiones.** Divergente: necesita calma y ratos largos. La IA trabaja contigo, no por ti. Termina en una visión, con la skill de visión y el vibe design.
 - **Aprender.** Tiene que pasar por ti. Termina en lo que sabes hacer sin ayuda.
@@ -106,7 +106,7 @@ Retomar cuesta, y no solo a ti. En 10.000 sesiones de 85 programadores, solo el 
 
 Lo que acabas de ver es un **resumen de retorno**. Tiene el mismo formato en todos los proyectos y sale del tablero, no de tu memoria. Claude lo escribe antes de que preguntes. Así, retomar deja de ser una arqueología.
 
-La regla que lo hace posible es sencilla: lo que importa vive en el proyecto, no en un chat. Lo decidido en ChatGPT, en un lienzo de Claude Design o en una conversación se trae a `docs/referencias/` o a `docs/decisiones/`. Lo que no se trae, para la SF no existe.
+La regla que lo hace posible es sencilla: lo que importa vive en el proyecto, no en un chat. Lo decidido en ChatGPT, en un lienzo de Claude Design o en una conversación se trae a `docs/referencias/` o a `sf/decisiones/`. Lo que no se trae, para la SF no existe.
 
 ---
 
@@ -143,7 +143,7 @@ Vigilar cansa más de lo que parece. En 1983, Lisanne Bainbridge escribió que n
 <p class="escena-pie">Diálogo imaginado.</p>
 </div>
 
-La bandeja junta en un solo sitio lo que todos tus proyectos esperan de ti. Claude separa lo que bloquea de lo que puede esperar y sigue con lo que no depende de ti. Tú eliges cuándo la abres. Un buen día es aquel en el que se cumple tu plan y no el de tus agentes ([Meyer y otros, Microsoft Research](https://www.microsoft.com/en-us/research/?p=578803)).
+La bandeja junta en un solo sitio lo que todos tus proyectos esperan de ti. Claude separa lo que bloquea de lo que puede esperar y sigue con lo que no depende de ti. Tú eliges cuándo la abres. Un buen día es aquel en el que controlas tu jornada y va según lo previsto ([Meyer y otros, Microsoft Research, 2019](https://www.microsoft.com/en-us/research/?p=578803)): tu plan, no el de tus agentes.
 
 ---
 
@@ -156,9 +156,9 @@ La bandeja junta en un solo sitio lo que todos tus proyectos esperan de ti. Clau
 
 Lo sabes por el informe, no por haberlo leído entero. Esa es la idea: **evidencias en lugar de control**. Cada devslice se cierra contra sus criterios de aceptación, con un informe que dice qué se comprobó y cómo. Si alguna prueba falla, la devslice no se da por cerrada.
 
-Hace falta, porque la confianza a ojo engaña. En la encuesta de Stack Overflow de 2025, solo el 3,1 % confía mucho en la precisión de la IA. Dos de cada tres sufren soluciones «almost right, but not quite» ([Stack Overflow, 2025](https://survey.stackoverflow.co/2025/ai)).
+Hace falta, porque la confianza a ojo engaña. En la encuesta de Stack Overflow de 2025, solo el 3,1 % confía mucho en la precisión de la IA. A dos de cada tres les frustran las soluciones «almost right, but not quite» ([Stack Overflow, 2025](https://survey.stackoverflow.co/2025/ai)).
 
-Delegar también cambia lo que entiendes. En un ensayo de Anthropic, quien aprendió con IA sacó un 17 % menos en comprensión ([Anthropic, 2026](https://www.anthropic.com/research/AI-assistance-coding-skills)). Por eso la SF dice qué hace Claude solo y qué te pide a ti. Y deja para tu rato de aprender lo que quieres entender de verdad.
+Delegar también cambia lo que entiendes. En un ensayo de Anthropic, quien aprendió con IA sacó 17 puntos menos en comprensión, un 50 % frente a un 67 % ([Anthropic, 2026](https://www.anthropic.com/research/AI-assistance-coding-skills)). Por eso la SF dice qué hace Claude solo y qué te pide a ti. Y deja para tu rato de aprender lo que quieres entender de verdad.
 
 ---
 
@@ -169,9 +169,11 @@ Delegar también cambia lo que entiendes. En un ensayo de Anthropic, quien apren
 <p>Al acabar la mañana suenan muchas cosas a la vez. La aplicación educativa, que espera. El dispositivo, con su perfil pendiente. Cinco propuestas nuevas, una investigación en cinco frentes y esta visión. Y la charla, que tiene fecha. ¿Cuántas puede tocar bien una sola persona?</p>
 </div>
 
-Quien más lo ha probado lo cuenta igual. Willison: «I can fire up four agents in parallel… And by like 11 AM, I am wiped out for the day» ([Lenny's Podcast, 2026](https://simonwillison.net/2026/Apr/2/lennys-podcast/)). Constantin Gonzalez, que trabaja por su cuenta, describe la otra cara: «three streams of steady progress, one me». Y advierte de que cada tarea a medias «keeps simmering in your head, too» ([Gonzalez, julio de 2026](https://constantin.glez.de/posts/2026-07-16-why-working-with-ai-agents-is-so-tiring-and-what-to-do-about-it/)).
+Quien más lo ha probado lo cuenta igual. Willison: «I can fire up four agents in parallel… And by like 11 AM, I am wiped out for the day» ([Lenny's Podcast, 2026](https://simonwillison.net/2026/Apr/2/lennys-podcast/)). Steve Yegge solo aguanta ese ritmo «for short bursts of a few hours once or occasionally twice a day» ([citado por Willison, febrero de 2026](https://simonwillison.net/2026/Feb/15/the-ai-vampire/)).
 
-Los techos que se citan coinciden: de dos a cuatro frentes simultáneos. Mitchell Hashimoto, creador de varias herramientas muy usadas, va más lejos. Apaga los avisos del agente: «Don't let the agent notify you» ([Hashimoto, febrero de 2026](https://mitchellh.com/writing/my-ai-adoption-journey)). Y da una regla práctica: «If I'm coding, I want an agent planning. If they're coding, I want to be reviewing» ([The Pragmatic Engineer, 2026](https://newsletter.pragmaticengineer.com/i/188952833/key-observation-from-mitchell)).
+Constantin Gonzalez, que trabaja por su cuenta, describe la otra cara: «three streams of steady progress, one me». Cada tarea a medias «keeps simmering in your head, too». Por eso se pone un tope: «One big dish, at most two small ones on the side» ([Gonzalez, julio de 2026](https://constantin.glez.de/posts/2026-07-16-why-working-with-ai-agents-is-so-tiring-and-what-to-do-about-it/)).
+
+Mitchell Hashimoto, creador de varias herramientas muy usadas, va más lejos. Apaga los avisos del agente: «Don't let the agent notify you» ([Hashimoto, febrero de 2026](https://mitchellh.com/writing/my-ai-adoption-journey)). Y da una regla práctica: «If I'm coding, I want an agent planning. If they're coding, I want to be reviewing» ([The Pragmatic Engineer, 2026](https://newsletter.pragmaticengineer.com/i/188952833/key-observation-from-mitchell)).
 
 La SF lleva la cuenta por ti. Un frente es una devslice en desarrollo, una visión abierta o una investigación en marcha, en cualquier proyecto. Tú fijas el tope. Antes de abrir uno nuevo, Claude te enseña cuántos hay y qué se cerraría antes. No es una prohibición: es la partitura que te recuerda qué estás tocando.
 
@@ -220,12 +222,12 @@ Lo que Claude Code no sabe es cómo va tu cartera. Su vista de agentes ordena se
 
 #### Los puntos de conexión con Claude Code
 
-Según su documentación, consultada el 26 de octubre de 2026 ([hooks](https://code.claude.com/docs/en/hooks.md), [MCP](https://code.claude.com/docs/en/mcp.md), [uso programático](https://code.claude.com/docs/en/headless.md), [tareas programadas](https://code.claude.com/docs/en/routines.md), [plugins](https://code.claude.com/docs/en/plugins.md), [vista de agentes](https://code.claude.com/docs/en/agent-view.md)):
+Según su documentación, revisada el 29 de noviembre de 2026 ([hooks](https://code.claude.com/docs/en/hooks.md), [MCP](https://code.claude.com/docs/en/mcp.md), [uso programático](https://code.claude.com/docs/en/headless.md), [tareas programadas](https://code.claude.com/docs/en/routines.md), [plugins](https://code.claude.com/docs/en/plugins.md), [vista de agentes](https://code.claude.com/docs/en/agent-view.md)):
 
 - **Hooks de usuario.** En `~/.claude/settings.json` valen para todos los proyectos de la máquina. Cada evento lleva el identificador de sesión y la carpeta. Pueden ser un comando o una llamada HTTP al backend.
 - **Al empezar una sesión.** El hook `SessionStart` añade contexto antes del primer mensaje: el estado del proyecto, la devslice activa y la pregunta de su visión.
 - **Cuando una sesión espera.** El hook `Notification` dice si pide permiso, está inactiva o necesita una respuesta. Alimenta la bandeja.
-- **Al terminar.** `Stop` y `TaskCompleted` dan el último mensaje y pueden impedir el cierre si fallan las pruebas. Sirven para los informes de cierre.
+- **Al terminar.** `Stop` da el último mensaje, y `Stop` y `TaskCompleted` pueden impedir el cierre si fallan las pruebas. Sirven para los informes de cierre.
 - **MCP de ámbito usuario.** El tablero, como herramienta disponible en todas las sesiones.
 - **Uso programático.** `claude -p` con salida JSON y `--resume` permite preguntar a una sesión qué cambió. Sirve para escribir la daily.
 - **Tareas programadas.** Lanzan la daily a una hora fija. Las de la nube no ven los hooks ni los MCP locales.
@@ -269,7 +271,7 @@ Alrededor hay tres familias, y en varias cosas van por delante:
 
 Van por delante en lo que ya funciona. La app de Codex distingue los chats que están en marcha, sin leer o esperando tu respuesta ([Codex](https://learn.chatgpt.com/codex/notifications)). La vista de agentes de Claude Code agrupa lo que necesita una respuesta ([Claude Code](https://code.claude.com/docs/en/agent-view.md)). Superpowers exige evidencias antes de dar algo por hecho ([Superpowers](https://github.com/obra/superpowers)).
 
-Y la SF, hoy, es una idea con piezas sueltas. El tablero existe, pero aún no tiene tus proyectos. La daily, la bandeja y el tope están por construir. Factory usa incluso el nombre «software factory», aunque para la ejecución autónoma en empresas ([Factory](https://factory.ai/news/software-factory)).
+Y la SF, hoy, es una idea con piezas sueltas. El tablero existe, pero aún no tiene tus proyectos. La daily, la bandeja y el tope están por construir. Factory usa incluso el nombre «software factory», aunque para la ejecución autónoma en empresas ([Factory](https://factory.com/news/software-factory)).
 
 Lo que la distingue es el punto de vista. Casi todo está pensado para equipos y para uno o dos proyectos ([informe de la investigación](../../../sf/informes/Fricciones%20humanas%20del%20desarrollo%20con%20IA.md)). Nadie ofrece la cartera vista desde la persona, ni la comprobación contra una visión, ni un tope pensado para quien revisa. Tampoco hay estudios sobre tu perfil. Por eso la SF registrará sus propios datos desde el principio: frentes abiertos, decisiones pendientes y cierres.
 
@@ -297,7 +299,7 @@ Las escenas son imaginadas: el resumen de retorno, la bandeja y sus respuestas. 
 
 ### Fuentes
 
-Consultadas el 26 de octubre de 2026. Cada cita se ha cotejado con su fuente original ([verificación](../../referencias/research_notes/Fricciones%20humanas%20del%20desarrollo%20con%20IA/verificacion_citas.md)). El detalle está en el [informe de la investigación](../../../sf/informes/Fricciones%20humanas%20del%20desarrollo%20con%20IA.md).
+Consultadas el 26 de octubre y revisadas el 29 de noviembre de 2026. Cada cita se ha cotejado con su fuente original ([verificación](../../referencias/research_notes/Fricciones%20humanas%20del%20desarrollo%20con%20IA/verificacion_citas.md)). El detalle está en el [informe de la investigación](../../../sf/informes/Fricciones%20humanas%20del%20desarrollo%20con%20IA.md).
 
 - Demirer, Musolff y Yang, [NBER w35275](https://www.nber.org/papers/w35275), 2026. Según la propia página, dos de los autores son consultores pagados por Microsoft.
 - Faros AI, [AI Acceleration Whiplash](https://www.faros.ai/research/ai-acceleration-whiplash), 2026. Informe de un proveedor.
@@ -308,9 +310,10 @@ Consultadas el 26 de octubre de 2026. Cada cita se ha cotejado con su fuente ori
 - Meyer y otros, [días buenos de los desarrolladores](https://www.microsoft.com/en-us/research/?p=578803), Microsoft Research.
 - Stack Overflow, [Developer Survey 2025, IA](https://survey.stackoverflow.co/2025/ai).
 - Simon Willison, [notas de Lenny's Podcast](https://simonwillison.net/2026/Apr/2/lennys-podcast/), 2 de abril de 2026.
+- Steve Yegge, «The AI Vampire», febrero de 2026, en la [cita de Simon Willison](https://simonwillison.net/2026/Feb/15/the-ai-vampire/), 15 de febrero de 2026. El [original en Medium](https://steve-yegge.medium.com/the-ai-vampire-eda6e4f07163) no se deja leer con herramientas automáticas.
 - Constantin Gonzalez, [Why working with AI agents is so tiring](https://constantin.glez.de/posts/2026-07-16-why-working-with-ai-agents-is-so-tiring-and-what-to-do-about-it/), 16 de julio de 2026.
 - Mitchell Hashimoto, [My AI Adoption Journey](https://mitchellh.com/writing/my-ai-adoption-journey), 5 de febrero de 2026, y The Pragmatic Engineer, [entrevista](https://newsletter.pragmaticengineer.com/i/188952833/key-observation-from-mitchell), 25 de febrero de 2026.
-- Herramientas: [Codex](https://learn.chatgpt.com/codex/notifications), [Claude Code](https://code.claude.com/docs/en/agent-view.md), [Superpowers](https://github.com/obra/superpowers), [Factory](https://factory.ai/news/software-factory), [Vibe Kanban](https://vibekanban.com/docs/getting-started), [Conductor](https://www.conductor.build/docs/), [GitHub Agent HQ](https://github.blog/news-insights/company-news/welcome-home-agents/), [Spec Kit](https://github.com/github/spec-kit), [Kiro](https://kiro.dev/docs/steering/), [BMAD](https://github.com/bmad-code-org/BMAD-METHOD).
+- Herramientas: [Codex](https://learn.chatgpt.com/codex/notifications), [Claude Code](https://code.claude.com/docs/en/agent-view.md), [Superpowers](https://github.com/obra/superpowers), [Factory](https://factory.com/news/software-factory), [Vibe Kanban](https://vibekanban.com/docs/getting-started), [Conductor](https://www.conductor.build/docs/), [GitHub Agent HQ](https://github.blog/news-insights/company-news/welcome-home-agents/), [Spec Kit](https://github.com/github/spec-kit), [Kiro](https://kiro.dev/docs/steering/), [BMAD](https://github.com/bmad-code-org/BMAD-METHOD).
 
 ---
 
