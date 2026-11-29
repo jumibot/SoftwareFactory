@@ -362,7 +362,7 @@ def cifras_en_fila(html: str) -> str:
 # Contestar en la página las preguntas abiertas (tarea 475, decisiones 417 y 419): tools/kit_documentos/respuestas.js.
 RESPUESTAS_CSS = "tools/kit_documentos/respuestas.css"
 RESPUESTAS_JS = "tools/kit_documentos/respuestas.js"
-# Comentar un punto de la página con Ctrl+clic, en una página conectada (tarea 475): tools/kit_documentos/comentarios.js.
+# Comentar un punto de la página con Ctrl+Mayús+clic, en una página conectada (tarea 475): tools/kit_documentos/comentarios.js.
 COMENTARIOS_CSS = "tools/kit_documentos/comentarios.css"
 COMENTARIOS_JS = "tools/kit_documentos/comentarios.js"
 # Poner al día la página abierta cuando Claude la regenera, por secciones (tarea 475): tools/kit_documentos/actualizar.js.

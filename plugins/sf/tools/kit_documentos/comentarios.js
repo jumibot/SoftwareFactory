@@ -1,4 +1,4 @@
-/* Comentarios en la página (kit de la SF, tarea 475): en una página conectada, Ctrl+clic (o Cmd+clic) sobre cualquier punto
+/* Comentarios en la página (kit de la SF, tarea 475): en una página conectada, Ctrl+Mayús+clic (o Cmd+Mayús+clic) sobre cualquier punto
  * abre una ventana para escribir un comentario; al enviarlo, llega a Claude por sf_proxy como un mensaje del propietario
  * con el sitio exacto: la sección (título y ancla), el elemento (ficha de pregunta, diagrama, tabla, párrafo…, con su texto
  * corto) y el texto cercano. Escape cierra; Ctrl+Intro envía. Mientras la ventana está abierta, una marca discreta señala
@@ -9,7 +9,7 @@
 (function () {
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
-  const VERSION = '1.3.0', REINTENTO = 5000, MAX = 4000;
+  const VERSION = '1.5.0', REINTENTO = 5000, MAX = 4000;
   const limpio = s => String(s || '').replace(/\s+/g, ' ').trim();
   const corto = (s, n) => { s = limpio(s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
   let meta = {};
@@ -252,13 +252,13 @@
   }
 
   // ── La herramienta «Comentarios» de la columna lateral (decisión 472): «Comentar» sobre el texto seleccionado (también en el
-  // móvil y para quien no use Ctrl+clic), la lista de los comentarios de esta página, enviados y sin enviar, con su sitio
+  // móvil y para quien no use Ctrl+Mayús+clic), la lista de los comentarios de esta página, enviados y sin enviar, con su sitio
   // (se pulsa para ir a él), y el estado de la conexión ──
   const api = window.herramientasDocumento;
   if (api && typeof api.herramienta === 'function') {
     const t = api.herramienta('comentarios', 'Comentarios', 'Comentarios',
-      '<button type="button" class="sf-cm-comentar" disabled title="Selecciona un texto de la página para comentarlo (o Ctrl+clic sobre cualquier punto)">Comentar la selección</button>' +
-      '<p class="sf-cm-tool-ayuda">Selecciona un texto y pulsa «Comentar», o Ctrl+clic sobre cualquier punto de la página.</p>' +
+      '<button type="button" class="sf-cm-comentar" disabled title="Selecciona un texto de la página para comentarlo (o Ctrl+Mayús+clic sobre cualquier punto)">Comentar la selección</button>' +
+      '<p class="sf-cm-tool-ayuda">Selecciona un texto y pulsa «Comentar», o Ctrl+Mayús+clic sobre cualquier punto de la página.</p>' +
       '<ol class="sf-cm-lista" aria-label="Comentarios de esta página"></ol>' +
       '<div class="sf-cm-pie" hidden><p class="sf-cm-deshacer" role="status" aria-live="polite" hidden><span class="sf-cm-deshacer-texto"></span> <button type="button" class="sf-cm-deshacer-b">Deshacer</button></p>' +
       '<button type="button" class="sf-cm-limpiar" title="Quita todos los comentarios de esta lista y de este navegador; no deshace nada en Claude">Limpiar todos</button></div>');
@@ -315,29 +315,47 @@
       const todos = [...enviados, ...pendientes];
       const c = (d.ref && todos.find(x => x.ref === d.ref)) || [...todos].reverse().find(x => !x.respuesta);
       if (!c) return;
-      c.respuesta = d.texto; guardar(); guardarEnviados(); pintarLista();
+      c.respuesta = d.texto; plegado.delete(claveDe(c));   // resuelto: sale plegado
+      guardar(); guardarEnviados(); pintarLista();
     });
     const donde = c => (c.sitio.seccion.titulo ? c.sitio.seccion.titulo + ' › ' : '') + c.sitio.elemento.tipo + (c.sitio.elemento.texto ? ': ' + corto(c.sitio.elemento.texto, 40) : '');
+    // Cada comentario es una tarjeta plegable por su cabecera (estado y texto), como las de las notas: plegada, deja el texto en
+    // una línea; desplegada, su sitio (se pulsa para ir a él) y la respuesta de Claude. Los resueltos (con respuesta de Claude)
+    // salen plegados, también al recargar o al llegar su respuesta; lo que el lector abra o pliegue se recuerda mientras dure la página.
+    const plegado = new Map();   // ref (o ts) → plegada, si el lector la ha tocado
+    const claveDe = c => c.ref || String(c.ts);
     function pintarLista() {
       lista.replaceChildren();
-      const todos = [...pendientes.map(c => ({ c, estado: 'Sin enviar' })), ...enviados.slice().reverse().map(c => ({ c, estado: 'Enviado' }))];
+      const todos = [...pendientes.map(c => ({ c, estado: 'Sin enviar' })), ...enviados.slice().reverse().map(c => ({ c, estado: c.respuesta ? 'Resuelto' : 'Enviado' }))];
       ayuda.hidden = todos.length > 0;
       for (const { c, estado } of todos) {
-        const li = document.createElement('li'), b = document.createElement('button');
+        const li = document.createElement('li'), cab = document.createElement('button'), cuerpo = document.createElement('div');
         li.className = 'sf-cm-fila';
-        b.type = 'button'; b.className = 'sf-cm-item';
-        b.setAttribute('aria-label', estado + ': ' + corto(c.texto, 80) + '. Ir a ' + donde(c));
-        b.innerHTML = '<span class="sf-cm-item-estado"></span><span class="sf-cm-item-texto"></span><span class="sf-cm-item-donde"></span><span class="sf-cm-item-resp"></span>';
-        b.children[0].textContent = estado; b.children[0].classList.add(estado === 'Enviado' ? 'enviado' : 'sin-enviar');
-        b.children[1].textContent = corto(c.texto, 90); b.children[2].textContent = donde(c);
-        b.children[3].textContent = c.respuesta ? 'Claude: ' + c.respuesta : ''; b.children[3].hidden = !c.respuesta;
-        b.addEventListener('click', () => irA(c));
+        const clave = claveDe(c), plegada = plegado.has(clave) ? plegado.get(clave) : !!c.respuesta;
+        li.classList.toggle('plegada', plegada);
+        cab.type = 'button'; cab.className = 'sf-cm-item sf-cm-item-cab';
+        cab.setAttribute('aria-expanded', String(!plegada));
+        cab.title = 'Plegar o desplegar este comentario';
+        cab.innerHTML = '<span class="sf-cm-item-linea"><span class="sf-cm-item-estado"></span><span class="nt-flecha" aria-hidden="true"></span></span><span class="sf-cm-item-texto"></span>';
+        const chip = cab.querySelector('.sf-cm-item-estado');
+        chip.textContent = estado; chip.classList.add(estado === 'Sin enviar' ? 'sin-enviar' : estado === 'Resuelto' ? 'resuelto' : 'enviado');
+        cab.querySelector('.sf-cm-item-texto').textContent = corto(c.texto, 90);
+        cab.addEventListener('click', () => {
+          const v = li.classList.toggle('plegada'); plegado.set(clave, v); cab.setAttribute('aria-expanded', String(!v));
+        });
+        cuerpo.className = 'sf-cm-item-cuerpo';
+        cuerpo.innerHTML = '<button type="button" class="sf-cm-item-donde"></button><span class="sf-cm-item-resp"></span>';
+        const ir = cuerpo.children[0], resp = cuerpo.children[1];
+        ir.textContent = donde(c); ir.title = 'Ir a este punto de la página';
+        ir.setAttribute('aria-label', 'Ir a ' + donde(c));
+        ir.addEventListener('click', () => irA(c));
+        resp.textContent = c.respuesta ? 'Claude: ' + c.respuesta : ''; resp.hidden = !c.respuesta;
         const x = document.createElement('button');
         x.type = 'button'; x.className = 'sf-cm-quitar'; x.textContent = '×';
         x.title = 'Quitar este comentario de la lista (no deshace nada en Claude)';
         x.setAttribute('aria-label', 'Quitar el comentario: ' + corto(c.texto, 60));
         x.addEventListener('click', () => quitar([c]));
-        li.append(b, x); lista.appendChild(li);
+        li.append(cab, cuerpo, x); lista.appendChild(li);
       }
       pie.hidden = todos.length === 0 && deshacerEl.hidden;
       limpiarB.hidden = todos.length === 0;
@@ -370,7 +388,7 @@
   }
 
   document.addEventListener('click', ev => {
-    if (!(ev.ctrlKey || ev.metaKey) || ev.button !== 0) return;
+    if (!(ev.ctrlKey || ev.metaKey) || !ev.shiftKey || ev.button !== 0) return;   // Ctrl+Mayús+clic (Cmd+Mayús+clic)
     if (ev.target.closest('.sf-cm, .sf-barra, .sf-toast, .herramienta, .columna-herramientas, .botones-herramientas, .menu-botones')) return;
     ev.preventDefault(); ev.stopPropagation();
     abrir(ev);

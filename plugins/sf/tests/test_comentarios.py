@@ -1,4 +1,4 @@
-"""Pruebas de los comentarios en la página (tools/kit_documentos/comentarios.js, tarea 475): Ctrl+clic en una página conectada
+"""Pruebas de los comentarios en la página (tools/kit_documentos/comentarios.js, tarea 475): Ctrl+Mayús+clic en una página conectada
 abre una ventana para comentar un punto; al enviarlo llega a Claude por sf_proxy con la sección, el elemento y el texto
 cercano; sin conexión se guarda y se envía al reconectar. Desde el disco no hace nada.
 
@@ -33,7 +33,7 @@ class Generador(unittest.TestCase):
 class Comentar(Navegador):
     def comentar(self, p, texto='Cambia este párrafo.', selector='#p7 .tarjeta-cuerpo p'):
         p.evaluate("document.querySelector('#p7').open = true")
-        p.locator(selector).first.click(modifiers=['Control'])
+        p.locator(selector).first.click(modifiers=['Control', 'Shift'])
         p.wait_for_selector('.sf-cm-ventana', state='visible')
         p.locator('.sf-cm-texto').fill(texto)
 
@@ -56,10 +56,12 @@ class Comentar(Navegador):
         p.evaluate("document.querySelector('#p7').open = true")
         p.locator('#p7 .tarjeta-cuerpo p').first.click()
         self.assertEqual(p.locator('.sf-cm-ventana').count(), 0)
+        p.locator('#p7 .tarjeta-cuerpo p').first.click(modifiers=['Control'])   # Ctrl+clic solo, tampoco: hace falta Mayús
+        self.assertEqual(p.locator('.sf-cm-ventana').count(), 0)
         disco = self.ctx.new_page()
         disco.goto(self.html.as_uri())
         disco.evaluate("document.querySelector('#p7').open = true")
-        disco.locator('#p7 .tarjeta-cuerpo p').first.click(modifiers=['Control'])
+        disco.locator('#p7 .tarjeta-cuerpo p').first.click(modifiers=['Control', 'Shift'])
         self.assertEqual(disco.locator('.sf-cm-ventana').count(), 0)
 
     def test_ctrl_intro_envia_con_el_sitio_exacto(self):
@@ -105,7 +107,7 @@ class PonerseAlDia(Navegador):
         p, _ = self.abrir()
         p.evaluate('window.sinRecargar = true')
         p.evaluate("document.querySelector('#p7').open = true")
-        p.locator('#p7 .tarjeta-cuerpo p').first.click(modifiers=['Control'])
+        p.locator('#p7 .tarjeta-cuerpo p').first.click(modifiers=['Control', 'Shift'])
         p.locator('.sf-cm-texto').fill('Cambia el contexto.')
         p.keyboard.press('Control+Enter')
         self.assertTrue(self.esperar(lambda: any(x['camino'] == '/api/comentarios' for x in self.peticiones())))
@@ -152,7 +154,7 @@ class ConHerramientas(Navegador):
     def comentar(self, p, texto='Cambia esto.'):
         p.wait_for_function('window.sfActualizar && window.sfActualizar.conectada === true')   # ya hizo su primera consulta
         p.evaluate("document.querySelector('#p7').open = true")
-        p.locator('#p7 .tarjeta-cuerpo p').first.click(modifiers=['Control'])
+        p.locator('#p7 .tarjeta-cuerpo p').first.click(modifiers=['Control', 'Shift'])
         p.locator('.sf-cm-texto').fill(texto)
         p.keyboard.press('Control+Enter')
         self.assertTrue(self.esperar(lambda: any(x['camino'] == '/api/comentarios' for x in self.peticiones())))
@@ -314,7 +316,7 @@ class QuitarComentarios(ConHerramientas):
         p.wait_for_selector('.herr-comentarios')
         self.comentar(p, 'Uno.')
         p.wait_for_selector('.sf-cm-ventana', state='detached', timeout=4000)
-        p.locator('#p7 .tarjeta-cuerpo p').first.click(modifiers=['Control'])
+        p.locator('#p7 .tarjeta-cuerpo p').first.click(modifiers=['Control', 'Shift'])
         p.locator('.sf-cm-texto').fill('Dos.')
         p.keyboard.press('Control+Enter')
         p.wait_for_function("document.querySelectorAll('.herr-comentarios .sf-cm-fila').length === 2", timeout=8000)
@@ -340,7 +342,7 @@ class QuitarComentarios(ConHerramientas):
         p.route('**/api/comentarios', lambda ruta: ruta.abort())
         p.wait_for_function('window.sfActualizar && window.sfActualizar.conectada === true')
         p.evaluate("document.querySelector('#p7').open = true")
-        p.locator('#p7 .tarjeta-cuerpo p').first.click(modifiers=['Control'])
+        p.locator('#p7 .tarjeta-cuerpo p').first.click(modifiers=['Control', 'Shift'])
         p.locator('.sf-cm-texto').fill('Para luego.')
         p.locator('.sf-cm-enviar').click()
         p.wait_for_selector('.herr-comentarios .sf-cm-item-estado.sin-enviar')
@@ -352,3 +354,32 @@ class QuitarComentarios(ConHerramientas):
         p.unroute('**/api/comentarios')
         time.sleep(6)   # pasa el reintento (cada 5 s): no hay nada que enviar
         self.assertEqual([x for x in self.peticiones() if x['camino'] == '/api/comentarios'], [])
+
+
+class TarjetasPlegables(ConHerramientas):
+    """Cada comentario de la lista se pliega por su cabecera (teclado y toque); los resueltos salen plegados, también al recargar."""
+
+    def test_se_pliega_por_la_cabecera_y_el_resuelto_sale_plegado_tambien_al_recargar(self):
+        p, _ = self.abrir()
+        p.wait_for_selector('.herr-comentarios')
+        self.comentar(p, 'Primero.')
+        fila, cab = p.locator('.herr-comentarios .sf-cm-fila').first, p.locator('.herr-comentarios .sf-cm-item-cab').first
+        fila.wait_for()
+        self.assertEqual(cab.get_attribute('aria-expanded'), 'true')            # sin resolver, desplegado
+        self.assertTrue(fila.locator('.sf-cm-item-donde').is_visible())
+        cab.focus(); p.keyboard.press('Enter')                                   # con teclado
+        self.assertEqual(cab.get_attribute('aria-expanded'), 'false')
+        self.assertFalse(fila.locator('.sf-cm-item-donde').is_visible())
+        self.assertTrue(fila.locator('.sf-cm-item-texto').is_visible())         # plegado, se sigue viendo su texto
+        cab.click()
+        self.assertEqual(cab.get_attribute('aria-expanded'), 'true')
+        # Llega la respuesta de Claude: resuelto, se pliega solo.
+        self.srv.estado.avisar('Hecho.')
+        p.wait_for_function("(document.querySelector('.herr-comentarios .sf-cm-item-estado') || {}).textContent === 'Resuelto'", timeout=10000)
+        self.assertEqual(p.locator('.herr-comentarios .sf-cm-item-cab').first.get_attribute('aria-expanded'), 'false')
+        p.locator('.herr-comentarios .sf-cm-item-cab').first.click()             # se puede abrir para leer la respuesta
+        self.assertTrue(p.locator('.herr-comentarios .sf-cm-item-resp').first.is_visible())
+        p.reload()
+        p.wait_for_selector('.herr-comentarios .sf-cm-fila')
+        self.assertEqual(p.locator('.herr-comentarios .sf-cm-item-cab').first.get_attribute('aria-expanded'), 'false')
+        self.assertTrue(p.locator('.herr-comentarios .sf-cm-fila').first.evaluate("e => e.classList.contains('plegada')"))
