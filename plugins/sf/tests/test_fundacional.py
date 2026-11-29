@@ -14,6 +14,7 @@ from pathlib import Path
 SKILLS = Path(__file__).resolve().parents[1] / 'skills'
 GENERADOR = SKILLS / 'documento_fundacional' / 'scripts' / 'fundacional_to_html.py'
 INFORME = SKILLS / 'informe_deliberativa' / 'scripts' / 'informe_to_html.py'
+DECISION = SKILLS / 'crear_documentos' / 'scripts' / 'decision_to_html.py'
 RESPALDAR = SKILLS / 'crear_documentos' / 'scripts' / 'respaldar.py'
 
 CABECERA = """---
@@ -156,9 +157,12 @@ class Preguntas(Base):
 
 
 class Perfiles(Base):
-    def test_el_fundacional_no_usa_preguntas(self):
-        e = self.generar(PREGUNTAS, ok=False)
-        self.assertIn('no usa el recurso «::: preguntas»', e)
+    def test_el_fundacional_usa_preguntas(self):
+        self.assertIn('<div class="tarjetas preguntas cols-2">', self.generar(PREGUNTAS))
+
+    def test_un_recurso_fuera_del_perfil_se_detiene(self):
+        e = self.generar("::: fuentes\n\n- X {: #src-X}\n\n:::\n", ok=False, generador=DECISION)
+        self.assertIn('no usa el recurso «::: fuentes»', e)
 
     def test_tipo_por_defecto(self):
         self.assertIn('<title>Prueba · Documento fundacional</title>', self.generar("Texto.\n"))

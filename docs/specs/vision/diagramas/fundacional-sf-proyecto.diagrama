@@ -1,0 +1,41 @@
+objetivo: En el fundacional de la SF, «Cómo trabaja una petición», ver que cada petición se hace aparte y solo entra en develop con la prueba del propietario.
+concepto: Una petición entra en la cola como tarea, la hace un subagente en su rama y el propietario la prueba. Si va bien, se cierra en develop; si no, vuelve al subagente.
+puntos-clave:
+  Toda petición pasa por la cola como tarea. | tarea
+  La hace un subagente en su rama. | sub
+  Nada entra en develop sin la prueba del propietario. | prueba > cerrar
+modulos-clave: tarea, sub, prueba, cerrar
+interconexiones-clave:
+  prueba > sub
+decisiones: prueba
+actores: propietario, principal, subagente
+glosario:
+  cola | la lista de tareas del proyecto
+  subagente | el Claude que hace una tarea en su rama
+  develop | la rama donde entra lo probado
+  principal | el Claude que habla con el propietario y lleva la cola
+  Activar rama | la orden del panel para probar una tarea
+tipo: proceso
+titulo: La vuelta de cada petición
+descripcion: Cada petición se hace aparte, en su rama, y solo entra en develop cuando el propietario la prueba.
+foco: prueba
+nodos:
+  tarea: Anotar la petición en la cola | el principal, como tarea
+  sub: Hacer la tarea en su rama | un subagente, en su worktree
+  prueba: ¿Va bien al probarla? | dec
+  cerrar: Cerrar en develop | squash, con su commit
+exterior:
+  pide > tarea: PIDE | quien=Propietario | persona
+  cerrar > sf: LO APRENDIDO | quien=La_SF | discontinua
+flechas:
+  inicio > tarea
+  tarea > sub | flujo
+  sub > prueba | flujo
+  prueba > cerrar: SÍ | flujo
+  prueba > sub: NO | vuelta
+fichas:
+  tarea: Toda petición o bug va a la cola en cuanto llega, con cola.py. El principal habla con el propietario y lleva la cola.
+  sub: Cada tarea en curso tiene su subagente, que trabaja en su worktree con una rama auxiliar. Varias avanzan a la vez sin pisarse.
+  prueba: El propietario la prueba con Activar rama, que integra develop en la rama de la tarea.
+  cerrar: Cerrar la entra en develop por squash y la sube al remoto, con la revisión de lo que sale.
+  sf: Lo que sirve a todos los proyectos se propone a la SF.

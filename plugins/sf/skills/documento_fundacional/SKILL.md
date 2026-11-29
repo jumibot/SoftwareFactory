@@ -99,12 +99,13 @@ Al **convertir un documento existente** (PDF, HTML, Word), se conserva todo su t
 
 ## Recursos que usa
 
-El catálogo y su sintaxis están en `crear_documentos` («Catálogo de recursos»). El fundacional usa, según su `perfil.json`, tarjetas (con color, icono y plegado), columnas, fichas con buscador y fuentes, además de la portada, los avisos globales, los recuadros, las referencias, las insignias y los esquemas SVG.
+El catálogo y su sintaxis están en `crear_documentos` («Catálogo de recursos»). El fundacional usa, según su `perfil.json`, tarjetas (con color, icono y plegado), columnas, fichas con buscador, preguntas con opciones y fuentes, además de la portada, los avisos globales, los recuadros, las referencias, las insignias y los esquemas SVG.
 
 - **Cabecera:** `antetitulo` con el proyecto, el tipo y la fecha («Proyecto · Documento fundacional · Octubre 2026»), `lema`, `subtitulo`, `version` (arriba a la derecha y al pie, decisión 486) y `estado` (al pie) y, si se comparte, `portada: oscura`. `tipo`, por defecto, «Documento fundacional».
 - **Escenarios** con su código en el título (`### S2 · Conservación domiciliaria {: #S2}`) y las **insignias** `[S2](#S2){: .insignia}` donde se citan; el filtro de las fichas las usa.
 - **Evidencias, fases, puertas e impacto** en tarjetas con sus campos (`Cuándo aporta valor`, `Límite del argumento`, `Qué medir`, `Lectura para el proyecto`, `Motivo`, `Condición para avanzar`, `Indicador`…).
 - **La decisión propuesta** de «Qué debe demostrar», en un recuadro `> [!decision]`.
+- **Las preguntas abiertas**, en `::: preguntas` con su recomendada, cada una en su sitio, junto a la sección que pregunta (decisión 480); «Preguntas» de la barra las reúne, sin sección «Por decidir» que las repita.
 - **El anexo de fichas**, en `::: fichas 2`, con sus insignias de escenario.
 - **Las fuentes**, en `::: fuentes`, con código por tipo (`{: #src-E1}`) y referencias `[[E1]](#src-E1 "Fuente, año"){: .ref}` en la frase que respaldan.
 - **Componentes propios** (por ejemplo, una calculadora de dimensionamiento), en la identidad del proyecto.
