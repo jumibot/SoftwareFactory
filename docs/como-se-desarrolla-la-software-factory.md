@@ -7,7 +7,7 @@ herramientas: recomendadas
 
 Este documento es para quien desarrolla la propia Software Factory (SF): dónde se escribe, qué hay en el repositorio y dónde vive cada pieza, cómo se mejora, se prueba y se publica. Quien solo usa la SF en sus proyectos tiene [Cómo funciona la Software Factory](como-funciona-la-software-factory.html). No contiene reglas: están en la metodología, en la especificación y en las decisiones, y aquí solo se dice dónde buscarlas. Para empezar a trabajar en el repositorio, [el arranque](arranque-claude.md).
 
-**Estado:** 27 de noviembre de 2026, plugin sf 1.9.11.
+**Estado:** 29 de noviembre de 2026, plugin sf 2.0.1.
 
 ## Dónde se escribe la SF
 
@@ -86,7 +86,7 @@ Todas en `tools/`, en Python y sin Claude.
 | `incorporacion.py` | Anota el progreso de una incorporación, paso a paso, en `~/.claude/sf/incorporacion-<carpeta>.json`, fuera del proyecto, para que el panel lo enseñe. |
 | `plugin_sf.py` | La versión del plugin: compara la que corre, la instalada y la publicada (`ver`) y la pone al día (`actualizar`). La usan la incorporación, antes de nada, y `sf:comprobar_instalacion`. |
 | `revision_publica.py` | Revisa lo que sale al publicar: secretos, datos personales y archivos internos en los commits nuevos. La lanzan RELEASE y el push de `develop`. |
-| `indice_decisiones.py` | Regenera el índice de las decisiones; con `--html`, también su `README.html`, que no se versiona. |
+| `indice_decisiones.py` | Regenera el índice de las decisiones: `README.md`, la entrada, y los catálogos `vigentes.md` y `deprecadas.md`; con `--html`, sus `.html`, que no se versionan. También da el nombre de una decisión nueva (`--nombre`) y parte un registro antiguo (`--migrar`). |
 | `kit_documentos/` | La barra y las herramientas de los documentos HTML: buscador, notas, lectura, edición y «Diagramas». |
 
 ### Mods
@@ -126,7 +126,7 @@ Dónde
 
 #### Documentos de la SF {icono=carpeta}
 
-Las decisiones del propietario, una por archivo con su índice; las propuestas aún sin decidir; y los informes, como «Configuración inicial» o «Tipos de tarea».
+Las decisiones del propietario, una por archivo, en un solo formato (regla y porqué), con su índice en dos catálogos, vigentes y deprecadas; las propuestas aún sin decidir; y los informes, como «Configuración inicial» o «Tipos de tarea».
 
 Dónde
 :   `sf/decisiones/`, `sf/propuestas.md` y `sf/informes/`
@@ -181,8 +181,8 @@ Se desarrolla en `develop`; `main` es lo que instalan los proyectos.
 
 1. Cada cambio, en una tarea, con su rama `feature/NN-nombre` desde `develop` (el ciclo, en «Flujo de trabajo en un proyecto» de [Cómo funciona la Software Factory](como-funciona-la-software-factory.html)).
 2. Probar en la rama con el plugin en **modo prueba** (abajo).
-3. Comprobar con `claude plugin validate plugins/sf`, `claude plugin test plugins/sf` y las pruebas de Python de `plugins/sf/tests/`.
-4. Con el OK del propietario, cerrar la tarea: un commit por tarea en `develop`, con sus pasos en el cuerpo y «(N)» al final del título. Cada decisión es un archivo propio, así que dos ramas no chocan al añadirlas; el índice se junta sin choques (`merge=union`).
+3. Comprobar con una sola orden, `python -I -X utf8 plugins/sf/tools/comprobar.py --todo`: detecta los tests (o los lee de `.sf/comprobar.json`), los lanza a la vez y resume; pasa `claude plugin validate`, `claude plugin test` y las pruebas de Python de `plugins/sf/tests/`. Antes de dejar una tarea lista para probar, `--todo --sin-cache`. Las órdenes sueltas, solo para depurar un fallo. Los documentos cambiados se comprueban aparte, con `comprobar_documento.py`.
+4. Con el OK del propietario, cerrar la tarea: un commit por tarea en `develop`, con sus pasos en el cuerpo y «(N)» al final del título. Cada decisión es un archivo propio, así que dos ramas no chocan al añadirlas; los catálogos se juntan sin choques (`merge=union`) y se regeneran.
 5. Publicar con RELEASE, que funciona como en cualquier proyecto («Publicar una versión del proyecto», en «Flujo de trabajo en un proyecto» de [Cómo funciona la Software Factory](como-funciona-la-software-factory.html)). En la SF, la revisión de lo que sale la hace `revision_publica.py` («Revisión antes de publicar: bloquear en público, preguntar en privado, y revisar también al subir develop») y el manifiesto es `plugins/sf/.claude-plugin/plugin.json`.
 6. Actualizar la copia instalada con ACTUALIZAR o REFRESCAR, como cualquier usuario («Actualizar la SF»).
 
@@ -196,7 +196,7 @@ Si cambia una pieza de la SF o la forma de publicarla, se actualizan este docume
 
 ## Decidido y aún sin aplicar
 
-Estas decisiones cambian piezas de este mapa, pero el código de la 1.9.11 aún no las lleva. Hasta que se apliquen, vale lo descrito arriba.
+Estas decisiones cambian piezas de este mapa, pero el código de la 2.0.1 aún no las lleva. Hasta que se apliquen, vale lo descrito arriba.
 
 - **«Finalizar deliberación».** Una deliberativa mostrará ese botón en lugar de Cerrar, con la misma orden («Las deliberativas se cierran con «Finalizar deliberación»»). Hoy se cierra con Cerrar.
 - **Agentes por familia de tarea.** Un agente del plugin por familia, con las reglas del encargo dentro, solo si la especialización aporta («Agentes del plugin por familia de tarea, solo si la especialización aporta»). Está por valorar en su tarea.
