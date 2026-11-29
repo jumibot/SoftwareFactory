@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 502 | 2026-11-29 | [Las tarjetas de un solo color de la SF van en un azul del tema, no en dorado](502-2026-11-29-las-tarjetas-de-un-solo-color-de-la-sf-van-en-un-azul-del-tema-no-en-dorado.md) |
 | 501 | 2026-11-29 | [Las herramientas de lectura de los documentos valen como están](501-2026-11-29-las-herramientas-de-lectura-de-los-documentos-valen-como-estan.md) |
 | 500 | 2026-11-29 | [Las evidencias de la web se quedan como están](500-2026-11-29-las-evidencias-de-la-web-se-quedan-como-estan.md) |
 | 499 | 2026-11-29 | [El fundacional del puesto de mando conserva su nombre](499-2026-11-29-el-fundacional-del-puesto-de-mando-conserva-su-nombre.md) |
