@@ -989,115 +989,6 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 .dg-ajustes .lc-fila { margin: .3rem 0; min-height: 24px; }
 .dg-ajustes label:has(input:disabled) { opacity: .55; cursor: default; }
 </style>
-  <style data-kit="tools/kit_documentos/respuestas.css">
-/* Respuestas de las preguntas de un documento (respuestas.js, tarea 475): elegir una opción, el matiz, la barra de
- * Enviar o Copiar y el estado de cada ficha; desde el disco, solo cómo contestarla. Solo usa las variables del tema; no sale al imprimir. */
-.sf-con-respuestas { padding-bottom: 5.5rem; }
-/* Desde el disco (sf-desde-disco) no se contesta: ni controles ni opciones que se pulsen (decisión 434). */
-.sf-con-respuestas:not(.sf-desde-disco) .pregunta.abierta dt.opcion, .sf-con-respuestas:not(.sf-desde-disco) .pregunta.abierta dd.opcion { cursor: pointer; }
-.pregunta.abierta dt.opcion.sf-marcada, .pregunta.abierta dd.opcion.sf-marcada {
-  border-left: 4px solid var(--tinta-oscura); padding-left: .75rem; background: var(--fondo); }
-.pregunta.abierta dd.opcion.sf-marcada { border-radius: 0 0 6px 0; }
-.sf-elegir, .sf-barra button, .sf-quitar, .sf-contestar { font: inherit; font-size: .8125rem; font-weight: 700; line-height: 1.2; cursor: pointer;
-  border: 1.5px solid var(--primario); border-radius: var(--esquinas, 6px); background: var(--superficie); color: var(--tinta-oscura);
-  padding: .3rem .65rem; }
-.sf-elegir { margin-left: auto; }
-.sf-elegir:hover, .sf-quitar:hover, .sf-contestar:hover, .sf-barra button:not(:disabled):hover {
-  background: var(--fondo); border-color: var(--tinta-oscura); color: var(--tinta-oscura); }
-.sf-elegir[aria-pressed="true"], .sf-elegir[aria-pressed="true"]:hover {
-  background: var(--tinta-oscura); border-color: var(--tinta-oscura); color: var(--superficie); }
-.sf-elegir:focus-visible, .sf-contestar:focus-visible, .sf-barra button:focus-visible, .sf-quitar:focus-visible, .sf-matiz textarea:focus-visible {
-  outline: 3px solid var(--acento); outline-offset: 2px; }
-.sf-matiz { display: block; margin: .9rem 0 .2rem; font-size: .875rem; font-weight: 700; color: var(--texto-suave); }
-.sf-matiz textarea { display: block; box-sizing: border-box; width: 100%; margin-top: .3rem; padding: .5rem .6rem; font: inherit;
-  font-size: .9375rem; font-weight: 400; color: var(--texto); background: var(--superficie); border: 1px solid var(--borde);
-  border-radius: var(--esquinas, 6px); resize: vertical; }
-.sf-pie-ficha { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; margin-top: .5rem; font-size: .8125rem;
-  color: var(--texto-suave); }
-.sf-quitar { border-color: var(--borde); font-weight: 600; }
-.sf-cambiada { color: var(--tinta-oscura); font-weight: 700; }
-/* La marca del estado: la del generador se queda para imprimir; en pantalla, la viva. */
-.pregunta.sf-con-estado > .tarjeta-cabecera > .estado-pregunta:not(.sf-estado) { display: none; }
-.estado-pregunta.sf-estado.elegida { background: var(--superficie); color: var(--tinta-oscura); border: 1.5px solid var(--tinta-oscura); }
-.estado-pregunta.sf-estado.guardada { background: var(--superficie); color: var(--tinta-oscura); border: 1.5px dashed var(--tinta-oscura); }
-.estado-pregunta.sf-estado.en-el-prompt {
-  background: var(--fondo-medio, var(--fondo)); color: var(--tinta-oscura); border: 1.5px solid var(--primario); }
-.estado-pregunta.sf-estado.enviada, .estado-pregunta.sf-estado.en-el-chat { background: var(--primario); color: var(--sobre-primario, #fff); border: 1.5px solid var(--primario); }
-.estado-pregunta.sf-estado.no-entregada { background: var(--superficie); color: var(--error, #b42318); border: 1.5px solid var(--error, #b42318); }
-/* Un punto pendiente (lo de una sección «Pendiente» o «Por decidir»): «Contestar» abre su campo de texto libre. */
-.sf-pendiente { margin: .35rem 0 .7rem; }
-.sf-pendiente-fila { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-.sf-contestar { font-weight: 600; padding: .2rem .6rem; }
-.sf-contestar[aria-expanded="true"] { border-color: var(--borde); }
-.sf-pendiente .sf-matiz { margin-top: .5rem; }
-.sf-pendiente [hidden] { display: none !important; }
-.sf-desde-disco .sf-pendiente { display: none; }
-/* Una opción en su sitio (data-pregunta y data-opcion): «Elegir esta» en su cabecera o al pie; la elegida, marcada allí. */
-.sf-elegir-insitu { margin-left: .75rem; vertical-align: middle; }
-.sf-pie-insitu { display: flex; justify-content: flex-end; margin-top: .5rem; }
-.sf-elegida-insitu { border-left: 4px solid var(--tinta-oscura); padding-left: .75rem; margin-left: -1rem; }
-.sf-caja-insitu { padding-left: .75rem; }
-.sf-caja-insitu { margin: .6rem 0 1rem; }
-.sf-caja-insitu[hidden], .sf-caja-insitu [hidden] { display: none !important; }
-/* La barra fija: el estado, los avisos y los botones. */
-.sf-barra { position: fixed; z-index: 40; left: 50%; bottom: 1rem; transform: translateX(-50%); box-sizing: border-box;
-  width: min(46rem, calc(100vw - 2rem)); display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; padding: .7rem .9rem;
-  background: var(--superficie); color: var(--texto); border: 1.5px solid var(--primario); border-radius: calc(var(--esquinas, 6px) + 4px);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, .18); font-size: .875rem; }
-.sf-barra-texto { flex: 1 1 16rem; min-width: 0; }
-.sf-barra-texto p { margin: 0; }
-.sf-aviso { margin-top: .2rem !important; font-weight: 700; color: var(--tinta-oscura); }
-.sf-barra-botones { display: flex; flex-wrap: wrap; gap: .5rem; }
-.sf-barra .sf-enviar, .sf-barra .sf-enviar:disabled:hover { background: var(--primario); color: var(--sobre-primario, #fff); }
-.sf-barra .sf-enviar:not(:disabled):hover { background: var(--tinta-oscura); border-color: var(--tinta-oscura); color: var(--superficie); }
-.sf-barra button:disabled { opacity: .45; cursor: default; }
-.herramienta .sf-reconectar-icono { display: inline-flex; align-items: center; justify-content: center; margin-left: .35rem; padding: .25rem; line-height: 1;
-  background: var(--superficie); color: var(--error, #b3261e); border: 1px solid var(--error, #b3261e); }
-.herramienta .sf-reconectar-icono[hidden] { display: none; }
-.herramienta .sf-reconectar-icono:hover { background: var(--error, #b3261e); color: var(--superficie); }
-.sf-barra .sf-reconectar, .sf-barra .sf-reconectar:hover { background: var(--superficie); color: var(--error, #b3261e); border-color: var(--error, #b3261e); }
-/* La lista de preguntas: número, nombre corto y estado; pulsarla lleva a la pregunta. */
-.sf-lista-titulo { margin: .9rem 0 .4rem; font-size: .75rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--texto-suave); }
-.sf-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; }
-.sf-lista-seccion { margin: .5rem 0 .1rem; font-size: .6875rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--primario-texto, var(--primario)); }
-.sf-lista-seccion:first-child { margin-top: 0; }
-.sf-lista button.sf-ir { display: grid; grid-template-columns: 1.6rem 1fr auto; align-items: center; gap: .5rem; width: 100%; text-align: left; font-weight: 400;
-  background: var(--superficie); color: var(--texto); border: 1px solid var(--borde); padding: .4rem .5rem; }
-.sf-lista button.sf-ir:hover { background: var(--fondo); border-color: var(--primario); color: var(--texto); }
-.sf-lista button.sf-ir.sf-ir-pendiente { grid-template-columns: 1fr auto; }
-.sf-ir-pendiente .sf-ir-num { display: none; }
-.sf-ir-num { font-weight: 750; color: var(--primario-texto, var(--primario)); font-variant-numeric: tabular-nums; }
-.sf-ir-nombre { font-size: .8125rem; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
-.sf-ir-estado { font-size: .6875rem; white-space: nowrap; }
-.estado-pregunta.sf-estado.abierta { background: var(--superficie); color: var(--texto-suave); border: 1.5px dashed var(--texto-suave); }
-.estado-pregunta.sf-estado.decidida, .estado-pregunta.sf-estado.separada { background: var(--fondo-medio, var(--fondo)); color: var(--texto-suave); border: 1.5px solid var(--borde); }
-@keyframes sf-destello { from { box-shadow: 0 0 0 4px var(--acento, var(--primario)); } to { box-shadow: 0 0 0 4px transparent; } }
-.pregunta.sf-destello, .sf-destello { animation: sf-destello 1.6s ease-out; }
-@media (prefers-reduced-motion: reduce) { .pregunta.sf-destello, .sf-destello { animation: none; outline: 3px solid var(--acento, var(--primario)); } }
-/* «Enviar todas» en la cabecera de la herramienta, a la izquierda del botón de plegar. */
-.herramienta .herr-acciones { align-items: center; }
-.herramienta .herr-acciones .sf-enviar-cab { padding: .3rem .65rem; font-size: .75rem; line-height: 1.2; white-space: nowrap; background: var(--primario); color: var(--sobre-primario, #fff); border: 1.5px solid var(--primario); }
-.herramienta .herr-acciones .sf-enviar-cab:disabled { opacity: .45; cursor: default; }
-.herramienta .herr-acciones .sf-enviar-cab:not(:disabled):hover { background: var(--tinta-oscura); border-color: var(--tinta-oscura); color: var(--superficie); }
-.herr-respuestas .herr-cabecera { flex-wrap: nowrap; }
-.herr-respuestas .herr-titulo { white-space: nowrap; }
-.herramienta .herr-acciones .sf-enviar-cab[hidden] { display: none; }
-/* Dentro de la herramienta «Respuestas» (columna lateral o panel de pantalla pequeña): sin flotar sobre el texto (decisión 458). */
-.herramienta .sf-barra.sf-en-herramienta { position: static; transform: none; width: auto; max-width: none; padding: 0; border: 0;
-  border-radius: 0; box-shadow: none; background: transparent; }
-body.sf-con-respuestas.sf-barra-dentro { padding-bottom: 0; }
-@media (max-width: 600px) {
-  .sf-barra { bottom: 0; width: 100vw; border-radius: 0; border-width: 1.5px 0 0; }
-  .sf-barra-botones, .sf-barra-botones button { flex: 1 1 auto; }
-}
-@media print {
-  .sf-barra, .sf-toast, .sf-elegir, .sf-pendiente, .sf-caja-insitu, .sf-pie-insitu, .sf-matiz, .sf-pie-ficha, .estado-pregunta.sf-estado { display: none !important; }
-  .pregunta.sf-con-estado > .tarjeta-cabecera > .estado-pregunta:not(.sf-estado) { display: inline-block; }
-  .sf-elegida-insitu { border-left: 0; padding-left: 0; margin-left: 0; }
-  .pregunta.abierta dt.opcion.sf-marcada, .pregunta.abierta dd.opcion.sf-marcada { border-left: 0; padding-left: 0; background: none; }
-  .sf-con-respuestas { padding-bottom: 0; }
-}
-</style>
   <style data-kit="tools/kit_documentos/comentarios.css">
 /* Comentarios en la página (comentarios.js, tarea 475): la ventana para comentar con Ctrl+Mayús+clic, la marca del punto y la
  * pastilla de los comentarios sin enviar. Mismo diseño que los avisos del centro. Solo usa las variables del tema; no sale al imprimir. */
@@ -1268,8 +1159,8 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </head>
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
-<header class="portada oscura"><div class="portada-dentro"><p class="portada-estado">Versión 1.2 · 29/11/2026</p><p class="marca"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDggNjAiIHdpZHRoPSIxMDgiIGhlaWdodD0iNjAiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iU29mdHdhcmUgRmFjdG9yeSIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj4KPHJlY3QgeD0iMTIuMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTguMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIxOC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2YyZjJmMCIvPgo8cmVjdCB4PSIxMi4wIiB5PSIxMi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTguMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTIuMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjJmMmYwIi8+CjxyZWN0IHg9IjAuMCIgeT0iNDIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIzNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTIuMCIgeT0iMzYuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMzAuMCIgeT0iNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIzNi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0Mi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0OC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI1NC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3OC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI4NC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5MC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5Ni4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIxMDIuMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iMzAuMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjM2LjAiIHk9IjEyLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIxMi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzguMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjMwLjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iNi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjM2LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0Mi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNDguMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjU0LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIzMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzguMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9Ijg0LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5MC4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iOTYuMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjU0LjAiIHk9IjM2LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIzNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzIuMCIgeT0iMzYuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9Ijc4LjAiIHk9IjM2LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIzMC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iMzYuMCIgeT0iNDguMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjQyLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0OC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNTQuMCIgeT0iNDguMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjYwLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iNi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjcyLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3OC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPC9zdmc+Cg==" alt="" width="72" height="40">Software Factory · Informe de investigación · Noviembre 2026</p><p class="tipo-doc portada-tarea">Tarea 516</p><h1 class="titular">Atención en tiempo real a las páginas<span class="lema">Comentas y la página se queda muda minutos;<br>que cuente en qué va, cuánto falta, y que el cambio llegue antes.</span></h1><p class="subtitulo">Qué pasa hoy entre enviar un comentario desde una página y verla cambiada, dónde se espera a ciegas y qué mejorar en el kit, el mod, la orquestación y las skills.</p></div></header>
-<nav class="menu" aria-label="Secciones del documento"><div class="menu-dentro"><a href="#resumen">Resumen</a><a href="#camino">Camino</a><a href="#fallos">Fallos</a><a href="#mejoras">Mejoras</a><a href="#decidido">Decidido</a><a href="#por-decidir">Por decidir</a><a href="#piezas">Por pieza</a><a href="#separar">Separar</a><a href="#tareas">Tareas</a><a href="#anexo">Anexo</a><span class="menu-botones"><button type="button" class="plegar">Plegar todo</button><button type="button" class="imprimir" onclick="window.print()">Imprimir / PDF</button></span></div></nav>
+<header class="portada oscura"><div class="portada-dentro"><p class="portada-estado">Versión 1.3 · 29/11/2026</p><p class="marca"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDggNjAiIHdpZHRoPSIxMDgiIGhlaWdodD0iNjAiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iU29mdHdhcmUgRmFjdG9yeSIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj4KPHJlY3QgeD0iMTIuMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTguMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIxOC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2YyZjJmMCIvPgo8cmVjdCB4PSIxMi4wIiB5PSIxMi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTguMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTIuMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjJmMmYwIi8+CjxyZWN0IHg9IjAuMCIgeT0iNDIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIzNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTIuMCIgeT0iMzYuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMzAuMCIgeT0iNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIzNi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0Mi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0OC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI1NC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3OC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI4NC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5MC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5Ni4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIxMDIuMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iMzAuMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjM2LjAiIHk9IjEyLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIxMi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzguMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjMwLjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iNi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjM2LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0Mi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNDguMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjU0LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIzMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzguMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9Ijg0LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5MC4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iOTYuMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjU0LjAiIHk9IjM2LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIzNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzIuMCIgeT0iMzYuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9Ijc4LjAiIHk9IjM2LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIzMC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iMzYuMCIgeT0iNDguMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjQyLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0OC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNTQuMCIgeT0iNDguMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjYwLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iNi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjcyLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3OC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPC9zdmc+Cg==" alt="" width="72" height="40">Software Factory · Informe de investigación · Noviembre 2026</p><p class="tipo-doc portada-tarea">Tarea 516</p><h1 class="titular">Atención en tiempo real a las páginas<span class="lema">Comentas y la página se queda muda minutos;<br>que cuente en qué va, cuánto falta, y que el cambio llegue antes.</span></h1><p class="subtitulo">Qué pasa hoy entre enviar un comentario desde una página y verla cambiada, dónde se espera a ciegas y qué mejorar en el kit, el mod, la orquestación y las skills.</p></div></header>
+<nav class="menu" aria-label="Secciones del documento"><div class="menu-dentro"><a href="#resumen">Resumen</a><a href="#camino">Camino</a><a href="#fallos">Fallos</a><a href="#mejoras">Mejoras</a><a href="#decidido">Decidido</a><a href="#piezas">Por pieza</a><a href="#separar">Separar</a><a href="#tareas">Tareas</a><a href="#anexo">Anexo</a><span class="menu-botones"><button type="button" class="plegar">Plegar todo</button><button type="button" class="imprimir" onclick="window.print()">Imprimir / PDF</button></span></div></nav>
 <div class="hoja">
   <main id="contenido" tabindex="-1"><details class="seccion" id="resumen" open><summary class="seccion-titulo"><span class="etiqueta">01 / Resumen</span><h2>Lo que falla y lo que se propone</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Hoy, entre enviar un comentario y ver la página cambiada pasan de uno a diez minutos, y la página solo dice «Claude está con ello…» al principio. Peor: en cuanto el principal contesta con su aviso corto y acaba su turno, la página da el comentario por «Resuelto» y dice «Claude ha terminado», cuando el subagente aún no ha empezado. Lo lento no es regenerar (menos de un segundo) sino arrancar el subagente y lo que hace antes de regenerar.</p>
 <div class="metricas"><p class="metrica"><strong>0,6 s</strong>
@@ -1278,7 +1169,7 @@ regenerar el HTML de un informe</p>
 comprobar_documento.py con diagramas</p>
 <p class="metrica"><strong>1–10 min</strong>
 del comentario a la página cambiada</p></div>
-<p>Se propone que la tarjeta del comentario cuente sus estados (recibido, en cola, en ello, cambiando, regenerando, comprobando, hecho) con un reloj; que el mod deduzca lo que hace el subagente de sus propias herramientas, sin depender de que nadie se acuerde; que el aviso diga cuánto tardará; que los cambios pequeños vayan a un encargo rápido; que se regenere antes de comprobar; y que la página abierta desde una copia del panel se ponga al día igual. El propietario ha decidido cinco de las seis preguntas (decisiones 503 a 507), todas con la opción recomendada; queda abierta la <a href="#p1">pregunta 1</a>, quién cuenta a la página lo que hace el subagente. Falta aplicarlo: <a href="#tareas">las tareas</a> lo recogen, pieza por pieza. <a class="salto" href="#decidido">Ver lo decidido</a></p></div></details><details class="seccion" id="camino"><summary class="seccion-titulo"><span class="etiqueta">02 / El camino</span><h2>Del comentario a la página cambiada, tramo a tramo</h2></summary><div class="seccion-cuerpo"><p class="entradilla">El camino tiene siete tramos y cuatro actores: la página (el kit), el mod con sf_proxy, el agente principal y el subagente de la tarea del documento. Los tramos con borde discontinuo son los que el propietario espera sin que la página le diga nada cierto.</p>
+<p>Se propone que la tarjeta del comentario cuente sus estados (recibido, en cola, en ello, cambiando, regenerando, comprobando, hecho) con un reloj; que el mod deduzca lo que hace el subagente de sus propias herramientas, sin depender de que nadie se acuerde; que el aviso diga cuánto tardará; que los cambios pequeños vayan a un encargo rápido; que se regenere antes de comprobar; y que la página abierta desde una copia del panel se ponga al día igual. El propietario ha decidido las seis preguntas (decisiones 503 a 507 y 510), todas con la opción recomendada, también la <a href="#p1">pregunta 1</a>: el mod deduce lo que hace el subagente. No queda ninguna abierta. Falta aplicarlo: <a href="#tareas">las tareas</a> lo recogen, pieza por pieza. <a class="salto" href="#decidido">Ver lo decidido</a></p></div></details><details class="seccion" id="camino"><summary class="seccion-titulo"><span class="etiqueta">02 / El camino</span><h2>Del comentario a la página cambiada, tramo a tramo</h2></summary><div class="seccion-cuerpo"><p class="entradilla">El camino tiene siete tramos y cuatro actores: la página (el kit), el mod con sf_proxy, el agente principal y el subagente de la tarea del documento. Los tramos con borde discontinuo son los que el propietario espera sin que la página le diga nada cierto.</p>
 <figure class="vertical">
 <svg viewBox="0 0 560 560" width="100%" role="img" aria-label="Los siete tramos del camino de un comentario: enviar, esperar al principal, encargar, arrancar el subagente, cambiar el documento, regenerar y comprobar, y ponerse al día la página; esperar al principal, arrancar el subagente y cambiar el documento se esperan a ciegas" style="font-family:var(--fuente-texto);display:block">
 <rect x="10" y="10" width="400" height="62" rx="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="1.5"/>
@@ -1461,20 +1352,22 @@ del comentario a la página cambiada</p></div>
 </tbody>
 </table>
 <div class="tarjetas preguntas cols-1">
-<article class="tarjeta con-cabecera pregunta abierta" data-recomendada="A" id="p1">
+<article class="tarjeta con-cabecera pregunta decidida" data-elegida="A" data-recomendada="A" id="p1">
 <div class="tarjeta-cabecera">
-<h3 class="tarjeta-titulo">1 · Quién cuenta a la página lo que hace el subagente</h3><span class="estado-pregunta abierta">Abierta</span></div>
+<h3 class="tarjeta-titulo">1 · Quién cuenta a la página lo que hace el subagente</h3><span class="estado-pregunta decidida">Decidida · A</span></div>
 <div class="tarjeta-cuerpo">
 <p>Hoy el subagente no puede hablar con la página: la herramienta de páginas es solo del principal, y la página no sabe nada entre el aviso del principal y la regeneración, que pueden ser minutos.</p>
 <dl>
-<dt class="opcion recomendada">Opción A<span class="marca-opcion recomendada">Recomendada</span></dt>
-<dd class="opcion recomendada">El mod lo deduce: cuando un subagente edita el .md de una página abierta, lanza su generador o su comprobación, la tarjeta pasa a «cambiando», «regenerando» o «comprobando».</dd>
-<dt class="opcion">Opción B</dt>
-<dd class="opcion">Una herramienta de estado para los subagentes, que solo cambia el estado de la tarjeta (amplía la regla de que solo el principal usa la de páginas).</dd>
-<dt class="opcion">Opción C</dt>
-<dd class="opcion">El subagente escribe un archivo de estado junto al documento, y sf_proxy lo lee.</dd>
+<dt class="opcion recomendada elegida">Opción A<span class="marca-opcion recomendada">Recomendada</span><span class="marca-opcion elegida">Elegida</span></dt>
+<dd class="opcion recomendada elegida">El mod lo deduce: cuando un subagente edita el .md de una página abierta, lanza su generador o su comprobación, la tarjeta pasa a «cambiando», «regenerando» o «comprobando».</dd>
+<dt class="opcion descartada">Opción B</dt>
+<dd class="opcion descartada">Una herramienta de estado para los subagentes, que solo cambia el estado de la tarjeta (amplía la regla de que solo el principal usa la de páginas).</dd>
+<dt class="opcion descartada">Opción C</dt>
+<dd class="opcion descartada">El subagente escribe un archivo de estado junto al documento, y sf_proxy lo lee.</dd>
 <dt class="recomendacion">Recomendación</dt>
 <dd class="recomendacion"><strong>A.</strong> No depende de que nadie se acuerde y no cambia quién habla con la página.</dd>
+<dt class="decision">Decisión</dt>
+<dd class="decision"><strong>A</strong> El mod lo deduce de las herramientas del subagente (decisión 510).</dd>
 </dl>
 </div>
 </article>
@@ -1615,7 +1508,7 @@ del comentario a la página cambiada</p></div>
 </dl>
 </div>
 </article>
-</div></div></details><details class="seccion" id="decidido"><summary class="seccion-titulo"><span class="etiqueta">05 / Decidido</span><h2>Las cinco respuestas del propietario</h2></summary><div class="seccion-cuerpo"><table>
+</div></div></details><details class="seccion" id="decidido"><summary class="seccion-titulo"><span class="etiqueta">05 / Decidido</span><h2>Las seis respuestas del propietario</h2></summary><div class="seccion-cuerpo"><table>
 <thead>
 <tr>
 <th class="corta">Nº</th>
@@ -1624,6 +1517,11 @@ del comentario a la página cambiada</p></div>
 </tr>
 </thead>
 <tbody>
+<tr>
+<td class="corta" data-label="Nº">510</td>
+<td data-label="Decisión">El mod deduce lo que hace el subagente para contárselo a la página</td>
+<td data-label="Qué fija aquí"><a href="#p1">Pregunta 1</a>: «cambiando», «regenerando» y «comprobando» salen de sus herramientas; sin herramienta nueva para subagentes</td>
+</tr>
 <tr>
 <td class="corta" data-label="Nº">503</td>
 <td data-label="Decisión">El aviso de Claude a una página lleva un rango de tiempo según el tamaño del cambio</td>
@@ -1650,7 +1548,7 @@ del comentario a la página cambiada</p></div>
 <td data-label="Qué fija aquí"><a href="#p6">Pregunta 6</a>: cambiar lo que sirve sf_proxy; el aviso de copia, como red</td>
 </tr>
 </tbody>
-</table></div></details><details class="seccion pendientes" id="por-decidir"><summary class="seccion-titulo"><span class="etiqueta">06 / Por decidir</span><h2>Lo que sigue abierto</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Queda una pregunta, junto a su punto de <a href="#m-estados">estados en la tarjeta</a>: la <a href="#p1">pregunta 1</a>, quién cuenta a la página lo que hace el subagente. Mientras no se decida, la tarea del mod no puede empezar por ese tramo; el resto de las tareas, sí.</p></div></details><details class="seccion" id="piezas"><summary class="seccion-titulo"><span class="etiqueta">07 / Por pieza</span><h2>Qué cambia en cada parte de la SF</h2></summary><div class="seccion-cuerpo"><table>
+</table></div></details><details class="seccion" id="piezas"><summary class="seccion-titulo"><span class="etiqueta">06 / Por pieza</span><h2>Qué cambia en cada parte de la SF</h2></summary><div class="seccion-cuerpo"><table>
 <thead>
 <tr>
 <th>Pieza</th>
@@ -1679,7 +1577,7 @@ del comentario a la página cambiada</p></div>
 <td data-label="Qué cambia">En cada vuelta pedida desde una página: regenerar antes de comprobar; el encargo mínimo del cambio rápido</td>
 </tr>
 </tbody>
-</table></div></details><details class="seccion" id="separar"><summary class="seccion-titulo"><span class="etiqueta">08 / Separar</span><h2>Lo que toca a otra tarea</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Las tres primeras decisiones tocan la orquestación y coinciden con el que ya prepara la tarea «Que lo que pide un comentario de una página se resuelva en el momento» (502), en cola: el mismo punto de los mensajes desde una página. Conviene hacerlo de una vez.</p>
+</table></div></details><details class="seccion" id="separar"><summary class="seccion-titulo"><span class="etiqueta">07 / Separar</span><h2>Lo que toca a otra tarea</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Las tres primeras decisiones tocan la orquestación y coinciden con el que ya prepara la tarea «Que lo que pide un comentario de una página se resuelva en el momento» (502), en cola: el mismo punto de los mensajes desde una página. Conviene hacerlo de una vez.</p>
 <div class="tarjetas cols-1">
 <article class="tarjeta">
 <h3 id="a-502">1 · A la tarea de resolver los comentarios en el momento</h3>
@@ -1688,7 +1586,7 @@ del comentario a la página cambiada</p></div>
 <dd>Las decisiones de las preguntas <a href="#p2">2</a>, <a href="#p3">3</a> y <a href="#p4">4</a> (503, 504 y 505), como pasos de esa tarea, que ya puede aplicarlas.</dd>
 </dl>
 </article>
-</div></div></details><details class="seccion" id="tareas"><summary class="seccion-titulo"><span class="etiqueta">09 / Tareas</span><h2>Las tareas que salen</h2></summary><div class="seccion-cuerpo"><table>
+</div></div></details><details class="seccion" id="tareas"><summary class="seccion-titulo"><span class="etiqueta">08 / Tareas</span><h2>Las tareas que salen</h2></summary><div class="seccion-cuerpo"><table>
 <thead>
 <tr>
 <th>Tarea</th>
@@ -1720,7 +1618,7 @@ del comentario a la página cambiada</p></div>
 <td data-label="Tarea">Que el mod cuente a la página lo que hace el subagente</td>
 <td data-label="Tipo">implementar</td>
 <td data-label="Pieza">mod</td>
-<td data-label="Qué hace">Según la <a href="#p1">pregunta 1</a>, cuando se decida: deducir «cambiando», «regenerando» y «comprobando»; no mandar «ha acabado» al acabar el turno del principal si un subagente tiene el encargo.</td>
+<td data-label="Qué hace">Decisión 510 (<a href="#p1">pregunta 1</a>): deducir «cambiando», «regenerando» y «comprobando»; no mandar «ha acabado» al acabar el turno del principal si un subagente tiene el encargo.</td>
 </tr>
 <tr>
 <td data-label="Tarea">Que la página abierta desde una copia llegue al archivo que se regenera</td>
@@ -1747,9 +1645,9 @@ del comentario a la página cambiada</p></div>
 <td data-label="Qué hace">Ya existe; añade el paso «Reflejar» con el texto del anexo, cuando estén hechas las anteriores.</td>
 </tr>
 </tbody>
-</table></div></details><details class="seccion" id="anexo"><summary class="seccion-titulo"><span class="etiqueta">10 / Anexo</span><h2>Texto propuesto para «Cómo funciona la Software Factory»</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Para «Documentos del proyecto», como tarjeta nueva, una vez hechas las tareas del kit, el mod y la copia (lo escribe su tarea «Actualizar…», con el OK del propietario):</p>
+</table></div></details><details class="seccion" id="anexo"><summary class="seccion-titulo"><span class="etiqueta">09 / Anexo</span><h2>Texto propuesto para «Cómo funciona la Software Factory»</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Para «Documentos del proyecto», como tarjeta nueva, una vez hechas las tareas del kit, el mod y la copia (lo escribe su tarea «Actualizar…», con el OK del propietario):</p>
 <aside class="recuadro"><p class="recuadro-etiqueta">Páginas que contestan en el momento</p><p>Un comentario o unas respuestas enviados desde una página abierta por sf_proxy llegan al chat como mensaje tuyo. La tarjeta del comentario cuenta en qué va, con un reloj: recibido, en cola si Claude está con otra cosa, en ello (con lo que Claude calcula que tardará), cambiando el documento, regenerando o comprobando, y hecho. Los pasos del subagente los deduce el mod de lo que hace, sin que nadie tenga que avisar. La página se pone al día sola en cuanto el documento se regenera, también si la abriste desde el panel, y destaca lo cambiado.</p></aside></div></details></main>
-  <footer class="pie"><p>SoftwareFactory · Informe de investigación · Versión 1.2 · 29/11/2026 · Cinco decididas, una abierta · Tarea 516</p><p>Informe de la tarea «Mejorar la atención en tiempo real a los documentos interactivos» (516). Parte del código de hooks/proxy.ts, register.tsx, avisos.ts, documentos.ts y cola.ts del mod, de tools/sf_proxy.py, del kit (comentarios.js, respuestas.js, actualizar.js), de las skills crear_documentos, informe_deliberativa y orquestación, de las decisiones sobre las páginas conectadas y de dos medidas hechas aquí. Espera la decisión del propietario de la Software Factory.</p><p class="procedencia">Generado el 29/11/2026 12:36 · fuente Atención en tiempo real a las páginas.md · huella 584ebe586769 · commit 724b514 (con cambios sin commit) · estilo v6</p></footer>
+  <footer class="pie"><p>SoftwareFactory · Informe de investigación · Versión 1.3 · 29/11/2026 · Seis decididas · Tarea 516</p><p>Informe de la tarea «Mejorar la atención en tiempo real a los documentos interactivos» (516). Parte del código de hooks/proxy.ts, register.tsx, avisos.ts, documentos.ts y cola.ts del mod, de tools/sf_proxy.py, del kit (comentarios.js, respuestas.js, actualizar.js), de las skills crear_documentos, informe_deliberativa y orquestación, de las decisiones sobre las páginas conectadas y de dos medidas hechas aquí. Espera la decisión del propietario de la Software Factory.</p><p class="procedencia">Generado el 29/11/2026 12:49 · fuente Atención en tiempo real a las páginas.md · huella d06a8fbbdb0f · commit a2fd503 (con cambios sin commit) · estilo v6</p></footer>
 </div>
 <script data-kit="skills/crear_documentos/assets/plegado.js">
 /* Secciones y tarjetas plegables de los documentos del generador común (skill crear_documentos).
@@ -3900,7 +3798,7 @@ del comentario a la página cambiada</p></div>
   window.sfActualizar = { VERSION, trabajo, piezas, planear, cambios, aplicar: ejecutar, ofrecer, aviso, irA, get porVer() { return porVer.length; }, get conectada() { return conectada; }, get pendiente() { return pendiente; } };
 })();
 </script>
-<script type="application/json" id="sf-documento">{"titulo": "Atención en tiempo real a las páginas", "tipo": "Informe de investigación", "version": "1.2", "tarea": "516", "fuente": "Atención en tiempo real a las páginas.md", "huella": "584ebe586769", "skill": "informe_deliberativa", "alResponder": ""}</script>
+<script type="application/json" id="sf-documento">{"titulo": "Atención en tiempo real a las páginas", "tipo": "Informe de investigación", "version": "1.3", "tarea": "516", "fuente": "Atención en tiempo real a las páginas.md", "huella": "d06a8fbbdb0f", "skill": "informe_deliberativa", "alResponder": ""}</script>
 <script data-kit="tools/kit_documentos/comentarios.js">
 /* Comentarios en la página (kit de la SF, tarea 475): en una página conectada, Ctrl+Mayús+clic (o Cmd+Mayús+clic) sobre cualquier punto
  * abre una ventana para escribir un comentario; al enviarlo, llega a Claude por sf_proxy como un mensaje del propietario
@@ -4312,630 +4210,6 @@ del comentario a la página cambiada</p></div>
   pintarPendientes();
   if (pendientes.length) temporizador = setTimeout(vaciar, 1500);
   window.comentariosDocumento = { VERSION, abrir, enviar: vaciar, mensaje, get pendientes() { return pendientes; } };
-})();
-</script>
-<script data-kit="tools/kit_documentos/respuestas.js">
-/* Respuestas de las preguntas de un documento (kit de la SF, tarea 475; decisiones 416, 417, 419 y 434).
- * Lo pone el generador común (crear_documentos) en los documentos con alguna pregunta abierta («::: preguntas»), con
- * los datos del documento en el bloque JSON #sf-documento (título, tipo, versión, tarea, fuente, huella, skill).
- * · Cada pregunta abierta se contesta eligiendo una opción (su botón «Elegir», o pulsando la opción) y, si hace
- *   falta, un matiz. Lo elegido es un borrador del navegador (localStorage, por la ruta de la página sin el token):
- *   sigue ahí al abrirla otra vez. Una pregunta que el documento ya da por decidida o separada lo olvida.
- * · Abierta por la SF (sf_proxy pone window.SF con el token), la barra fija lleva «Enviar todas»:
- *   manda todo lo elegido sin enviar en una sola petición numerada (POST api/respuestas, con el mensaje en «texto»),
- *   que llega al chat como mensaje del propietario. Lo ya enviado y sin cambios no se manda otra vez; lo cambiado
- *   sí, y prevalece lo último. Sin sesión, se queda «Guardada aquí» y se reintenta cada 10 s.
- * · «Copiar las respuestas», con el mismo texto, para pegarlo en el chat si la sesión ya no la atiende.
- * · Abierta desde el disco, sin SF, se lee igual pero no se contesta: una página conectada solo se conecta por sf_proxy
- *   (decisión 434). Las fichas no llevan controles, y la barra dice «Para contestar, ábrela desde Claude».
- * · El estado de cada ficha: Sin contestar, Pendiente envío, Enviada (también cuando ya está en el chat: se dice igual), Escrita en tu prompt, No entregada, Guardada aquí.
- * · Conectada, pregunta a sf_proxy cada pocos segundos (GET sf/estado) y se pone al día en su sitio: el acuse de cada
- *   envío, los avisos de Claude y, si el archivo se ha regenerado, la versión nueva: las preguntas que esta ya da por
- *   decididas o separadas se cambian en su sitio, y se ofrece recargar con el aviso del centro («Recargar» o «Más tarde»,
- *   que deja la marca «Versión nueva» junto al led), igual que cuando Claude vuelve a abrir la página. No se aplica sola
- *   (decisiones 419 y 462).
- * · Lo pendiente: cada punto de una sección de pendientes (la clase «pendientes» que pone el generador a «Pendiente»,
- *   «Por decidir»…: cada ### o, sin ###, cada elemento de sus listas) es una pregunta más, de texto libre: sale en
- *   «Preguntas», se contesta con «Contestar» junto al punto y viaja en el mismo mensaje.
- * · Elegir en su sitio: un bloque con data-pregunta y data-opcion (un ejemplo, una vista, una tarjeta con
- *   «pregunta=p7 opcion=A») es una opción de esa pregunta: lleva «Elegir esta» en su cabecera, queda marcado al
- *   elegirlo y el matiz va junto a él. Lo elegido es lo mismo que en la ficha de la pregunta, si la hay; si no la
- *   hay, la pregunta sale igual en «Preguntas», con el nombre de data-titulo o de su sección.
- * No sale al imprimir ni en la copia que guarda «Guardar» de las herramientas. Sin JavaScript, el documento se lee igual. */
-(function () {
-  const VERSION = '1.14.0';
-  let tarjetas = [...document.querySelectorAll('.tarjeta.pregunta')];
-  const abiertas = tarjetas.filter(t => t.classList.contains('abierta'));
-  // Los puntos de las secciones de pendientes: cada ### (o su subsección plegable) o, sin ###, cada elemento de sus listas.
-  function puntosDe(raiz) {
-    const secciones = raiz.matches && raiz.matches('.seccion.pendientes') ? [raiz] : [...raiz.querySelectorAll('.seccion.pendientes')];
-    return secciones.flatMap(s => {
-      const c = s.querySelector(':scope > .seccion-cuerpo') || s;
-      const subs = [...c.querySelectorAll(':scope > h3, :scope > details.subseccion')];
-      return subs.length ? subs : [...c.querySelectorAll(':scope > ul > li, :scope > ol > li')];
-    });
-  }
-  const puntos = puntosDe(document);
-  // Las opciones en su sitio: fuera de las fichas de pregunta, cualquier bloque con data-pregunta y data-opcion.
-  const insituDe = raiz => [...raiz.querySelectorAll('[data-pregunta][data-opcion]')].concat(raiz.matches && raiz.matches('[data-pregunta][data-opcion]') ? [raiz] : [])
-    .filter(e => !e.closest('.tarjeta.pregunta'));
-  const insitu = insituDe(document);
-  if (!abiertas.length && !puntos.length && !insitu.length) return;
-  const meta = (() => { try { return JSON.parse(document.getElementById('sf-documento').textContent) || {}; } catch (_) { return {}; } })();
-  const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
-  const CLAVE = 'sf-respuestas:' + (SF ? SF.ruta : location.pathname);
-  const REINTENTO = 10000, CONSULTA = 4000, RECONEXION = 5000;
-  const ESTADOS = { elegida: 'Pendiente envío', enviada: 'Enviada', 'en-el-chat': 'Enviada', 'en-el-prompt': 'Escrita en tu prompt',
-    'no-entregada': 'No entregada', guardada: 'Guardada aquí' };
-  const leer = () => { try { const v = JSON.parse(localStorage.getItem(CLAVE)); return v && typeof v === 'object' && v.preguntas ? v : null; } catch (_) { return null; } };
-  const borrador = leer() || { v: 1, preguntas: {} };
-  const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(borrador)); } catch (_) {} };
-  const marcaToken = SF ? SF.token.slice(0, 8) : '';
-
-  // En la copia guardada por las herramientas, sin nada de esto ni la conexión de sf_proxy.
-  (window.alCopiarDocumento = window.alCopiarDocumento || []).push(c => {
-    c.querySelectorAll('.sf-resp, #sf-conexion').forEach(x => x.remove());
-    c.querySelectorAll('.sf-marcada').forEach(x => x.classList.remove('sf-marcada'));
-    c.querySelectorAll('.sf-con-estado').forEach(x => x.classList.remove('sf-con-estado'));
-    c.querySelectorAll('.sf-destello').forEach(x => x.classList.remove('sf-destello'));
-    c.querySelectorAll('.sf-elegida-insitu, .sf-elegida-fin').forEach(x => x.classList.remove('sf-elegida-insitu', 'sf-elegida-fin'));
-    const b = c.querySelector('body');
-    if (b) { b.classList.remove('sf-con-respuestas', 'sf-desde-disco'); if (!b.classList.length) b.removeAttribute('class'); }
-  });
-
-  // Lo de cada pregunta: su clave (el id o el título), su número (el «(N)» del título), su nombre y sus opciones.
-  let led = null, listaEl = null, cabAcciones = null, recargaMarca = null;  // el led y la lista de la herramienta «Respuestas» (colocarBarra)
-  const limpio = s => s.replace(/\s+/g, ' ').trim();
-  const sinMarcas = el => { const c = el.cloneNode(true); c.querySelectorAll('.marca-opcion, .sf-resp').forEach(x => x.remove()); return limpio(c.textContent); };
-  const cuerpoDe = t => sinMarcas(t.querySelector('.tarjeta-cuerpo') || t);
-  const tituloDe = t => { const h = t.querySelector('.tarjeta-titulo'); return h ? limpio(h.textContent) : ''; };
-  function datosDe(t, i) {
-    const h = t.querySelector('.tarjeta-titulo');
-    const titulo = h ? limpio(h.textContent) : 'Pregunta ' + (i + 1);
-    const m = titulo.match(/\((\d+)\)\s*$/) || (t.id || '').match(/^p(\d+)$/);
-    const opciones = [];
-    t.querySelectorAll('dt.opcion').forEach(dt => {
-      const letra = (sinMarcas(dt).match(/^Opción\s+(\S+)/) || [])[1];
-      const dd = dt.nextElementSibling && dt.nextElementSibling.tagName === 'DD' ? dt.nextElementSibling : null;
-      if (!letra || !dd) return;
-      const fuerte = dd.querySelector('strong');
-      let resumen = limpio(fuerte ? fuerte.textContent : dd.textContent);
-      if (resumen.length > 90) resumen = resumen.slice(0, 88).replace(/\s+\S*$/, '') + '…';
-      opciones.push({ letra, dt, dd, resumen: resumen.replace(/[.:;,]+$/, '') });
-    });
-    return { t, clave: t.id || titulo, cuerpo: cuerpoDe(t), titulo, numero: m ? m[1] : '', nombre: m && titulo.endsWith(m[0]) ? limpio(titulo.slice(0, -m[0].length)) : titulo,
-      recomendada: t.dataset.recomendada || '', opciones };
-  }
-  // La sección de un elemento, con el nombre del índice del documento.
-  const seccionDe = t => {
-    const d = t.closest('details.seccion, section.seccion, section[id]');
-    if (!d) return '';
-    const enlace = d.id && document.querySelector('nav.menu a[href="#' + d.id + '"]');
-    const h = d.querySelector('.etiqueta, .seccion-titulo h2, h2');
-    const sinNumero = x => { const c = x.cloneNode(true); c.querySelectorAll('.seccion-numero').forEach(n => n.remove()); return c.textContent; };
-    return limpio(enlace ? enlace.textContent : h ? sinNumero(h) : '');
-  };
-  // Un punto pendiente: una pregunta sin opciones, que se contesta con texto libre (en «matiz»).
-  function datosPendiente(t) {
-    const c = t.cloneNode(true);
-    c.querySelectorAll('ul, ol, .sf-resp').forEach(x => x.remove());
-    const h = t.tagName === 'DETAILS' ? t.querySelector(':scope > summary') : t.tagName === 'H3' ? t : null;
-    const titulo = limpio((h || c).textContent) || 'Pendiente';
-    return { t, libre: true, clave: 'pendiente:' + titulo.slice(0, 100), cuerpo: titulo, titulo, numero: '', recomendada: '', opciones: [],
-      nombre: titulo.length > 120 ? titulo.slice(0, 118).replace(/\s+\S*$/, '') + '…' : titulo, seccion: seccionDe(t) };
-  }
-  const enOrden = (a, b) => (a.t.compareDocumentPosition(b.t) & 4 ? -1 : 1);
-  const preguntas = abiertas.map(datosDe).concat(puntos.map(datosPendiente));
-  // Cada opción en su sitio se suma a su pregunta (la ficha con ese id); sin ficha, la pregunta es solo la de su sitio.
-  // Una ficha ya decidida o separada no se contesta: sus opciones en su sitio, tampoco.
-  function opcionInsitu(el) {
-    const cab = el.tagName === 'DETAILS' ? el.querySelector(':scope > summary') : el.querySelector(':scope > .tarjeta-cabecera') || (/^H[1-6]$/.test(el.tagName) ? el : null);
-    let resumen = sinMarcas(cab ? cab.querySelector('.tarjeta-titulo') || cab : el);
-    if (resumen.length > 90) resumen = resumen.slice(0, 88).replace(/\s+\S*$/, '') + '…';
-    return { letra: el.dataset.opcion, el, cab, resumen: resumen.replace(/[.:;,]+$/, '') };
-  }
-  function enlazarInsitu(els) {
-    const tocadas = new Map();
-    for (const el of els) {
-      const id = el.dataset.pregunta, o = opcionInsitu(el);
-      if (!id || !o.letra) continue;
-      let p = preguntas.find(x => x.clave === id);
-      if (!p) {
-        const ficha = document.getElementById(id);
-        if (ficha && ficha.classList.contains('pregunta')) continue;
-        const titulo = limpio((el.dataset.titulo || '').replace(/_/g, ' ')) || seccionDe(el) || 'Pregunta';
-        p = { t: el, soloInsitu: true, clave: id, cuerpo: titulo, titulo, numero: (id.match(/^p(\d+)$/) || [])[1] || '', nombre: titulo,
-          recomendada: '', opciones: [], insitu: [] };
-        preguntas.push(p);
-      }
-      (p.insitu = p.insitu || []).push(o);
-      if (o.el.dataset.titulo && p.soloInsitu) p.titulo = p.nombre = p.cuerpo = limpio(o.el.dataset.titulo.replace(/_/g, ' '));
-      tocadas.set(p, (tocadas.get(p) || []).concat(o));
-    }
-    return tocadas;
-  }
-  enlazarInsitu(insitu);
-  for (let k = preguntas.length - 1; k >= 0; k--) { const p = preguntas[k]; if (!p.libre && !p.opciones.length && !(p.insitu || []).length) preguntas.splice(k, 1); }
-  preguntas.sort(enOrden);
-  if (!preguntas.length) return;
-  // Contestada: con su opción elegida o, si es un pendiente, con algo escrito.
-  const hay = (p, r) => !!r && (p.libre ? !!(r.matiz || '').trim() : !!r.opcion);
-  // Desde el disco no se contesta (decisión 434): ni controles, ni borrador, ni copiar. Solo cómo contestarla.
-  if (!SF) {
-    document.body.classList.add('sf-con-respuestas', 'sf-desde-disco');
-    const nota = document.createElement('div');
-    nota.className = 'sf-barra sf-resp';
-    nota.setAttribute('role', 'note');
-    nota.setAttribute('aria-label', 'Respuestas a las preguntas');
-    nota.innerHTML = '<div class="sf-barra-texto"><p class="sf-cuenta">Para contestar, ábrela desde Claude.</p></div>';
-    colocarBarra(nota); pintarLista();
-    window.respuestasDocumento = { VERSION, preguntas, conectada: false };
-    return;
-  }
-  // Lo guardado de una pregunta que el documento ya no tiene abierta se olvida.
-  const vivas = new Set(preguntas.map(p => p.clave));
-  for (const k of Object.keys(borrador.preguntas)) if (!vivas.has(k)) delete borrador.preguntas[k];
-  guardar();
-
-  const de = p => borrador.preguntas[p.clave] || (borrador.preguntas[p.clave] = {});
-  const igual = (a, b) => !!a && !!b && a.opcion === b.opcion && (a.matiz || '') === (b.matiz || '');
-  // Pendiente: elegida y sin enviar, cambiada desde el envío o sin llegar (guardada aquí o no entregada).
-  const pendiente = p => { const r = borrador.preguntas[p.clave]; return hay(p, r) && (!igual(r, r.enviada) || r.estado === 'guardada' || r.estado === 'no-entregada'); };
-  const estadoDe = p => {
-    const r = borrador.preguntas[p.clave];
-    if (!hay(p, r)) return '';
-    if (r.estado === 'guardada' && igual(r, r.intento)) return 'guardada';
-    if (!igual(r, r.enviada)) return 'elegida';
-    return r.estado === 'guardada' ? 'elegida' : r.estado || 'enviada';
-  };
-
-  // ── Las fichas ──
-  // Un pendiente: «Contestar» al final del punto abre el campo de la respuesta; su estado, al lado, cuando lo tiene.
-  function decorarPendiente(p) {
-    const caja = document.createElement('div');
-    caja.className = 'sf-pendiente sf-resp';
-    caja.innerHTML = '<div class="sf-pendiente-fila"><button type="button" class="sf-contestar" aria-expanded="false">Contestar</button>' +
-      '<span class="estado-pregunta sf-estado" aria-live="polite"></span></div>' +
-      '<label class="sf-matiz" hidden>Tu respuesta<textarea rows="2" placeholder="Lo que quieras decir de este punto"></textarea></label>' +
-      '<div class="sf-pie-ficha" hidden><button type="button" class="sf-quitar">Quitar la respuesta</button><span class="sf-nota-ficha"></span></div>';
-    const t = p.t;
-    if (t.tagName === 'H3') { let fin = t; while (fin.nextElementSibling && !/^H[23]$/.test(fin.nextElementSibling.tagName)) fin = fin.nextElementSibling; fin.after(caja); }
-    else t.appendChild(caja);
-    p.marca = caja.querySelector('.sf-estado'); p.area = caja.querySelector('textarea'); p.pie = caja.querySelector('.sf-pie-ficha');
-    const campo = caja.querySelector('.sf-matiz'), boton = caja.querySelector('.sf-contestar');
-    p.abrir = (si = true) => { campo.hidden = p.pie.hidden = !si; boton.setAttribute('aria-expanded', String(si)); boton.textContent = si ? 'Cerrar' : 'Contestar'; };
-    boton.setAttribute('aria-label', 'Contestar el pendiente «' + p.nombre + '»');
-    boton.addEventListener('click', () => { const si = campo.hidden; p.abrir(si); if (si) p.area.focus(); });
-    p.area.name = 'pendiente-' + preguntas.indexOf(p);
-    p.area.addEventListener('input', () => { const r = de(p); r.matiz = p.area.value; guardar(); pintar(); });
-    p.pie.querySelector('.sf-quitar').addEventListener('click', () => { const r = de(p); r.matiz = ''; p.area.value = ''; guardar(); pintar(); });
-    const r = borrador.preguntas[p.clave];
-    if (r && r.matiz) { p.area.value = r.matiz; p.abrir(); }
-  }
-  // Las opciones en su sitio: «Elegir esta» en la cabecera de cada una (o al pie, si no tiene) y, junto a la elegida,
-  // el matiz y «Quitar la elección». Con ficha, el estado va en la ficha; sin ella, al lado del primer botón.
-  function finDe(el) {
-    if (!/^H[1-6]$/.test(el.tagName)) return el;
-    const nivel = +el.tagName[1];
-    let fin = el;
-    // Lo suyo llega hasta el siguiente título de su nivel o más alto, o hasta un bloque del catálogo u otra opción.
-    const corta = x => (/^H[1-6]$/.test(x.tagName) && +x.tagName[1] <= nivel) || x.matches('.tarjetas, .fichas, .columnas, hr, [data-pregunta], .sf-caja-insitu');
-    while (fin.nextElementSibling && !corta(fin.nextElementSibling)) fin = fin.nextElementSibling;
-    return fin;
-  }
-  // Los elementos de una opción: el bloque, o el título y lo suyo.
-  function bloqueDe(el) {
-    if (!/^H[1-6]$/.test(el.tagName)) return [el];
-    const fin = finDe(el), out = [el];
-    for (let x = el; x !== fin; ) { x = x.nextElementSibling; out.push(x); }
-    return out;
-  }
-  function decorarInsitu(p, lista) {
-    for (const o of lista) {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'sf-elegir sf-elegir-insitu sf-resp';
-      b.textContent = 'Elegir esta';
-      b.setAttribute('aria-label', 'Elegir la opción ' + o.letra + ' en «' + p.titulo + '»');
-      b.addEventListener('click', ev => { ev.preventDefault(); ev.stopPropagation(); elegir(p, o.letra); });
-      if (o.cab) o.cab.appendChild(b);
-      else { const pie = document.createElement('div'); pie.className = 'sf-pie-insitu sf-resp'; pie.appendChild(b); o.el.appendChild(pie); }
-      o.boton = b;
-      if (p.soloInsitu && !p.marca) {
-        const marca = document.createElement('span');
-        marca.className = 'estado-pregunta sf-estado sf-resp'; marca.setAttribute('aria-live', 'polite');
-        b.after(marca); p.marca = marca;
-      }
-    }
-    if (p.caja) return;
-    const caja = document.createElement('div');
-    caja.className = 'sf-caja-insitu sf-resp'; caja.hidden = true;
-    caja.innerHTML = '<label class="sf-matiz">Matiz (opcional)<textarea rows="2" placeholder="Lo que quieras añadir a lo que eliges"></textarea></label>' +
-      '<div class="sf-pie-ficha"><button type="button" class="sf-quitar">Quitar la elección</button><span class="sf-nota-ficha"></span></div>';
-    const area = caja.querySelector('textarea');
-    area.name = 'matiz-insitu-' + (p.clave || preguntas.indexOf(p));
-    area.addEventListener('input', () => { const r = de(p); r.matiz = area.value; guardar(); pintar(); });
-    caja.querySelector('.sf-quitar').addEventListener('click', () => { const r = de(p); delete r.opcion; r.matiz = ''; guardar(); pintar(); });
-    p.caja = caja; p.areaInsitu = area;
-    if (p.soloInsitu) { p.pie = caja.querySelector('.sf-pie-ficha'); p.area = area; }
-    const r = borrador.preguntas[p.clave];
-    if (r && r.matiz) area.value = r.matiz;
-  }
-  // La caja del matiz va junto a la opción elegida: dentro de una tarjeta o un bloque, al final; tras un título, al final de lo suyo.
-  function colocarCaja(p, o) {
-    const el = o.el;
-    if (/^H[1-6]$/.test(el.tagName)) { const fin = finDe(el); if (fin.nextElementSibling !== p.caja) fin.after(p.caja); }
-    else { const dentro = el.querySelector(':scope > .tarjeta-cuerpo') || el; if (p.caja.parentElement !== dentro || dentro.lastElementChild !== p.caja) dentro.appendChild(p.caja); }
-  }
-  function decorar(p) {
-    if (p.libre) return decorarPendiente(p);
-    if (p.soloInsitu) return decorarInsitu(p, p.insitu);
-    decorarFicha(p);
-    if ((p.insitu || []).length) decorarInsitu(p, p.insitu);
-  }
-  function decorarFicha(p) {
-    const t = p.t;
-    t.classList.add('sf-con-estado');
-    const cab = t.querySelector('.tarjeta-cabecera');
-    const marca = document.createElement('span');
-    marca.className = 'estado-pregunta sf-estado sf-resp';
-    marca.setAttribute('aria-live', 'polite');
-    (cab.querySelector('.estado-pregunta') || cab.lastChild).after(marca);
-    p.marca = marca;
-    for (const o of p.opciones) {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'sf-elegir sf-resp';
-      b.textContent = 'Elegir ' + o.letra;
-      b.setAttribute('aria-label', 'Elegir la opción ' + o.letra + ' en «' + p.titulo + '»');
-      b.addEventListener('click', ev => { ev.stopPropagation(); elegir(p, o.letra); });
-      o.dt.appendChild(b); o.boton = b;
-      // Pulsar en la opción también la elige, salvo en un enlace o al seleccionar texto.
-      for (const el of [o.dt, o.dd]) el.addEventListener('click', ev => {
-        if (ev.target.closest('a, button, input, textarea, summary') || String(getSelection()).trim()) return;
-        elegir(p, o.letra, true);
-      });
-    }
-    const ultima = p.opciones.length ? p.opciones[p.opciones.length - 1].dd : null;
-    const dl = ultima && ultima.closest('dl');
-    const matiz = document.createElement('label');
-    matiz.className = 'sf-matiz sf-resp';
-    matiz.innerHTML = 'Matiz (opcional)<textarea rows="2" placeholder="Lo que quieras añadir a lo que eliges"></textarea>';
-    const area = matiz.querySelector('textarea');
-    area.name = 'matiz-' + (t.id || preguntas.indexOf(p));
-    area.addEventListener('input', () => { const r = de(p); r.matiz = area.value; guardar(); pintar(); });
-    const pie = document.createElement('div');
-    pie.className = 'sf-pie-ficha sf-resp';
-    pie.innerHTML = '<button type="button" class="sf-quitar">Quitar la elección</button><span class="sf-nota-ficha"></span>';
-    pie.querySelector('.sf-quitar').addEventListener('click', () => { const r = de(p); delete r.opcion; r.matiz = ''; area.value = ''; guardar(); pintar(); });
-    if (dl || ultima) (dl || ultima).after(matiz, pie);
-    else (t.querySelector('.tarjeta-cuerpo') || t).append(matiz, pie);
-    p.area = area; p.pie = pie;
-    const r = borrador.preguntas[p.clave];
-    if (r && r.matiz) area.value = r.matiz;
-  }
-  for (const p of preguntas) decorar(p);
-
-  function elegir(p, letra, alternar) {
-    const r = de(p);
-    r.opcion = r.opcion === letra && alternar !== true ? undefined : letra;
-    if (r.opcion === undefined) delete r.opcion;
-    guardar(); pintar();
-  }
-
-  // La barra va dentro de la herramienta «Respuestas» del documento (herramientas.js), como el buscador y las notas: en la
-  // columna lateral si está abierta, y como panel de «Respuestas» en pantalla pequeña. Sin las herramientas del documento,
-  // flota abajo, como antes (decisión 458).
-  // ── La lista de preguntas de la herramienta (decisión 460): todas las del documento, cada una con su número, un
-  // nombre corto y su estado; pulsarla lleva a la pregunta y la abre si está plegada ──
-  function corto(t, i) {
-    const m = tituloDe(t).match(/^(.*?)\s*\((\d+)\)\s*$/) || (t.id || '').match(/^p(\d+)$/);
-    const nombre = limpio(m && m.length === 3 ? m[1] : tituloDe(t)) || 'Pregunta ' + (i + 1);
-    return { numero: m ? m[m.length - 1] : String(i + 1), nombre: nombre.length > 46 ? nombre.slice(0, 44).replace(/\s+\S*$/, '') + '…' : nombre };
-  }
-  function irA(t, p) {
-    for (let d = t; d; d = d.parentElement && d.parentElement.closest('details')) if (d.tagName === 'DETAILS') d.open = true;
-    if (p && p.libre && p.abrir) { p.abrir(); setTimeout(() => p.area.focus({ preventScroll: true }), 0); }
-    t.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-    const h = t.querySelector('.tarjeta-titulo');
-    if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
-    t.classList.add('sf-destello'); setTimeout(() => t.classList.remove('sf-destello'), 1600);
-    const api = window.herramientasDocumento; if (api && !api.grande.matches) { /* panel inferior: se cierra al ir a la pregunta */ const b = document.querySelector('.herr-respuestas .herr-min'); if (b) b.click(); }
-  }
-  function pintarLista() {
-    if (!listaEl) return;
-    const abiertas = new Map(preguntas.map(p => [p.t, p]));
-    listaEl.replaceChildren();
-    // Las preguntas y los pendientes, en el orden del documento; con más de una sección, un rótulo antes de cada una.
-    const elementos = tarjetas.concat(preguntas.filter(p => p.libre || p.soloInsitu).map(p => p.t))
-      .sort((a, b) => (a.compareDocumentPosition(b) & 4 ? -1 : 1));
-    const secciones = elementos.map(seccionDe);
-    const variasSecciones = new Set(secciones).size > 1;
-    let ultimaSeccion = null;
-    elementos.forEach((t, i) => {
-      if (variasSecciones && secciones[i] !== ultimaSeccion) {
-        ultimaSeccion = secciones[i];
-        const rotulo = document.createElement('li');
-        rotulo.className = 'sf-lista-seccion'; rotulo.textContent = ultimaSeccion || 'Otras';
-        listaEl.appendChild(rotulo);
-      }
-      const p = abiertas.get(t);
-      const c = p && (p.libre || p.soloInsitu) ? { numero: p.numero, nombre: p.titulo.length > 46 ? p.titulo.slice(0, 44).replace(/\s+\S*$/, '') + '…' : p.titulo } : corto(t, tarjetas.indexOf(t));
-      let estado, texto;
-      if (p && SF) { estado = estadoDe(p) || 'abierta'; texto = estado === 'abierta' ? 'Sin contestar' : ESTADOS[estado]; }
-      else if (p) { estado = 'abierta'; texto = 'Sin contestar'; }
-      else { const m = t.querySelector('.estado-pregunta:not(.sf-estado)'); texto = m ? limpio(m.textContent).split('·')[0].trim() : 'Decidida'; estado = /separ/i.test(texto) ? 'separada' : 'decidida'; }
-      const li = document.createElement('li');
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'sf-ir';
-      b.setAttribute('aria-label', (p && p.libre ? 'Ir al pendiente: ' : 'Ir a la pregunta ' + c.numero + ': ') + c.nombre + '. ' + texto);
-      if (p && p.libre) b.classList.add('sf-ir-pendiente');
-      b.innerHTML = '<span class="sf-ir-num"></span><span class="sf-ir-nombre"></span><span class="estado-pregunta sf-estado sf-ir-estado"></span>';
-      b.children[0].textContent = c.numero; b.children[1].textContent = c.nombre;
-      b.children[2].textContent = texto; b.children[2].classList.add(estado);
-      b.addEventListener('click', () => irA(t, p));
-      li.appendChild(b); listaEl.appendChild(li);
-    });
-  }
-  function colocarBarra(barra) {
-    const api = window.herramientasDocumento;
-    if (api && typeof api.herramienta === 'function') {
-      const t = api.herramienta('respuestas', 'Respuestas', 'Respuestas', '');
-      t.q('.herr-cuerpo').appendChild(barra);
-      const nav = document.createElement('nav'); nav.setAttribute('aria-label', 'Preguntas del documento'); nav.className = 'sf-lista-preguntas';
-      nav.innerHTML = '<h3 class="sf-lista-titulo">Preguntas</h3><ol class="sf-lista"></ol>';
-      t.q('.herr-cuerpo').appendChild(nav); listaEl = nav.querySelector('ol');
-      led = document.createElement('span'); led.className = 'sf-led'; led.setAttribute('role', 'img');
-      t.el.querySelector('.herr-titulo').after(led);
-      cabAcciones = t.el.querySelector('.herr-acciones');
-      if (window.sfTrabajo) window.sfTrabajo.montar(t.cab, 'respuestas');
-      // «Reconectar», a la derecha del led, como icono (flechas circulares); solo se ve sin conexión.
-      const re = document.createElement('button'); re.type = 'button'; re.className = 'sf-reconectar sf-reconectar-icono'; re.hidden = true;
-      re.title = 'Reconectar'; re.setAttribute('aria-label', 'Reconectar');
-      re.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/><path d="M3 12A9 9 0 0 1 18.5 5.8L21 8"/><path d="M21 3v5h-5"/></svg>';
-      led.after(re);
-      // La marca de «hay una versión nueva» (tras «Más tarde»): discreta, junto al led.
-      t.q('.herr-cuerpo').prepend(marcaRecarga());  // debajo de la cabecera: así no rompe su fila
-      const propio = barra.querySelector('.sf-reconectar'); if (propio) propio.remove();
-      barra.classList.add('sf-en-herramienta'); document.body.classList.add('sf-barra-dentro');
-      api.aplicar();
-    } else document.body.appendChild(barra);
-  }
-  // ── La barra ──
-  document.body.classList.add('sf-con-respuestas');
-  const barra = document.createElement('div');
-  barra.className = 'sf-barra sf-resp';
-  barra.setAttribute('role', 'region');
-  barra.setAttribute('aria-label', 'Respuestas a las preguntas');
-  barra.innerHTML = '<div class="sf-barra-texto"><p class="sf-cuenta" role="status" aria-live="polite"></p><p class="sf-aviso sf-local" role="status" aria-live="polite" hidden></p>' +
-    '<p class="sf-aviso sf-claude" role="status" aria-live="polite" hidden></p></div>' +
-    '<div class="sf-barra-botones"><button type="button" class="sf-enviar"></button>' +
-    '<button type="button" class="sf-copiar">Copiar las respuestas</button><button type="button" class="sf-reconectar" hidden>Reconectar</button></div>';
-  colocarBarra(barra);
-  const cuentaEl = barra.querySelector('.sf-cuenta'), avisoEl = barra.querySelector('.sf-local'), claudeEl = barra.querySelector('.sf-claude');
-  const enviarB = barra.querySelector('.sf-enviar'), copiarB = barra.querySelector('.sf-copiar'), reconectarB = document.querySelector('.sf-reconectar-icono') || barra.querySelector('.sf-reconectar');
-  // «Enviar todas» va en la cabecera de la herramienta, a la izquierda del botón de plegar (y a la vista aunque esté plegada).
-  if (cabAcciones) { enviarB.classList.add('sf-enviar-cab'); cabAcciones.prepend(enviarB); }
-  let desconectada = '', sinConexion = false, enviando = false, reintento = null;
-  const avisar = texto => { avisoEl.textContent = texto || ''; avisoEl.hidden = !texto; };
-  const avisarClaude = texto => { claudeEl.textContent = texto || ''; claudeEl.hidden = !texto; };
-
-  function pintar() {
-    let elegidas = 0;
-    for (const p of preguntas) {
-      const r = borrador.preguntas[p.clave] || {};
-      const estado = estadoDe(p);
-      if (!p.libre && !p.soloInsitu) p.t.classList.toggle('sf-elegida', !!r.opcion);
-      for (const o of p.insitu || []) {
-        const si = r.opcion === o.letra;
-        bloqueDe(o.el).forEach((x, i, todos) => { x.classList.toggle('sf-elegida-insitu', si); x.classList.toggle('sf-elegida-fin', si && i === todos.length - 1); });
-        if (o.boton) { o.boton.setAttribute('aria-pressed', String(si)); o.boton.textContent = si ? 'Elegida' : 'Elegir esta'; }
-      }
-      if (p.caja) {
-        const o = (p.insitu || []).find(x => x.letra === r.opcion);
-        p.caja.hidden = !o;
-        if (o) colocarCaja(p, o);
-        if (document.activeElement !== p.areaInsitu && p.areaInsitu.value !== (r.matiz || '')) p.areaInsitu.value = r.matiz || '';
-        if (p.area && p.area !== p.areaInsitu && document.activeElement !== p.area && p.area.value !== (r.matiz || '')) p.area.value = r.matiz || '';
-        const q = p.caja.querySelector('.sf-quitar'); if (q) q.hidden = !r.opcion;
-      }
-      for (const o of p.opciones) {
-        const si = r.opcion === o.letra;
-        o.dt.classList.toggle('sf-marcada', si); o.dd.classList.toggle('sf-marcada', si);
-        o.boton.setAttribute('aria-pressed', String(si));
-        o.boton.textContent = si ? 'Elegida ' + o.letra : 'Elegir ' + o.letra;
-      }
-      p.marca.className = 'estado-pregunta sf-estado sf-resp' + (estado ? ' ' + estado : ' abierta');
-      p.marca.textContent = estado ? ESTADOS[estado] + (p.libre ? '' : ' · ' + r.opcion) : 'Sin contestar';
-      if (p.libre) p.marca.hidden = !estado;
-      p.pie.querySelector('.sf-quitar').hidden = !hay(p, r);
-      const nota = p.cambiada ? (p.libre ? 'Este punto ha cambiado en la versión nueva del documento: míralo antes de enviar.'
-        : 'Esta pregunta ha cambiado en la versión nueva del documento: mírala antes de enviar.')
-        : r.enviada && hay(p, r) && !igual(r, r.enviada) ? 'Cambiada desde que la enviaste' + (p.libre ? '' : ' (' + r.enviada.opcion + ')') + ': se manda de nuevo y vale la última.' : '';
-      const notaEl = p.pie.querySelector('.sf-nota-ficha');
-      notaEl.textContent = nota; notaEl.className = 'sf-nota-ficha' + (nota ? ' sf-cambiada' : '');
-      if (pendiente(p)) elegidas++;
-    }
-    // Sin resumen de cuántas van elegidas o enviadas (lo dice la lista): la línea solo sale cuando hay un aviso necesario.
-    enviarB.textContent = 'Enviar todas';
-    enviarB.disabled = !preguntas.length || !elegidas || enviando || !!desconectada;
-    cuentaEl.textContent = desconectada || (sinConexion ? 'Sin conexión con la sesión de Claude: tus respuestas siguen aquí, y se reconecta sola cada 5 s.' : '');
-    cuentaEl.hidden = !cuentaEl.textContent;
-    pintarLista();
-    // El estado de la conexión: el led de la cabecera (verde, rojo, rojo que parpadea al reintentar) y «Reconectar».
-    const estadoConexion = desconectada ? 'desconectada' : sinConexion ? 'reconectando' : 'conectada';
-    const textoConexion = { conectada: 'Conectada a la sesión de Claude', reconectando: 'Reconectando con la sesión de Claude…',
-      desconectada: 'Página desconectada: ábrela de nuevo desde Claude' }[estadoConexion];
-    if (led) { led.dataset.estado = estadoConexion; led.title = textoConexion; led.setAttribute('aria-label', textoConexion); }
-    reconectarB.hidden = !sinConexion;
-    // Sin conexión «Enviar todas» no sirve: se esconde (queda «Copiar las respuestas») y vuelve al reconectar.
-    enviarB.hidden = estadoConexion !== 'conectada';
-    // «Copiar las respuestas» solo hace falta sin conexión (o con la página desconectada): conectada, se oculta.
-    copiarB.hidden = estadoConexion === 'conectada';
-    copiarB.disabled = !preguntas.some(p => hay(p, borrador.preguntas[p.clave]));
-  }
-
-  // ── El mensaje ──
-  function mensaje(lista) {
-    const datos = [meta.tipo ? meta.tipo.toLowerCase() + (meta.tarea ? ' de la tarea ' + meta.tarea : '') : meta.tarea ? 'tarea ' + meta.tarea : '',
-      meta.version ? 'versión ' + meta.version : ''].filter(Boolean).join(', ');
-    const lineas = ['Respuestas al documento «' + (meta.titulo || document.title) + '»' + (datos ? ' (' + datos + ')' : '') + ', enviadas desde la página:', ''];
-    for (const p of lista) {
-      const r = borrador.preguntas[p.clave];
-      if (p.libre) {
-        lineas.push('- Pendiente «' + p.nombre.replace(/[.:;,]+$/, '') + '»' + (p.seccion ? ' (sección «' + p.seccion + '»)' : '') + ': «' + limpio(r.matiz) + '».' +
-          (r.enviada && !igual(r, r.enviada) ? ' Cambia la que envié antes.' : ''));
-        continue;
-      }
-      const o = p.opciones.find(x => x.letra === r.opcion) || (p.insitu || []).find(x => x.letra === r.opcion);
-      let l = '- ' + p.nombre + (p.numero ? ' (pregunta ' + p.numero + ')' : '') + ': ' + r.opcion +
-        (r.opcion === p.recomendada ? ', la recomendada' : '') + (o && o.resumen ? ' (' + o.resumen + ')' : '') + '.';
-      if (r.matiz && r.matiz.trim()) l += ' Matiz: «' + limpio(r.matiz) + '».';
-      if (r.enviada && r.enviada.opcion && !igual(r, r.enviada)) l += ' Cambia la que envié antes (' + r.enviada.opcion + ').';
-      lineas.push(l);
-    }
-    const sin = preguntas.filter(p => !p.libre && !(borrador.preguntas[p.clave] || {}).opcion);
-    if (sin.length) lineas.push('- Sin responder: ' + sin.map(p => p.nombre + (p.numero ? ' (pregunta ' + p.numero + ')' : '')).join(', ') + '.');
-    lineas.push('');
-    if (meta.huella) lineas.push('Contestadas sobre ' + (meta.version ? 'la versión ' + meta.version : 'el documento') + ' generada de ' + (meta.fuente || 'su .md') + ' con la huella ' + meta.huella + '.');
-    lineas.push(meta.alResponder || (meta.skill ? 'Regístralas en el documento (una vuelta, con sf:' + meta.skill + ') y en las decisiones que salgan.'
-      : 'Sigue con lo elegido y registra las decisiones que salgan.'));
-    return lineas.join('\n');
-  }
-
-  async function copiar() {
-    const lista = preguntas.filter(p => hay(p, borrador.preguntas[p.clave]));
-    const texto = mensaje(lista);
-    let ok = false;
-    try { await navigator.clipboard.writeText(texto); ok = true; } catch (_) {
-      const a = document.createElement('textarea');
-      a.value = texto; a.setAttribute('readonly', ''); a.style.position = 'fixed'; a.style.opacity = '0';
-      document.body.appendChild(a); a.select();
-      try { ok = document.execCommand('copy'); } catch (_) {}
-      a.remove();
-    }
-    avisar(ok ? 'Copiadas: pégalas en el chat de Claude.' : 'No se han podido copiar.');
-  }
-  copiarB.addEventListener('click', copiar);
-
-  // ── El envío: todo junto, en una petición numerada ──
-  let numero = Number.isInteger(SF.ultimo) ? SF.ultimo : 0;
-  async function enviar(otraVez) {
-    if (enviando || desconectada) return;
-    const lista = preguntas.filter(pendiente);
-    if (!lista.length) return;
-    enviando = true; pintar();
-    clearTimeout(reintento);
-    const cuerpo = { texto: mensaje(lista), documento: meta.titulo || document.title, ruta: SF.ruta, version: meta.version || '',
-      huella: meta.huella || '', kit: VERSION,
-      respuestas: lista.map(p => { const r = borrador.preguntas[p.clave]; return { pregunta: p.clave, numero: p.numero, titulo: p.titulo, opcion: r.opcion || '', matiz: r.matiz || '', recomendada: p.recomendada, libre: !!p.libre }; }) };
-    let r = null, datos = {};
-    try {
-      r = await fetch(SF.api + 'respuestas', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-SF-Token': SF.token, 'X-SF-N': String(numero + 1) },
-        body: JSON.stringify(cuerpo), cache: 'no-store' });
-      try { datos = await r.json(); } catch (_) {}
-    } catch (_) { r = null; }
-    enviando = false;
-    if (r && r.status === 202) {
-      numero = datos.n || numero + 1;
-      for (const p of lista) { const x = borrador.preguntas[p.clave]; x.enviada = { opcion: x.opcion, matiz: x.matiz || '' }; x.estado = 'enviada'; x.id = datos.id; x.tok = marcaToken; delete x.intento; }
-      guardar(); avisar(''); pintar();
-      if (window.sfTrabajo) window.sfTrabajo.empezar('respuestas');   // «Claude está con ello…», en la cabecera de la herramienta
-      return;
-    }
-    if (r && r.status === 409 && !otraVez) { numero = Math.max(numero, datos.ultimo || 0); return enviar(true); }
-    if (r && r.status === 401) {
-      desconectada = datos.error || 'Esta página ya no está conectada: ábrela de nuevo desde la SF.';
-      for (const p of lista) { const x = de(p); x.estado = 'guardada'; x.intento = { opcion: x.opcion, matiz: x.matiz || '' }; }
-      guardar(); avisar('Tus respuestas siguen guardadas aquí: cópialas o abre la página otra vez desde la SF.'); pintar();
-      return;
-    }
-    // Sin sesión (sf_proxy no contesta) o demasiadas seguidas: se quedan aquí y se reintenta.
-    for (const p of lista) { const x = de(p); x.estado = 'guardada'; x.intento = { opcion: x.opcion, matiz: x.matiz || '' }; }
-    guardar();
-    avisar(r ? (datos.error || 'No se han podido enviar (' + r.status + ').') + ' Se reintenta en 10 s.' : 'Sin conexión con la sesión de Claude: guardadas aquí, se reintenta cada 10 s.');
-    pintar();
-    reintento = setTimeout(() => enviar(), REINTENTO);
-  }
-  enviarB.addEventListener('click', () => enviar());
-  // «Reconectar»: prueba ya, sin esperar a los 5 s; mientras prueba, el led parpadea.
-  reconectarB.addEventListener('click', () => { avisar('Comprobando la conexión…'); consultar().then(() => { if (!sinConexion) avisar(''); else avisar('Sigue sin conexión: se reintenta cada 5 s.'); }); });
-
-  // ── Ponerse al día: acuses, avisos de Claude y versión nueva (decisión 419) ──
-  let consultando = null;
-  // Los avisos de Claude para esta página los reparte actualizar.js: aquí solo los que van a «Respuestas».
-  document.addEventListener('sf-aviso', ev => { if (ev.detail.destino === 'respuestas') avisarClaude(ev.detail.texto); });
-  // La marca «Versión nueva» de la herramienta «Respuestas» (la enseña y la atiende actualizar.js, que pone el aviso del centro).
-  function marcaRecarga() {
-    const ma = document.createElement('button'); ma.type = 'button'; ma.className = 'sf-recargar-marca'; ma.hidden = true;
-    ma.title = 'Hay una versión nueva de esta página: actualizar'; ma.setAttribute('aria-label', ma.title); ma.textContent = 'Versión nueva';
-    recargaMarca = ma;
-    return ma;
-  }
-  async function consultar() {
-    clearTimeout(consultando);
-    if (desconectada) return;
-    let espera = CONSULTA;
-    try {
-      const r = await fetch(SF.estado || '/sf/estado', { headers: { 'X-SF-Token': SF.token }, cache: 'no-store' });
-      if (r.status === 401) { desconectada = 'Esta página ya no está conectada: ábrela de nuevo desde la SF.'; sinConexion = false; pintar(); return; }
-      const e = r.ok ? await r.json() : {};
-      const acuses = e.acuses || {};
-      const volvio = sinConexion;
-      let cambio = sinConexion;
-      sinConexion = false;
-      if (volvio) avisar('');  // vuelta la conexión, se borra el aviso de sin conexión («Sigue sin conexión…», «Comprobando…»)
-      // Al volver la conexión, lo guardado sin enviar se puede enviar: se reintenta ya.
-      if (volvio && preguntas.some(p => (borrador.preguntas[p.clave] || {}).estado === 'guardada')) { clearTimeout(reintento); reintento = setTimeout(() => enviar(), 300); }
-      for (const p of preguntas) {
-        const x = borrador.preguntas[p.clave];
-        const a = x && x.tok === marcaToken && x.id && x.estado !== 'guardada' ? acuses[String(x.id)] : null;
-        if (a && a !== x.estado) { x.estado = a; cambio = true; }
-      }
-      if (cambio) { guardar(); pintar(); }
-    } catch (_) {
-      sinConexion = true;
-      pintar();
-      espera = RECONEXION;
-    }
-    consultando = setTimeout(consultar, espera);
-  }
-
-  // Poner al día por secciones (actualizar.js, decisión 471): las preguntas de la sección que se sustituye se vuelven a leer
-  // y a decorar; lo elegido sigue (se guarda por la clave de la pregunta) salvo en una que la versión nueva ya da por decidida.
-  (window.sfAlActualizar = window.sfAlActualizar || []).push({
-    nombre: 'respuestas',
-    antes: viva => preguntas.filter(p => viva.contains(p.t)).map(p => ({ clave: p.clave, cuerpo: p.cuerpo, titulo: p.titulo })),
-    reiniciar: (nueva, viejas) => {
-      for (let k = preguntas.length - 1; k >= 0; k--) if (!document.contains(preguntas[k].t)) preguntas.splice(k, 1);
-      tarjetas = [...document.querySelectorAll('.tarjeta.pregunta')];
-      nueva.querySelectorAll('.tarjeta.pregunta').forEach(t => {
-        if (!t.classList.contains('abierta')) { delete borrador.preguntas[t.id || tituloDe(t)]; return; }
-        const p = datosDe(t, tarjetas.indexOf(t));
-        if (!p.opciones.length) return;
-        const vieja = (viejas || []).find(v => v.clave === p.clave);
-        if (vieja && (vieja.cuerpo !== p.cuerpo || vieja.titulo !== p.titulo)) p.cambiada = true;
-        preguntas.push(p); decorar(p);
-      });
-      for (const p of preguntas) if (p.insitu) p.insitu = p.insitu.filter(o => document.contains(o.el));
-      for (const [p, lista] of enlazarInsitu(insituDe(nueva))) { if (!p.caja && !p.soloInsitu && !p.area) continue; decorarInsitu(p, lista); }
-      for (let k = preguntas.length - 1; k >= 0; k--) if (preguntas[k].soloInsitu && !preguntas[k].insitu.length) preguntas.splice(k, 1);
-      for (const t of puntosDe(nueva)) {
-        const p = datosPendiente(t);
-        const vieja = (viejas || []).find(v => v.clave === p.clave);
-        if (vieja && vieja.cuerpo !== p.cuerpo) p.cambiada = true;
-        preguntas.push(p); decorar(p);
-      }
-      const vivas = new Set(preguntas.map(p => p.clave));
-      for (const k of Object.keys(borrador.preguntas)) if (k.startsWith('pendiente:') && !vivas.has(k)) delete borrador.preguntas[k];
-      preguntas.sort(enOrden);
-      guardar(); pintar();
-    },
-  });
-
-  pintar();
-  // Lo guardado sin llegar se reintenta al abrir conectada.
-  if (preguntas.some(p => (borrador.preguntas[p.clave] || {}).estado === 'guardada')) reintento = setTimeout(() => enviar(), 500);
-  consultar();
-  window.respuestasDocumento = { VERSION, preguntas, borrador, mensaje, enviar, consultar, conectada: true };
 })();
 </script>
 </body>

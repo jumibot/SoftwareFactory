@@ -2,8 +2,8 @@
 antetitulo: Software Factory · Informe de investigación · Noviembre 2026
 lema: Comentas y la página se queda muda minutos; // que cuente en qué va, cuánto falta, y que el cambio llegue antes.
 subtitulo: Qué pasa hoy entre enviar un comentario desde una página y verla cambiada, dónde se espera a ciegas y qué mejorar en el kit, el mod, la orquestación y las skills.
-version: Versión 1.2 · 29/11/2026
-estado: Cinco decididas, una abierta · Tarea 516
+version: Versión 1.3 · 29/11/2026
+estado: Seis decididas · Tarea 516
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
 menu: secciones
@@ -28,7 +28,7 @@ comprobar_documento.py con diagramas
 del comentario a la página cambiada
 {: .metrica}
 
-Se propone que la tarjeta del comentario cuente sus estados (recibido, en cola, en ello, cambiando, regenerando, comprobando, hecho) con un reloj; que el mod deduzca lo que hace el subagente de sus propias herramientas, sin depender de que nadie se acuerde; que el aviso diga cuánto tardará; que los cambios pequeños vayan a un encargo rápido; que se regenere antes de comprobar; y que la página abierta desde una copia del panel se ponga al día igual. El propietario ha decidido cinco de las seis preguntas (decisiones 503 a 507), todas con la opción recomendada; queda abierta la [pregunta 1](#p1), quién cuenta a la página lo que hace el subagente. Falta aplicarlo: [las tareas](#tareas) lo recogen, pieza por pieza. [Ver lo decidido](#decidido){: .salto}
+Se propone que la tarjeta del comentario cuente sus estados (recibido, en cola, en ello, cambiando, regenerando, comprobando, hecho) con un reloj; que el mod deduzca lo que hace el subagente de sus propias herramientas, sin depender de que nadie se acuerde; que el aviso diga cuánto tardará; que los cambios pequeños vayan a un encargo rápido; que se regenere antes de comprobar; y que la página abierta desde una copia del panel se ponga al día igual. El propietario ha decidido las seis preguntas (decisiones 503 a 507 y 510), todas con la opción recomendada, también la [pregunta 1](#p1): el mod deduce lo que hace el subagente. No queda ninguna abierta. Falta aplicarlo: [las tareas](#tareas) lo recogen, pieza por pieza. [Ver lo decidido](#decidido){: .salto}
 
 ## El camino | Del comentario a la página cambiada, tramo a tramo | Camino {#camino}
 
@@ -150,7 +150,7 @@ La tarjeta pasa de tres estados a siete, con un reloj desde el envío: **sin env
 
 ::: preguntas 1
 
-### 1 · Quién cuenta a la página lo que hace el subagente {recomendada=A} {: #p1}
+### 1 · Quién cuenta a la página lo que hace el subagente {recomendada=A estado=decidida elegida=A} {: #p1}
 
 Hoy el subagente no puede hablar con la página: la herramienta de páginas es solo del principal, y la página no sabe nada entre el aviso del principal y la regeneración, que pueden ser minutos.
 
@@ -165,6 +165,9 @@ Opción C
 
 Recomendación
 :   **A.** No depende de que nadie se acuerde y no cambia quién habla con la página.
+
+Decisión
+:   **A** El mod lo deduce de las herramientas del subagente (decisión 510).
 
 :::
 
@@ -303,19 +306,16 @@ Decisión
 :   **A** El mod lleva la página al archivo que se regenera; el aviso de «es una copia» sigue como red (decisión 507).
 :::
 
-## Decidido | Las cinco respuestas del propietario | Decidido {#decidido}
+## Decidido | Las seis respuestas del propietario | Decidido {#decidido}
 
 | Nº | Decisión | Qué fija aquí |
 | --- | --- | --- |
+| 510 | El mod deduce lo que hace el subagente para contárselo a la página | [Pregunta 1](#p1): «cambiando», «regenerando» y «comprobando» salen de sus herramientas; sin herramienta nueva para subagentes |
 | 503 | El aviso de Claude a una página lleva un rango de tiempo según el tamaño del cambio | [Pregunta 2](#p2): la estimación la da el principal; el kit enseña el reloj y avisa si se pasa |
 | 504 | Un cambio pequeño lo aplica un subagente rápido si el de la tarea no está libre | [Pregunta 3](#p3): encargo mínimo; el de la tarea comprueba después |
 | 505 | Las páginas primero: un comentario que llega mientras Claude trabaja se encarga y se avisa en el momento | [Pregunta 4](#p4): el principal lo delega entre dos herramientas y sigue |
 | 506 | Un cambio pedido desde una página se regenera en cuanto está en el documento, y se comprueba después | [Pregunta 5](#p5): regenerar primero; arreglos en una segunda puesta al día |
 | 507 | El mod lleva una página abierta al archivo que se regenera | [Pregunta 6](#p6): cambiar lo que sirve sf_proxy; el aviso de copia, como red |
-
-## Por decidir | Lo que sigue abierto | Por decidir {#por-decidir}
-
-Queda una pregunta, junto a su punto de [estados en la tarjeta](#m-estados): la [pregunta 1](#p1), quién cuenta a la página lo que hace el subagente. Mientras no se decida, la tarea del mod no puede empezar por ese tramo; el resto de las tareas, sí.
 
 ## Por pieza | Qué cambia en cada parte de la SF | Por pieza {#piezas}
 
@@ -347,7 +347,7 @@ Se lleva
 | Que la tarjeta de un comentario cuente en qué va | implementar | kit | Los siete estados con reloj, la estimación de la decisión 503 y el aviso de «tarda más de lo previsto»; «Resuelto» solo con «hecho»; ponerse al día mientras haya un comentario pendiente, sin la ventana de 10 min; el aviso de copia que no se pondrá al día. |
 | Que cada cambio diga a qué comentario responde | corregir | kit y sf_proxy | Identificador por comentario; «hecho» solo cuando la versión nueva lo cita; una puesta al día ajena se enseña como tal, sin cerrar nada ([punto 9](#f9)). |
 | Que sf_proxy lleve el estado de cada comentario | implementar | sf_proxy | Estado por comentario, no solo avisos; «en cola» mientras el principal no lo ve; estimación y estado en el campo de la herramienta abrir_pagina; avisos por nombre de página. |
-| Que el mod cuente a la página lo que hace el subagente | implementar | mod | Según la [pregunta 1](#p1), cuando se decida: deducir «cambiando», «regenerando» y «comprobando»; no mandar «ha acabado» al acabar el turno del principal si un subagente tiene el encargo. |
+| Que el mod cuente a la página lo que hace el subagente | implementar | mod | Decisión 510 ([pregunta 1](#p1)): deducir «cambiando», «regenerando» y «comprobando»; no mandar «ha acabado» al acabar el turno del principal si un subagente tiene el encargo. |
 | Que la página abierta desde una copia llegue al archivo que se regenera | implementar | mod y sf_proxy | Decisión 507: al ver regenerar el documento en otro sitio, cambiar lo que sirve sf_proxy y recargar la página; el aviso de copia, como red. |
 | Que lo que pide un comentario de una página se resuelva en el momento (502) | implementar | orquestacion | Ya existe; añade las decisiones 503 (estimación en el aviso), 504 (encargo rápido) y 505 (las páginas primero), y que el aviso no es «hecho». |
 | Que cada vuelta pedida desde una página regenere antes de comprobar | corregir | orquestacion y skills (crear_documentos, informe_deliberativa) | Decisión 506, más el encargo mínimo del cambio rápido (504) y anotar el comentario al que responde cada cambio. |
