@@ -1,3 +1,9 @@
+---
+destino: proyecto
+herramientas: recomendadas
+menu: secciones
+tipo: Informe de análisis
+---
 # Auditoría de la orquestación
 
 Contraste de cada orden del propietario sobre el comportamiento del agente principal con lo que dicen hoy las skills, la metodología, la plantilla de reglas, el CLAUDE.md de la SF, las decisiones y la memoria de la SF. Fecha: 2026-10-31.

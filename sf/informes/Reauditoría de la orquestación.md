@@ -1,3 +1,9 @@
+---
+destino: proyecto
+herramientas: recomendadas
+menu: secciones
+tipo: Informe de análisis
+---
 # Reauditoría de la orquestación
 
 Segunda pasada de «Auditar que la skill de orquestación recoge todo lo ordenado» (216). Comprueba los 22 hallazgos del informe «Auditoría de la orquestación» y clasifica cada regla de `sf:orquestacion` en «de criterio» o «de siempre». Fecha: 2026-11-01.

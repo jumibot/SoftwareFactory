@@ -2,7 +2,7 @@
 
 **Tarea 291**, paso 1. 2 de noviembre de 2026. Inventario en `develop` (5490f86), sin cambios de código: las tareas 222 y 296 cambian `cola.py` y el panel, y el cambio se hará cuando cierren. Las líneas pueden moverse; el texto citado sirve para encontrarlas.
 
-Aplica las decisiones 204 («Los estados de las tareas se nombran con el lenguaje de la SF»), 212 («Testing pasa a llamarse «En observación»») y 215 («En observación», sin alias ni rastros).
+> **Alcance** Aplica las decisiones 204 («Los estados de las tareas se nombran con el lenguaje de la SF»), 212 («Testing pasa a llamarse «En observación»») y 215 («En observación», sin alias ni rastros).
 
 ## 0. Decidido (215, 2026-11-02)
 

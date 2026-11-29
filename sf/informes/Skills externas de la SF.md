@@ -2,7 +2,7 @@
 
 Inventario de la tarea 255 (2026-11-01), sobre el plugin `sf` 1.2.9 de `develop`. Distingue lo **comprobado** (en el repositorio, en `git log` o en los archivos) de lo que es **hipótesis**.
 
-Después del inventario, el propietario tomó la decisión 175: una skill externa que la SF usa tal cual es una dependencia, que se resuelve al instalar el plugin. Solo viaja en el plugin una versión nuestra, personalizada, con su origen y sus cambios anotados. Cómo aplicarla está en «Cómo declarar dependencias» y en «Propuesta por skill», al final.
+> **Decisión** Después del inventario, el propietario tomó la decisión 175: una skill externa que la SF usa tal cual es una dependencia, que se resuelve al instalar el plugin. Solo viaja en el plugin una versión nuestra, personalizada, con su origen y sus cambios anotados. Cómo aplicarla está en «Cómo declarar dependencias» y en «Propuesta por skill», al final.
 
 ## En resumen
 
