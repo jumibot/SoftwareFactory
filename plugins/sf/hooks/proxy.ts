@@ -20,10 +20,57 @@ import { detectarPython } from './python'
 
 // Los puertos de cada proyecto, por su clave de carpeta: se pide el mismo la vez siguiente (en $.store).
 export const CLAVE_PUERTOS = 'sfProxyPuertos'
-// Las páginas abiertas de esta sesión (tokens y últimos números), que sf_proxy manda tras cada cambio: un /reload-plugins
-// lo mata, y el siguiente las recibe y escucha en el mismo puerto, así que las páginas abiertas reconectan solas.
+// Las páginas abiertas (tokens y últimos números), que sf_proxy manda tras cada cambio: un /reload-plugins lo mata, y el
+// siguiente las recibe y escucha en el mismo puerto, así que las páginas abiertas reconectan solas. $.store es común a
+// todas las sesiones y proyectos: se guardan por sesión y proyecto (clave «sesión|proyecto»), para que otra sesión no
+// pise ni borre las de esta (tarea 548). La entrada antigua, una sola para todas, se pasa a su sitio al leerla.
 export const CLAVE_PAGINAS = 'sfProxyPaginas'
-type Guardadas = { sesion: string; clave: string; puerto?: number; instantanea: Record<string, unknown> }
+type Guardadas = { sesion: string; clave: string; puerto?: number; instantanea: Record<string, unknown>; fecha?: number }
+type PorSesion = Record<string, Guardadas>
+// Lo guardado de una sesión que no se cerró con /clear (Claude cerrado, por ejemplo) se olvida pasado este plazo.
+export const CADUCAN_PAGINAS = 7 * 24 * 3600_000
+export const entradaPaginas = (sesion: string, clave: string) => `${sesion}|${clave}`
+
+const esGuardadas = (v: unknown): v is Guardadas =>
+  !!v && typeof v === 'object' && typeof (v as Guardadas).sesion === 'string' && typeof (v as Guardadas).clave === 'string' && !!(v as Guardadas).instantanea && typeof (v as Guardadas).instantanea === 'object'
+
+// Lo guardado, por sesión y proyecto. La forma antigua (una sola entrada con sesion y clave) se convierte.
+export function leerGuardadas(v: unknown): PorSesion {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return {}
+  if (esGuardadas(v)) return { [entradaPaginas(v.sesion, v.clave)]: v }
+  const r: PorSesion = {}
+  for (const [k, g] of Object.entries(v as Record<string, unknown>)) if (esGuardadas(g) && k === entradaPaginas(g.sesion, g.clave)) r[k] = g
+  return r
+}
+
+async function guardadasDe($: $): Promise<PorSesion> {
+  return leerGuardadas(await $.store.get(CLAVE_PAGINAS).catch(() => undefined))
+}
+
+// Cambia solo la entrada de esta sesión y proyecto (null la quita) y, de paso, olvida las caducadas.
+// Las escrituras de este módulo van de una en una: leer, cambiar y escribir no se pisan entre sí.
+let escrituras: Promise<void> = Promise.resolve()
+function guardarPaginas($: $, sesion: string, clave: string, g: Guardadas | null): Promise<void> {
+  const esta = escrituras.then(() => escribirPaginas($, sesion, clave, g))
+  escrituras = esta.catch(() => undefined)
+  return esta
+}
+async function escribirPaginas($: $, sesion: string, clave: string, g: Guardadas | null): Promise<void> {
+  const ahora = await $.clock.now().catch(() => Date.now())
+  const todas = await guardadasDe($)
+  const k = entradaPaginas(sesion, clave)
+  const r: PorSesion = {}
+  for (const [x, v] of Object.entries(todas)) if (x !== k && !(typeof v.fecha === 'number' && ahora - v.fecha > CADUCAN_PAGINAS)) r[x] = v
+  if (g) r[k] = { ...g, fecha: ahora }
+  await $.store.set(CLAVE_PAGINAS, r)
+}
+
+// Lo guardado de esta sesión en este proyecto, o null.
+async function paginasDeEstaSesion($: $, clave: string): Promise<Guardadas | null> {
+  const sesion = await $.session.id().catch(() => '')
+  if (!sesion) return null
+  return (await guardadasDe($))[entradaPaginas(sesion, clave)] ?? null
+}
 // Lo que espera el mod a que el hijo diga que escucha.
 export const ESPERA_PROXY = 10_000
 
@@ -145,8 +192,8 @@ async function lanzar($: $): Promise<Vivo | null> {
   const clave = claveIncorporacion(raiz)
   const puertos = ((await $.store.get(CLAVE_PUERTOS).catch(() => undefined)) ?? {}) as Record<string, number>
   const claude = await carpetaClaude($)
-  const guardadas = ((await $.store.get(CLAVE_PAGINAS).catch(() => undefined)) ?? null) as Guardadas | null
-  const previas = guardadas && guardadas.sesion === (await $.session.id()) && guardadas.clave === clave ? guardadas.instantanea : null
+  const guardadas = await paginasDeEstaSesion($, clave)
+  const previas = guardadas ? guardadas.instantanea : null
   // El puerto de las páginas abiertas (el de la instantánea) manda sobre el último que se usó: si el anterior no se pudo tomar, el guardado ya es otro.
   const puerto = previas && typeof guardadas?.puerto === 'number' ? guardadas.puerto : typeof puertos[clave] === 'number' ? puertos[clave]! : 0
   const entrada = {
@@ -200,7 +247,7 @@ async function lanzar($: $): Promise<Vivo | null> {
             else if (linea?.tipo === 'paginas' && listo) {
               const { tipo: _tipo, ...instantanea } = linea
               const puertoVivo = listo.puerto
-              void $.session.id().then(sesion => $.store.set(CLAVE_PAGINAS, { sesion, clave, puerto: puertoVivo, instantanea } satisfies Guardadas)).catch(() => undefined)
+              void $.session.id().then(sesion => guardarPaginas($, sesion, clave, { sesion, clave, puerto: puertoVivo, instantanea })).catch(() => undefined)
             }
           }
         }
@@ -217,11 +264,19 @@ async function lanzar($: $): Promise<Vivo | null> {
 
 // Para sf_proxy, si está encendido: al cerrar la sesión, tras /clear y con /sf_forzar_inactiva. Las páginas abiertas
 // dejan de estar conectadas; sus tokens no valen en el siguiente.
-export async function pararProxy($: $, olvidar = true): Promise<void> {
+// Con olvidar, se borran las páginas guardadas de esta sesión en este proyecto (las de otras sesiones siguen); `sesion`,
+// la que acaba, si el evento la trae.
+export async function pararProxy($: $, olvidar = true, sesion?: string): Promise<void> {
   const v = vivo ?? (encendiendo ? await encendiendo.catch(() => null) : null)
   enElChat.clear()
   atendiendo.clear()
-  if (olvidar) await $.store.set(CLAVE_PAGINAS, null).catch(() => undefined)   // las páginas guardadas se olvidan al acabar la conversación (/clear, /sf_forzar_inactiva), no en cualquier parada
+  // Las páginas guardadas se olvidan al acabar la conversación (/clear, /sf_forzar_inactiva), no en cualquier parada.
+  if (olvidar) {
+    await (async () => {
+      const id = sesion || (await $.session.id())
+      if (id) await guardarPaginas($, id, claveIncorporacion(await raizSesion($)), null)
+    })().catch(() => undefined)
+  }
   if (!v) return
   vivo = null
   await alMod($, v, 'parar', {}).catch(() => undefined)
@@ -378,9 +433,10 @@ export const SOLO_PRINCIPAL = 'Solo el agente principal abre páginas conectadas
 export async function recuperarProxy($: $): Promise<'ya' | 'sin-datos' | 'ok' | 'fallo'> {
   if (vivo) return 'ya'
   if (encendiendo) return (await encendiendo.catch(() => null)) ? 'ya' : 'fallo'
-  const g = ((await $.store.get(CLAVE_PAGINAS).catch(() => undefined)) ?? null) as Guardadas | null
+  const raiz = await raizSesion($).catch(() => '')
+  const g = raiz ? await paginasDeEstaSesion($, claveIncorporacion(raiz)) : null
   const paginas = g?.instantanea?.paginas
-  if (!g || !Array.isArray(paginas) || !paginas.length || g.sesion !== (await $.session.id().catch(() => ''))) return 'sin-datos'
+  if (!g || !Array.isArray(paginas) || !paginas.length) return 'sin-datos'
   const v = await encenderProxy($).catch((err: unknown) => {
     $.ui.log(`sf_proxy: no se pudo volver a encender tras recargar: ${String(err)}`, { to: 'debug' })
     return null

@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
-import { asegurarHerramienta, avisoKitAnadido, CLAVE_PAGINAS, SOLO_PRINCIPAL, AVISO_ACABA, AVISO_EMPIEZA, CLAVE_PUERTOS, ESPEC_PAGINA, ESPERA_PROXY, leerLinea, mensajePeticion, TOOL_PAGINA } from '../hooks/proxy'
+import { asegurarHerramienta, avisoKitAnadido, CADUCAN_PAGINAS, CLAVE_PAGINAS, entradaPaginas, leerGuardadas, SOLO_PRINCIPAL, AVISO_ACABA, AVISO_EMPIEZA, CLAVE_PUERTOS, ESPEC_PAGINA, ESPERA_PROXY, leerLinea, mensajePeticion, TOOL_PAGINA } from '../hooks/proxy'
 import { PRUEBA_PYTHON } from '../hooks/python'
 import { claveIncorporacion } from '../hooks/lectura'
 
@@ -327,7 +327,8 @@ test('reconexión: la instantánea de las páginas se guarda, y tras recargar se
   a.hijos[0]!.escribir(`${JSON.stringify({ tipo: 'paginas', ...foto })}
 `)
   await new Promise(r => setTimeout(r, 20))
-  expect(guardado[CLAVE_PAGINAS]).toEqual({ sesion: 'sesion-1', clave: CLAVE, puerto: PUERTO, instantanea: foto })   // con el puerto en que escuchaba
+  // Por sesión y proyecto, con el puerto en que escuchaba y la fecha.
+  expect(guardado[CLAVE_PAGINAS]).toEqual({ [entradaPaginas('sesion-1', CLAVE)]: { sesion: 'sesion-1', clave: CLAVE, puerto: PUERTO, instantanea: foto, fecha: Date.parse('2026-11-27T12:00:00Z') } })
   // Sin nada vivo (como tras /reload-plugins, con el módulo nuevo), un aviso a la página abierta lo enciende con la instantánea.
   await cerrarSesion(m)
   guardado[CLAVE_PAGINAS] = { sesion: 'sesion-1', clave: CLAVE, instantanea: foto }
@@ -402,7 +403,56 @@ test('reconexión: el puerto de las páginas guardadas manda sobre el último us
   expect(guardado[CLAVE_PAGINAS]).toBeTruthy()
   // /clear acaba la conversación: se olvidan.
   await cerrarSesion(m)
-  expect(guardado[CLAVE_PAGINAS]).toBeNull()
+  expect(guardado[CLAVE_PAGINAS]).toEqual({})
+})
+
+test('reconexión: las páginas de otra sesión o de otro proyecto no se pisan, y /clear borra solo las suyas', async (...m) => {
+  const foto = { paginas: [{ archivo: `${RAIZ}/${INFORME}`, raiz: RAIZ, token: 'tok-de-la-pagina-abierta', ultimo: 3 }], siguiente: 4 }
+  const otraFoto = { paginas: [{ archivo: `${RAIZ}/${INFORME}`, raiz: RAIZ, token: 'tok-de-otra-sesion', ultimo: 7 }], siguiente: 8 }
+  const ahora = Date.parse('2026-11-27T12:00:00Z')
+  const deOtraSesion = { sesion: 'otra', clave: CLAVE, puerto: 56000, instantanea: otraFoto, fecha: ahora - 1000 }
+  const deOtroProyecto = { sesion: 'sesion-1', clave: 'otro-proyecto', instantanea: otraFoto, fecha: ahora - 1000 }
+  const caducada = { sesion: 'vieja', clave: CLAVE, instantanea: otraFoto, fecha: ahora - CADUCAN_PAGINAS - 1 }
+  const guardado: Record<string, unknown> = {
+    [CLAVE_PAGINAS]: {
+      [entradaPaginas('otra', CLAVE)]: deOtraSesion,
+      [entradaPaginas('sesion-1', 'otro-proyecto')]: deOtroProyecto,
+      [entradaPaginas('vieja', CLAVE)]: caducada,
+    },
+  }
+  const a = preparar(m, { guardado })
+  // Sin páginas propias, no se enciende con las de otra sesión.
+  const r = await herramienta(m, { ruta: INFORME, aviso: 'hola' })
+  expect(a.hijos).toHaveLength(0)
+  expect(JSON.stringify(r)).toContain('no está encendido')
+  // Al abrir una, se guardan las suyas al lado de las otras; las caducadas se olvidan.
+  await herramienta(m, { ruta: INFORME })
+  a.hijos[0]!.escribir(`${JSON.stringify({ tipo: 'paginas', ...foto })}
+`)
+  await new Promise(r => setTimeout(r, 20))
+  expect(guardado[CLAVE_PAGINAS]).toEqual({
+    [entradaPaginas('otra', CLAVE)]: deOtraSesion,
+    [entradaPaginas('sesion-1', 'otro-proyecto')]: deOtroProyecto,
+    [entradaPaginas('sesion-1', CLAVE)]: { sesion: 'sesion-1', clave: CLAVE, puerto: PUERTO, instantanea: foto, fecha: ahora },
+  })
+  // /clear de esta sesión borra solo las suyas en este proyecto.
+  await cerrarSesion(m)
+  expect(guardado[CLAVE_PAGINAS]).toEqual({
+    [entradaPaginas('otra', CLAVE)]: deOtraSesion,
+    [entradaPaginas('sesion-1', 'otro-proyecto')]: deOtroProyecto,
+  })
+  // El /clear de otra sesión (la del evento) borra las de esa, no las de esta.
+  guardado[CLAVE_PAGINAS] = { ...(guardado[CLAVE_PAGINAS] as object), [entradaPaginas('sesion-1', CLAVE)]: { sesion: 'sesion-1', clave: CLAVE, instantanea: foto, fecha: ahora } }
+  await m[0].session.end({ reason: 'clear', sessionId: 'otra' } as never)
+  expect(Object.keys(guardado[CLAVE_PAGINAS] as object).sort()).toEqual([entradaPaginas('sesion-1', CLAVE), entradaPaginas('sesion-1', 'otro-proyecto')].sort())
+})
+
+test('leerGuardadas: convierte la entrada antigua y descarta lo que no encaja', () => {
+  const g = { sesion: 's', clave: 'c', instantanea: { paginas: [] } }
+  expect(leerGuardadas(g)).toEqual({ [entradaPaginas('s', 'c')]: g })
+  expect(leerGuardadas(null)).toEqual({})
+  expect(leerGuardadas([g])).toEqual({})
+  expect(leerGuardadas({ 'x|y': g, [entradaPaginas('s', 'c')]: g, roto: { sesion: 's' } })).toEqual({ [entradaPaginas('s', 'c')]: g })
 })
 
 test('herramienta y /sf_abrir hacen lo mismo', async (...m) => {

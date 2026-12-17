@@ -341,7 +341,9 @@ export const register: Register = on => {
     if (!(await sfApagada($).catch(() => false))) await apagarAlCerrar($, String(e.reason)).catch(() => undefined)
     await soltarAlCerrar($).catch(() => undefined)
     // Solo /clear acaba la conversación: con otra razón, el servidor se para pero las páginas guardadas siguen, para recuperarlas.
-    await pararProxy($, String(e.reason) === 'clear').catch(() => undefined)
+    // /clear olvida solo las de la sesión que acaba (la del evento), no las de otras sesiones.
+    const sesion = (e as { sessionId?: unknown }).sessionId
+    await pararProxy($, String(e.reason) === 'clear', typeof sesion === 'string' ? sesion : undefined).catch(() => undefined)
     return next(e)
   })
 
