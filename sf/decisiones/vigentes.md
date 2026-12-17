@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 524 | 2026-12-17 | [La isla arranca siempre al iniciar Windows](524-2026-12-17-la-isla-arranca-siempre-al-iniciar-windows.md) |
 | 523 | 2026-12-17 | [La isla saca el uso de la suscripción de un envoltorio de la línea de estado](523-2026-12-17-la-isla-saca-el-uso-de-la-suscripcion-de-un-envoltorio-de-la-linea-de-estado.md) |
 | 522 | 2026-12-17 | [La isla de la SF lleva una estética de HUD táctico contenido](522-2026-12-17-la-isla-de-la-sf-lleva-una-estetica-de-hud-tactico-contenido.md) |
 | 521 | 2026-12-17 | [La isla de la SF se construye con Python y pywebview](521-2026-12-17-la-isla-de-la-sf-se-construye-con-python-y-pywebview.md) |
