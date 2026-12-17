@@ -344,7 +344,7 @@ Se aplican al cerrarse «Crear la isla de la sesión», no antes: hasta entonces
 >
 >    Después va **la arquitectura de la solución** `{#arquitectura}`, en lugar del resumen: solo las piezas, cómo se hablan, qué vive dónde y el flujo principal. Cada apartado habla solo de lo suyo. La interfaz, si la hay, se diseña en otra tarea y su propio informe, a partir de la lista. El informe se ciñe a la primera versión.
 >
->    Al final, como anexos: los textos propuestos; **lo decidido** `{#decidido}`, con el alcance, las condiciones, las decisiones y las cuentas de preguntas y tareas; y las referencias.
+>    Al final, como anexos: los textos propuestos; **lo decidido** `{#decidido}`, con el alcance, las condiciones, las decisiones y las cuentas de preguntas y tareas.
 
 ## Anexo | Lo decidido | Decidido {#decidido}
 
@@ -388,31 +388,3 @@ La decisión 521 eligió Python con pywebview: en Windows usa el WebView2 de Win
 | Firma y avisos del sistema | Sin avisos: corre con el Python del equipo | Sin avisos | Sin firmar, Windows y macOS avisan | Igual que Tauri |
 | Ventana, bandeja, atajo | Ventana; bandeja y atajo con paquetes aparte | Ventana y bandeja de serie; atajo aparte | Todo incluido | Todo incluido |
 | Memoria en marcha | Baja (WebView2) | Media | La más baja | Alta |
-
-## Anexo | La isla de referencia: lo que tomamos de dynamic-island | Referencia {#referencia}
-
-**dynamic-island** (repositorio `alexddios/dynamic-island` en GitHub) es una isla para el escritorio KDE Plasma en Linux, hecha con QML (Qt 6) y Python, anclada en el borde superior de la pantalla, con el estado y el uso de Claude Code, música, notas, calendario, portapapeles, avisos y sistema. Se leyó su README, su ventana (`island.qml`), su pestaña de Claude y su recogida de datos. **Es una inspiración, no una dependencia**: no se instala ni se copia nada, y además **no tiene licencia**, así que su código no se puede adaptar sin permiso de su autor; solo se toman ideas.
-
-::: tarjetas 2
-
-### Lo que sí {color=verde icono=check}
-
-- **La forma de moverse**: el ancho y el alto cambian con un muelle (rebota un poco al crecer y al encoger), y al pasar el ratón la píldora se ensancha unos píxeles.
-- **El aviso como franja**: lo que llega se enseña como una franja de unos 440 × 86 px, en cola y con una pausa entre uno y otro, sin abrir la isla.
-- **Plegarse cuando algo la tapa**: si una ventana a pantalla completa ocupa su sitio, sube y deja 2 px; reaparece al acercar el ratón.
-- **El teclado, solo abierta**: cerrada no recibe teclas; abierta, sí.
-- **Los estados de Claude**: trabajando (con el tiempo que lleva), esperando (con lo que necesita) y hecho, con un brillo del color del estado y un confeti breve al acabar: el toque gamer.
-- **La línea de estado, sin pisar la del usuario**: la configura fusionando el ajuste, no instala la suya si ya hay otra, y explica por qué no hay datos (sin línea de estado, otra distinta, nunca ha corrido, sin límites).
-
-### Lo que no {color=error icono=aviso}
-
-- **Su técnica de ventana**: usa una capa de Wayland propia de Plasma (layer-shell) y un script de KWin; no existe en Windows.
-- **Leer archivos internos de Claude Code**: saca las sesiones vivas de `~/.claude/sessions/*.json` (con su estado «busy» o «waiting») y el consumo de las conversaciones guardadas. En este equipo esos archivos existen, pero no están documentados y pueden cambiar con cualquier versión: aquí, como mucho, un complemento para ver sesiones sin la SF.
-- **Preguntar el uso con `claude -p /usage`** y leer su salida de texto cuando no hay línea de estado: no está documentado y depende del formato de la pantalla.
-- **Música, notas, calendario, portapapeles y sistema**: no son de la SF.
-
-:::
-
-**De su vista abierta**, que el propietario mandó en dos capturas (la pestaña de Claude y los ajustes), sirve la disposición: navegación por secciones a la izquierda, tarjetas a la derecha y una franja arriba con las píldoras de estado (la hora no: la da Windows). También sirven tal cual el **ritmo de uso** con dos barras, los **proyectos como fichas** (clic para continuar, clic derecho para una sesión nueva), «**Nueva sesión**» y «**Retomar la última**» y casi todos sus **ajustes**. No sirven la **actividad de 7 días** como mapa de 7 × 24 (el monitor aquí es solo el [pulso](#pulso)), la música, las notas, el calendario, las apps, el portapapeles ni el sistema, ni los tokens y mensajes de hoy, que saca de archivos internos de Claude Code. Su ritmo de uso dice «Claude Code no dice cuándo se reinicia»; la línea de estado sí lo da (`resets_at`). Su diseño es de la interfaz (tarea 553).
-
-**Cambia poco de las recomendaciones.** La tecnología sigue en Python con una ventana web: QML encaja con su escritorio, pero en Windows sería PySide6, más pesado y sin reutilizar el HTML de la SF (ver [la tecnología, comparada](#decidido)). La estética recomendada gana su brillo de estado y el confeti, y la interfaz, el muelle, la franja de avisos y el plegado.
