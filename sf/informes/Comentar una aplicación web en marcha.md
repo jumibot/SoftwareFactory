@@ -2,18 +2,18 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Señalas un elemento de tu aplicación y escribes qué cambiar; // Claude lo cambia y la pantalla se pone al día sola, sin recargar.
 subtitulo: Cómo puede sf_proxy envolver el frontal React de un proyecto en desarrollo, en la misma máquina, para comentarlo como un documento y ver el cambio al momento.
-version: Versión 1.0 · 17/12/2026
+version: Versión 1.1 · 17/12/2026
 estado: Propuesta · Tarea 549
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
 menu: secciones
 tipo: Informe de diseño
-pie: Informe de la tarea «Comentar la interfaz de una aplicación web en marcha con sf_proxy» (549). Parte del código de sf_proxy (tools/sf_proxy.py), del mod (hooks/proxy.ts) y del kit de comentarios (kit_documentos/comentarios.js) de la SF, del frontal y el nginx de ReHuse, y de Vite 5.4 y React 18 instalados en otro proyecto del equipo. Espera la decisión del propietario de la Software Factory.
+pie: Informe de la tarea «Comentar la interfaz de una aplicación web en marcha con sf_proxy» (549). Parte del código de sf_proxy (tools/sf_proxy.py), del mod (hooks/proxy.ts) y del kit de comentarios (kit_documentos/comentarios.js) de la SF, del frontal, el nginx y los scripts de la máquina virtual de ReHuse, y de Vite 5.4 y React 18 instalados en otro proyecto del equipo. Espera la decisión del propietario de la Software Factory.
 ---
 # Comentar una aplicación web en marcha
 
 > **Alcance**
-> Solo para el desarrollo y en local: la aplicación corre en la misma máquina que Claude, directamente o en contenedores Docker de esa máquina. Primero, frontales React con Vite y React Fast Refresh; otros frameworks y las aplicaciones sin servidor de desarrollo quedan para después. Nada de producción, servidores remotos ni acceso desde otras máquinas.
+> Solo para el desarrollo y en local, en el equipo donde corre Claude. **El caso principal es el del propietario**: Windows Home, con los contenedores Docker de la aplicación dentro de una máquina virtual de VirtualBox en ese equipo, a la que se llega por los reenvíos de puertos de su tarjeta NAT (así está montado ReHuse). También vale con la aplicación directamente en Windows o en Docker del propio Windows. Primero, frontales React con Vite y React Fast Refresh; otros frameworks y las aplicaciones sin servidor de desarrollo quedan para después. Nada de producción, servidores remotos ni acceso desde otras máquinas.
 
 ## Resumen | Un retoque de interfaz en caliente, de punta a punta | Resumen {#resumen}
 
@@ -21,7 +21,9 @@ Se propone que **sf_proxy se ponga delante del servidor de desarrollo de la apli
 
 Se apoya en lo que ya hay: sf_proxy sirve páginas con un token, recoge sus peticiones y las pasa al chat por el mod; el kit sabe enviar un comentario con su sitio, guardarlo sin conexión y enseñar la respuesta de Claude. Lo nuevo es el **modo aplicación** de sf_proxy (reenviar en vez de servir un archivo, websockets incluidos), una versión del kit para aplicaciones y la forma de encontrar el componente en el árbol de React. Al ser solo local, no hacen falta certificados válidos ni acceso desde fuera.
 
-Quedan **seis preguntas abiertas**, cada una junto a lo que pregunta, y salen **cinco tareas**. La que más condiciona es dónde se hace el cambio: el servidor de desarrollo tiene que ver la carpeta en que Claude edita.
+En el caso del propietario, con la aplicación en una máquina virtual de VirtualBox, **se recomienda correr Vite en Windows**, sobre la misma carpeta en que edita Claude, con sus llamadas a `/api` hacia la API que sigue en la máquina virtual: así la recarga en caliente no depende de carpetas compartidas ni de copiar el código (ver [Con la aplicación en VirtualBox](#virtualbox)).
+
+Quedan **siete preguntas abiertas**, cada una junto a lo que pregunta, y salen **cinco tareas**. Las que más condicionan son dónde corre el servidor de desarrollo y dónde se hace el cambio: el servidor tiene que ver la carpeta en que Claude edita.
 
 ![](diagramas/ciclo-retoque.diagrama)
 
@@ -41,7 +43,7 @@ Python estándar, un hilo por petición, solo en `127.0.0.1`. Comprueba `Host`, 
 
 ### ReHuse, el primer caso real {color=aviso icono=aviso}
 
-Su web en `https://localhost` es **el frontal ya compilado**, servido por nginx en Docker con un certificado propio: no tiene recarga en caliente, y ver un cambio pide reconstruir la imagen. Su nginx pone una CSP estricta (`script-src 'self'`), así que un script en línea metido en la página no correría. Su sesión es un token en la memoria de la web y una cookie de refresco `HttpOnly`, `Secure`, `SameSite=Strict` con ruta `/api/auth/refresh`. Su frontal es React 19 con Vite y React Router, y llama a `/api` en su propio origen. Para el ciclo en caliente hace falta su `npm run dev`.
+Su web en `https://localhost` es **el frontal ya compilado**, servido por nginx en Docker **dentro de una máquina virtual de VirtualBox**, con un certificado propio. La máquina solo tiene una tarjeta NAT, que reenvía los puertos 443 y 80 de Windows a los suyos; su código es una copia propia (`~/rehuse`), que el script de administración pone al día desde Windows. La web compilada no tiene recarga en caliente, y ver un cambio pide reconstruir la imagen. Su nginx pone una CSP estricta (`script-src 'self'`), así que un script en línea metido en la página no correría. Su sesión es un token en la memoria de la web y una cookie de refresco `HttpOnly`, `Secure`, `SameSite=Strict` con ruta `/api/auth/refresh`. Su frontal es React 19 con Vite y React Router, y llama a `/api` en su propio origen. Para el ciclo en caliente hace falta su `npm run dev`.
 
 ### Vite y React, lo que dan {color=info icono=lupa}
 
@@ -58,12 +60,12 @@ Para una aplicación, sf_proxy abre **un puerto propio** y reenvía todo a su se
 | Rutas de la SPA | Todas pasan tal cual al servidor de desarrollo, que devuelve su `index.html` en cualquier ruta; recargar en `/pacientes/12` funciona. |
 | Llamadas a `/api` | Pasan igual; el servidor de desarrollo las manda a la API (en ReHuse, `server.proxy` de Vite hacia el nginx o el contenedor de la API). |
 | Websocket de la recarga | Se reconoce la cabecera `Upgrade`, se abre la conexión con el servidor de desarrollo y se pasan los bytes en los dos sentidos. Los mensajes de Vite hacia la página (`update`, `full-reload`) se leen al pasar: cada uno cuenta como versión nueva. |
-| HTTPS y certificado propio | Hacia la aplicación, solo destinos de la propia máquina (`localhost`, `127.0.0.1`, `::1`, o el puerto publicado de un contenedor), y con un certificado propio se acepta sin verificarlo: solo es local. Hacia el navegador, `http://127.0.0.1`, que el navegador ya trata como seguro. |
+| HTTPS y certificado propio | Hacia la aplicación, solo destinos de la propia máquina (`localhost`, `127.0.0.1`, `::1`), que incluyen los puertos que VirtualBox reenvía a su máquina virtual y los publicados por un contenedor; y con un certificado propio se acepta sin verificarlo: solo es local. Hacia el navegador, `http://127.0.0.1`, que el navegador ya trata como seguro. |
 | Cabeceras | `Host` y `Origin` pasan a los de la aplicación (Vite y la API los aceptan); `Location` de una redirección vuelve al puerto de sf_proxy; se quita `Strict-Transport-Security`; la CSP, si la hay, admite el script del kit. |
 | Inicio de sesión y cookies | Los de la aplicación, en el origen de sf_proxy: el propietario entra una vez. El puerto de cada aplicación se guarda y se repite, para que la sesión siga en la próxima apertura. Si el navegador rechazara una cookie `Secure` en `http://127.0.0.1`, sf_proxy le quitaría esa marca. |
 | El kit | En el HTML de la página, como `<script src="/__sf/kit.js">`, que la CSP `'self'` admite. El token de la SF va en una cookie de `/__sf/` que pone la dirección de entrada (`/__sf/entrar?t=…`), no en la página: los scripts de la aplicación no lo ven. |
 
-**Docker en la misma máquina** no cambia nada para sf_proxy: el destino es el puerto publicado en `localhost`. Lo que sí pide es que el servidor de desarrollo vea los cambios: el código del frontal montado como volumen y, si el código está en un disco de Windows y el contenedor en Linux (WSL 2 o Docker Desktop), **Vite con sondeo de archivos** (`server.watch.usePolling`), porque los avisos de cambio no cruzan de un sistema a otro.
+**Docker o una máquina virtual en el mismo equipo** no cambian nada para sf_proxy: el destino es un puerto de `localhost`, publicado o reenviado. Lo que sí importa es que el servidor de desarrollo vea los cambios del código que edita Claude; el caso de VirtualBox, en su sección.
 
 ### Cómo se mete el kit en la aplicación
 
@@ -102,6 +104,56 @@ Opción C
 
 Recomendación
 :   **A.** No toca el proyecto, sirve también con Docker y aprovecha la conexión y la seguridad de sf_proxy; el plugin puede venir después solo para el archivo y la línea (ver la pregunta siguiente).
+
+:::
+
+## Con la aplicación en VirtualBox | El caso del propietario: Windows Home y Docker en una máquina virtual | VirtualBox {#virtualbox}
+
+**La red no es problema; el código, sí.** Con los reenvíos de la tarjeta NAT de VirtualBox, lo que corre en la máquina virtual se ve en Windows como un puerto de `localhost`, y sf_proxy lo trata igual que una aplicación de Windows. Lo que decide si la recarga en caliente funciona es dónde corre Vite respecto a la carpeta en que Claude edita: Claude edita en Windows (`…\rehuse`), y hoy la máquina virtual tiene su propia copia.
+
+::: tarjetas 2 plegables
+
+### Red: NAT con reenvíos, o solo-anfitrión {color=turquesa icono=rama}
+
+Con la **NAT y sus reenvíos**, como ReHuse (443 y 80 de Windows a la máquina), sf_proxy llama a `https://localhost` y VirtualBox lo pasa a la máquina virtual: para sf_proxy es un destino local. Un Vite dentro de la máquina pediría un reenvío más (`127.0.0.1:5173` a su 5173) y que Vite escuche en todas sus direcciones (`server.host`). Con un **adaptador solo-anfitrión**, la máquina tiene su propia dirección privada (`192.168.56.x`): sf_proxy tendría que aceptarla como destino, y se rompe la regla de «solo la propia máquina». Se recomienda la NAT con reenvíos en `127.0.0.1`, que es lo que ReHuse ya usa.
+
+### Certificados y nombres {color=turquesa icono=check}
+
+`https://localhost` llega por el reenvío al nginx de la máquina virtual, con su certificado propio. sf_proxy lo acepta sin verificarlo, porque el destino es local, y manda `Host: localhost` para que nginx reconozca su sitio. El navegador solo ve `http://127.0.0.1:<puerto>` de sf_proxy: ningún aviso de certificado. Si Vite corre en Windows y manda `/api` a `https://localhost`, lo mismo: `server.proxy` con `secure: false` y `changeOrigin`.
+
+### Recarga en caliente y carpetas compartidas {color=aviso icono=aviso}
+
+Si Vite corre en la máquina virtual (o en un contenedor de ella) sobre una **carpeta compartida de VirtualBox** (`vboxsf`) con el código de Windows, los cambios que hace Claude en Windows **no generan avisos de archivo** dentro de la máquina: Vite no se entera sin sondeo (`server.watch.usePolling`, o `CHOKIDAR_USEPOLLING=true` en el contenedor), que tarda algo y gasta CPU. Además, `node_modules` tiene que quedarse fuera de la carpeta compartida, que es lenta y no lleva bien los enlaces simbólicos. El websocket de la recarga pasaría por sf_proxy y por el reenvío del 5173.
+
+### Dónde están el código y la rama {color=naranja icono=carpeta}
+
+Si **Vite corre en Windows**, la carpeta que sirve es la misma en que edita Claude: una sola copia, una sola rama, avisos de archivo nativos. Si la máquina virtual monta la carpeta de Windows, también es una sola copia, con el sondeo de arriba. Si la máquina virtual tiene **su propia copia** (como hoy ReHuse), cada cambio de Claude habría que copiarlo a ella (`scp` o `rsync`) para que Vite lo vea, y la rama vive en dos sitios.
+
+:::
+
+| Dónde corre Vite | Código que ve | Avisos de cambio | Websocket de la recarga | Lo que pide |
+| --- | --- | --- | --- | --- |
+| En Windows, `/api` hacia la máquina virtual | El de Claude | Nativos | Local, por sf_proxy | Node en Windows (hay Node 24) y `npm install` del frontal |
+| En la máquina virtual, con carpeta compartida | El de Claude | Sondeo | Por sf_proxy y el reenvío del 5173 | Carpeta compartida, reenvío y `usePolling` |
+| En la máquina virtual, con su copia | Una copia | Nativos | Por sf_proxy y el reenvío del 5173 | Copiar cada cambio a la máquina |
+
+::: preguntas 1 plegables
+
+### 7 · Dónde corre el servidor de desarrollo, con la aplicación en VirtualBox {recomendada=A} {: #p7}
+
+En el equipo del propietario, Windows Home, la aplicación corre en contenedores Docker dentro de una máquina virtual de VirtualBox, con su propia copia del código. Claude edita en la carpeta de Windows. Para ver cada cambio al momento, el servidor de desarrollo del frontal (Vite) tiene que ver esa carpeta.
+
+Opción A
+:   Vite corre en Windows, en la carpeta del proyecto, y manda `/api` a la API de la máquina virtual por `https://localhost`. La máquina virtual sigue con la API, la base de datos y el nginx.
+
+Opción B
+:   Vite corre en la máquina virtual (o en un contenedor de ella) sobre la carpeta de Windows compartida, con sondeo de archivos y un reenvío más para su puerto.
+
+Opción C
+:   Vite corre en la máquina virtual con su propia copia, y cada cambio de Claude se copia a ella al guardarlo.
+
+Recomendación
+:   **A.** Es la recarga más rápida y la más simple: una sola copia del código, avisos de cambio nativos y nada que montar en la máquina virtual; el frontal en Windows es solo para desarrollar, la máquina virtual sigue siendo la de pruebas.
 
 :::
 
@@ -168,7 +220,7 @@ Recomendación
 
 ### 3 · En qué rama y carpeta se hacen los retoques {recomendada=A} {: #p3}
 
-En la SF, cada cambio de código va en la rama de su tarea, a menudo en un worktree aparte. Pero el servidor de desarrollo solo ve la carpeta en la que corre: si el cambio va a otra, la pantalla no cambia hasta fusionarlo.
+En la SF, cada cambio de código va en la rama de su tarea, a menudo en un worktree aparte. Pero el servidor de desarrollo solo ve la carpeta en la que corre: si el cambio va a otra, la pantalla no cambia hasta fusionarlo. Con Vite en Windows (la recomendación de la pregunta sobre VirtualBox), esa carpeta es la del proyecto en Windows.
 
 Opción A
 :   Una tarea de retoques de interfaz por sesión, con su rama activa en la carpeta del proyecto donde corre el servidor de desarrollo; cada comentario es un paso, y se cierra como cualquier tarea.
@@ -203,18 +255,18 @@ La aplicación se abre como un documento: Claude llama a la herramienta del mod 
 
 ::: preguntas 2 plegables
 
-### 5 · Quién arranca el servidor de desarrollo {recomendada=A} {: #p5}
+### 5 · Quién arranca el servidor de desarrollo {recomendada=B} {: #p5}
 
-Para el ciclo en caliente tiene que estar en marcha el servidor de desarrollo del frontal (`npm run dev`, o su contenedor). Hoy en ReHuse no lo hay: su web es la compilada en nginx.
+Para el ciclo en caliente tiene que estar en marcha el servidor de desarrollo del frontal (`npm run dev`). Hoy en ReHuse no lo hay: su web es la compilada, en la máquina virtual. Con Vite en Windows, arrancarlo es una orden en la carpeta del frontal; dentro de la máquina virtual, pasa por su script de administración.
 
 Opción A
 :   Lo arranca el propietario, o el script de su proyecto; la SF solo lo envuelve y, si no responde, dice cómo arrancarlo.
 
 Opción B
-:   La SF lo lanza con la orden anotada en el proyecto, como hijo de la sesión, y lo para al cerrarla.
+:   La SF lo lanza con la orden anotada en el proyecto (en Windows, `npm run dev` en la carpeta del frontal), como hijo de la sesión, y lo para al cerrarla. Si corre en la máquina virtual, solo lo envuelve, como en A.
 
 Recomendación
-:   **A.** Cada proyecto lo arranca a su manera (Docker, WSL, variables); empezar sin lanzarlo evita procesos huérfanos, y B puede venir después si se echa en falta.
+:   **B.** Con Vite en Windows es una orden local que muere con la sesión, sin procesos huérfanos, y abrir la aplicación desde Claude queda en un solo paso; si se eligiera Vite en la máquina virtual, A.
 
 ### 6 · Con qué herramienta se abre la aplicación {recomendada=A} {: #p6}
 
@@ -259,6 +311,6 @@ Qué comentario resuelve cada cambio y el estado de cada comentario en sf_proxy 
 | --- | --- | --- |
 | Que sf_proxy envuelva el servidor de desarrollo de una aplicación | implementar | El modo aplicación: un puerto por aplicación, reenvío con websockets, cabeceras reescritas, el kit en el HTML, la entrada con cookie, rutas bajo `/__sf/` y una versión nueva por cada actualización de Vite. Con pruebas contra un Vite de prueba. |
 | Que el kit de comentarios sirva en una aplicación React | implementar | Partir `comentarios.js` en un núcleo común y dos formas de describir el sitio (documento y aplicación); en la aplicación, capa aislada (Shadow DOM), modo comentar con resaltado, lista flotante, componente y archivo del árbol de React, y «Resuelto» al ver la versión nueva. |
-| Abrir una aplicación del proyecto desde Claude | implementar | La herramienta del mod y `/sf_abrir` con la dirección o el nombre de la aplicación, las aplicaciones en `.sf/proyecto.json` y el mensaje del comentario en el chat. |
+| Abrir una aplicación del proyecto desde Claude | implementar | La herramienta del mod y `/sf_abrir` con la dirección o el nombre de la aplicación, las aplicaciones en `.sf/proyecto.json` (con la orden y la carpeta de su servidor de desarrollo) y el mensaje del comentario en el chat; si se elige que la SF lo arranque, el mod lanza `npm run dev` como hijo de la sesión y lo para al cerrarla. |
 | Las reglas de los retoques en caliente | documentar | En la orquestación y el flujo de tareas, la tarea de retoques con su rama activa y quién aplica cada retoque, según lo que se decida (preguntas 3 y 4), y en «Cómo funciona…» el uso. |
-| Probar el ciclo en caliente con ReHuse | probar | En ReHuse, su `npm run dev` con `/api` hacia su nginx (y, si se quiere, en un contenedor con el código montado y sondeo de archivos); comprobar el inicio de sesión y la cookie de refresco en `http://127.0.0.1`, el websocket de Vite a través de sf_proxy y un retoque de punta a punta. Es una tarea del proyecto ReHuse. |
+| Probar el ciclo en caliente con ReHuse | probar | En el equipo del propietario: `npm install` y `npm run dev` del frontal en Windows, con `server.proxy` de `/api` hacia `https://localhost` (el nginx de la máquina virtual, por su reenvío) solo en desarrollo; comprobar el inicio de sesión y la cookie de refresco en `http://127.0.0.1`, el websocket de Vite a través de sf_proxy y un retoque de punta a punta. Es una tarea del proyecto ReHuse. |
