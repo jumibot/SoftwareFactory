@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 521 | 2026-12-17 | [La isla de la SF se construye con Python y pywebview](521-2026-12-17-la-isla-de-la-sf-se-construye-con-python-y-pywebview.md) |
 | 520 | 2026-12-17 | [La isla muestra los proyectos con Claude en marcha y la suscripción, con estética gamer, arriba en el centro](520-2026-12-17-la-isla-muestra-los-proyectos-con-claude-en-marcha-y-la-suscripcion-con-estetica-gamer-arriba-en-el-centro.md) |
 | 519 | 2026-12-17 | [sf_proxy pasará a ser parte de la isla de escritorio](519-2026-12-17-sf-proxy-pasara-a-ser-parte-de-la-isla-de-escritorio.md) |
 | 518 | 2026-12-17 | [La isla de escritorio es el canal entre el propietario y Claude, y el monitor de los cambios](518-2026-12-17-la-isla-de-escritorio-es-el-canal-entre-el-propietario-y-claude-y-el-monitor-de-los-cambios.md) |
