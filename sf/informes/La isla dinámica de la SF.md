@@ -2,13 +2,13 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Una píldora arriba en el centro de la pantalla; // por ella hablas con Claude, ves tus proyectos y sigues cada cambio.
 subtitulo: Cómo se construye la isla de escritorio de la SF, con sf_proxy dentro, hasta la prueba piloto con ReHuse.
-version: Versión 1.0 · 17/12/2026
+version: Versión 1.1 · 17/12/2026
 estado: Propuesta · Tarea 551
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
 menu: secciones
 tipo: Informe de diseño
-pie: Informe de la tarea «Diseñar la isla dinámica de la SF» (551). Parte de las decisiones sobre la isla y sf_proxy (515 a 520), del código de sf_proxy (tools/sf_proxy.py), del mod (hooks/proxy.ts, avisos.ts, subagentes.ts, panel.tsx), del kit de los documentos, de la documentación de pywebview y de la de la línea de estado de Claude Code. Espera la decisión del propietario de la Software Factory.
+pie: Informe de la tarea «Diseñar la isla dinámica de la SF» (551). Parte de las decisiones sobre la isla y sf_proxy (515 a 520), del código de sf_proxy (tools/sf_proxy.py), del mod (hooks/proxy.ts, avisos.ts, subagentes.ts, panel.tsx), del kit de los documentos, de la documentación de pywebview y de la de la línea de estado de Claude Code, y del repositorio de referencia dynamic-island (alexddios), leído como inspiración. Espera la decisión del propietario de la Software Factory.
 ---
 # La isla dinámica de la SF
 
@@ -21,7 +21,7 @@ Se propone que la isla sea **un solo proceso del escritorio, en Python con una v
 
 Cada sesión de Claude se conecta a la isla por un **enlace**: un hijo pequeño del mod que le pasa las líneas, como hoy hace sf_proxy con el mod, y muere con la sesión. Por él van al chat los comentarios, las respuestas y los encargos, y vuelven los acuses, los avisos de Claude y los datos de la sesión (tareas en curso, subagentes, lo que espera al propietario). **El uso de la suscripción sale de la línea de estado de Claude Code**, la única fuente documentada que lo da, con un envoltorio que deja el último valor a la isla.
 
-El camino a la **prueba piloto con ReHuse** sigue las dos etapas del informe «Comentar una aplicación web en marcha»: primero una isla por sesión, que el mod lanza como hoy lanza sf_proxy, y después la isla del equipo, con el enlace. Antes, una tarea corta de comprobaciones despeja lo que no se sabe aún (la píldora transparente en Windows Home, un proceso que sobreviva a la sesión, la cookie de ReHuse en un nombre `.localhost`). Quedan **diez preguntas abiertas**, cada una junto a lo que pregunta; las que más condicionan son la tecnología y cómo se conecta cada sesión. Salen **cuatro tareas**, y este diseño alimenta otras dos que ya propone aquel informe.
+El camino a la **prueba piloto con ReHuse** sigue las dos etapas del informe «Comentar una aplicación web en marcha»: primero una isla por sesión, que el mod lanza como hoy lanza sf_proxy, y después la isla del equipo, con el enlace. Antes, una tarea corta de comprobaciones despeja lo que no se sabe aún (la píldora transparente en Windows Home, un proceso que sobreviva a la sesión, la cookie de ReHuse en un nombre `.localhost`). Quedan **diez preguntas abiertas**, cada una junto a lo que pregunta; las que más condicionan son la tecnología y cómo se conecta cada sesión. Salen **cuatro tareas**, y este diseño alimenta otras dos que ya propone aquel informe. La isla de referencia que propuso el propietario, dynamic-island, confirma el camino de la suscripción y aporta la forma de moverse de la píldora ([Lo que tomamos de dynamic-island](#referencia)).
 
 ![](diagramas/isla-sf-piezas.diagrama)
 
@@ -39,9 +39,35 @@ El camino a la **prueba piloto con ReHuse** sigue las dos etapas del informe «C
 
 **El informe «Comentar una aplicación web en marcha» (versión 1.5) ya diseñó la isla para comentar una aplicación**, y este diseño lo toma tal cual: en la página solo queda el **puntero**, que resalta y recoge el elemento; la isla escribe, envía y sigue el estado; los dos hablan con sf_proxy por un canal de eventos; «Resuelto» llega cuando sf_proxy ve pasar la recarga en caliente; cada aplicación entra por una dirección fija, `<aplicación>.localhost:<puerto>`; y se llega a la isla **en dos etapas**, primero la de la sesión y después la del equipo. Sus preguntas sobre la isla (la tecnología, el atajo, varias sesiones, las tareas, el arranque y qué pasa sin ventana) pasaron a esta tarea y se retoman aquí, cada una en su sitio. Dos siguen abiertas allí y no se repiten: cómo distingue sf_proxy cada aplicación en el puerto único y cómo se llega de sf_proxy de hoy a la isla.
 
+## Lo que tomamos de dynamic-island | Una isla de referencia, como inspiración | Referencia {#referencia}
+
+**dynamic-island** (repositorio `alexddios/dynamic-island` en GitHub) es una isla para el escritorio KDE Plasma en Linux, hecha con QML (Qt 6) y Python, anclada en el borde superior de la pantalla, con el estado y el uso de Claude Code, música, notas, calendario, portapapeles, avisos y sistema. Se leyó su README, su ventana (`island.qml`), su pestaña de Claude y su recogida de datos. **Es una inspiración, no una dependencia**: no se instala ni se copia nada, y además **no tiene licencia**, así que su código no se puede adaptar sin permiso de su autor; solo se toman ideas.
+
+::: tarjetas 2
+
+### Lo que sí {color=verde icono=check}
+
+- **La forma de moverse**: el ancho y el alto cambian con un muelle (rebota un poco al crecer y al encoger), y al pasar el ratón la píldora se ensancha unos píxeles.
+- **El aviso como franja**: lo que llega se enseña como una franja de unos 440 × 86 px, en cola y con una pausa entre uno y otro, sin abrir la isla.
+- **Plegarse cuando algo la tapa**: si una ventana a pantalla completa ocupa su sitio, sube y deja 2 px; reaparece al acercar el ratón.
+- **El teclado, solo abierta**: cerrada no recibe teclas; abierta, sí.
+- **Los estados de Claude**: trabajando (con el tiempo que lleva), esperando (con lo que necesita) y hecho, con un brillo del color del estado y un confeti breve al acabar: el toque gamer.
+- **La línea de estado, sin pisar la del usuario**: la configura fusionando el ajuste, no instala la suya si ya hay otra, y explica por qué no hay datos (sin línea de estado, otra distinta, nunca ha corrido, sin límites).
+
+### Lo que no {color=error icono=aviso}
+
+- **Su técnica de ventana**: usa una capa de Wayland propia de Plasma (layer-shell) y un script de KWin; no existe en Windows.
+- **Leer archivos internos de Claude Code**: saca las sesiones vivas de `~/.claude/sessions/*.json` (con su estado «busy» o «waiting») y el consumo de las conversaciones guardadas. En este equipo esos archivos existen, pero no están documentados y pueden cambiar con cualquier versión: aquí, como mucho, un complemento para ver sesiones sin la SF.
+- **Preguntar el uso con `claude -p /usage`** y leer su salida de texto cuando no hay línea de estado: no está documentado y depende del formato de la pantalla.
+- **Música, notas, calendario, portapapeles y sistema**: no son de la SF.
+
+:::
+
+**Cambia poco de las recomendaciones.** La tecnología sigue en Python con una ventana web: QML encaja con su escritorio, pero en Windows sería PySide6, más pesado y sin reutilizar el HTML de la SF (ver [la pregunta de la tecnología](#p2)). La estética recomendada gana su brillo de estado y el confeti, y la interfaz, el muelle, la franja de avisos y el plegado.
+
 ## La interfaz | Una píldora arriba en el centro que crece hacia abajo | Interfaz {#interfaz}
 
-**En reposo es una píldora de unos 240 × 36 px, anclada arriba en el centro de su pantalla**, siempre encima y sin tomar el foco, como la Dynamic Island. Enseña de un vistazo un led de conexión, **un punto por sesión viva** en el color de su proyecto, cuántas cosas esperan al propietario y una barra de energía con lo que queda de la ventana de cinco horas de la suscripción. Solo crece cuando hace falta, y siempre hacia abajo. **Es una sola píldora para todas las sesiones**, agrupadas por proyecto, como pide la decisión «La isla muestra los proyectos con Claude en marcha y la suscripción…» (520); cada envío sigue yendo a la sesión que toca.
+**En reposo es una píldora de unos 240 × 36 px, anclada arriba en el centro de su pantalla**, siempre encima y sin tomar el foco, como la Dynamic Island. Enseña de un vistazo un led de conexión, **un punto por sesión viva** en el color de su proyecto, cuántas cosas esperan al propietario y una barra de energía con lo que queda de la ventana de cinco horas de la suscripción. Solo crece cuando hace falta, y siempre hacia abajo, **con un muelle**: rebota un poco al crecer y al encoger, y al pasar el ratón se ensancha unos píxeles. Un aviso sale como una franja de unos 440 × 86 px, en cola si llegan varios. **Es una sola píldora para todas las sesiones**, agrupadas por proyecto, como pide la decisión «La isla muestra los proyectos con Claude en marcha y la suscripción…» (520); cada envío sigue yendo a la sesión que toca.
 
 ![](diagramas/isla-sf-estados.diagrama)
 
@@ -95,7 +121,7 @@ La ventana es una página web, así que hereda lo de los documentos de la SF: co
 
 ### La estética, en alguna medida gamer
 
-**Se propone un HUD táctico contenido**: fondo casi negro translúcido, filetes finos con las esquinas en chaflán, las cifras en letra monoespaciada, el color de cada proyecto como un neón de un píxel con un brillo suave, la suscripción como **barras segmentadas de energía** (cinco horas y siete días) y los estados como insignias. Las animaciones son cortas (la píldora que crece, un destello al resolverse un cambio) y se apagan con «reducir movimiento». La maqueta enseña la píldora y el panel abierto en la pestaña de proyectos.
+**Se propone un HUD táctico contenido**: fondo casi negro translúcido, filetes finos con las esquinas en chaflán, las cifras en letra monoespaciada, el color de cada proyecto como un neón de un píxel con un brillo suave, la suscripción como **barras segmentadas de energía** (cinco horas y siete días) y los estados como insignias. Las animaciones son cortas (la píldora que crece con un muelle, un brillo suave del color del estado de Claude, un confeti breve al resolverse un cambio) y se apagan con «reducir movimiento». La maqueta enseña la píldora y el panel abierto en la pestaña de proyectos.
 
 <figure class="maqueta" role="img" aria-label="Maqueta de la isla con estilo HUD táctico: la píldora arriba y, debajo, el panel abierto en Proyectos con dos proyectos y las barras de energía de la suscripción" style="margin:1.5em auto;max-width:520px;font-family:var(--fuente-texto)">
 <div style="background:#0b0f14;border-radius:14px;padding:16px;color:#e6edf3">
@@ -122,7 +148,7 @@ La ventana es una página web, así que hereda lo de los documentos de la SF: co
 La isla tendrá, según lo que pidió el propietario, una estética en alguna medida gamer. Es lo que verá todo el día arriba en el centro de la pantalla, junto a su trabajo, así que tiene que leerse de un vistazo sin cansar.
 
 Opción A
-:   HUD táctico contenido: fondo oscuro translúcido, esquinas en chaflán, neón de un píxel en el color de cada proyecto, cifras monoespaciadas y barras segmentadas de energía, con animaciones cortas. Es la de la maqueta.
+:   HUD táctico contenido: fondo oscuro translúcido, esquinas en chaflán, neón de un píxel en el color de cada proyecto, cifras monoespaciadas y barras segmentadas de energía, con un brillo del color del estado y un confeti breve al resolver. Es la de la maqueta.
 
 Opción B
 :   Arcade: letra pixelada en las cifras, barras de vida en bloques de colores, insignias de logro al resolver un cambio y sonidos opcionales. Más juego, algo menos legible.
@@ -137,7 +163,7 @@ Recomendación
 
 ### Posición y pantallas
 
-**Anclada arriba en el centro de su pantalla**, con un margen de 6 px, sobre la barra de título de las ventanas maximizadas, que ahí solo tiene el título. Su zona transparente deja pasar los clics. Si una aplicación va a pantalla completa (un vídeo, una presentación, un juego), se queda en una raya fina de 4 px que crece al pasar el ratón. Con varias pantallas, hay que elegir en cuál vive.
+**Anclada arriba en el centro de su pantalla**, con un margen de 6 px, sobre la barra de título de las ventanas maximizadas, que ahí solo tiene el título. Su zona transparente deja pasar los clics. Si una ventana a pantalla completa ocupa su sitio (un vídeo, una presentación, un juego), sube y se queda en una raya de 2 px que vuelve al acercar el ratón, como hace dynamic-island. Con varias pantallas, hay que elegir en cuál vive.
 
 ::: preguntas 1 plegables
 
@@ -173,13 +199,13 @@ Recomendación
 | Páginas abiertas y sus comentarios | sf_proxy, ya dentro de la isla | En el momento |
 | Uso de la suscripción (5 h y 7 días, con su reinicio) | La línea de estado de Claude Code | En cada refresco de la línea de estado |
 
-Una sesión de un proyecto sin la SF, o con la SF apagada, no lleva el mod activo: no sale en la isla. Si se quisiera verla, haría falta un gancho propio fuera del mod; se deja para después.
+Una sesión de un proyecto sin la SF, o con la SF apagada, no lleva el mod activo: no sale en la isla. Para verla, dynamic-island lee los archivos internos de sesión de Claude Code (`~/.claude/sessions/`), que existen también en Windows pero no están documentados: se deja para después, como complemento que se apaga solo si el formato cambia.
 
 ### La suscripción, sin inventar
 
 **La línea de estado es la única vía documentada que da los límites de la suscripción a otro programa.** Claude Code le pasa en cada refresco un JSON con `rate_limits.five_hour` y `rate_limits.seven_day`, cada uno con su porcentaje usado (`used_percentage`) y su hora de reinicio (`resets_at`), solo para suscriptores Pro, Max y Ultra y tras la primera respuesta de la sesión; cada ventana puede faltar por separado. La línea de estado de este equipo ya lee `seven_day`. Trae también el modelo, el contexto usado y el coste estimado de la sesión. **No trae el plan** (Pro o Max), y `/usage`, que enseña las barras del plan, no lo deja en ningún archivo ni salida que otro programa pueda leer: el plan no se enseña.
 
-El uso es de la cuenta, no de la sesión: vale el último valor recibido de cualquier sesión, con su hora. Si pasa el reinicio sin un valor nuevo, la barra se vacía y lo dice («sin dato desde …»).
+dynamic-island saca los límites de ese mismo sitio, lo que confirma la fuente. El uso es de la cuenta, no de la sesión: vale el último valor recibido de cualquier sesión, con su hora. Si pasa el reinicio sin un valor nuevo, la barra se vacía y lo dice («sin dato desde …»).
 
 ::: preguntas 1 plegables
 
@@ -188,7 +214,7 @@ El uso es de la cuenta, no de la sesión: vale el último valor recibido de cual
 El propietario quiere ver en la isla lo que le queda de suscripción. Hoy solo la línea de estado de Claude Code recibe ese dato (el uso de las ventanas de cinco horas y siete días, y cuándo se reinician); la isla no lo tiene por sí misma. El plan contratado no lo da ninguna fuente.
 
 Opción A
-:   Un envoltorio de la SF para la línea de estado: recibe el JSON, deja el último uso a la isla y llama a la orden de línea de estado que ya haya, que sigue igual. Pide cambiar el ajuste `statusLine` de Claude Code, con el OK del propietario al instalar.
+:   Un envoltorio de la SF para la línea de estado: recibe el JSON, deja el último uso a la isla y llama a la orden de línea de estado que ya haya, que sigue igual. Pide cambiar el ajuste `statusLine` de Claude Code, con el OK del propietario al instalar, y la isla dice por qué no hay datos si faltan (sin línea de estado, sin respuesta aún, sin límites en el plan).
 
 Opción B
 :   Solo lo que el mod pueda leer del motor, si lo expone; mientras no se compruebe, la isla no enseña la suscripción.
@@ -319,16 +345,17 @@ Recomendación
 
 **Se recomienda Python con pywebview**, que en Windows usa el WebView2 que trae Windows 11 y en macOS el WebKit del sistema. La ventana se hace en HTML, CSS y JavaScript, como los documentos de la SF, y el servidor es el código de sf_proxy, que ya es Python estándar. Según su documentación, pywebview crea ventanas sin marco, siempre encima, sin tomar el foco y transparentes (en Windows, con el motor WinForms y Edge), y da las pantallas con su posición y escala. Lo que no trae (el icono de la bandeja y el atajo global) sale de dos paquetes pequeños.
 
-| | Python + pywebview | Tauri 2 | Electron |
-| --- | --- | --- | --- |
-| Tamaño e instalación | Paquetes de Python (`pip`), sin binarios en el plugin | Un ejecutable de unos 10 MB, que hay que compilar para cada sistema y publicar aparte | Un ejecutable de más de 100 MB, publicado aparte |
-| sf_proxy | El mismo código, en el mismo proceso | Reescrito en Rust o lanzado como proceso aparte | Reescrito en Node o lanzado aparte |
-| Actualizar con el plugin | Viene con el plugin: el código ya está en él | Descargar el binario de una versión publicada | Igual que Tauri |
-| Firma y avisos del sistema | Corre con el Python del equipo: sin avisos de SmartScreen ni Gatekeeper | Sin firmar, Windows y macOS avisan; firmar cuesta | Igual que Tauri |
-| Ventana, bandeja, atajo, autoarranque | Ventana sí; bandeja y atajo con paquetes aparte | Todo incluido y muy pulido | Todo incluido |
-| Memoria en marcha | Baja (WebView2) | La más baja | Alta |
+| | Python + pywebview | Python + PySide6 (QML) | Tauri 2 | Electron |
+| --- | --- | --- | --- | --- |
+| Tamaño e instalación | Paquetes de Python (`pip`), pequeños | Paquetes de Python, unos cientos de MB | Un ejecutable de unos 10 MB, que hay que compilar para cada sistema y publicar aparte | Un ejecutable de más de 100 MB, publicado aparte |
+| sf_proxy | El mismo código, en el mismo proceso | El mismo código, en el mismo proceso | Reescrito en Rust o lanzado como proceso aparte | Reescrito en Node o lanzado aparte |
+| Interfaz | HTML, CSS y JS, como los documentos de la SF | QML: animaciones con muelle de serie, pero otro lenguaje y nada del kit | HTML | HTML |
+| Actualizar con el plugin | Viene con el plugin | Viene con el plugin | Descargar el binario de una versión publicada | Igual que Tauri |
+| Firma y avisos del sistema | Sin avisos: corre con el Python del equipo | Sin avisos | Sin firmar, Windows y macOS avisan | Igual que Tauri |
+| Ventana, bandeja, atajo | Ventana; bandeja y atajo con paquetes aparte | Ventana y bandeja de serie; atajo aparte | Todo incluido | Todo incluido |
+| Memoria en marcha | Baja (WebView2) | Media | La más baja | Alta |
 
-**El riesgo de la recomendada es la ventana**: una píldora transparente, con esquinas redondeadas y siempre encima, en WebView2, hay que verla en Windows Home antes de construir. Si falla, la interfaz, que es HTML, se lleva a Tauri sin rehacerla, y sf_proxy corre como proceso aparte.
+**PySide6 con QML es la técnica de dynamic-island llevada a Windows**: Qt hace bien las ventanas translúcidas siempre encima y sus animaciones con muelle salen de serie. Pero pesa mucho más, obliga a escribir la interfaz en otro lenguaje y no reutiliza nada del kit de los documentos; el muelle se consigue igual en la ventana web. **El riesgo de la recomendada es la ventana**: una píldora transparente, con esquinas redondeadas y siempre encima, en WebView2, hay que verla en Windows Home antes de construir. Si falla, la interfaz, que es HTML, se lleva a Tauri sin rehacerla, y sf_proxy corre como proceso aparte.
 
 ::: preguntas 1 plegables
 
@@ -345,8 +372,11 @@ Opción B
 Opción C
 :   Electron: lo más conocido, pero pesado y con los mismos problemas de publicación que Tauri.
 
+Opción D
+:   Python con PySide6 y QML, como dynamic-island: viaja con el plugin y la ventana y las animaciones son las más finas, pero son cientos de MB de paquetes y la interfaz no es HTML.
+
 Recomendación
-:   **A.** Es la única que se instala y se actualiza con el propio plugin, sin binarios ni firmas, y llega antes a la prueba piloto; la interfaz en HTML deja abierta B si la ventana no da la talla.
+:   **A.** Es la que se instala y se actualiza con el propio plugin con menos peso, reutiliza sf_proxy y el HTML de la SF, y llega antes a la prueba piloto; si la ventana de WebView2 no da la talla en las comprobaciones, D es la alternativa sin salir de Python, y B si hace falta lo más ligero.
 
 :::
 
