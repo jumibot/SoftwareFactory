@@ -83,8 +83,6 @@ pie: Informe de la tarea «Diseñar la isla dinámica de la SF» (551). Parte de
 
 **Las dos pantallas están a escala real**: un monitor de 1920 × 1080 px a escala 100 %, reducido entero con el mismo factor (el ancho de la columna entre 1920: 0,31 en el escritorio de este informe y 0,18 en un móvil de 390 px; medido en la página, la isla sale a 240,0 × 36,0 y 440,0 × 86,0 px de la pantalla de referencia). Dentro, la píldora en reposo mide 240 × 36 px, la franja de aviso 440 × 86 px, la barra de tareas 48 px de alto y la ventana de ReHuse 1400 × 860 px, con su menú de 320 px y su cabecera de 80 px, como en su código. A esa escala la isla apenas se lee, que es lo que se busca: ocupa una octava parte del ancho y no tapa nada; por eso cada pantalla lleva debajo su ampliación a tamaño real. En el móvil, las dos columnas se apilan.
 
-La isla abierta y el comentario sobre una aplicación se detallan más abajo, en [La interfaz](#interfaz) y en [El canal y el pulso](#canal).
-
 #### Lo que se ve y se siente
 
 Esto no es lo que la isla hace, sino cómo se comporta: dónde está, cómo crece, cómo avisa y cómo se aparta.
