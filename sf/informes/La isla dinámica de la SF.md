@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Una píldora arriba en el centro de la pantalla; // por ella hablas con Claude, ves tus proyectos y sigues cada cambio.
 subtitulo: Cómo se construye la isla de escritorio de la SF, con sf_proxy dentro, hasta la prueba piloto con ReHuse.
-version: Versión 1.7 · 17/12/2026
+version: Versión 1.8 · 17/12/2026
 estado: Propuesta · Tarea 551
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
@@ -17,7 +17,9 @@ pie: Informe de la tarea «Diseñar la isla dinámica de la SF» (551). Parte de
 
 ## La idea | Un sitio fijo para hablar con Claude y ver todos tus proyectos | La idea {#idea}
 
-**La isla es la aplicación de escritorio de la SF**: una píldora siempre encima, arriba en el centro de la pantalla, por la que hablas con Claude en todos tus proyectos, sigues cada cambio que pides y gobiernas sus colas. Lleva dentro sf_proxy, el servidor que sirve los documentos y las aplicaciones que comentas.
+**La isla es la aplicación de escritorio de la SF que convierte cada artefacto que genera la SF en un sitio desde el que hablar con su sesión de Claude**: un documento, un informe, una página de decisión o una aplicación en marcha. Desde él comentas un punto, contestas sus preguntas o pides un cambio, y ves la respuesta y el estado sin volver al terminal. Es además una píldora siempre encima, arriba en el centro de la pantalla, desde la que sigues cada cambio que pides en todos tus proyectos y gobiernas sus colas. Lleva dentro sf_proxy, el servidor que sirve esos artefactos.
+
+**Lo que añade a lo de hoy.** Hoy un documento abierto por sf_proxy solo habla con la sesión que lo abrió, y solo mientras esa sesión vive: si se cierra, o se hace `/clear`, la página se queda sin nadie al otro lado. Con la isla, **cada artefacto sabe a qué proyecto y a qué sesión pertenece, y la isla enruta** lo que envía: a su sesión si vive, a otra del mismo proyecto si no, o abriendo una nueva. Cómo se conecta cada sesión, adónde va lo enviado sin sesión y si la isla abre sesiones son las tres preguntas que quedan abiertas ([la conexión](#p1), [lo enviado sin sesión](#p7) y [abrir y retomar](#p11)).
 
 **El problema que resuelve es la dispersión.** Hoy cada proyecto vive en su terminal, con su sesión de Claude, su panel y sus páginas abiertas en el navegador. Con varios a la vez, saber cuál te está esperando, qué pediste y si ya está hecho obliga a ir de ventana en ventana, y un comentario puede quedarse sin respuesta sin que lo notes. La isla junta todo eso en **un solo sitio que no se mueve y no estorba**: pequeña mientras no pasa nada, y abierta solo cuando la necesitas.
 
@@ -25,6 +27,7 @@ pie: Informe de la tarea «Diseñar la isla dinámica de la SF» (551). Parte de
 
 - Enciendes el equipo y la isla ya está arriba: en gris, sin sesiones, con el uso de la suscripción de la semana.
 - Abres ReHuse y la SF: aparecen dos puntos de color, uno por sesión.
+- Abres el informe de diseño que dejó la SF ayer; su sesión de entonces ya no existe. Contestas dos de sus preguntas y comentas un párrafo: la isla lo lleva a la sesión de la SF que tienes abierta, y la respuesta de Claude aparece junto al párrafo.
 - En el frontal de ReHuse señalas un botón y escribes «más pequeño» en la isla; llega al chat de ReHuse, pasa a «En curso» y, cuando la pantalla cambia sola, a «Resuelto».
 - Mientras, la SF acaba una tarea: la isla crece un momento con «lista para probar», y desde ella la activas sin buscar su terminal.
 - A media tarde, la barra de energía de cinco horas va en rojo: decides dejar lo pesado para después del reinicio, que la isla te dice a qué hora es.
@@ -51,6 +54,8 @@ pie: Informe de la tarea «Diseñar la isla dinámica de la SF» (551). Parte de
 
 | Funcionalidad | Qué hace | Cuándo |
 | --- | --- | --- |
+| [Hablar desde cada artefacto](#canal) | Comentar, contestar o pedir un cambio desde un documento, un informe, una página de decisión o una aplicación, y ver la respuesta allí | Piloto, con la sesión que lo abrió |
+| [Enrutar al proyecto](#p7) | Llevar lo enviado desde un artefacto a su sesión, a otra del proyecto o a una nueva | Después · preguntas 1, 7 y 11 |
 | [Comentar lo que se ve](#canal) | Señalar un elemento en la página y escribir el comentario en la isla | Piloto |
 | [Respuestas y estados de Claude](#canal) | «Claude está con ello», «En curso» y «Resuelto» junto a cada cosa | Piloto |
 | [Encargos desde la isla](#canal) | Escribir un encargo a un proyecto sin abrir su chat | Después |
