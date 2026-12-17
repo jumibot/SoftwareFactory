@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 528 | 2026-12-17 | [Sin ventana, la isla sigue funcionando con sf_proxy](528-2026-12-17-sin-ventana-la-isla-sigue-funcionando-con-sf-proxy.md) |
 | 527 | 2026-12-17 | [La isla tiene un atajo de teclado global configurable](527-2026-12-17-la-isla-tiene-un-atajo-de-teclado-global-configurable.md) |
 | 526 | 2026-12-17 | [La isla es el frontal de la cola y del panel, y convive con el panel](526-2026-12-17-la-isla-es-el-frontal-de-la-cola-y-del-panel-y-convive-con-el-panel.md) |
 | 525 | 2026-12-17 | [La isla vive en la pantalla donde está el ratón o la ventana activa](525-2026-12-17-la-isla-vive-en-la-pantalla-donde-esta-el-raton-o-la-ventana-activa.md) |
