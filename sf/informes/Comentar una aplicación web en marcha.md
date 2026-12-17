@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Señalas un elemento de tu aplicación y escribes qué cambiar; // Claude lo cambia y la pantalla se pone al día sola, sin recargar.
 subtitulo: Cómo puede sf_proxy envolver el frontal React de un proyecto en desarrollo, en la misma máquina, para comentarlo como un documento y ver el cambio al momento.
-version: Versión 1.1 · 17/12/2026
+version: Versión 1.2 · 17/12/2026
 estado: Propuesta · Tarea 549
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
@@ -13,17 +13,21 @@ pie: Informe de la tarea «Comentar la interfaz de una aplicación web en marcha
 # Comentar una aplicación web en marcha
 
 > **Alcance**
-> Solo para el desarrollo y en local, en el equipo donde corre Claude. **El caso principal es el del propietario**: Windows Home, con los contenedores Docker de la aplicación dentro de una máquina virtual de VirtualBox en ese equipo, a la que se llega por los reenvíos de puertos de su tarjeta NAT (así está montado ReHuse). También vale con la aplicación directamente en Windows o en Docker del propio Windows. Primero, frontales React con Vite y React Fast Refresh; otros frameworks y las aplicaciones sin servidor de desarrollo quedan para después. Nada de producción, servidores remotos ni acceso desde otras máquinas.
+> Solo para el desarrollo y en local, en el equipo donde corre Claude. **El caso principal es el del propietario**: Windows Home, con los contenedores Docker de la aplicación dentro de una máquina virtual de VirtualBox en ese equipo, a la que se llega por los reenvíos de puertos de su tarjeta NAT (así está montado ReHuse). **La primera prueba piloto será ReHuse**, en ese equipo. También vale con la aplicación directamente en Windows o en Docker del propio Windows. Primero, frontales React con Vite y React Fast Refresh; otros frameworks y las aplicaciones sin servidor de desarrollo quedan para después. Nada de producción, servidores remotos ni acceso desde otras máquinas.
 
 ## Resumen | Un retoque de interfaz en caliente, de punta a punta | Resumen {#resumen}
 
-Se propone que **sf_proxy se ponga delante del servidor de desarrollo de la aplicación** (Vite, en la máquina o en un contenedor), en un puerto suyo para cada aplicación, y que le meta al servirla el kit de comentarios. El propietario abre la aplicación desde Claude, entra con su usuario como siempre, señala un elemento con Ctrl+Mayús+clic y escribe «esto más pequeño». El comentario llega al chat como los de un documento, con la pantalla (la ruta), el elemento, su texto, el componente React y su archivo. Claude cambia el código, Vite manda la actualización por su websocket, que pasa por sf_proxy, y **React Fast Refresh cambia el componente sin recargar la página ni perder el estado ni la sesión**. sf_proxy ve pasar esa actualización y el comentario pasa solo a «Resuelto».
+Se propone que **sf_proxy se ponga delante del servidor de desarrollo del frontal** (Vite, con `npm run dev`; no el back-end), en un puerto suyo para cada aplicación, y que le meta al servirla el kit de comentarios. El propietario abre la aplicación desde Claude, entra con su usuario como siempre, señala un elemento con Ctrl+Mayús+clic y escribe «esto más pequeño». El comentario llega al chat como los de un documento, con la pantalla (la ruta), el elemento, su texto, el componente React y su archivo. Claude cambia el código, Vite manda la actualización por su websocket, que pasa por sf_proxy, y **React Fast Refresh cambia el componente sin recargar la página ni perder el estado ni la sesión**. sf_proxy ve pasar esa actualización y el comentario pasa solo a «Resuelto».
 
 Se apoya en lo que ya hay: sf_proxy sirve páginas con un token, recoge sus peticiones y las pasa al chat por el mod; el kit sabe enviar un comentario con su sitio, guardarlo sin conexión y enseñar la respuesta de Claude. Lo nuevo es el **modo aplicación** de sf_proxy (reenviar en vez de servir un archivo, websockets incluidos), una versión del kit para aplicaciones y la forma de encontrar el componente en el árbol de React. Al ser solo local, no hacen falta certificados válidos ni acceso desde fuera.
 
 En el caso del propietario, con la aplicación en una máquina virtual de VirtualBox, **se recomienda correr Vite en Windows**, sobre la misma carpeta en que edita Claude, con sus llamadas a `/api` hacia la API que sigue en la máquina virtual: así la recarga en caliente no depende de carpetas compartidas ni de copiar el código (ver [Con la aplicación en VirtualBox](#virtualbox)).
 
-Quedan **siete preguntas abiertas**, cada una junto a lo que pregunta, y salen **cinco tareas**. Las que más condicionan son dónde corre el servidor de desarrollo y dónde se hace el cambio: el servidor tiene que ver la carpeta en que Claude edita.
+Quedan **siete preguntas abiertas**, cada una junto a lo que pregunta, y salen **seis tareas**. Las que más condicionan son dónde corre el servidor de desarrollo y dónde se hace el cambio: el servidor tiene que ver la carpeta en que Claude edita.
+
+**El servidor de desarrollo es solo el del frontal.** El back-end no cambia: las llamadas de la web a `/api` pasan tal cual por sf_proxy y por Vite hasta la API que ya corre en la máquina virtual, con su base de datos y su nginx.
+
+**La primera prueba piloto es ReHuse**, en el equipo del propietario: las tareas que salen están ordenadas para llegar cuanto antes a un retoque de punta a punta en su frontal.
 
 ![](diagramas/ciclo-retoque.diagrama)
 
@@ -305,12 +309,13 @@ Qué comentario resuelve cada cambio y el estado de cada comentario en sf_proxy 
 
 :::
 
-## Tareas | Las que salen, si se aceptan las recomendaciones | Tareas {#tareas}
+## Tareas | Las que salen, en orden hacia la prueba piloto con ReHuse | Tareas {#tareas}
 
-| Tarea | Tipo | Qué hace |
-| --- | --- | --- |
-| Que sf_proxy envuelva el servidor de desarrollo de una aplicación | implementar | El modo aplicación: un puerto por aplicación, reenvío con websockets, cabeceras reescritas, el kit en el HTML, la entrada con cookie, rutas bajo `/__sf/` y una versión nueva por cada actualización de Vite. Con pruebas contra un Vite de prueba. |
-| Que el kit de comentarios sirva en una aplicación React | implementar | Partir `comentarios.js` en un núcleo común y dos formas de describir el sitio (documento y aplicación); en la aplicación, capa aislada (Shadow DOM), modo comentar con resaltado, lista flotante, componente y archivo del árbol de React, y «Resuelto» al ver la versión nueva. |
-| Abrir una aplicación del proyecto desde Claude | implementar | La herramienta del mod y `/sf_abrir` con la dirección o el nombre de la aplicación, las aplicaciones en `.sf/proyecto.json` (con la orden y la carpeta de su servidor de desarrollo) y el mensaje del comentario en el chat; si se elige que la SF lo arranque, el mod lanza `npm run dev` como hijo de la sesión y lo para al cerrarla. |
-| Las reglas de los retoques en caliente | documentar | En la orquestación y el flujo de tareas, la tarea de retoques con su rama activa y quién aplica cada retoque, según lo que se decida (preguntas 3 y 4), y en «Cómo funciona…» el uso. |
-| Probar el ciclo en caliente con ReHuse | probar | En el equipo del propietario: `npm install` y `npm run dev` del frontal en Windows, con `server.proxy` de `/api` hacia `https://localhost` (el nginx de la máquina virtual, por su reenvío) solo en desarrollo; comprobar el inicio de sesión y la cookie de refresco en `http://127.0.0.1`, el websocket de Vite a través de sf_proxy y un retoque de punta a punta. Es una tarea del proyecto ReHuse. |
+| Orden | Tarea | Tipo | Qué hace |
+| --- | --- | --- | --- |
+| 1 | Preparar el frontal de ReHuse para desarrollar en Windows | implementar | En el proyecto ReHuse, en paralelo a las de la SF: `npm install` del frontal en Windows y, solo en desarrollo, `server.proxy` de Vite que manda `/api` a `https://localhost` (el nginx de la máquina virtual, por su reenvío) con `secure: false`; comprobar que `npm run dev` abre y se entra con un usuario. Es una tarea del proyecto ReHuse. |
+| 2 | Que sf_proxy envuelva el servidor de desarrollo de una aplicación | implementar | El modo aplicación: un puerto por aplicación, reenvío con websockets, cabeceras reescritas, el kit en el HTML, la entrada con cookie, rutas bajo `/__sf/` y una versión nueva por cada actualización de Vite. Con pruebas contra un Vite de prueba y, al acabar, contra el frontal de ReHuse. |
+| 3 | Que el kit de comentarios sirva en una aplicación React | implementar | Partir `comentarios.js` en un núcleo común y dos formas de describir el sitio (documento y aplicación); en la aplicación, capa aislada (Shadow DOM), modo comentar con resaltado, lista flotante, componente y archivo del árbol de React, y «Resuelto» al ver la versión nueva. |
+| 4 | Abrir una aplicación del proyecto desde Claude | implementar | La herramienta del mod y `/sf_abrir` con la dirección o el nombre de la aplicación, las aplicaciones en `.sf/proyecto.json` (con la orden y la carpeta de su servidor de desarrollo) y el mensaje del comentario en el chat; si se elige que la SF lo arranque, el mod lanza `npm run dev` como hijo de la sesión y lo para al cerrarla. |
+| 5 | Prueba piloto del ciclo en caliente con ReHuse | probar | En el equipo del propietario, con las cuatro anteriores: abrir el frontal de ReHuse desde Claude, entrar, comprobar la cookie de refresco en `http://127.0.0.1` y el websocket de Vite a través de sf_proxy, y hacer retoques de punta a punta (comentario, cambio, pantalla al día, «Resuelto»). Lo que falle vuelve a la tarea que toca. |
+| 6 | Las reglas de los retoques en caliente | documentar | En la orquestación y el flujo de tareas, la tarea de retoques con su rama activa y quién aplica cada retoque, según lo que se decida (preguntas 3 y 4), y en «Cómo funciona…» el uso, con lo aprendido en la prueba piloto. |
