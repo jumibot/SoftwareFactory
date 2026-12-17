@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 519 | 2026-12-17 | [sf_proxy pasará a ser parte de la isla de escritorio](519-2026-12-17-sf-proxy-pasara-a-ser-parte-de-la-isla-de-escritorio.md) |
 | 518 | 2026-12-17 | [La isla de escritorio es el canal entre el propietario y Claude, y el monitor de los cambios](518-2026-12-17-la-isla-de-escritorio-es-el-canal-entre-el-propietario-y-claude-y-el-monitor-de-los-cambios.md) |
 | 517 | 2026-12-17 | [sf_proxy mete el kit de comentarios como proxy inverso de la aplicación, con un solo puerto y enrutamiento](517-2026-12-17-sf-proxy-mete-el-kit-de-comentarios-como-proxy-inverso-de-la-aplicacion-con-un-solo-puerto-y-enrutamiento.md) |
 | 516 | 2026-12-17 | [La isla dinámica del kit de comentarios en caliente es una aplicación de escritorio](516-2026-12-17-la-isla-dinamica-del-kit-de-comentarios-en-caliente-es-una-aplicacion-de-escritorio.md) |
