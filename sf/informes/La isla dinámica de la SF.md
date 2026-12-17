@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Una píldora arriba en el centro de la pantalla; // por ella hablas con Claude, ves tus proyectos y sigues cada cambio.
 subtitulo: Cómo se construye la isla de escritorio de la SF, con sf_proxy dentro, hasta la prueba piloto con ReHuse.
-version: Versión 1.6 · 17/12/2026
+version: Versión 1.7 · 17/12/2026
 estado: Propuesta · Tarea 551
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
@@ -15,9 +15,25 @@ pie: Informe de la tarea «Diseñar la isla dinámica de la SF» (551). Parte de
 > **Alcance**
 > El diseño de la isla entera y el camino para construirla. El caso principal es el del propietario: **Windows Home**, con las aplicaciones en contenedores Docker dentro de una máquina virtual de VirtualBox; macOS queda abierto. Cómo se comenta una aplicación React en marcha (el puntero en la página, el componente y su archivo, la recarga en caliente) es del informe «Comentar una aplicación web en marcha»: aquí se usa, no se repite.
 
-## La idea | Qué es la isla y qué hace | La idea {#funcionalidades}
+## La idea | Un sitio fijo para hablar con Claude y ver todos tus proyectos | La idea {#idea}
 
-**La isla es la aplicación de escritorio de la SF**: una píldora siempre encima, arriba en el centro de la pantalla, por la que hablas con Claude en todos tus proyectos, sigues cada cambio que pides y gobiernas sus colas; lleva dentro sf_proxy, que sirve los documentos y las aplicaciones. Su primera versión completa hace lo de esta lista, una funcionalidad por línea, con el enlace al apartado que la describe. «Piloto» es lo que lleva ya la isla de la sesión para la prueba piloto con ReHuse; «Después», lo que llega con la isla del equipo y las tareas siguientes. Cuando una funcionalidad depende de una pregunta abierta, se dice cuál.
+**La isla es la aplicación de escritorio de la SF**: una píldora siempre encima, arriba en el centro de la pantalla, por la que hablas con Claude en todos tus proyectos, sigues cada cambio que pides y gobiernas sus colas. Lleva dentro sf_proxy, el servidor que sirve los documentos y las aplicaciones que comentas.
+
+**El problema que resuelve es la dispersión.** Hoy cada proyecto vive en su terminal, con su sesión de Claude, su panel y sus páginas abiertas en el navegador. Con varios a la vez, saber cuál te está esperando, qué pediste y si ya está hecho obliga a ir de ventana en ventana, y un comentario puede quedarse sin respuesta sin que lo notes. La isla junta todo eso en **un solo sitio que no se mueve y no estorba**: pequeña mientras no pasa nada, y abierta solo cuando la necesitas.
+
+#### Un día con la isla
+
+- Enciendes el equipo y la isla ya está arriba: en gris, sin sesiones, con el uso de la suscripción de la semana.
+- Abres ReHuse y la SF: aparecen dos puntos de color, uno por sesión.
+- En el frontal de ReHuse señalas un botón y escribes «más pequeño» en la isla; llega al chat de ReHuse, pasa a «En curso» y, cuando la pantalla cambia sola, a «Resuelto».
+- Mientras, la SF acaba una tarea: la isla crece un momento con «lista para probar», y desde ella la activas sin buscar su terminal.
+- A media tarde, la barra de energía de cinco horas va en rojo: decides dejar lo pesado para después del reinicio, que la isla te dice a qué hora es.
+
+**Se distingue del panel** en que el panel vive dentro de una sesión de Claude Code y ve su proyecto, mientras que la isla vive fuera, en el escritorio, y ve todos a la vez. Los dos lanzan las mismas acciones de la cola y conviven; la isla añade el canal con Claude, el monitor de cambios, las páginas y el uso.
+
+## Qué hace la primera versión | La lista de funcionalidades, una por línea | Funcionalidades {#funcionalidades}
+
+**La primera versión completa de la isla hace lo de esta lista, una funcionalidad por línea, con el enlace al apartado que la describe. «Piloto» es lo que lleva ya la isla de la sesión para la prueba piloto con ReHuse; «Después», lo que llega con la isla del equipo y las tareas siguientes. Cuando una funcionalidad depende de una pregunta abierta, se dice cuál.
 
 ### Píldora y avisos
 
@@ -680,7 +696,7 @@ Decisión
 | 3 | La isla, frontal de la cola | implementar | Tras la isla del equipo: las acciones de la cola desde la isla, por el enlace, ejecutadas por el mod con las funciones del panel (`hooks/cola.ts`), con sus confirmaciones, la comprobación de lo que la isla vio y «abrir una sesión y hacerlo» cuando el proyecto no tiene sesión. Con pruebas de que panel e isla no se pisan. |
 | 4 | Actualizar la isla con el plugin, y macOS | implementar | Que la isla se ponga al día al actualizar la SF (cerrarse y volver a abrirse con la versión nueva) y probarla en un Mac. |
 | 5 | La isla en los documentos de la SF | documentar | Los textos del anexo en «Cómo funciona la Software Factory», «Cómo funciona el panel» (con la isla como segundo frontal de la cola) y el arranque, al cerrarse «Crear la isla de la sesión», y su puesta al día con la isla del equipo. |
-| 6 | Que el informe deliberativo admita la idea antes del resumen | implementar | En una rama, cambiar «Estructura» de la skill `sf:informe_deliberativa` y su plantilla con el texto del anexo, para que un informe pueda abrir con «La idea» y llamar a su resumen por lo que es; este informe ya lo hace, por instrucción del propietario. |
+| 6 | Que el informe deliberativo admita la idea antes del resumen | implementar | En una rama, cambiar «Estructura» de la skill `sf:informe_deliberativa` y su plantilla con el texto del anexo, para que un informe de diseño pueda abrir con «La idea» y «Qué hace la primera versión» y llamar a su resumen por lo que es; este informe ya lo hace, por instrucción del propietario. |
 
 ## Anexo | Texto propuesto para los documentos compartidos | Anexo {#anexo}
 
@@ -704,4 +720,8 @@ Con la isla del equipo: «La isla sigue viva aunque se cierre la sesión; cada s
 
 #### Skill `sf:informe_deliberativa`, en «Estructura»
 
-> 0. **La idea** `{#idea}`, opcional, antes del resumen: en un informe de diseño, qué es lo que se diseña en una o dos frases y la lista de lo que hace, una línea por funcionalidad con el enlace a su apartado. Cuando la lleva, el resumen puede titularse por lo que es («La arquitectura de la solución», «Cómo se plantea…») con su propio ancla; sigue siendo la segunda sección y lleva la conclusión y las cuentas de preguntas, separaciones y tareas.
+> 0. Dos secciones opcionales antes del resumen, en un informe de diseño:
+>    - **La idea** `{#idea}`: qué es lo que se diseña y para qué, el problema que resuelve al propietario, cómo se usa en un día normal y en qué se distingue de lo que ya hay. Sin la lista de funcionalidades.
+>    - **Qué hace la primera versión** `{#funcionalidades}`: la lista de lo que hace, una funcionalidad por línea con una frase y el enlace a su apartado, agrupada si ayuda, con cuándo llega cada una y la pregunta abierta de la que depende.
+>
+>    Cuando las lleva, el resumen puede titularse por lo que es («La arquitectura de la solución», «Cómo se plantea…») con su propio ancla; va después de ellas y lleva la conclusión y las cuentas de preguntas, separaciones y tareas.
