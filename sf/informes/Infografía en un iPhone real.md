@@ -2,8 +2,8 @@
 antetitulo: Software Factory · Informe de investigación · Noviembre 2026
 lema: En simulado carga y responde; // al girar el teléfono, falla. Falta el iPhone real.
 subtitulo: Qué está comprobado de la plantilla de infografía en un iPhone simulado, qué no, y cómo hacer la prueba en uno real.
-version: Versión 1.0 · 30/11/2026
-estado: Falta la prueba en el iPhone real · Tarea 233
+version: Versión 1.1 · 17/12/2026
+estado: Versión autónoma lista; espera la prueba en el iPhone real · Tarea 233
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
 menu: secciones
@@ -17,7 +17,7 @@ pie: Informe de la tarea «Probar la plantilla de infografía en un iPhone real�
 
 ## Resumen | Lista para probar, con un fallo que mirar primero | Resumen {#resumen}
 
-La versión autónoma está preparada (2,4 MB) y arranca sin red en Chrome y en WebKit. En el iPhone simulado hay lienzo, no hay errores de página ni scroll, y responden al toque las etiquetas, los modos, el corte, las capas y el idioma. **Que funcione en un iPhone real sigue sin comprobar.**
+La versión autónoma está preparada (2,4 MB) en `%TEMP%\infografia-iphone-233\infografia-iphone.html` y arranca sin red en Chrome y en WebKit. En el iPhone simulado hay lienzo, no hay errores de página ni scroll, y responden al toque las etiquetas, los modos, el corte, las capas y el idioma. **Que funcione en un iPhone real sigue sin comprobar.**
 
 En simulado salen tres fallos visibles. El más serio aparece al girar el teléfono: **el modelo deja de verse y no vuelve**, aunque las etiquetas siguen. Solo pasa en WebKit, y no se sabe si Safari en iOS lo hace también: es lo primero que hay que mirar. Los otros dos son el modelo pequeño tras girar y el botón «i» sobre la autonomía. Además, si se pierde y se recupera la gráfica, el aviso de error no se quita.
 
@@ -91,6 +91,14 @@ Al perder la gráfica sale «El dispositivo se ha quedado sin memoria gráfica. 
 El iPhone y el ordenador tienen que estar en **la misma Wi-Fi, de confianza**; una red de invitados suele impedir que se vean. El ordenador sirve el archivo y Safari lo abre como una página normal. No se usa la vista previa de Archivos, que puede no ejecutar JavaScript. La orden se probó dentro del ordenador (`127.0.0.1`), **pero no desde un teléfono**.
 
 ### 1. Servir el archivo
+
+La versión autónoma se regeneró el 17/12/2026 desde la plantilla actual, en una carpeta fuera del repositorio que solo contiene ese archivo (2,4 MB):
+
+```text
+%TEMP%\infografia-iphone-233
+```
+
+Se comprobó que se sirve por `http` en `127.0.0.1` (respuesta 200, 2.424.463 bytes) y que arranca sin red, con lienzo, three.js 186 y sin errores, en Chrome y en WebKit de escritorio. El servidor de esa comprobación ya se paró. Si la carpeta se borra (el sistema limpia las temporales), se regenera con `python empaquetar_autonomo.py plantilla-infografia.html infografia-iphone.html`, de la skill `infografia_tecnica`.
 
 La carpeta que se sirve tiene que llevar **solo** `infografia-iphone.html`: todo lo que haya en ella se puede abrir desde la Wi-Fi mientras el servidor esté en marcha. En PowerShell, la dirección del ordenador sale con esta orden, en «Dirección IPv4» del adaptador de Wi-Fi:
 
