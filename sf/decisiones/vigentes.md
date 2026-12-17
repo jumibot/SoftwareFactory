@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 525 | 2026-12-17 | [La isla vive en la pantalla donde está el ratón o la ventana activa](525-2026-12-17-la-isla-vive-en-la-pantalla-donde-esta-el-raton-o-la-ventana-activa.md) |
 | 524 | 2026-12-17 | [La isla arranca siempre al iniciar Windows](524-2026-12-17-la-isla-arranca-siempre-al-iniciar-windows.md) |
 | 523 | 2026-12-17 | [La isla saca el uso de la suscripción de un envoltorio de la línea de estado](523-2026-12-17-la-isla-saca-el-uso-de-la-suscripcion-de-un-envoltorio-de-la-linea-de-estado.md) |
 | 522 | 2026-12-17 | [La isla de la SF lleva una estética de HUD táctico contenido](522-2026-12-17-la-isla-de-la-sf-lleva-una-estetica-de-hud-tactico-contenido.md) |
