@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 523 | 2026-12-17 | [La isla saca el uso de la suscripción de un envoltorio de la línea de estado](523-2026-12-17-la-isla-saca-el-uso-de-la-suscripcion-de-un-envoltorio-de-la-linea-de-estado.md) |
 | 522 | 2026-12-17 | [La isla de la SF lleva una estética de HUD táctico contenido](522-2026-12-17-la-isla-de-la-sf-lleva-una-estetica-de-hud-tactico-contenido.md) |
 | 521 | 2026-12-17 | [La isla de la SF se construye con Python y pywebview](521-2026-12-17-la-isla-de-la-sf-se-construye-con-python-y-pywebview.md) |
 | 520 | 2026-12-17 | [La isla muestra los proyectos con Claude en marcha y la suscripción, con estética gamer, arriba en el centro](520-2026-12-17-la-isla-muestra-los-proyectos-con-claude-en-marcha-y-la-suscripcion-con-estetica-gamer-arriba-en-el-centro.md) |
