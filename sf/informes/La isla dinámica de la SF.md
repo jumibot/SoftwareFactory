@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Una píldora arriba en el centro de la pantalla; // por ella hablas con Claude, ves tus proyectos y sigues cada cambio.
 subtitulo: Cómo se construye la isla de escritorio de la SF, con sf_proxy dentro, hasta la prueba piloto con ReHuse.
-version: Versión 1.5 · 17/12/2026
+version: Versión 1.6 · 17/12/2026
 estado: Propuesta · Tarea 551
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
@@ -14,16 +14,6 @@ pie: Informe de la tarea «Diseñar la isla dinámica de la SF» (551). Parte de
 
 > **Alcance**
 > El diseño de la isla entera y el camino para construirla. El caso principal es el del propietario: **Windows Home**, con las aplicaciones en contenedores Docker dentro de una máquina virtual de VirtualBox; macOS queda abierto. Cómo se comenta una aplicación React en marcha (el puntero en la página, el componente y su archivo, la recarga en caliente) es del informe «Comentar una aplicación web en marcha»: aquí se usa, no se repite.
-
-## Resumen | Una sola pieza del escritorio que sirve, enruta y sigue todo | Resumen {#resumen}
-
-La isla es **un solo proceso del escritorio, en Python con una ventana web (pywebview)**, que **arranca con Windows** y está siempre presente, con tres partes: la **ventana**, una píldora anclada arriba en el centro de la pantalla que crece hacia abajo; **sf_proxy**, que pasa a vivir en ella con un solo puerto para los documentos y las aplicaciones; y el **monitor**, que apunta cada cosa que va y viene entre el propietario y Claude, con su estado, y sabe qué sesiones de Claude Code están vivas y en qué andan.
-
-Cada sesión de Claude se conecta a la isla por un **enlace**: un hijo pequeño del mod que le pasa las líneas, como hoy hace sf_proxy con el mod, y muere con la sesión. Por él van al chat los comentarios, las respuestas y los encargos, y vuelven los acuses, los avisos de Claude y los datos de la sesión (tareas en curso, subagentes, lo que espera al propietario). **El uso de la suscripción sale de la línea de estado de Claude Code**, la única fuente documentada que lo da, con un envoltorio que deja el último valor a la isla.
-
-El camino a la **prueba piloto con ReHuse** sigue las dos etapas del informe «Comentar una aplicación web en marcha»: primero una isla por sesión, que el mod lanza como hoy lanza sf_proxy, y después la isla del equipo, con el enlace. Antes, una tarea corta de comprobaciones despeja lo que no se sabe aún (la píldora transparente en Windows Home, un proceso que sobreviva a la sesión, la cookie de ReHuse en un nombre `.localhost`). El propietario ha decidido ocho preguntas (tecnología, estética, uso, arranque, pantalla, panel, atajo y sin ventana): la más grande, que **la isla es también el frontal de la cola**, con acciones que se ejecutan en la sesión de cada proyecto ([La isla, frontal de la cola](#panel)). Lo que hace la isla, función a función, está en [La idea](#funcionalidades), la sección que sigue a este resumen. Quedan **tres preguntas abiertas**: cómo se conecta cada sesión, adónde va lo enviado sin sesión y si la isla abre sesiones; las tres se tocan ahora, porque una acción de la cola sobre un proyecto sin sesión las necesita. Salen **cinco tareas**, y este diseño alimenta otras dos que ya propone aquel informe. La isla de referencia que propuso el propietario, dynamic-island, confirma el camino de la suscripción y aporta la forma de moverse de la píldora ([Lo que tomamos de dynamic-island](#referencia)).
-
-![](diagramas/isla-sf-piezas.diagrama)
 
 ## La idea | Qué es la isla y qué hace | La idea {#funcionalidades}
 
@@ -99,6 +89,16 @@ El camino a la **prueba piloto con ReHuse** sigue las dos etapas del informe «C
 | [Arranque con Windows](#sf-proxy) | Está siempre, aunque no haya sesiones | Después |
 | [Ajustes](#ajustes) | Abrir y cerrar, avisos, acento, confeti, pantalla, terminal… | Después |
 | [Accesibilidad](#accesibilidad) | Teclado, contraste, lector de pantalla y movimiento reducido | Piloto |
+
+## La arquitectura de la solución | Una sola pieza del escritorio que sirve, enruta y sigue todo | Arquitectura {#arquitectura}
+
+La isla es **un solo proceso del escritorio, en Python con una ventana web (pywebview)**, que **arranca con Windows** y está siempre presente, con tres partes: la **ventana**, una píldora anclada arriba en el centro de la pantalla que crece hacia abajo; **sf_proxy**, que pasa a vivir en ella con un solo puerto para los documentos y las aplicaciones; y el **monitor**, que apunta cada cosa que va y viene entre el propietario y Claude, con su estado, y sabe qué sesiones de Claude Code están vivas y en qué andan.
+
+Cada sesión de Claude se conecta a la isla por un **enlace**: un hijo pequeño del mod que le pasa las líneas, como hoy hace sf_proxy con el mod, y muere con la sesión. Por él van al chat los comentarios, las respuestas y los encargos, y vuelven los acuses, los avisos de Claude y los datos de la sesión (tareas en curso, subagentes, lo que espera al propietario). **El uso de la suscripción sale de la línea de estado de Claude Code**, la única fuente documentada que lo da, con un envoltorio que deja el último valor a la isla.
+
+El camino a la **prueba piloto con ReHuse** sigue las dos etapas del informe «Comentar una aplicación web en marcha»: primero una isla por sesión, que el mod lanza como hoy lanza sf_proxy, y después la isla del equipo, con el enlace. Antes, una tarea corta de comprobaciones despeja lo que no se sabe aún (la píldora transparente en Windows Home, un proceso que sobreviva a la sesión, la cookie de ReHuse en un nombre `.localhost`). El propietario ha decidido ocho preguntas (tecnología, estética, uso, arranque, pantalla, panel, atajo y sin ventana): la más grande, que **la isla es también el frontal de la cola**, con acciones que se ejecutan en la sesión de cada proyecto ([La isla, frontal de la cola](#panel)). Quedan **tres preguntas abiertas**: cómo se conecta cada sesión, adónde va lo enviado sin sesión y si la isla abre sesiones; las tres se tocan ahora, porque una acción de la cola sobre un proyecto sin sesión las necesita. Salen **seis tareas**, y este diseño alimenta otras dos que ya propone aquel informe. La isla de referencia que propuso el propietario, dynamic-island, confirma el camino de la suscripción y aporta la forma de moverse de la píldora ([Lo que tomamos de dynamic-island](#referencia)).
+
+![](diagramas/isla-sf-piezas.diagrama)
 
 ## Punto de partida | Lo decidido y lo que hay hoy | Partida {#partida}
 
@@ -680,6 +680,7 @@ Decisión
 | 3 | La isla, frontal de la cola | implementar | Tras la isla del equipo: las acciones de la cola desde la isla, por el enlace, ejecutadas por el mod con las funciones del panel (`hooks/cola.ts`), con sus confirmaciones, la comprobación de lo que la isla vio y «abrir una sesión y hacerlo» cuando el proyecto no tiene sesión. Con pruebas de que panel e isla no se pisan. |
 | 4 | Actualizar la isla con el plugin, y macOS | implementar | Que la isla se ponga al día al actualizar la SF (cerrarse y volver a abrirse con la versión nueva) y probarla en un Mac. |
 | 5 | La isla en los documentos de la SF | documentar | Los textos del anexo en «Cómo funciona la Software Factory», «Cómo funciona el panel» (con la isla como segundo frontal de la cola) y el arranque, al cerrarse «Crear la isla de la sesión», y su puesta al día con la isla del equipo. |
+| 6 | Que el informe deliberativo admita la idea antes del resumen | implementar | En una rama, cambiar «Estructura» de la skill `sf:informe_deliberativa` y su plantilla con el texto del anexo, para que un informe pueda abrir con «La idea» y llamar a su resumen por lo que es; este informe ya lo hace, por instrucción del propietario. |
 
 ## Anexo | Texto propuesto para los documentos compartidos | Anexo {#anexo}
 
@@ -700,3 +701,7 @@ Con la isla del equipo: «La isla sigue viva aunque se cierre la sesión; cada s
 #### «Arranque de Claude en la SF», en la tabla de piezas
 
 > | `tools/isla/` | La isla de escritorio: la píldora, sf_proxy y el monitor de cambios y sesiones. |
+
+#### Skill `sf:informe_deliberativa`, en «Estructura»
+
+> 0. **La idea** `{#idea}`, opcional, antes del resumen: en un informe de diseño, qué es lo que se diseña en una o dos frases y la lista de lo que hace, una línea por funcionalidad con el enlace a su apartado. Cuando la lleva, el resumen puede titularse por lo que es («La arquitectura de la solución», «Cómo se plantea…») con su propio ancla; sigue siendo la segunda sección y lleva la conclusión y las cuentas de preguntas, separaciones y tareas.
