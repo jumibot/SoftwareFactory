@@ -101,7 +101,6 @@ Esto no es lo que la isla hace, sino cómo se comporta: dónde está, cómo crec
 | [Atravesar clics y No molestar](#ajustes) | Deja pasar el ratón un rato; silencia avisos y confeti, y lo que llega espera en la Bandeja | Después |
 | [Estética HUD táctico](#estetica) | Neón por proyecto, barras de energía, brillo de estado y confeti | Piloto lo básico; después, completa |
 | [Acento y confeti](#ajustes) | El color de acento de la isla y el confeti al resolverse un cambio | Después |
-| [Reloj](#ajustes) | 24 horas, con o sin segundos | Después |
 | [Accesibilidad](#accesibilidad) | Teclado, contraste, lector de pantalla y movimiento reducido | Piloto |
 
 ## Qué hace la primera versión | La lista de funcionalidades, una por línea | Funcionalidades {#funcionalidades}
@@ -176,7 +175,7 @@ El camino a la **prueba piloto con ReHuse** sigue las dos etapas del informe «C
 
 ### La vista abierta {: #vista-abierta}
 
-**Abierta, la isla crece hacia abajo hasta un panel ancho, de unos 960 × 520 px**, con la navegación por secciones a la izquierda y tarjetas a la derecha, como la vista abierta de dynamic-island; en pantallas de menos de 1280 px de ancho, la navegación pasa a iconos. Arriba, una franja con la hora y las píldoras de estado: cuántas sesiones viven, «No molestar» y la conexión de sf_proxy. Hay siete secciones, pensadas para la SF:
+**Abierta, la isla crece hacia abajo hasta un panel ancho, de unos 960 × 520 px**, con la navegación por secciones a la izquierda y tarjetas a la derecha, como la vista abierta de dynamic-island; en pantallas de menos de 1280 px de ancho, la navegación pasa a iconos. Arriba, una franja con las píldoras de estado: cuántas sesiones viven, «No molestar» y la conexión de sf_proxy. Hay siete secciones, pensadas para la SF:
 
 ::: tarjetas 3 plegables
 
@@ -249,7 +248,6 @@ Los de dynamic-island que tienen sentido aquí, y los propios de la SF. Se guard
 | Luz de «Claude ha acabado» y cuánto dura | dynamic-island | 9 s |
 | Atravesar clics: un atajo que deja pasar el ratón a lo de debajo, y cuánto dura | dynamic-island | `Ctrl+Alt+I`, 30 s |
 | No molestar: silencia avisos y confeti; lo que llega espera en la Bandeja | dynamic-island | No |
-| Reloj de 24 horas y segundos | dynamic-island | 24 h, sin segundos |
 | Pantalla en que vive | SF | La del ratón o la ventana activa |
 | Atajo global para abrir la isla | SF | `Ctrl+Alt+Espacio` |
 | Arrancar con Windows | SF | Sí, instalado con tu OK |
@@ -301,7 +299,6 @@ La ventana es una página web, así que hereda lo de los documentos de la SF: co
 </div>
 <div style="border:1px solid #30404d;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);background:#11181f;padding:12px 14px">
 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px">
-<span style="font-family:ui-monospace,Consolas,monospace;font-size:22px;color:#e6edf3">16:05</span>
 <span style="font-family:ui-monospace,Consolas,monospace;font-size:13px;color:#9fb3c2">3 SESIONES · NO MOLESTAR: NO · PROXY <span style="color:#7ee787">●</span></span>
 </div>
 <div style="display:flex;flex-wrap:wrap;gap:12px">
@@ -806,6 +803,6 @@ Con la isla del equipo: «La isla sigue viva aunque se cierre la sesión; cada s
 
 :::
 
-**De su vista abierta**, que el propietario mandó en dos capturas (la pestaña de Claude y los ajustes), sirve la disposición: navegación por secciones a la izquierda, tarjetas a la derecha y una franja arriba con la hora y las píldoras de estado. También sirven tal cual el **ritmo de uso** con dos barras, los **proyectos como fichas** (clic para continuar, clic derecho para una sesión nueva), «**Nueva sesión**» y «**Retomar la última**» y casi todos sus **ajustes**. No sirven la **actividad de 7 días** como mapa de 7 × 24 (el monitor aquí es solo el [pulso](#pulso)), la música, las notas, el calendario, las apps, el portapapeles ni el sistema, ni los tokens y mensajes de hoy, que saca de archivos internos de Claude Code. Su ritmo de uso dice «Claude Code no dice cuándo se reinicia»; la línea de estado sí lo da (`resets_at`). Se recoge en [La vista abierta](#interfaz).
+**De su vista abierta**, que el propietario mandó en dos capturas (la pestaña de Claude y los ajustes), sirve la disposición: navegación por secciones a la izquierda, tarjetas a la derecha y una franja arriba con las píldoras de estado (la hora no: la da Windows). También sirven tal cual el **ritmo de uso** con dos barras, los **proyectos como fichas** (clic para continuar, clic derecho para una sesión nueva), «**Nueva sesión**» y «**Retomar la última**» y casi todos sus **ajustes**. No sirven la **actividad de 7 días** como mapa de 7 × 24 (el monitor aquí es solo el [pulso](#pulso)), la música, las notas, el calendario, las apps, el portapapeles ni el sistema, ni los tokens y mensajes de hoy, que saca de archivos internos de Claude Code. Su ritmo de uso dice «Claude Code no dice cuándo se reinicia»; la línea de estado sí lo da (`resets_at`). Se recoge en [La vista abierta](#interfaz).
 
 **Cambia poco de las recomendaciones.** La tecnología sigue en Python con una ventana web: QML encaja con su escritorio, pero en Windows sería PySide6, más pesado y sin reutilizar el HTML de la SF (ver [la pregunta de la tecnología](#p2)). La estética recomendada gana su brillo de estado y el confeti, y la interfaz, el muelle, la franja de avisos y el plegado.
