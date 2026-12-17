@@ -5,3 +5,6 @@ D:\\Projectes\\Contador/
 
 # Ruta de log ya anonimizada en el informe de la 474 y sus respaldos: el usuario va tapado con «…» (OK del propietario, 28/11/2026)
 C:\Users\…\Temp\sf-comprobar\
+
+# Token inventado de un test de sf_proxy (548), no es un secreto (OK del propietario, 17/12/2026)
+tok-de-otra-sesion
