@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 526 | 2026-12-17 | [La isla es el frontal de la cola y del panel, y convive con el panel](526-2026-12-17-la-isla-es-el-frontal-de-la-cola-y-del-panel-y-convive-con-el-panel.md) |
 | 525 | 2026-12-17 | [La isla vive en la pantalla donde está el ratón o la ventana activa](525-2026-12-17-la-isla-vive-en-la-pantalla-donde-esta-el-raton-o-la-ventana-activa.md) |
 | 524 | 2026-12-17 | [La isla arranca siempre al iniciar Windows](524-2026-12-17-la-isla-arranca-siempre-al-iniciar-windows.md) |
 | 523 | 2026-12-17 | [La isla saca el uso de la suscripción de un envoltorio de la línea de estado](523-2026-12-17-la-isla-saca-el-uso-de-la-suscripcion-de-un-envoltorio-de-la-linea-de-estado.md) |
