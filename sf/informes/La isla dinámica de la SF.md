@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Una píldora arriba en el centro de la pantalla; // por ella hablas con Claude desde lo que genera la SF y sigues cada cambio.
 subtitulo: La primera versión de la isla de escritorio de la SF.
-version: Versión 2.0 · 17/12/2026
+version: Versión 2.1 · 17/12/2026
 estado: Propuesta · Tarea 551
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
@@ -13,7 +13,7 @@ pie: Informe de la tarea «Diseñar la isla dinámica de la SF» (551). Parte de
 # La isla dinámica de la SF
 
 > **Alcance**
-> Solo la primera versión de la isla. Lo que vendría después se nombra, sin diseño, en el anexo [Fuera de esta versión](#fuera); el caso, las condiciones y lo decidido, en el anexo [Lo decidido](#decidido).
+> Solo la primera versión de la isla. El caso, las condiciones y lo decidido, en el anexo [Lo decidido](#decidido).
 
 ## La idea | Hablar con Claude desde lo que genera la SF | La idea {#idea}
 
@@ -208,7 +208,7 @@ Solo `127.0.0.1`, token por apertura, peticiones numeradas y ritmo limitado, `Ho
 
 ## Choques con lo decidido | Decisiones que piden más que la primera versión | Choques {#choques}
 
-**Cinco decisiones ya tomadas piden más que la primera versión.** Dos son de interfaz, seguir al propietario entre pantallas (525) y el atajo global (527), y sus preguntas pasan a la tarea 553. No se cambian aquí: para cada una, la pregunta es meterla en la primera versión o dejarla fuera, con recomendación. Lo que quede fuera se suma al anexo [Fuera de esta versión](#fuera).
+**Cinco decisiones ya tomadas piden más que la primera versión.** Dos son de interfaz, seguir al propietario entre pantallas (525) y el atajo global (527), y sus preguntas pasan a la tarea 553. No se cambian aquí: para cada una, la pregunta es meterla en la primera versión o dejarla fuera, con recomendación.
 
 ::: preguntas 5 plegables
 
@@ -344,13 +344,13 @@ Se aplican al cerrarse «Crear la isla de la sesión», no antes: hasta entonces
 >
 >    Después va **la arquitectura de la solución** `{#arquitectura}`, en lugar del resumen: solo las piezas, cómo se hablan, qué vive dónde y el flujo principal. Cada apartado habla solo de lo suyo. La interfaz, si la hay, se diseña en otra tarea y su propio informe, a partir de la lista. El informe se ciñe a la primera versión.
 >
->    Al final, como anexos: los textos propuestos; **lo decidido** `{#decidido}`, con el alcance, las condiciones, las decisiones y las cuentas de preguntas y tareas; **fuera de esta versión** `{#fuera}`, una línea por cosa y sin diseño; y las referencias.
+>    Al final, como anexos: los textos propuestos; **lo decidido** `{#decidido}`, con el alcance, las condiciones, las decisiones y las cuentas de preguntas y tareas; y las referencias.
 
 ## Anexo | Lo decidido | Decidido {#decidido}
 
 #### Alcance y condiciones
 
-- Solo la primera versión de la isla (norma del propietario, 17/12/2026); lo demás, en [Fuera de esta versión](#fuera).
+- Solo la primera versión de la isla (norma del propietario, 17/12/2026).
 - La prueba piloto es con ReHuse, en su frontal React en marcha.
 - El caso es el del propietario: Windows Home, con las aplicaciones en contenedores Docker dentro de una máquina virtual de VirtualBox. macOS queda fuera de esta versión.
 - Comentar una aplicación React en marcha es del informe «Comentar una aplicación web en marcha» ([Separar](#separar)).
@@ -388,28 +388,6 @@ La decisión 521 eligió Python con pywebview: en Windows usa el WebView2 de Win
 | Firma y avisos del sistema | Sin avisos: corre con el Python del equipo | Sin avisos | Sin firmar, Windows y macOS avisan | Igual que Tauri |
 | Ventana, bandeja, atajo | Ventana; bandeja y atajo con paquetes aparte | Ventana y bandeja de serie; atajo aparte | Todo incluido | Todo incluido |
 | Memoria en marcha | Baja (WebView2) | Media | La más baja | Alta |
-
-## Anexo | Fuera de esta versión | Fuera {#fuera}
-
-Lo que se pensó para después y no entra en la primera versión, sin diseño. Si alguna pregunta de los choques deja algo fuera, se suma aquí.
-
-- La isla del equipo: una para todas las sesiones, aparte de ellas, con un enlace por sesión y un registro de sesiones.
-- Ver todos los proyectos con Claude en marcha: el monitor de todos, al pasar el ratón por la píldora, y sus fichas.
-- Activar un proyecto: hacerlo el actual, traer su terminal y abrir sesión si falta.
-- Llevar lo enviado desde un artefacto a otra sesión del proyecto cuando la suya ya no existe.
-- Encargos escritos en la isla a cualquier proyecto.
-- Abrir y retomar sesiones de Claude Code desde la isla.
-- El panel de la SF dentro de la isla, con las acciones de la cola en la sesión de cada proyecto (decisión 526).
-- Arrancar con Windows (decisión 524).
-- Seguir al propietario entre pantallas (decisión 525) y plegarse ante una pantalla completa.
-- El atajo global (decisión 527), atravesar clics y «No molestar».
-- Las secciones Proyectos, Páginas, Uso y Ajustes de la vista abierta, y los ajustes (abrir al pasar el ratón, duración de los avisos, acento, confeti, terminal, proyectos ocultos).
-- El confeti y la estética completa.
-- Ver sesiones sin la SF leyendo los archivos internos de Claude Code.
-- «Claude te espera», abrir cualquier documento o aplicación por su nombre, los documentos de la SF comentados desde la isla, un registro del día y avisos de versión nueva.
-- Actualizar la isla con el plugin y probarla en macOS.
-- Preguntas cerradas como fuera de alcance: cómo se conecta cada sesión a la isla (1), adónde va lo enviado si su sesión ya no está (7), si la isla abre y retoma sesiones (11) y qué hace activar un proyecto (12).
-- Tareas que eran de esto: «La vista abierta completa de la isla», «La isla, frontal de la cola» y «Actualizar la isla con el plugin, y macOS».
 
 ## Anexo | La isla de referencia: lo que tomamos de dynamic-island | Referencia {#referencia}
 
