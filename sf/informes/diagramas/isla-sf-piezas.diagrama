@@ -1,15 +1,15 @@
 tipo: arquitectura
 titulo: Las piezas de la isla
-descripcion: Un solo proceso del escritorio: la ventana, sf_proxy en un puerto y el monitor, que entrega a cada sesión de Claude por su enlace y recibe de él el estado y los datos de la sesión.
+descripcion: La isla de la sesión: un proceso con la ventana, sf_proxy en un puerto y el monitor, que el mod de la sesión lanza y lee, como hoy sf_proxy.
 pie: SF · ISLA DE ESCRITORIO | PIEZAS Y DE DÓNDE SALE CADA DATO
 objetivo: Que el propietario vea qué piezas tiene la isla, dónde vive sf_proxy, por dónde va un comentario hasta el chat y de dónde salen los datos.
-concepto: La isla es un proceso con la ventana, sf_proxy y el monitor. Las páginas comentan por sf_proxy; el monitor apunta cada cosa y la entrega al enlace del mod de la sesión que toca, que la pone en el chat y devuelve el estado y los datos de la sesión. 
+concepto: La isla es un proceso con la ventana, sf_proxy y el monitor. Las páginas comentan por sf_proxy; el monitor apunta cada cosa y la pasa al mod de su sesión, que la pone en el chat y devuelve el estado y los datos de la sesión. 
 puntos-clave:
   sf_proxy vive en la isla. | proxy
   Un solo puerto para documentos y aplicaciones. | doc > proxy
   Todo pasa por el monitor. | proxy > mon
-  Cada sesión se conecta por su enlace. | mon > enlace
-modulos-clave: nav, isla, claude, ui, proxy, mon, doc, app, enlace, chat
+  El mod de la sesión la lanza y la lee. | mon > mod
+modulos-clave: nav, isla, claude, ui, proxy, mon, doc, app, mod, chat
 interconexiones-clave:
   doc > proxy
   app > proxy
@@ -17,15 +17,15 @@ interconexiones-clave:
   proxy > mon
   mon > ui
   ui > mon
-  mon > enlace
-  enlace > chat
-actores: propietario, navegador, isla, sesiones de Claude Code
+  mon > mod
+  mod > chat
+actores: propietario, navegador, isla, sesión de Claude Code
 glosario:
   isla | la aplicación de escritorio de la SF
   sf_proxy | el servidor local: sirve, reenvía y recoge
   monitor | los cambios pedidos, las sesiones y su estado
   puerto único | la única dirección de sf_proxy para documentos y aplicaciones
-  enlace | el hijo del mod que habla con la isla, uno por sesión
+  mod | el de la SF en la sesión: lanza la isla y lee sus líneas
 foco: proxy
 nodos:
   doc: Documento de la SF | 127.0.0.1:puerto/p/token
@@ -34,30 +34,30 @@ nodos:
   proxy: sf_proxy | un puerto, enruta
   mon: Monitor | cambios, sesiones, uso
   vite: Servidor de desarrollo | Vite del frontal
-  enlace: Enlace del mod | uno por sesión
+  mod: Mod de la SF | lanza la isla
   chat: Chat de Claude | como mensaje tuyo
 zonas:
   nav: NAVEGADOR | doc, app | las páginas que comentas
   isla: ISLA · ESCRITORIO | ui, proxy, mon | un solo proceso
-  claude: SESIONES DE CLAUDE CODE | enlace, chat | una por proyecto o más
+  claude: SESIÓN DE CLAUDE CODE | mod, chat | la que lanzó la isla
 flechas:
   doc > proxy: COMENTA | flujo
   app > proxy: COMENTA
   proxy > vite: REENVÍA
   proxy > mon: APUNTA | flujo
-  mon > ui: ENSEÑA
-  ui > mon: ENCARGA
-  mon > enlace | flujo
-  enlace > chat: AL CHAT | flujo
+  mon > ui
+  ui > mon
+  mon > mod | flujo
+  mod > chat | flujo
 fichas:
   doc: Un informe o una página de decisión, como hoy, con su token.
   app: El frontal en marcha, con el puntero que mete sf_proxy al servirlo.
-  ui: La píldora arriba en el centro y su panel: proyectos, bandeja, cambios y páginas.
+  ui: La píldora arriba en el centro y su panel: ahora, cambios y bandeja.
   proxy: Las rutas de hoy más el reenvío por nombre a cada aplicación, websockets incluidos.
     - Solo en 127.0.0.1; token por apertura; Host y Origin comprobados
-  mon: Cada cosa enviada o recibida, con su estado; las sesiones vivas y sus datos; el último uso de la suscripción, que deja la línea de estado de Claude Code.
+  mon: Cada cosa enviada o recibida, con su estado; los datos de su sesión; si entra la suscripción, el último uso que deja la línea de estado.
   vite: Corre en Windows sobre la carpeta del proyecto; /api va a la máquina virtual.
-  enlace: Un hijo pequeño del mod que se conecta a la isla y le pasa líneas, como hoy sf_proxy al mod.
-    - Trae acuses, turnos, tareas en curso, subagentes y foco
-    - Muere con la sesión: la isla sabe qué sesiones viven
+  mod: El mod lanza la isla como hijo y lee sus líneas, como hoy a sf_proxy.
+    - Le manda acuses, turnos, tareas en curso, subagentes y foco
+    - La isla muere con la sesión
   chat: El mod lo pone en el chat como mensaje del propietario, con su origen.
