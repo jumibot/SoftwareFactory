@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Señalas un elemento de tu aplicación y escribes qué cambiar; // Claude lo cambia y la pantalla se pone al día sola, sin recargar.
 subtitulo: Cómo puede sf_proxy envolver el frontal React de un proyecto en desarrollo, en la misma máquina, para comentarlo como un documento y ver el cambio al momento.
-version: Versión 1.4 · 17/12/2026
+version: Versión 1.5 · 17/12/2026
 estado: Propuesta · Tarea 549
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
@@ -17,13 +17,13 @@ pie: Informe de la tarea «Comentar la interfaz de una aplicación web en marcha
 
 ## Resumen | Un retoque de interfaz en caliente, de punta a punta | Resumen {#resumen}
 
-Se propone que **sf_proxy se ponga delante del servidor de desarrollo del frontal** (Vite, con `npm run dev`; no el back-end), en un solo puerto para todas las aplicaciones, que enruta cada petición a la suya, y que le meta al servirla el kit de comentarios. El propietario abre la aplicación desde Claude, entra con su usuario como siempre, señala un elemento y escribe «esto más pequeño» en la isla, una ventanita de escritorio siempre encima. El comentario llega al chat como los de un documento, con la pantalla (la ruta), el elemento, su texto, el componente React y su archivo. Claude cambia el código, Vite manda la actualización por su websocket, que pasa por sf_proxy, y **React Fast Refresh cambia el componente sin recargar la página ni perder el estado ni la sesión**. sf_proxy ve pasar esa actualización y el comentario pasa solo a «Resuelto».
+Se propone que **sf_proxy se ponga delante del servidor de desarrollo del frontal** (Vite, con `npm run dev`; no el back-end), en un solo puerto para todas las aplicaciones, que enruta cada petición a la suya, y que le meta al servirla el kit de comentarios. La aplicación sigue corriendo donde siempre; **lo único que cambia es la dirección por la que se entra**, la de sf_proxy (`rehuse.localhost:<puerto>`), que se guarda en marcadores o se abre desde la isla, sin pasar por Claude. El propietario entra con su usuario como siempre, señala un elemento y escribe «esto más pequeño» en la isla, una ventanita de escritorio siempre encima. El comentario llega al chat como los de un documento, con la pantalla (la ruta), el elemento, su texto, el componente React y su archivo. Claude cambia el código, Vite manda la actualización por su websocket, que pasa por sf_proxy, y **React Fast Refresh cambia el componente sin recargar la página ni perder el estado ni la sesión**. sf_proxy ve pasar esa actualización y el comentario pasa solo a «Resuelto».
 
 Se apoya en lo que ya hay: sf_proxy sirve páginas con un token, recoge sus peticiones y las pasa al chat por el mod; el kit sabe enviar un comentario con su sitio, guardarlo sin conexión y enseñar la respuesta de Claude. Lo nuevo es el **modo aplicación** de sf_proxy (reenviar en vez de servir un archivo, websockets incluidos), el enrutamiento de varias aplicaciones por un solo puerto, la **isla de escritorio**, que es el canal de ida y vuelta con Claude y el monitor de todo lo pedido y su estado, con lo mínimo dentro de la página (el puntero que señala el elemento), y la forma de encontrar el componente en el árbol de React. Al ser solo local, no hacen falta certificados válidos ni acceso desde fuera.
 
-Para el caso del propietario, con la aplicación en VirtualBox, la propuesta concreta está en [Recomendación para el caso de VirtualBox](#recomendacion-virtualbox); la isla, en detalle, en [La isla de escritorio](#isla).
+Para el caso del propietario, con la aplicación en VirtualBox, la propuesta concreta está en [Recomendación para el caso de VirtualBox](#recomendacion-virtualbox). La isla se diseña en su tarea, «Diseñar la isla dinámica de la SF» (551); aquí, lo que toca a comentar ([La isla de escritorio](#isla)).
 
-Hay **dos preguntas decididas** (el proxy inverso, con un solo puerto, y la isla como aplicación de escritorio, que además es el canal con Claude y el monitor de los cambios, con sf_proxy dentro) y quedan **catorce abiertas**, cada una junto a lo que pregunta. Salen **ocho tareas**, más una aparte para llevar la isla a los documentos de la SF. Las que más condicionan son dónde corre el servidor de desarrollo y dónde se hace el cambio: el servidor tiene que ver la carpeta en que Claude edita.
+Hay **dos preguntas decididas** (el proxy inverso, con un solo puerto, y la isla como aplicación de escritorio, que además es el canal con Claude y el monitor de los cambios, con sf_proxy dentro), **seis pasan a la tarea de la isla** y quedan **ocho abiertas**, cada una junto a lo que pregunta. Salen **ocho tareas**, más una aparte para llevar la isla a los documentos de la SF.
 
 **El servidor de desarrollo es solo el del frontal.** El back-end no cambia: las llamadas de la web a `/api` pasan tal cual por sf_proxy y por Vite hasta la API que ya corre en la máquina virtual, con su base de datos y su nginx.
 
@@ -295,150 +295,11 @@ Decisión
 
 :::
 
-### El canal de ida y vuelta
+**El diseño de la isla tiene su propia tarea**, «Diseñar la isla dinámica de la SF» (551): sus estados y gestos, posición y pantallas, varias sesiones, arranque y parada, accesibilidad, tecnología, el monitor y sus otras funciones de la SF. Aquí queda solo lo que toca a comentar una aplicación: qué se queda en la página, cómo viaja un comentario y cómo se llega a la prueba piloto.
 
-**Todo lo que el propietario manda a Claude desde fuera del chat, y todo lo que Claude le devuelve, pasa por la isla.** Hoy eso está repartido: los comentarios y las respuestas, en las herramientas de cada página; los avisos de Claude, en la barra de la página que los recibe (el «aviso» de `abrir_pagina`); el resto, en el chat.
+**Para comentar, la isla es la ventanilla**: el comentario se escribe en ella y vuelve a ella la respuesta de Claude, con su estado (pedido, en curso, resuelto, confirmado o reabierto). «Resuelto» llega cuando sf_proxy ve pasar la recarga en caliente, es decir, cuando el cambio ya se ve. Cada cosa va al chat de la sesión que abrió la aplicación que se comenta.
 
-::: columnas
-
-#### Del propietario a Claude
-
-- Los comentarios sobre un elemento de una aplicación o de un documento.
-- Las respuestas a las preguntas de un informe (las elige en la página; la isla las envía y sigue su estado).
-- Encargos cortos, escritos en la isla, sin abrir el chat.
-
-|||
-
-#### De Claude al propietario
-
-- Los avisos y las respuestas a cada comentario.
-- Las preguntas que Claude necesita que conteste.
-- Los estados: «En curso», «Resuelto» y la lista de cambios de una versión nueva.
-
-:::
-
-**Cómo habla con Claude.** Igual que hoy las páginas: la isla manda a sf_proxy, sf_proxy al mod y el mod pone el mensaje en el chat como mensaje del propietario, con su procedencia («desde la isla, sobre la aplicación «ReHuse web», pantalla `/pacientes/12`»). Lo que vuelve sale de Claude con la herramienta del mod (el «aviso», con su referencia) y llega a la isla por sf_proxy. Cada cosa **va al chat de la sesión a la que pertenece**: la de la página o la aplicación que se comenta; con varias sesiones abiertas, la isla lo sabe porque cada sesión se registra en ella con sus páginas (ver [sf_proxy dentro de la isla](#proxy-en-la-isla)).
-
-**Lo que cambia en las páginas y en el chat.** Con la isla en marcha, los avisos dejan de pintarse en la barra de la página y van a la isla, junto al comentario o la pregunta a que responden; la página conserva lo que solo ella puede hacer (elegir en una pregunta, el resaltado). Sin isla (si no se puede lanzar), todo sigue como hoy. El chat no cambia: sigue siendo donde Claude trabaja y donde llega cada mensaje; la isla es la ventanilla para lo que se pide y se sigue sin estar en él. Llevar los documentos a la isla es la tarea aparte del final.
-
-### El monitor de los cambios
-
-**La isla lista todo lo pedido**, de todas las aplicaciones y documentos de la sesión, con su estado de resolución. Es la lista que se abre al pulsar la píldora:
-
-| Estado | Qué quiere decir | De dónde sale |
-| --- | --- | --- |
-| Pedido | Enviado; en el chat o esperando turno | El acuse de sf_proxy (en el chat, en el prompt, no entregado) |
-| En curso | Claude lo está haciendo, o lo ha pasado a una tarea | El aviso de Claude con estado en curso; la tarea, de la cola |
-| Resuelto | El cambio ya se ve o ya está en el documento | La recarga en caliente o la versión nueva, que ve sf_proxy |
-| Confirmado | El propietario lo ha visto y le vale | Un clic suyo en la isla |
-| Reabierto | No le vale: vuelve a Claude con un texto | Un clic suyo y su texto, que va al chat como mensaje nuevo |
-
-Se filtra por aplicación o documento, por pantalla y por estado («lo que falta por confirmar» es el filtro por defecto), y cada fila lleva a su elemento (la isla se lo pide al puntero de su pestaña). Lo que se lleva a una tarea muestra su número y su estado de la cola. El estado de cada comentario lo guarda sf_proxy («Que sf_proxy lleve el estado de cada comentario», 530), así que la lista sobrevive a recargar la página o la isla; qué cambio responde a qué comentario sale de «Que cada cambio de una página diga a qué comentario responde» (529).
-
-### Abierta a otras funciones de la SF
-
-La isla se hace como **un marco con funciones**: la píldora, la lista, el canal con sf_proxy y el mod, y cada función como una pieza que se registra (qué enseña en la píldora, qué pestaña añade en la vista expandida, qué mensajes manda y recibe). La primera es comentar y seguir los cambios; otras posibles, sin diseñar aquí, son lo que espera al propietario (preguntas abiertas, pruebas pendientes), el estado de la tarea en curso o la prueba de una tarea con sus pasos.
-
-**Sin pisar el panel de la SF.** El panel vive dentro de Claude Code y es la vista de la cola: todas las tareas, sus pasos, propuestas, ramas y los botones que las cambian. La isla vive en el escritorio, encima de la aplicación o el documento que se está mirando, y es la de lo que el propietario pide y sigue mientras mira. La regla que se propone: **la isla enseña y avisa, el panel gobierna la cola**; la isla puede llevar a una tarea, pero no cambia su estado.
-
-::: preguntas 1 plegables
-
-### 13 · Qué hace la isla con las tareas de la SF {recomendada=A} {: #p13}
-
-La isla seguirá todo lo pedido y su estado, y podrá tener más funciones de la SF. El panel de la SF, dentro de Claude Code, ya enseña la cola y la cambia con sus botones (activar rama, probar, cerrar…).
-
-Opción A
-:   La isla solo enseña y avisa: lo pedido, su estado y, si pasa a una tarea, su número y su estado; cambiar una tarea sigue siendo del panel y del chat.
-
-Opción B
-:   La isla también gobierna tareas: botones para probar, cerrar o reabrir, como el panel.
-
-Recomendación
-:   **A.** Una sola puerta para cambiar la cola evita dos interfaces que se contradigan; si en la práctica hace falta, se añade un botón concreto como función nueva.
-
-:::
-
-### Estados de la píldora
-
-La píldora tiene **siete estados**. En reposo es pequeña y solo enseña la conexión y cuántas cosas hay abiertas; cada uno de los demás la expande con lo suyo, y todos vuelven al reposo. **«Resuelto» llega con la recarga en caliente**, no con la respuesta de Claude: es cuando el cambio ya se ve en la pantalla.
-
-![](diagramas/isla-estados.diagrama)
-
-| Estado | Qué se ve | Cómo se sale |
-| --- | --- | --- |
-| Reposo | Píldora pequeña: led de conexión y número de cosas abiertas | Señalar, pulsarla (lista), un aviso o perder la conexión |
-| Señalando | «Elige un elemento · Esc cancela»; en la página, el puntero resalta lo que hay bajo el ratón | Clic en un elemento (Comentando) o Esc (Reposo) |
-| Comentando | Expandida: el sitio («botón: Guardar · BotonGuardar · /pacientes/12»), el campo de texto y Enviar | Ctrl+Intro (En curso) o Esc (Reposo, con borrador) |
-| En curso | «Claude está con ello» y, cuando contesta, lo que va a hacer | La recarga en caliente (Resuelto) o una respuesta sin cambio (Reposo) |
-| Resuelto | «Ya se ve», con el destello en el elemento y «Me vale» o «Reabrir» | Sola, a los 4 segundos (queda por confirmar en la lista) |
-| Aviso | Un texto corto de Claude o de la conexión, encima de lo que hubiera | Solo, a los 6 segundos, o al pulsarlo |
-| Desconectada | Led rojo; lo escrito se guarda | Al reconectar, envía lo guardado y vuelve al reposo |
-
-### Gestos y atajos
-
-::: tarjetas 2 plegables
-
-### Señalar {color=turquesa icono=lupa}
-
-Pulsar «Señalar» en la isla, o Ctrl+Mayús+clic directamente en la página. Con el modo comentar, el elemento bajo el ratón se resalta; Alt+↑ sube al contenedor y Alt+↓ vuelve; clic lo elige.
-
-### Escribir y enviar {color=turquesa icono=dialogo}
-
-Al elegir el elemento, la isla se expande y toma el foco para escribir. Ctrl+Intro envía; Esc cierra y deja el texto como borrador de ese elemento.
-
-### Ver la lista {color=naranja icono=documento}
-
-Pulsar la píldora en reposo abre el monitor, con sus filtros; Esc o pulsar fuera lo cierra.
-
-### Ir al elemento {color=naranja icono=rama}
-
-En la lista, pulsar una fila lleva a su pantalla en la pestaña de la aplicación (la isla se lo pide al puntero) y destaca el elemento si sigue ahí.
-
-:::
-
-::: preguntas 1 plegables
-
-### 11 · Si hay un atajo de teclado para señalar desde cualquier sitio {recomendada=B} {: #p11}
-
-Para comentar un elemento, primero se señala en la página. Se puede empezar desde la página con Ctrl+Mayús+clic o pulsando «Señalar» en la isla. Un atajo del sistema funcionaría aunque el foco estuviera en otra ventana, como el editor o el chat.
-
-Opción A
-:   Un atajo global del sistema (por ejemplo, Ctrl+Mayús+Espacio) que pone en modo comentar la última pestaña de la aplicación que se usó.
-
-Opción B
-:   Sin atajo global: Ctrl+Mayús+clic en la página y el botón de la isla.
-
-Recomendación
-:   **B.** Para empezar, sin atajos globales que choquen con otros programas ni permisos del sistema; el atajo se añade si se echa en falta en la prueba piloto.
-
-:::
-
-### Posición, tamaño y varias pantallas
-
-La píldora mide unos 180 × 36 píxeles en reposo y, expandida, unos 360 × 220 para escribir (el monitor, hasta la mitad del alto de la pantalla). **Se arrastra** a cualquier borde o esquina y se queda donde se suelta, con un imán a los bordes; al expandirse crece hacia el centro de la pantalla para no salirse. Recuerda su sitio y su pantalla entre sesiones; si esa pantalla ya no está (un portátil sin su monitor), vuelve a la principal. Sigue la escala de cada pantalla, para verse igual en un monitor de alta densidad.
-
-### Varias aplicaciones, documentos y sesiones
-
-La isla lista lo de todas las aplicaciones (y, cuando se lleven, documentos) abiertas, agrupado por proyecto, aplicación y pantalla. Cada comentario sabe de qué aplicación es por la pestaña en que se señaló, y de qué sesión, por quién abrió esa aplicación. Con sf_proxy dentro de la isla, la isla es una para todo el equipo (ver [sf_proxy dentro de la isla](#proxy-en-la-isla)); lo que queda por elegir es cómo se ven varias sesiones en ella.
-
-::: preguntas 1 plegables
-
-### 12 · Cómo se ven varias sesiones en la isla {recomendada=A} {: #p12}
-
-La isla, con sf_proxy dentro, es una para todo el equipo y atiende a todas las sesiones de Claude abiertas, de uno o varios proyectos. Con dos sesiones a la vez (por ejemplo, ReHuse y la SF), hay que decidir si se ven juntas o por separado.
-
-Opción A
-:   Una sola píldora, con lo de todas las sesiones agrupado por proyecto, y el proyecto que se está mirando primero.
-
-Opción B
-:   Una píldora por sesión, con el nombre de su proyecto, en el mismo programa.
-
-Recomendación
-:   **A.** Una sola cosa en la pantalla, y cada envío sigue yendo a la sesión que toca; B llena la pantalla de píldoras con varias sesiones abiertas.
-
-:::
-
-### Lo que queda en la página y cómo se conecta
+### Lo que queda en la página
 
 **Señalar un elemento sigue pidiendo algo dentro de la página**: solo la página sabe qué hay bajo el ratón y puede leer el árbol de React. Se reduce al **puntero**, un script pequeño que mete sf_proxy, sin más interfaz que el resaltado:
 
@@ -464,62 +325,9 @@ Recomendación
 
 El puntero y la ventana de la isla **hablan con sf_proxy**, en el propio equipo: la isla, que lo lleva dentro; el puntero, con la cookie de la SF de su aplicación. El puntero manda a sf_proxy el elemento elegido y sf_proxy se lo pasa a la isla, que se expande con su sitio; la isla manda el comentario y sf_proxy lo lleva al mod y al chat. Al revés, la isla pide el modo comentar o ir a un elemento, y sf_proxy se lo dice al puntero de esa aplicación. Para que sea al momento, sf_proxy abre a cada una un **canal de eventos** (`text/event-stream`, de la biblioteca estándar de Python), por el que llegan también los estados y los avisos. Como la recarga en caliente no toca la isla, lo escrito no se pierde; tras una recarga entera de la página, el puntero vuelve con ella y se reconecta.
 
-### sf_proxy dentro de la isla {: #proxy-en-la-isla}
+### sf_proxy dentro de la isla, y el camino a la prueba piloto {: #proxy-en-la-isla}
 
 **sf_proxy pasa a ser parte de la isla** (decisión «sf_proxy pasará a ser parte de la isla de escritorio», 519): el servidor que sirve las páginas y las aplicaciones, enruta por un solo puerto, guarda tokens y estado y lleva lo que llega a Claude vive en el mismo programa que la ventana. Hoy es un hijo del mod que nace y muere con cada sesión de Claude Code (`hooks/proxy.ts`); en la isla deja de depender de la vida de una sesión y **el mod pasa de padre a cliente**.
-
-::: tarjetas 2 plegables
-
-### Cómo se registra cada sesión {color=turquesa icono=dialogo}
-
-La isla deja en la carpeta del usuario (`~/.claude/sf/isla.json`) su puerto y una clave de registro, que solo puede leer ese usuario. Al empezar, cada sesión de Claude la lee y se da de alta (`/_mod/sesion`, con su id y su proyecto); la isla le da un token de sesión, y con él la sesión registra sus páginas y aplicaciones y manda avisos. Cada página es de la sesión que la abrió: lo que llega de ella va solo a esa sesión.
-
-### Cómo le llegan los mensajes al mod {color=turquesa icono=rama}
-
-El mod no puede escuchar, solo pedir. Hoy lee las líneas de su hijo; con la isla, **pregunta y espera** (`/_mod/eventos`, una petición larga que la isla contesta en cuanto hay algo, o a los 25 segundos vacía), y lo que recibe lo pone en el chat como hoy, con su acuse. Esa misma consulta es el latido: una sesión que deja de preguntar unos minutos se da por cerrada.
-
-### Varias sesiones y proyectos {color=naranja icono=carpeta}
-
-Una isla para todo el equipo, con las sesiones que estén abiertas, de uno o varios proyectos. Cada sesión **guarda y borra solo lo suyo** (decisión «Cada sesión guarda y borra solo sus páginas de sf_proxy», 515): un `/clear` olvida sus páginas y no toca las de otra, y lo que una sesión deja sin cerrar se olvida a los 7 días. Lo que se escribe en la isla va a la sesión de lo que se comenta; un encargo suelto, a la sesión que se elija en la isla (la del proyecto que se está mirando, por omisión).
-
-### Seguridad en local {color=frambuesa icono=aviso}
-
-Igual que hoy: solo escucha en `127.0.0.1` (y los subdominios de `localhost`), tokens por página con sus peticiones numeradas, y nada de cabeceras CORS. Se añade la clave de registro, en un archivo que solo lee el usuario, y el token de cada sesión, que solo vale para sus páginas: una sesión no puede leer ni avisar a las de otra.
-
-:::
-
-::: preguntas 1 plegables
-
-### 14 · Quién arranca la isla {recomendada=A} {: #p14}
-
-La isla, con sf_proxy dentro, deja de ser hija de una sesión de Claude: es un programa del escritorio que tiene que estar en marcha cuando una sesión abre una página o una aplicación.
-
-Opción A
-:   La arranca el mod cuando una sesión la necesita y no está, como un proceso aparte que sobrevive a la sesión; se cierra desde la bandeja, o sola si se queda un rato sin sesiones.
-
-Opción B
-:   Arranca al iniciar Windows y se queda siempre en la bandeja.
-
-Opción C
-:   La arranca el propietario a mano; sin ella, no hay páginas conectadas.
-
-Recomendación
-:   **A.** Está cuando hace falta, sin instalar nada en el inicio de Windows y sin acordarse de abrirla; B se puede añadir como opción.
-
-### 15 · Qué pasa si la isla no puede abrir su ventana {recomendada=A} {: #p15}
-
-La isla lleva sf_proxy dentro, y sin sf_proxy no se pueden abrir páginas conectadas ni aplicaciones. Su ventana depende de un componente del sistema (o de un paquete) que puede faltar.
-
-Opción A
-:   El mismo programa arranca sin ventana: sf_proxy sigue sirviendo y enrutando, y lo de la isla se hace como hoy en las páginas (sus herramientas de comentarios y respuestas).
-
-Opción B
-:   Queda el sf_proxy de hoy como reserva, hijo de cada sesión, cuando la isla no arranca.
-
-Recomendación
-:   **A.** Un solo programa y un solo camino de código; mantener dos sf_proxy obligaría a probar y arreglar los dos.
-
-:::
 
 **La transición, sin romper los documentos.** Los documentos se siguen sirviendo igual (`127.0.0.1:<puerto>/p/<token>/…`, con su token y su estado), y sus páginas no notan si sf_proxy es hijo del mod o vive en la isla. Lo que cambia es el mod: en vez de lanzar sf_proxy y leer sus líneas, se registra en la isla y le pregunta; la instantánea de páginas que hoy guarda el mod para recuperarlas tras un `/reload-plugins` la guarda la isla en el disco, porque ella no se recarga. Para llegar cuanto antes a la prueba piloto con ReHuse, se propone **hacerlo en dos etapas**:
 
@@ -543,37 +351,13 @@ Recomendación
 
 :::
 
-### Accesibilidad
+### Preguntas que pasan a la tarea de la isla
 
-Todo se usa con teclado: Tab recorre la isla, Intro y Espacio pulsan, Esc cierra y devuelve el foco a la ventana de antes. Cada control tiene su nombre para el lector de pantalla, y los cambios de estado se anuncian sin robar el foco (salvo al empezar a escribir). Los estados no dependen solo del color: cada uno lleva su palabra. Contraste de 4,5:1 en claro y en oscuro, que sigue el tema del sistema; con «reducir movimiento», sin animaciones al expandirse; controles de 24 píxeles como mínimo. El resaltado del puntero en la página tiene borde y contraste propios sobre cualquier fondo.
+Estas preguntas son del diseño de la isla y pasan a «Diseñar la isla dinámica de la SF» (551), que las retoma con el resto de su diseño.
 
-### La tecnología
+::: preguntas 2 plegables
 
-El plugin y el mod de la SF no tienen hoy ninguna ventana de escritorio: el mod vive dentro de Claude Code y solo sabe lanzar procesos; lo único que la SF ya exige en el equipo es Python 3.9 o posterior. Las candidatas, para Windows Home sin cerrar la puerta a macOS:
-
-::: tarjetas 2 plegables
-
-### pywebview (Python) {color=turquesa icono=codigo pregunta=p9 opcion=A}
-
-Una ventana de Python que pinta HTML con el navegador del sistema (WebView2 en Windows 11, que ya viene; WebKit en macOS). Ventana sin marco, siempre encima y arrastrable; la píldora se hace con HTML y CSS, con el estilo del kit. Pesa poco: un paquete de `pip` (más `pystray` para la bandeja), sin compilar ni firmar. Con sf_proxy dentro, es un solo programa de Python. En contra: depende de que esté instalado el paquete, y la transparencia de las esquinas es menos fina que en una aplicación nativa.
-
-### Tauri {color=naranja icono=rama pregunta=p9 opcion=B}
-
-Una aplicación nativa pequeña (unos megas) con la interfaz en HTML y WebView2, con ventana sin marco, transparente, siempre encima y bandeja del sistema de serie. En contra: se compila en Rust para cada sistema, hay que distribuir el ejecutable con el plugin y, sin firmar, Windows avisa al abrirlo (SmartScreen).
-
-### Electron {color=frambuesa icono=documento pregunta=p9 opcion=C}
-
-Lo más probado para ventanas así, con todo de serie y Node ya en el equipo. En contra: más de cien megas por una píldora, su propio navegador dentro, y el mismo problema de distribuir y firmar que Tauri.
-
-### Tkinter y la app de Claude {color=info icono=lupa}
-
-Tkinter viene con Python y hace una ventana sin marco y siempre encima, pero una píldora que se expande con buen aspecto es difícil, y no tiene bandeja. Una página de Claude instalada como aplicación de escritorio tiene bandeja y atajos, pero vive en claude.ai y tendría que hablar con sf_proxy desde fuera del equipo; no se ha valorado a fondo.
-
-:::
-
-::: preguntas 1 plegables
-
-### 9 · Con qué se hace la isla de escritorio {recomendada=A} {: #p9}
+### 9 · Con qué se hace la isla de escritorio {recomendada=A estado=separada destino=tarea_551} {: #p9}
 
 La isla del kit de comentarios es una aplicación de escritorio: una ventanita en forma de píldora, siempre encima, con icono en la bandeja. La SF no tiene hoy ninguna ventana propia; solo exige Python en el equipo, y sf_proxy, que irá dentro de la isla, ya es Python.
 
@@ -588,6 +372,75 @@ Opción C
 
 Recomendación
 :   **A.** Usa lo que la SF ya exige (Python), no hay nada que compilar ni firmar, y, con sf_proxy dentro, es un solo programa de Python; si se queda corta, la interfaz en HTML pasa a Tauri sin rehacerla.
+
+### 11 · Si hay un atajo de teclado para señalar desde cualquier sitio {recomendada=B estado=separada destino=tarea_551} {: #p11}
+
+Para comentar un elemento, primero se señala en la página. Se puede empezar desde la página con Ctrl+Mayús+clic o pulsando «Señalar» en la isla. Un atajo del sistema funcionaría aunque el foco estuviera en otra ventana, como el editor o el chat.
+
+Opción A
+:   Un atajo global del sistema (por ejemplo, Ctrl+Mayús+Espacio) que pone en modo comentar la última pestaña de la aplicación que se usó.
+
+Opción B
+:   Sin atajo global: Ctrl+Mayús+clic en la página y el botón de la isla.
+
+Recomendación
+:   **B.** Para empezar, sin atajos globales que choquen con otros programas ni permisos del sistema; el atajo se añade si se echa en falta en la prueba piloto.
+
+### 12 · Cómo se ven varias sesiones en la isla {recomendada=A estado=separada destino=tarea_551} {: #p12}
+
+La isla, con sf_proxy dentro, es una para todo el equipo y atiende a todas las sesiones de Claude abiertas, de uno o varios proyectos. Con dos sesiones a la vez (por ejemplo, ReHuse y la SF), hay que decidir si se ven juntas o por separado.
+
+Opción A
+:   Una sola píldora, con lo de todas las sesiones agrupado por proyecto, y el proyecto que se está mirando primero.
+
+Opción B
+:   Una píldora por sesión, con el nombre de su proyecto, en el mismo programa.
+
+Recomendación
+:   **A.** Una sola cosa en la pantalla, y cada envío sigue yendo a la sesión que toca; B llena la pantalla de píldoras con varias sesiones abiertas.
+
+### 13 · Qué hace la isla con las tareas de la SF {recomendada=A estado=separada destino=tarea_551} {: #p13}
+
+La isla seguirá todo lo pedido y su estado, y podrá tener más funciones de la SF. El panel de la SF, dentro de Claude Code, ya enseña la cola y la cambia con sus botones (activar rama, probar, cerrar…).
+
+Opción A
+:   La isla solo enseña y avisa: lo pedido, su estado y, si pasa a una tarea, su número y su estado; cambiar una tarea sigue siendo del panel y del chat.
+
+Opción B
+:   La isla también gobierna tareas: botones para probar, cerrar o reabrir, como el panel.
+
+Recomendación
+:   **A.** Una sola puerta para cambiar la cola evita dos interfaces que se contradigan; si en la práctica hace falta, se añade un botón concreto como función nueva.
+
+### 14 · Quién arranca la isla {recomendada=A estado=separada destino=tarea_551} {: #p14}
+
+La isla, con sf_proxy dentro, deja de ser hija de una sesión de Claude: es un programa del escritorio que tiene que estar en marcha cuando una sesión abre una página o una aplicación.
+
+Opción A
+:   La arranca el mod cuando una sesión la necesita y no está, como un proceso aparte que sobrevive a la sesión; se cierra desde la bandeja, o sola si se queda un rato sin sesiones.
+
+Opción B
+:   Arranca al iniciar Windows y se queda siempre en la bandeja.
+
+Opción C
+:   La arranca el propietario a mano; sin ella, no hay páginas conectadas.
+
+Recomendación
+:   **A.** Está cuando hace falta, sin instalar nada en el inicio de Windows y sin acordarse de abrirla; B se puede añadir como opción.
+
+### 15 · Qué pasa si la isla no puede abrir su ventana {recomendada=A estado=separada destino=tarea_551} {: #p15}
+
+La isla lleva sf_proxy dentro, y sin sf_proxy no se pueden abrir páginas conectadas ni aplicaciones. Su ventana depende de un componente del sistema (o de un paquete) que puede faltar.
+
+Opción A
+:   El mismo programa arranca sin ventana: sf_proxy sigue sirviendo y enrutando, y lo de la isla se hace como hoy en las páginas (sus herramientas de comentarios y respuestas).
+
+Opción B
+:   Queda el sf_proxy de hoy como reserva, hijo de cada sesión, cuando la isla no arranca.
+
+Recomendación
+:   **A.** Un solo programa y un solo camino de código; mantener dos sf_proxy obligaría a probar y arreglar los dos.
+
 
 :::
 
@@ -639,9 +492,13 @@ Recomendación
 
 :::
 
-## Abrir la aplicación | Cómo se lanza y cómo se abre desde Claude | Abrir {#abrir}
+## Entrar en la aplicación | La misma aplicación, por la dirección de sf_proxy | Entrar {#abrir}
 
-La aplicación se abre como un documento: Claude llama a la herramienta del mod con la dirección del servidor de desarrollo (`http://localhost:5173`), sf_proxy da de alta la aplicación en su puerto único y el navegador va a su entrada (con subdominio, `http://rehuse.localhost:<puerto>/__sf/entrar?t=…`), que deja la cookie de la SF y salta a la ruta pedida. Las aplicaciones de un proyecto se anotan en `.sf/proyecto.json` con su nombre, su dirección y, si se quiere, cómo se arranca, para abrirlas por su nombre («ReHuse web»).
+**La aplicación sigue donde está**: en la máquina virtual, o con Vite en Windows. No hay que abrirla desde Claude: lo único que cambia es **por qué dirección se entra**, la de sf_proxy, que es la que mete el kit. Con el puerto único y un subdominio por aplicación ([pregunta 10](#p10)), esa dirección es fija, `http://rehuse.localhost:<puerto>/`, y se puede guardar en los marcadores del navegador; la isla también la abre con un clic, y Claude con la herramienta del mod cuando hace falta. Para que la dirección no cambie, sf_proxy (en la isla) usa siempre el mismo puerto.
+
+**El token, sin intervención.** sf_proxy no deja entrar sin la cookie de la SF de esa aplicación. La primera vez la pone un enlace de entrada (`/__sf/entrar?t=…`) que abre la isla, o Claude, y salta a la ruta pedida; después, la cookie dura, así que el marcador entra directo. Es una cookie `HttpOnly`, `SameSite=Strict`, de ese subdominio y de las rutas `/__sf/`: ninguna otra web del navegador la usa ni la lee. **En local, el efecto en la seguridad es pequeño**: quien ya puede ejecutar programas en el equipo podría llegar igual a `127.0.0.1`; lo que la cookie impide es que otra página del navegador hable con sf_proxy en nombre de la aplicación. Si caduca o se borra, la isla da otra entrada.
+
+Las aplicaciones de un proyecto se anotan en `.sf/proyecto.json` con su nombre, la dirección de su servidor de desarrollo y, si se quiere, cómo se arranca: así la isla las lista y Claude las abre por su nombre («ReHuse web»).
 
 ::: preguntas 2 plegables
 
@@ -656,20 +513,23 @@ Opción B
 :   La SF lo lanza con la orden anotada en el proyecto (en Windows, `npm run dev` en la carpeta del frontal), como hijo de la sesión, y lo para al cerrarla. Si corre en la máquina virtual, solo lo envuelve, como en A.
 
 Recomendación
-:   **B.** Con Vite en Windows es una orden local que muere con la sesión, sin procesos huérfanos, y abrir la aplicación desde Claude queda en un solo paso; si se eligiera Vite en la máquina virtual, A.
+:   **B.** Con Vite en Windows es una orden local que muere con la sesión, sin procesos huérfanos, y entrar en la aplicación queda en un solo paso; si se eligiera Vite en la máquina virtual, A.
 
-### 6 · Con qué herramienta se abre la aplicación {recomendada=A} {: #p6}
+### 6 · Cómo se entra en la aplicación por sf_proxy {recomendada=A} {: #p6}
 
-Claude abre hoy las páginas conectadas con la herramienta del mod `mcp__sf__abrir_pagina`, con la ruta de un `.html`; con «aviso», manda un texto a la página abierta. Una aplicación se abre por su dirección, no por un archivo.
+La aplicación sigue en la máquina virtual (o con Vite en Windows); para comentarla, hay que entrar por la dirección de sf_proxy, que mete el kit. Hoy las páginas de la SF solo se abren desde Claude, con un enlace con token nuevo cada vez.
 
 Opción A
-:   La misma herramienta, con un campo nuevo para la dirección (o el nombre) de la aplicación; los avisos y `/sf_abrir` funcionan igual.
+:   Una dirección fija por aplicación (`rehuse.localhost:<puerto>`), que se guarda en marcadores o se abre desde la isla; la primera entrada, por un enlace de la isla o de Claude, deja una cookie que dura, y después se entra directo.
 
 Opción B
-:   Una herramienta nueva, `abrir_aplicacion`, solo para aplicaciones.
+:   Como los documentos: siempre un enlace con token nuevo, desde Claude (`abrir_pagina` con la dirección de la aplicación) o desde la isla.
+
+Opción C
+:   Una dirección fija sin token ni cookie: sf_proxy deja entrar a cualquiera desde el propio equipo.
 
 Recomendación
-:   **A.** Una sola herramienta que Claude ya conoce, y los avisos a un comentario son los mismos.
+:   **A.** Se entra como en cualquier web, sin pasar por Claude, y conserva la protección frente a otras páginas del navegador; B obliga a pedir un enlace cada vez, y C la pierde.
 
 :::
 
@@ -698,6 +558,10 @@ Se mencionan para no cerrarles la puerta. **Aplicaciones sin servidor de desarro
 
 Qué comentario resuelve cada cambio y el estado de cada comentario en sf_proxy ya son de «Que cada cambio de una página diga a qué comentario responde» (529) y «Que sf_proxy lleve el estado de cada comentario» (530). Este diseño no las repite: las tareas de abajo las usan cuando estén.
 
+### A la tarea de la isla {: #a-tarea-551}
+
+El diseño de la isla pasa a «Diseñar la isla dinámica de la SF» (551), con sus preguntas: [con qué se hace](#p9), [el atajo para señalar](#p11), [varias sesiones](#p12), [qué hace con las tareas](#p13), [quién la arranca](#p14) y [sin ventana](#p15). El diagrama de los estados de la píldora (`diagramas/isla-estados.diagrama`) queda como punto de partida para ella.
+
 ### Esperar a la corrección de sf_proxy en curso {: #a-tarea-548}
 
 «Que sf_proxy funcione en las páginas de ReHuse» (548) está en curso en su rama y toca el mismo archivo. La tarea del modo aplicación empieza cuando esa se cierre, para no pisarse.
@@ -711,9 +575,9 @@ Qué comentario resuelve cada cambio y el estado de cada comentario en sf_proxy 
 | 1 | Preparar el frontal de ReHuse para desarrollar en Windows | implementar | En el proyecto ReHuse, en paralelo a las de la SF: `npm install` del frontal en Windows y, solo en desarrollo, `server.proxy` de Vite que manda `/api` a `https://localhost` (el nginx de la máquina virtual, por su reenvío) con `secure: false`; comprobar que `npm run dev` abre y se entra con un usuario. Es una tarea del proyecto ReHuse. |
 | 2 | Que sf_proxy envuelva el servidor de desarrollo de una aplicación | implementar | El modo aplicación: todas por su puerto, enrutadas como se decida (pregunta 10), reenvío con websockets, cabeceras reescritas, el kit en el HTML, la entrada con cookie, rutas bajo `/__sf/`, una versión nueva por cada actualización de Vite y los canales de eventos del puntero y la isla. Con pruebas contra un Vite de prueba y, al acabar, contra el frontal de ReHuse. |
 | 3 | Que el puntero señale un elemento de una aplicación React | implementar | Lo mínimo del kit que mete sf_proxy en la página: el modo comentar con resaltado, Alt+↑ y Ctrl+Mayús+clic, las pistas del elemento (ruta, accesibilidad, atributos, selector, texto cercano, componente React y su archivo) y el destello al resolverse; partir `comentarios.js` en un núcleo común y la descripción del sitio de un documento o de una aplicación. |
-| 4 | Crear la isla de la sesión | implementar | Primera etapa de la isla: un solo programa con sf_proxy y la ventana, con la tecnología que se elija (pregunta 9), que el mod lanza como hoy lanza sf_proxy; ventana sin marco, siempre encima, píldora con sus estados, arrastrable, icono en la bandeja, atajos y accesibilidad; el canal de ida y vuelta y el monitor de lo pedido; un marco abierto a otras funciones de la SF, y sin ventana si no puede abrirla. En Windows, sin cerrar la puerta a macOS. |
-| 5 | Abrir una aplicación del proyecto desde Claude | implementar | La herramienta del mod y `/sf_abrir` con la dirección o el nombre de la aplicación, las aplicaciones en `.sf/proyecto.json` (con la orden y la carpeta de su servidor de desarrollo) y el mensaje del comentario en el chat; si se elige que la SF lo arranque, el mod lanza `npm run dev` como hijo de la sesión y lo para al cerrarla. |
+| 4 | Crear la isla de la sesión | implementar | Primera etapa de la isla, con el diseño de «Diseñar la isla dinámica de la SF» (551): un solo programa con sf_proxy y la ventana, que el mod lanza como hoy lanza sf_proxy; para la prueba piloto, al menos escribir y enviar un comentario, su estado y la respuesta de Claude, y abrir la entrada de cada aplicación. |
+| 5 | Entrar en una aplicación por sf_proxy | implementar | Las aplicaciones en `.sf/proyecto.json` (nombre, dirección del servidor de desarrollo, orden y carpeta para arrancarlo), la dirección fija de cada una, la entrada que deja la cookie (desde la isla, `/sf_abrir` o la herramienta del mod) y el mensaje del comentario en el chat; si se elige que la SF lo arranque, el mod lanza `npm run dev` y lo para al cerrar la sesión. |
 | 6 | Prueba piloto del ciclo en caliente con ReHuse | probar | En el equipo del propietario, con las cinco anteriores: abrir el frontal de ReHuse desde Claude, entrar, comprobar la cookie de refresco en `http://127.0.0.1` y el websocket de Vite a través de sf_proxy, y hacer retoques de punta a punta (comentario, cambio, pantalla al día, «Resuelto»). Lo que falle vuelve a la tarea que toca. |
-| 7 | Que la isla sea una para todo el equipo | implementar | Segunda etapa: la isla, con sf_proxy dentro, independiente de las sesiones; el registro de sesiones con su token, el mod como cliente que pregunta y espera, varias sesiones y proyectos (cada sesión guarda y borra solo lo suyo), el arranque que se elija (pregunta 14) y la instantánea de páginas en el disco de la isla, sin romper los documentos abiertos. |
+| 7 | Que la isla sea una para todo el equipo | implementar | Segunda etapa: la isla, con sf_proxy dentro, independiente de las sesiones; el registro de sesiones con su token, el mod como cliente que pregunta y espera, varias sesiones y proyectos (cada sesión guarda y borra solo lo suyo), el arranque que se decida en la tarea de la isla y la instantánea de páginas en el disco de la isla, sin romper los documentos abiertos. |
 | 8 | Las reglas de los retoques en caliente | documentar | En la orquestación y el flujo de tareas, la tarea de retoques con su rama activa y quién aplica cada retoque, según lo que se decida (preguntas 3 y 4), y en «Cómo funciona…» el uso, con lo aprendido en la prueba piloto. |
 | Aparte | Que los documentos de la SF usen la misma isla | implementar | Después de la prueba piloto: los comentarios y las respuestas de los documentos, en la isla de escritorio en lugar de la columna de herramientas, con el puntero en el documento; es un cambio del kit actual de los documentos. |
