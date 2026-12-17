@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 516 | 2026-12-17 | [La isla dinámica del kit de comentarios en caliente es una aplicación de escritorio](516-2026-12-17-la-isla-dinamica-del-kit-de-comentarios-en-caliente-es-una-aplicacion-de-escritorio.md) |
 | 515 | 2026-12-17 | [Cada sesión guarda y borra solo sus páginas de sf_proxy](515-2026-12-17-cada-sesion-guarda-y-borra-solo-sus-paginas-de-sf-proxy.md) |
 | 514 | 2026-11-29 | [Sin HTML para el material de trabajo de la SF](514-2026-11-29-sin-html-para-el-material-de-trabajo-de-la-sf.md) |
 | 513 | 2026-11-29 | [En un documento, el mismo tipo de contenido va con el mismo recurso](513-2026-11-29-en-un-documento-el-mismo-tipo-de-contenido-va-con-el-mismo-recurso.md) |
