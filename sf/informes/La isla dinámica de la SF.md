@@ -23,16 +23,7 @@ pie: Informe de la tarea «Diseñar la isla dinámica de la SF» (551). Parte de
 
 **El problema que resuelve es la dispersión.** Hoy cada proyecto vive en su terminal, con su sesión de Claude, su panel y sus páginas abiertas en el navegador. Con varios a la vez, saber cuál te está esperando, qué pediste y si ya está hecho obliga a ir de ventana en ventana, y un comentario puede quedarse sin respuesta sin que lo notes. La isla junta todo eso en **un solo sitio que no se mueve y no estorba**: pequeña mientras no pasa nada, y abierta solo cuando la necesitas.
 
-#### Un día con la isla
-
-- Enciendes el equipo y la isla ya está arriba: en gris, sin sesiones, con el uso de la suscripción de la semana.
-- Abres ReHuse y la SF: aparecen dos puntos de color, uno por sesión.
-- Abres el informe de diseño que dejó la SF ayer; su sesión de entonces ya no existe. Contestas dos de sus preguntas y comentas un párrafo: la isla lo lleva a la sesión de la SF que tienes abierta, y la respuesta de Claude aparece junto al párrafo.
-- En el frontal de ReHuse señalas un botón y escribes «más pequeño» en la isla; llega al chat de ReHuse, pasa a «En curso» y, cuando la pantalla cambia sola, a «Resuelto».
-- Mientras, la SF acaba una tarea: la isla crece un momento con «lista para probar», y desde ella la activas sin buscar su terminal.
-- A media tarde, la barra de energía de cinco horas va en rojo: decides dejar lo pesado para después del reinicio, que la isla te dice a qué hora es.
-
-**Se distingue del panel** en que el panel vive dentro de una sesión de Claude Code y ve su proyecto, mientras que la isla vive fuera, en el escritorio, y ve todos a la vez. Los dos lanzan las mismas acciones de la cola y conviven; la isla añade el canal con Claude, el monitor de cambios, las páginas y el uso.
+**Se distingue del panel** en que el panel vive dentro de una sesión de Claude Code y ve su proyecto, mientras que la isla vive fuera, en el escritorio, y ve todos a la vez. Los dos lanzan las mismas acciones de la cola y conviven; la isla añade el canal con Claude, el monitor con su pulso, las páginas y el uso.
 
 <p class="idea-clave" style="margin:1.2em 0;text-align:center"><span style="display:inline-block;background:#ede4fb;color:#4b1d8f;border:1px solid #7b2cbf;border-radius:999px;padding:.45em 1.1em;font-weight:600;line-height:1.4">La idea clave · Un solo sitio, fuera de las sesiones, para hablar con Claude desde todo lo que genera la SF y ver todos tus proyectos</span></p>
 
@@ -161,7 +152,7 @@ La isla es **un solo proceso del escritorio, en Python con una ventana web (pywe
 
 Cada sesión de Claude se conecta a la isla por un **enlace**: un hijo pequeño del mod que le pasa las líneas, como hoy hace sf_proxy con el mod, y muere con la sesión. Por él van al chat los comentarios, las respuestas y los encargos, y vuelven los acuses, los avisos de Claude y los datos de la sesión (tareas en curso, subagentes, lo que espera al propietario). **El uso de la suscripción sale de la línea de estado de Claude Code**, la única fuente documentada que lo da, con un envoltorio que deja el último valor a la isla.
 
-El camino a la **prueba piloto con ReHuse** sigue las dos etapas del informe «Comentar una aplicación web en marcha»: primero una isla por sesión, que el mod lanza como hoy lanza sf_proxy, y después la isla del equipo, con el enlace. Antes, una tarea corta de comprobaciones despeja lo que no se sabe aún (la píldora transparente en Windows Home, un proceso que sobreviva a la sesión, la cookie de ReHuse en un nombre `.localhost`). El propietario ha decidido ocho preguntas (tecnología, estética, uso, arranque, pantalla, panel, atajo y sin ventana): la más grande, que **la isla es también el frontal de la cola**, con acciones que se ejecutan en la sesión de cada proyecto ([La isla, frontal de la cola](#panel)). Quedan **cuatro preguntas abiertas**: cómo se conecta cada sesión, adónde va lo enviado sin sesión, si la isla abre sesiones y qué hace activar un proyecto; las tres primeras se tocan ahora, porque una acción de la cola sobre un proyecto sin sesión las necesita. Salen **siete tareas**, y este diseño alimenta otras dos que ya propone aquel informe. La isla de referencia que propuso el propietario, dynamic-island, confirma el camino de la suscripción y aporta la forma de moverse de la píldora ([Lo que tomamos de dynamic-island](#referencia)).
+El camino a la **prueba piloto con ReHuse** sigue las dos etapas del informe «Comentar una aplicación web en marcha»: primero una isla por sesión, que el mod lanza como hoy lanza sf_proxy, y después la isla del equipo, con el enlace. Antes, una tarea corta de comprobaciones despeja lo que no se sabe aún (la píldora transparente en Windows Home, un proceso que sobreviva a la sesión, la cookie de ReHuse en un nombre `.localhost`). El propietario ha decidido ocho preguntas (tecnología, estética, uso, arranque, pantalla, panel, atajo y sin ventana): la más grande, que **la isla es también el frontal de la cola**, con acciones que se ejecutan en la sesión de cada proyecto ([La isla, frontal de la cola](#panel)). Quedan **cuatro preguntas abiertas**: cómo se conecta cada sesión, adónde va lo enviado sin sesión, si la isla abre sesiones y qué hace activar un proyecto; las tres primeras se tocan ahora, porque una acción de la cola sobre un proyecto sin sesión las necesita. Salen **siete tareas**, y este diseño alimenta otras dos que ya propone aquel informe. La isla de referencia que propuso el propietario, dynamic-island, confirma el camino de la suscripción y aporta la forma de moverse de la píldora (en el anexo [La isla de referencia](#referencia)).
 
 ![](diagramas/isla-sf-piezas.diagrama)
 
@@ -178,34 +169,6 @@ El camino a la **prueba piloto con ReHuse** sigue las dos etapas del informe «C
 | Panel `/sf` | La cola de la sesión dentro de Claude Code | Se queda; la isla no lo sustituye |
 
 **El informe «Comentar una aplicación web en marcha» (versión 1.5) ya diseñó la isla para comentar una aplicación**, y este diseño lo toma tal cual: en la página solo queda el **puntero**, que resalta y recoge el elemento; la isla escribe, envía y sigue el estado; los dos hablan con sf_proxy por un canal de eventos; «Resuelto» llega cuando sf_proxy ve pasar la recarga en caliente; cada aplicación entra por una dirección fija, `<aplicación>.localhost:<puerto>`; y se llega a la isla **en dos etapas**, primero la de la sesión y después la del equipo. Sus preguntas sobre la isla (la tecnología, el atajo, varias sesiones, las tareas, el arranque y qué pasa sin ventana) pasaron a esta tarea y se retoman aquí, cada una en su sitio. Dos siguen abiertas allí y no se repiten: cómo distingue sf_proxy cada aplicación en el puerto único y cómo se llega de sf_proxy de hoy a la isla.
-
-## Lo que tomamos de dynamic-island | Una isla de referencia, como inspiración | Referencia {#referencia}
-
-**dynamic-island** (repositorio `alexddios/dynamic-island` en GitHub) es una isla para el escritorio KDE Plasma en Linux, hecha con QML (Qt 6) y Python, anclada en el borde superior de la pantalla, con el estado y el uso de Claude Code, música, notas, calendario, portapapeles, avisos y sistema. Se leyó su README, su ventana (`island.qml`), su pestaña de Claude y su recogida de datos. **Es una inspiración, no una dependencia**: no se instala ni se copia nada, y además **no tiene licencia**, así que su código no se puede adaptar sin permiso de su autor; solo se toman ideas.
-
-::: tarjetas 2
-
-### Lo que sí {color=verde icono=check}
-
-- **La forma de moverse**: el ancho y el alto cambian con un muelle (rebota un poco al crecer y al encoger), y al pasar el ratón la píldora se ensancha unos píxeles.
-- **El aviso como franja**: lo que llega se enseña como una franja de unos 440 × 86 px, en cola y con una pausa entre uno y otro, sin abrir la isla.
-- **Plegarse cuando algo la tapa**: si una ventana a pantalla completa ocupa su sitio, sube y deja 2 px; reaparece al acercar el ratón.
-- **El teclado, solo abierta**: cerrada no recibe teclas; abierta, sí.
-- **Los estados de Claude**: trabajando (con el tiempo que lleva), esperando (con lo que necesita) y hecho, con un brillo del color del estado y un confeti breve al acabar: el toque gamer.
-- **La línea de estado, sin pisar la del usuario**: la configura fusionando el ajuste, no instala la suya si ya hay otra, y explica por qué no hay datos (sin línea de estado, otra distinta, nunca ha corrido, sin límites).
-
-### Lo que no {color=error icono=aviso}
-
-- **Su técnica de ventana**: usa una capa de Wayland propia de Plasma (layer-shell) y un script de KWin; no existe en Windows.
-- **Leer archivos internos de Claude Code**: saca las sesiones vivas de `~/.claude/sessions/*.json` (con su estado «busy» o «waiting») y el consumo de las conversaciones guardadas. En este equipo esos archivos existen, pero no están documentados y pueden cambiar con cualquier versión: aquí, como mucho, un complemento para ver sesiones sin la SF.
-- **Preguntar el uso con `claude -p /usage`** y leer su salida de texto cuando no hay línea de estado: no está documentado y depende del formato de la pantalla.
-- **Música, notas, calendario, portapapeles y sistema**: no son de la SF.
-
-:::
-
-**De su vista abierta**, que el propietario mandó en dos capturas (la pestaña de Claude y los ajustes), sirve la disposición: navegación por secciones a la izquierda, tarjetas a la derecha y una franja arriba con la hora y las píldoras de estado. También sirven tal cual el **ritmo de uso** con dos barras, los **proyectos como fichas** (clic para continuar, clic derecho para una sesión nueva), «**Nueva sesión**» y «**Retomar la última**» y casi todos sus **ajustes**. No sirven la **actividad de 7 días** como mapa de 7 × 24 (el monitor aquí es solo el [pulso](#pulso)), la música, las notas, el calendario, las apps, el portapapeles ni el sistema, ni los tokens y mensajes de hoy, que saca de archivos internos de Claude Code. Su ritmo de uso dice «Claude Code no dice cuándo se reinicia»; la línea de estado sí lo da (`resets_at`). Se recoge en [La vista abierta](#interfaz).
-
-**Cambia poco de las recomendaciones.** La tecnología sigue en Python con una ventana web: QML encaja con su escritorio, pero en Windows sería PySide6, más pesado y sin reutilizar el HTML de la SF (ver [la pregunta de la tecnología](#p2)). La estética recomendada gana su brillo de estado y el confeti, y la interfaz, el muelle, la franja de avisos y el plegado.
 
 ## La interfaz | Una píldora arriba en el centro que crece hacia abajo | Interfaz {#interfaz}
 
@@ -815,8 +778,36 @@ Con la isla del equipo: «La isla sigue viva aunque se cierre la sesión; cada s
 #### Skill `sf:informe_deliberativa`, en «Estructura»
 
 > 0. Tres secciones opcionales antes del resumen, en un informe de diseño:
->    - **La idea** `{#idea}`: qué es lo que se diseña y para qué, el problema que resuelve al propietario, cómo se usa en un día normal y en qué se distingue de lo que ya hay. Sin la lista de funcionalidades.
+>    - **La idea** `{#idea}`: qué es lo que se diseña y para qué, el problema que resuelve al propietario y en qué se distingue de lo que ya hay. Sin la lista de funcionalidades.
 >    - **Cómo se verá y cómo se sentirá** `{#aspecto}`, si tiene interfaz: maquetas propias de lo diseñado dentro de su pantalla, a escala real y con una ampliación si no se lee, en sus estados principales, y lo que es experiencia y no función (cómo se abre, avisa, se aparta y se ajusta), que no va en la lista de funcionalidades.
 >    - **Qué hace la primera versión** `{#funcionalidades}`: la lista de lo que hace, una funcionalidad por línea con una frase y el enlace a su apartado, agrupada si ayuda, con cuándo llega cada una y la pregunta abierta de la que depende.
 >
 >    Cuando las lleva, el resumen puede titularse por lo que es («La arquitectura de la solución», «Cómo se plantea…») con su propio ancla; va después de ellas y lleva la conclusión y las cuentas de preguntas, separaciones y tareas.
+
+## Anexo | La isla de referencia: lo que tomamos de dynamic-island | Referencia {#referencia}
+
+**dynamic-island** (repositorio `alexddios/dynamic-island` en GitHub) es una isla para el escritorio KDE Plasma en Linux, hecha con QML (Qt 6) y Python, anclada en el borde superior de la pantalla, con el estado y el uso de Claude Code, música, notas, calendario, portapapeles, avisos y sistema. Se leyó su README, su ventana (`island.qml`), su pestaña de Claude y su recogida de datos. **Es una inspiración, no una dependencia**: no se instala ni se copia nada, y además **no tiene licencia**, así que su código no se puede adaptar sin permiso de su autor; solo se toman ideas.
+
+::: tarjetas 2
+
+### Lo que sí {color=verde icono=check}
+
+- **La forma de moverse**: el ancho y el alto cambian con un muelle (rebota un poco al crecer y al encoger), y al pasar el ratón la píldora se ensancha unos píxeles.
+- **El aviso como franja**: lo que llega se enseña como una franja de unos 440 × 86 px, en cola y con una pausa entre uno y otro, sin abrir la isla.
+- **Plegarse cuando algo la tapa**: si una ventana a pantalla completa ocupa su sitio, sube y deja 2 px; reaparece al acercar el ratón.
+- **El teclado, solo abierta**: cerrada no recibe teclas; abierta, sí.
+- **Los estados de Claude**: trabajando (con el tiempo que lleva), esperando (con lo que necesita) y hecho, con un brillo del color del estado y un confeti breve al acabar: el toque gamer.
+- **La línea de estado, sin pisar la del usuario**: la configura fusionando el ajuste, no instala la suya si ya hay otra, y explica por qué no hay datos (sin línea de estado, otra distinta, nunca ha corrido, sin límites).
+
+### Lo que no {color=error icono=aviso}
+
+- **Su técnica de ventana**: usa una capa de Wayland propia de Plasma (layer-shell) y un script de KWin; no existe en Windows.
+- **Leer archivos internos de Claude Code**: saca las sesiones vivas de `~/.claude/sessions/*.json` (con su estado «busy» o «waiting») y el consumo de las conversaciones guardadas. En este equipo esos archivos existen, pero no están documentados y pueden cambiar con cualquier versión: aquí, como mucho, un complemento para ver sesiones sin la SF.
+- **Preguntar el uso con `claude -p /usage`** y leer su salida de texto cuando no hay línea de estado: no está documentado y depende del formato de la pantalla.
+- **Música, notas, calendario, portapapeles y sistema**: no son de la SF.
+
+:::
+
+**De su vista abierta**, que el propietario mandó en dos capturas (la pestaña de Claude y los ajustes), sirve la disposición: navegación por secciones a la izquierda, tarjetas a la derecha y una franja arriba con la hora y las píldoras de estado. También sirven tal cual el **ritmo de uso** con dos barras, los **proyectos como fichas** (clic para continuar, clic derecho para una sesión nueva), «**Nueva sesión**» y «**Retomar la última**» y casi todos sus **ajustes**. No sirven la **actividad de 7 días** como mapa de 7 × 24 (el monitor aquí es solo el [pulso](#pulso)), la música, las notas, el calendario, las apps, el portapapeles ni el sistema, ni los tokens y mensajes de hoy, que saca de archivos internos de Claude Code. Su ritmo de uso dice «Claude Code no dice cuándo se reinicia»; la línea de estado sí lo da (`resets_at`). Se recoge en [La vista abierta](#interfaz).
+
+**Cambia poco de las recomendaciones.** La tecnología sigue en Python con una ventana web: QML encaja con su escritorio, pero en Windows sería PySide6, más pesado y sin reutilizar el HTML de la SF (ver [la pregunta de la tecnología](#p2)). La estética recomendada gana su brillo de estado y el confeti, y la interfaz, el muelle, la franja de avisos y el plegado.
