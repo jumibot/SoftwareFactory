@@ -23,13 +23,14 @@ actores: propietario, Claude, servidor de desarrollo
 glosario:
   sf_proxy | el servidor local de la sesión; aquí, delante de la aplicación en un puerto propio
   kit | el kit de comentarios de la SF, metido en la página por sf_proxy
+  isla | la interfaz del kit: una píldora flotante que se abre al comentar o al avisar
   servidor de desarrollo | Vite, en la máquina o en un contenedor con el código montado
   recarga en caliente | cambia el componente sin recargar ni perder el estado
   mod | la parte de la SF dentro de Claude Code que pone lo recibido en el chat
 foco: proxy
 opciones: desc=oculta, ayuda=oculta, abiertos
 nodos:
-  pantalla: Pantalla con el kit | señalas y comentas
+  pantalla: Pantalla con la isla | señalas y comentas
   proxy: sf_proxy | un puerto por aplicación
   mod: Mod de la SF | lo pone en el chat
   claude: Claude | cambia el código
@@ -49,7 +50,7 @@ flechas:
   proxy > pantalla: HMR | principal
   proxy > dev
 fichas:
-  pantalla: La aplicación tal cual, servida por sf_proxy en http://127.0.0.1 con un puerto propio, con el kit de comentarios en una capa aislada (Shadow DOM).
+  pantalla: La aplicación tal cual, servida por sf_proxy en http://127.0.0.1 con un puerto propio, con el kit de comentarios en una isla dinámica: una píldora flotante, aislada (Shadow DOM), que se abre al comentar o al avisar.
     - Rutas de la SPA y /api: pasan todas al servidor de desarrollo
     - Inicio de sesión y cookies: los de la aplicación, en el origen de sf_proxy
     - Ctrl+Mayús+clic o «modo comentar»: señala un elemento

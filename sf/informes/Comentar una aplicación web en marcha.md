@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Señalas un elemento de tu aplicación y escribes qué cambiar; // Claude lo cambia y la pantalla se pone al día sola, sin recargar.
 subtitulo: Cómo puede sf_proxy envolver el frontal React de un proyecto en desarrollo, en la misma máquina, para comentarlo como un documento y ver el cambio al momento.
-version: Versión 1.2 · 17/12/2026
+version: Versión 1.3 · 17/12/2026
 estado: Propuesta · Tarea 549
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
@@ -19,11 +19,11 @@ pie: Informe de la tarea «Comentar la interfaz de una aplicación web en marcha
 
 Se propone que **sf_proxy se ponga delante del servidor de desarrollo del frontal** (Vite, con `npm run dev`; no el back-end), en un puerto suyo para cada aplicación, y que le meta al servirla el kit de comentarios. El propietario abre la aplicación desde Claude, entra con su usuario como siempre, señala un elemento con Ctrl+Mayús+clic y escribe «esto más pequeño». El comentario llega al chat como los de un documento, con la pantalla (la ruta), el elemento, su texto, el componente React y su archivo. Claude cambia el código, Vite manda la actualización por su websocket, que pasa por sf_proxy, y **React Fast Refresh cambia el componente sin recargar la página ni perder el estado ni la sesión**. sf_proxy ve pasar esa actualización y el comentario pasa solo a «Resuelto».
 
-Se apoya en lo que ya hay: sf_proxy sirve páginas con un token, recoge sus peticiones y las pasa al chat por el mod; el kit sabe enviar un comentario con su sitio, guardarlo sin conexión y enseñar la respuesta de Claude. Lo nuevo es el **modo aplicación** de sf_proxy (reenviar en vez de servir un archivo, websockets incluidos), una versión del kit para aplicaciones y la forma de encontrar el componente en el árbol de React. Al ser solo local, no hacen falta certificados válidos ni acceso desde fuera.
+Se apoya en lo que ya hay: sf_proxy sirve páginas con un token, recoge sus peticiones y las pasa al chat por el mod; el kit sabe enviar un comentario con su sitio, guardarlo sin conexión y enseñar la respuesta de Claude. Lo nuevo es el **modo aplicación** de sf_proxy (reenviar en vez de servir un archivo, websockets incluidos), la interfaz del kit como una **isla dinámica**, una píldora flotante que no tapa ni empuja la aplicación y solo se abre al comentar o al avisar, y la forma de encontrar el componente en el árbol de React. Al ser solo local, no hacen falta certificados válidos ni acceso desde fuera.
 
 En el caso del propietario, con la aplicación en una máquina virtual de VirtualBox, **se recomienda correr Vite en Windows**, sobre la misma carpeta en que edita Claude, con sus llamadas a `/api` hacia la API que sigue en la máquina virtual: así la recarga en caliente no depende de carpetas compartidas ni de copiar el código (ver [Con la aplicación en VirtualBox](#virtualbox)).
 
-Quedan **siete preguntas abiertas**, cada una junto a lo que pregunta, y salen **seis tareas**. Las que más condicionan son dónde corre el servidor de desarrollo y dónde se hace el cambio: el servidor tiene que ver la carpeta en que Claude edita.
+Quedan **ocho preguntas abiertas**, cada una junto a lo que pregunta, y salen **seis tareas**, más una aparte para llevar la isla a los documentos de la SF. Las que más condicionan son dónde corre el servidor de desarrollo y dónde se hace el cambio: el servidor tiene que ver la carpeta en que Claude edita.
 
 **El servidor de desarrollo es solo el del frontal.** El back-end no cambia: las llamadas de la web a `/api` pasan tal cual por sf_proxy y por Vite hasta la API que ya corre en la máquina virtual, con su base de datos y su nginx.
 
@@ -183,7 +183,7 @@ El comentario lleva **varias pistas a la vez**, de la más estable a la más pre
 
 :::
 
-El mensaje que llega al chat sigue la forma del de un documento: «Comentario desde la aplicación «ReHuse web», pantalla `/pacientes/12`, en «botón: Guardar» (`BotonGuardar` en `src/components/BotonGuardar.tsx`, dentro de `FormularioPaciente`)», el texto del propietario, el texto cercano y la referencia del comentario para contestar en la página. Para señalar bien en una aplicación, donde un botón son tres `div` anidados, el kit añade un **modo comentar**: al pasar el ratón resalta el elemento, como el inspector del navegador, y Alt+↑ sube al contenedor.
+El mensaje que llega al chat sigue la forma del de un documento: «Comentario desde la aplicación «ReHuse web», pantalla `/pacientes/12`, en «botón: Guardar» (`BotonGuardar` en `src/components/BotonGuardar.tsx`, dentro de `FormularioPaciente`)», el texto del propietario, el texto cercano y la referencia del comentario para contestar en la página. Para señalar bien en una aplicación, donde un botón son tres `div` anidados, el kit añade un **modo comentar**, que se activa desde la isla: al pasar el ratón resalta el elemento, como el inspector del navegador, y Alt+↑ sube al contenedor.
 
 ::: preguntas 1 plegables
 
@@ -204,6 +204,55 @@ Recomendación
 :   **A.** Basta para encontrar el componente en un proyecto normal sin cambiarlo; si en la práctica falla, el plugin de B se añade como tarea aparte.
 
 :::
+
+## La isla | La interfaz del kit, una píldora que no estorba | Isla {#isla}
+
+**El kit no se embebe en la aplicación: vive en una isla dinámica.** Es una píldora pequeña que flota en un borde de la pantalla, encima de todo, sin tapar ni empujar nada de la aplicación. En reposo solo enseña el estado de la conexión y cuántos comentarios hay abiertos. **Se expande** cuando hace falta y vuelve a encogerse sola:
+
+- **Al comentar**: se abre con el campo de texto y el sitio del elemento señalado («botón: Guardar · BotonGuardar»); Ctrl+Intro envía, Escape cierra.
+- **Al cambiar el estado de un comentario**: «En curso» con lo que Claude va a hacer, y «Resuelto» cuando la recarga en caliente ya ha traído el cambio, con un destello breve en el elemento si sigue en la pantalla.
+- **Con un aviso** de Claude o de la conexión («sin conexión: se envía al reconectar»).
+- **Al pulsarla**: la lista de comentarios de la aplicación, cada uno con su estado y el salto a su pantalla.
+
+Se **arrastra a otro borde** y recuerda dónde se dejó. Va en una capa propia, aislada de los estilos de la aplicación (Shadow DOM) y colgada fuera del árbol que pinta React, así que React no la borra al repintar. **No forma parte de lo que se comenta**: el modo comentar se la salta, y no es un módulo de Vite, así que la recarga en caliente no la toca.
+
+::: tarjetas 3
+
+### Dentro de la página, en una capa propia {color=turquesa icono=codigo pregunta=p8 opcion=A}
+
+sf_proxy la mete con el kit, en la capa superior del navegador. Sale sola al abrir la aplicación, está junto a lo que se comenta y ve el estado sin más conexiones. Comparte la pantalla con la aplicación: hay que cuidar que no tape un botón (por eso se arrastra y se encoge).
+
+### Fuera, en una ventana siempre encima {color=naranja icono=documento pregunta=p8 opcion=B}
+
+Chrome y Edge pueden abrir desde la página una ventanita propia siempre encima (Document Picture-in-Picture), con la misma conexión. No ocupa nada de la aplicación, pero pide un clic para abrirla en cada carga, es otra ventana que colocar en Windows, y señalar el elemento sigue pidiendo el resaltado dentro de la página.
+
+### En el navegador, extensión o panel lateral {color=frambuesa icono=rama pregunta=p8 opcion=C}
+
+Un panel lateral de una extensión de la SF, fijo junto a la página. Hay que instalarla y mantenerla en cada navegador, y hablar con sf_proxy desde la extensión; el panel estrecha la página, que es justo lo que se quiere evitar.
+
+:::
+
+::: preguntas 1 plegables
+
+### 8 · Dónde vive la isla del kit {recomendada=A} {: #p8}
+
+La interfaz del kit de comentarios será una isla dinámica: una píldora flotante que solo se abre al comentar, al cambiar el estado de un comentario o con un aviso. Hoy, en los documentos, el kit va en la columna de herramientas del propio documento. Hay que elegir dónde vive la isla al comentar una aplicación en el navegador de Windows.
+
+Opción A
+:   Dentro de la página, en una capa propia que mete sf_proxy, aislada de los estilos y fuera del árbol de React.
+
+Opción B
+:   Fuera de la página, en una ventana aparte siempre encima que abre la propia página (Document Picture-in-Picture de Chrome y Edge).
+
+Opción C
+:   En el navegador, como panel lateral de una extensión de la SF.
+
+Recomendación
+:   **A.** Sale sola con la aplicación, sin instalar nada ni abrir ventanas, y la ventana aparte de B puede añadirse después como «separar la isla» si alguna pantalla la tapa.
+
+:::
+
+**La misma isla podría servir para los documentos de la SF**, en lugar de la columna de comentarios y respuestas de hoy. Sería un cambio del kit de los documentos que no hace falta para la prueba piloto: se propone como tarea aparte, después de ella, con lo aprendido.
 
 ## Ver el cambio al momento | La recarga en caliente y el estado del comentario | En caliente {#en-caliente}
 
@@ -315,7 +364,8 @@ Qué comentario resuelve cada cambio y el estado de cada comentario en sf_proxy 
 | --- | --- | --- | --- |
 | 1 | Preparar el frontal de ReHuse para desarrollar en Windows | implementar | En el proyecto ReHuse, en paralelo a las de la SF: `npm install` del frontal en Windows y, solo en desarrollo, `server.proxy` de Vite que manda `/api` a `https://localhost` (el nginx de la máquina virtual, por su reenvío) con `secure: false`; comprobar que `npm run dev` abre y se entra con un usuario. Es una tarea del proyecto ReHuse. |
 | 2 | Que sf_proxy envuelva el servidor de desarrollo de una aplicación | implementar | El modo aplicación: un puerto por aplicación, reenvío con websockets, cabeceras reescritas, el kit en el HTML, la entrada con cookie, rutas bajo `/__sf/` y una versión nueva por cada actualización de Vite. Con pruebas contra un Vite de prueba y, al acabar, contra el frontal de ReHuse. |
-| 3 | Que el kit de comentarios sirva en una aplicación React | implementar | Partir `comentarios.js` en un núcleo común y dos formas de describir el sitio (documento y aplicación); en la aplicación, capa aislada (Shadow DOM), modo comentar con resaltado, lista flotante, componente y archivo del árbol de React, y «Resuelto» al ver la versión nueva. |
+| 3 | Que el kit de comentarios sirva en una aplicación React, en una isla | implementar | Partir `comentarios.js` en un núcleo común (envío, cola, estados, avisos) y dos formas de describir el sitio (documento y aplicación); en la aplicación, la isla dinámica (píldora que se expande y se encoge, arrastrable, en Shadow DOM y fuera del árbol de React), el modo comentar con resaltado, el componente y su archivo del árbol de React, y «Resuelto» al ver la versión nueva. |
 | 4 | Abrir una aplicación del proyecto desde Claude | implementar | La herramienta del mod y `/sf_abrir` con la dirección o el nombre de la aplicación, las aplicaciones en `.sf/proyecto.json` (con la orden y la carpeta de su servidor de desarrollo) y el mensaje del comentario en el chat; si se elige que la SF lo arranque, el mod lanza `npm run dev` como hijo de la sesión y lo para al cerrarla. |
 | 5 | Prueba piloto del ciclo en caliente con ReHuse | probar | En el equipo del propietario, con las cuatro anteriores: abrir el frontal de ReHuse desde Claude, entrar, comprobar la cookie de refresco en `http://127.0.0.1` y el websocket de Vite a través de sf_proxy, y hacer retoques de punta a punta (comentario, cambio, pantalla al día, «Resuelto»). Lo que falle vuelve a la tarea que toca. |
 | 6 | Las reglas de los retoques en caliente | documentar | En la orquestación y el flujo de tareas, la tarea de retoques con su rama activa y quién aplica cada retoque, según lo que se decida (preguntas 3 y 4), y en «Cómo funciona…» el uso, con lo aprendido en la prueba piloto. |
+| Aparte | Que los documentos de la SF usen la misma isla | implementar | Después de la prueba piloto: los comentarios y las respuestas de los documentos, en la isla en lugar de la columna de herramientas; es un cambio del kit actual de los documentos. |
