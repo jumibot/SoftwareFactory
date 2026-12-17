@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Una píldora arriba en el centro de la pantalla; // por ella hablas con Claude, ves tus proyectos y sigues cada cambio.
 subtitulo: Cómo se construye la isla de escritorio de la SF, con sf_proxy dentro, hasta la prueba piloto con ReHuse.
-version: Versión 1.2 · 17/12/2026
+version: Versión 1.3 · 17/12/2026
 estado: Propuesta · Tarea 551
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
@@ -17,11 +17,11 @@ pie: Informe de la tarea «Diseñar la isla dinámica de la SF» (551). Parte de
 
 ## Resumen | Una sola pieza del escritorio que sirve, enruta y sigue todo | Resumen {#resumen}
 
-Se propone que la isla sea **un solo proceso del escritorio, en Python con una ventana web (pywebview)**, con tres partes: la **ventana**, una píldora anclada arriba en el centro de la pantalla que crece hacia abajo; **sf_proxy**, que pasa a vivir en ella con un solo puerto para los documentos y las aplicaciones; y el **monitor**, que apunta cada cosa que va y viene entre el propietario y Claude, con su estado, y sabe qué sesiones de Claude Code están vivas y en qué andan.
+La isla es **un solo proceso del escritorio, en Python con una ventana web (pywebview)**, que **arranca con Windows** y está siempre presente, con tres partes: la **ventana**, una píldora anclada arriba en el centro de la pantalla que crece hacia abajo; **sf_proxy**, que pasa a vivir en ella con un solo puerto para los documentos y las aplicaciones; y el **monitor**, que apunta cada cosa que va y viene entre el propietario y Claude, con su estado, y sabe qué sesiones de Claude Code están vivas y en qué andan.
 
 Cada sesión de Claude se conecta a la isla por un **enlace**: un hijo pequeño del mod que le pasa las líneas, como hoy hace sf_proxy con el mod, y muere con la sesión. Por él van al chat los comentarios, las respuestas y los encargos, y vuelven los acuses, los avisos de Claude y los datos de la sesión (tareas en curso, subagentes, lo que espera al propietario). **El uso de la suscripción sale de la línea de estado de Claude Code**, la única fuente documentada que lo da, con un envoltorio que deja el último valor a la isla.
 
-El camino a la **prueba piloto con ReHuse** sigue las dos etapas del informe «Comentar una aplicación web en marcha»: primero una isla por sesión, que el mod lanza como hoy lanza sf_proxy, y después la isla del equipo, con el enlace. Antes, una tarea corta de comprobaciones despeja lo que no se sabe aún (la píldora transparente en Windows Home, un proceso que sobreviva a la sesión, la cookie de ReHuse en un nombre `.localhost`). Quedan **once preguntas abiertas**, cada una junto a lo que pregunta; las que más condicionan son la tecnología y cómo se conecta cada sesión. Salen **cuatro tareas**, y este diseño alimenta otras dos que ya propone aquel informe. La isla de referencia que propuso el propietario, dynamic-island, confirma el camino de la suscripción y aporta la forma de moverse de la píldora ([Lo que tomamos de dynamic-island](#referencia)).
+El camino a la **prueba piloto con ReHuse** sigue las dos etapas del informe «Comentar una aplicación web en marcha»: primero una isla por sesión, que el mod lanza como hoy lanza sf_proxy, y después la isla del equipo, con el enlace. Antes, una tarea corta de comprobaciones despeja lo que no se sabe aún (la píldora transparente en Windows Home, un proceso que sobreviva a la sesión, la cookie de ReHuse en un nombre `.localhost`). El propietario ha decidido ocho preguntas (tecnología, estética, uso, arranque, pantalla, panel, atajo y sin ventana): la más grande, que **la isla es también el frontal de la cola**, con acciones que se ejecutan en la sesión de cada proyecto ([La isla, frontal de la cola](#panel)). Quedan **tres preguntas abiertas**: cómo se conecta cada sesión, adónde va lo enviado sin sesión y si la isla abre sesiones; las tres se tocan ahora, porque una acción de la cola sobre un proyecto sin sesión las necesita. Salen **cinco tareas**, y este diseño alimenta otras dos que ya propone aquel informe. La isla de referencia que propuso el propietario, dynamic-island, confirma el camino de la suscripción y aporta la forma de moverse de la píldora ([Lo que tomamos de dynamic-island](#referencia)).
 
 ![](diagramas/isla-sf-piezas.diagrama)
 
@@ -120,7 +120,7 @@ dynamic-island abre y retoma sesiones desde la isla. En Windows también se pued
 En la sección «Ahora» y en las fichas de proyecto, la isla puede ofrecer «Nueva sesión» y «Retomar». Hoy, para abrir una sesión, el propietario abre un terminal en la carpeta del proyecto y escribe `claude`.
 
 Opción A
-:   La isla abre un terminal en la carpeta del proyecto con `claude`, `claude --continue` o `claude --resume <id>`; el terminal, configurable (Windows Terminal por defecto).
+:   La isla abre un terminal en la carpeta del proyecto con `claude`, `claude --continue` o `claude --resume <id>`; el terminal, configurable (Windows Terminal por defecto). También lo usa para una acción de la cola en un proyecto sin sesión.
 
 Opción B
 :   La isla solo copia la orden con la carpeta al portapapeles, para pegarla donde el propietario trabaje (terminal, editor).
@@ -149,9 +149,9 @@ Los de dynamic-island que tienen sentido aquí, y los propios de la SF. Se guard
 | Atravesar clics: un atajo que deja pasar el ratón a lo de debajo, y cuánto dura | dynamic-island | `Ctrl+Alt+I`, 30 s |
 | No molestar: silencia avisos y confeti; lo que llega espera en la Bandeja | dynamic-island | No |
 | Reloj de 24 horas y segundos | dynamic-island | 24 h, sin segundos |
-| Pantalla en que vive | SF | La principal |
+| Pantalla en que vive | SF | La del ratón o la ventana activa |
 | Atajo global para abrir la isla | SF | `Ctrl+Alt+Espacio` |
-| Arrancar con Windows | SF | No |
+| Arrancar con Windows | SF | Sí, instalado con tu OK |
 | Terminal para abrir sesiones | SF | Windows Terminal |
 | Línea de estado: si está configurada y por qué faltan datos, con «Configurar» | SF | — |
 | Puerto de sf_proxy | SF | El fijo |
@@ -167,7 +167,7 @@ Los de dynamic-island que tienen sentido aquí, y los propios de la SF. Se guard
 
 ::: preguntas 1 plegables
 
-### 9 · Si la isla tiene un atajo de teclado global {recomendada=A} {: #p9}
+### 9 · Si la isla tiene un atajo de teclado global {recomendada=A estado=decidida elegida=A} {: #p9}
 
 Un atajo global funciona aunque el foco esté en otra ventana (el editor, el chat, el navegador). Para comentar un elemento, hoy se empieza en la página con Ctrl+Mayús+clic o con «Señalar» en la isla. Un atajo así puede chocar con el de otro programa.
 
@@ -180,6 +180,9 @@ Opción B
 Recomendación
 :   **A.** Con varias sesiones y proyectos, llegar a la isla sin el ratón es lo que la hace estar siempre a mano; al ser configurable, se cambia si choca, y la prueba piloto no lo necesita.
 
+Decisión
+:   **A**, un atajo global configurable (decisión 527).
+
 :::
 
 #### Accesibilidad
@@ -188,7 +191,7 @@ La ventana es una página web, así que hereda lo de los documentos de la SF: co
 
 ### La estética, en alguna medida gamer
 
-**Se propone un HUD táctico contenido**: fondo casi negro translúcido, filetes finos con las esquinas en chaflán, las cifras en letra monoespaciada, el color de cada proyecto como un neón de un píxel con un brillo suave, la suscripción como **barras segmentadas de energía** (cinco horas y siete días) y los estados como insignias. Las animaciones son cortas (la píldora que crece con un muelle, un brillo suave del color del estado de Claude, un confeti breve al resolverse un cambio) y se apagan con «reducir movimiento». La maqueta enseña la píldora y la vista abierta en la sección «Ahora».
+**Lleva un HUD táctico contenido** (decisión 522): fondo casi negro translúcido, filetes finos con las esquinas en chaflán, las cifras en letra monoespaciada, el color de cada proyecto como un neón de un píxel con un brillo suave, la suscripción como **barras segmentadas de energía** (cinco horas y siete días) y los estados como insignias. Las animaciones son cortas (la píldora que crece con un muelle, un brillo suave del color del estado de Claude, un confeti breve al resolverse un cambio) y se apagan con «reducir movimiento». La maqueta enseña la píldora y la vista abierta en la sección «Ahora».
 
 <figure class="maqueta" role="img" aria-label="Maqueta de la isla abierta con estilo HUD táctico: la píldora arriba y, debajo, el panel ancho con la navegación por secciones a la izquierda y la sección Ahora con lo que espera, las sesiones y el uso" style="margin:1.5em auto;max-width:860px;font-family:var(--fuente-texto)">
 <div style="background:#0b0f14;border-radius:14px;padding:16px;color:#e6edf3">
@@ -233,7 +236,7 @@ La ventana es una página web, así que hereda lo de los documentos de la SF: co
 
 ::: preguntas 1 plegables
 
-### 3 · Qué estética gamer lleva la isla {recomendada=A} {: #p3}
+### 3 · Qué estética gamer lleva la isla {recomendada=A estado=decidida elegida=A} {: #p3}
 
 La isla tendrá, según lo que pidió el propietario, una estética en alguna medida gamer. Es lo que verá todo el día arriba en el centro de la pantalla, junto a su trabajo, así que tiene que leerse de un vistazo sin cansar.
 
@@ -249,15 +252,20 @@ Opción C
 Recomendación
 :   **A.** Da el aire gamer que se pidió sin perder legibilidad ni contraste, y sus colores por proyecto ayudan a distinguir sesiones de un vistazo.
 
+Decisión
+:   **A**, el HUD táctico contenido (decisión 522).
+
 :::
 
 ### Posición y pantallas
 
-**Anclada arriba en el centro de su pantalla**, con un margen de 6 px, sobre la barra de título de las ventanas maximizadas, que ahí solo tiene el título. Su zona transparente deja pasar los clics. Si una ventana a pantalla completa ocupa su sitio (un vídeo, una presentación, un juego), sube y se queda en una raya de 2 px que vuelve al acercar el ratón, como hace dynamic-island. Con varias pantallas, hay que elegir en cuál vive.
+**Anclada arriba en el centro de su pantalla**, con un margen de 6 px, sobre la barra de título de las ventanas maximizadas, que ahí solo tiene el título. Su zona transparente deja pasar los clics. Si una ventana a pantalla completa ocupa su sitio (un vídeo, una presentación, un juego), sube y se queda en una raya de 2 px que vuelve al acercar el ratón, como hace dynamic-island.
+
+**Con varias pantallas, la isla va donde está el propietario** (decisión 525): arriba en el centro de la pantalla del ratón o de la ventana activa. Mira las dos cada 300 ms (en Windows, con las llamadas del sistema desde la biblioteca estándar de Python) y se mueve cuando el ratón lleva un segundo en otra pantalla o la ventana activa cambia de pantalla; manda la ventana activa si las dos no coinciden. **No se mueve mientras está abierta o se escribe en ella**: espera a volver a la píldora. El cambio es un fundido corto, sin animación con «reducir movimiento», y toma la escala de cada pantalla.
 
 ::: preguntas 1 plegables
 
-### 6 · En qué pantalla vive la isla, con varias {recomendada=C} {: #p6}
+### 6 · En qué pantalla vive la isla, con varias {recomendada=C estado=decidida elegida=B} {: #p6}
 
 La isla va arriba en el centro de una pantalla. Con dos o más monitores, hay que decidir en cuál, y si se mueve sola.
 
@@ -272,6 +280,9 @@ Opción C
 
 Recomendación
 :   **C.** Un sitio fijo y reconocible, que es lo que pide la isla, sin que salte de pantalla mientras se trabaja.
+
+Decisión
+:   **B**: la pantalla del ratón o de la ventana activa; se mueve sola (decisión 525).
 
 :::
 
@@ -299,7 +310,7 @@ dynamic-island saca los límites de ese mismo sitio, lo que confirma la fuente. 
 
 ::: preguntas 1 plegables
 
-### 4 · De dónde saca la isla el uso de la suscripción {recomendada=A} {: #p4}
+### 4 · De dónde saca la isla el uso de la suscripción {recomendada=A estado=decidida elegida=A} {: #p4}
 
 El propietario quiere ver en la isla lo que le queda de suscripción. Hoy solo la línea de estado de Claude Code recibe ese dato (el uso de las ventanas de cinco horas y siete días, y cuándo se reinician); la isla no lo tiene por sí misma. El plan contratado no lo da ninguna fuente.
 
@@ -314,6 +325,9 @@ Opción C
 
 Recomendación
 :   **A.** Es la fuente documentada y fiable, conserva la línea de estado del propietario tal cual y da el dato en cada refresco.
+
+Decisión
+:   **A**, un envoltorio de la línea de estado (decisión 523).
 
 :::
 
@@ -345,7 +359,7 @@ Enviado → en el chat → en curso → resuelto → confirmado por el propietar
 
 ### 1 · Cómo se conecta cada sesión de Claude a la isla {recomendada=A} {: #p1}
 
-Solo el mod de cada sesión puede poner un mensaje en su chat. Hoy el mod lanza sf_proxy como hijo y lee sus líneas, y así seguirá en la isla de la sesión. En la isla del equipo, que vive aparte, cada sesión tiene que conectarse a ella para recibir lo que va a su chat y mandar sus avisos y sus datos.
+Solo el mod de cada sesión puede poner un mensaje en su chat. Hoy el mod lanza sf_proxy como hijo y lee sus líneas, y así seguirá en la isla de la sesión. La isla del equipo arranca con Windows (decisión 524) y es frontal de la cola (526): por esta conexión irán también las acciones de la cola y la cola de cada proyecto. En la isla del equipo, que vive aparte, cada sesión tiene que conectarse a ella para recibir lo que va a su chat y mandar sus avisos y sus datos.
 
 Opción A
 :   El mod lanza un enlace, un hijo pequeño en Python que se conecta a la isla, le manda los datos de la sesión y escribe una línea por cada cosa que va al chat, como hoy sf_proxy. Muere con la sesión, y la isla lo nota al momento.
@@ -358,7 +372,7 @@ Recomendación
 
 ### 7 · Adónde va lo enviado si su sesión ya no está {recomendada=B} {: #p7}
 
-Un comentario o una respuesta van a la sesión que abrió la página. Pero esa sesión puede haberse cerrado (o hecho `/clear`) mientras la página seguía abierta, y la isla, que no muere con ella, aún lo recibe.
+Un comentario, una respuesta o una acción de la cola van a una sesión de su proyecto: la que abrió la página, o la que tiene el proyecto. Pero esa sesión puede haberse cerrado (o hecho `/clear`) mientras la página seguía abierta, y la isla, que no muere con ella, aún lo recibe.
 
 Opción A
 :   Espera en la isla, a la vista, y se entrega a la próxima sesión que se abra en ese proyecto.
@@ -376,13 +390,13 @@ Recomendación
 
 ## sf_proxy dentro de la isla | Un puerto, por nombre, sin romper los documentos | sf_proxy {#sf-proxy}
 
-**El servidor de sf_proxy pasa a la isla casi tal cual**: las rutas de las páginas (`/p/<token>/…`, `/api/…`, `/sf/estado`) no cambian, así que los documentos de hoy funcionan sin tocarlos. Se llega en las **dos etapas** que propone el informe de la aplicación en marcha: primero la **isla de la sesión**, un programa con sf_proxy y la ventana que el mod lanza como hoy lanza sf_proxy y que le habla con las mismas líneas, con la que se hace la prueba piloto; después la **isla del equipo**, que vive aparte, en un puerto fijo, y a la que cada sesión se conecta por su enlace. En la primera etapa, con dos sesiones abiertas habría dos píldoras: basta para la prueba piloto, que usa una.
+**El servidor de sf_proxy pasa a la isla casi tal cual**: las rutas de las páginas (`/p/<token>/…`, `/api/…`, `/sf/estado`) no cambian, así que los documentos de hoy funcionan sin tocarlos. Se llega en las **dos etapas** que propone el informe de la aplicación en marcha: primero la **isla de la sesión**, un programa con sf_proxy y la ventana que el mod lanza como hoy lanza sf_proxy y que le habla con las mismas líneas, con la que se hace la prueba piloto; después la **isla del equipo**, que vive aparte, en un puerto fijo, y a la que cada sesión se conecta por su enlace. En la primera etapa, con dos sesiones abiertas habría dos píldoras: basta para la prueba piloto, que usa una. Como la isla del equipo arrancará con Windows y existirá sin sesiones (decisión 524), la primera etapa es solo un andamio para llegar antes a la prueba piloto: no se instala en el inicio ni se publica como forma final. Si falta su ventana, el mismo programa sigue sin ella, con sf_proxy (decisión 528).
 
 ::: tarjetas 2 plegables
 
 ### Arranque {color=turquesa icono=codigo}
 
-En la isla del equipo, una sola instancia: un archivo de bloqueo en su carpeta de datos con su puerto, su versión y una clave nueva en cada arranque, que solo el usuario puede leer. Si el puerto fijo está ocupado por otra cosa, la isla lo dice en la píldora y toma otro, que queda en ese archivo. Quién la lanza, en [cuándo arranca la isla](#p5).
+En la isla del equipo, una sola instancia: un archivo de bloqueo en su carpeta de datos con su puerto, su versión y una clave nueva en cada arranque, que solo el usuario puede leer. Si el puerto fijo está ocupado por otra cosa, la isla lo dice en la píldora y toma otro, que queda en ese archivo. Arranca siempre al iniciar Windows, con un acceso en el inicio que se instala con el OK del propietario (decisión 524); si se cerró, la levanta el mod al conectar una sesión. Sin ninguna sesión abierta, sigue sirviendo documentos y enseña los proyectos recientes.
 
 ### Registro de sesiones {color=turquesa icono=rama}
 
@@ -400,7 +414,7 @@ Lo de hoy: solo `127.0.0.1`, token por apertura, peticiones numeradas y ritmo li
 
 ::: preguntas 2 plegables
 
-### 5 · Cuándo arranca la isla del equipo {recomendada=A} {: #p5}
+### 5 · Cuándo arranca la isla del equipo {recomendada=A estado=decidida elegida=B} {: #p5}
 
 La isla del equipo vive aparte de las sesiones de Claude, así que alguien tiene que lanzarla. Hoy sf_proxy lo lanza el mod con cada sesión y muere con ella. El informe de la aplicación en marcha recomendaba que la lanzara el mod; la decisión «La isla muestra los proyectos con Claude en marcha…» (520) pide además verla siempre, arriba en el centro.
 
@@ -416,7 +430,10 @@ Opción C
 Recomendación
 :   **A.** Está en cuanto hay una sesión, sin tocar el inicio de Windows de entrada, y quien la quiera antes enciende el ajuste; queda por comprobar que un proceso lanzado por el mod sobreviva a la sesión.
 
-### 10 · Qué pasa si la isla no puede abrir su ventana {recomendada=A} {: #p10}
+Decisión
+:   **B**: arranca siempre al iniciar Windows, con un acceso en el inicio instalado con el OK del propietario (decisión 524).
+
+### 10 · Qué pasa si la isla no puede abrir su ventana {recomendada=A estado=decidida elegida=A} {: #p10}
 
 La isla lleva sf_proxy dentro, y sin sf_proxy no hay páginas conectadas ni aplicaciones. Su ventana depende de un componente del sistema (WebView2 en Windows) o de un paquete de Python que puede faltar o fallar.
 
@@ -429,11 +446,14 @@ Opción B
 Recomendación
 :   **A.** Un solo programa y un solo camino de código, y nada se rompe: los documentos siguen contestándose como hoy.
 
+Decisión
+:   **A**: arranca sin ventana, con sf_proxy (decisión 528).
+
 :::
 
 ## Tecnología | Python con una ventana web, abierta a Tauri | Tecnología {#tecnologia}
 
-**Se recomienda Python con pywebview**, que en Windows usa el WebView2 que trae Windows 11 y en macOS el WebKit del sistema. La ventana se hace en HTML, CSS y JavaScript, como los documentos de la SF, y el servidor es el código de sf_proxy, que ya es Python estándar. Según su documentación, pywebview crea ventanas sin marco, siempre encima, sin tomar el foco y transparentes (en Windows, con el motor WinForms y Edge), y da las pantallas con su posición y escala. Lo que no trae (el icono de la bandeja y el atajo global) sale de dos paquetes pequeños.
+**Se construye con Python y pywebview** (decisión 521), que en Windows usa el WebView2 que trae Windows 11 y en macOS el WebKit del sistema. La ventana se hace en HTML, CSS y JavaScript, como los documentos de la SF, y el servidor es el código de sf_proxy, que ya es Python estándar. Según su documentación, pywebview crea ventanas sin marco, siempre encima, sin tomar el foco y transparentes (en Windows, con el motor WinForms y Edge), y da las pantallas con su posición y escala. Lo que no trae (el icono de la bandeja y el atajo global) sale de dos paquetes pequeños.
 
 | | Python + pywebview | Python + PySide6 (QML) | Tauri 2 | Electron |
 | --- | --- | --- | --- | --- |
@@ -449,7 +469,7 @@ Recomendación
 
 ::: preguntas 1 plegables
 
-### 2 · Con qué tecnología se construye la isla {recomendada=A} {: #p2}
+### 2 · Con qué tecnología se construye la isla {recomendada=A estado=decidida elegida=A} {: #p2}
 
 La isla es una aplicación de escritorio que tiene que instalarse y ponerse al día con el plugin de la SF, en Windows Home y después en macOS. Dentro lleva sf_proxy, que hoy es Python estándar.
 
@@ -468,17 +488,44 @@ Opción D
 Recomendación
 :   **A.** Es la que se instala y se actualiza con el propio plugin con menos peso, reutiliza sf_proxy y el HTML de la SF, y llega antes a la prueba piloto; si la ventana de WebView2 no da la talla en las comprobaciones, D es la alternativa sin salir de Python, y B si hace falta lo más ligero.
 
+Decisión
+:   **A**, Python con pywebview (decisión 521).
+
 :::
 
-## El panel y la isla | Qué queda en cada uno, y qué más puede llevar la isla | Panel {#panel}
+## La isla, frontal de la cola | Las acciones del panel, desde la isla, en la sesión de cada proyecto | Cola {#panel}
 
-**El panel `/sf` sigue siendo la cola de la sesión, dentro de Claude Code**: las tareas con sus pasos y sus botones (Probar, Cerrar, Descartar…), las propuestas y la incorporación. **La isla es lo de todas las sesiones, fuera de Claude Code**: el canal, el monitor, los proyectos vivos, las páginas abiertas y la suscripción. La isla enseña las tareas, pero no las cambia: para tocarlas, lleva a la sesión. Así no hay dos sitios que escriban la cola.
+**La isla es un frontal de la cola de cada proyecto, como el panel** (decisión 526): enseña las tareas, sus pasos, subagentes y estados, y **lanza sus acciones**. Las acciones no las hace la isla: **se ejecutan en la sesión de Claude Code del proyecto**, con el mismo código que usa el panel, así que se cumple la regla de un proyecto por sesión. Panel e isla conviven: son dos frontales del mismo código.
 
-Otras funciones que podría llevar la isla, después de la prueba piloto: **«Claude te espera»** (un aviso cuando una sesión acaba su turno con una pregunta o lleva un rato esperando, el más útil con varias sesiones a la vez); **abrir** cualquier documento o aplicación de un proyecto por su nombre; los **documentos de la SF** comentados desde la isla en lugar de su columna; un **registro del día** (qué se pidió, qué se resolvió); y avisos de la **versión de la SF** y del latido.
+**Cómo llega una acción.** La isla manda por el enlace de la sesión una orden con su nombre, la tarea y lo que la isla vio (estado y paso) para que la acción no se aplique a algo que ya ha cambiado. El mod la ejecuta con las mismas funciones que los botones del panel (las de `hooks/cola.ts`, que llaman a `cola.py`), con sus mismas comprobaciones y sus mismos encargos a Claude cuando los hay; devuelve a la isla el resultado y el aviso que el panel enseñaría.
+
+::: tarjetas 2 plegables
+
+### Acciones sin Claude {color=turquesa icono=codigo}
+
+Las que el panel hace solo con `cola.py`: poner en curso o devolver a la cola, activar rama para probar, cerrar, a observación, cerrar o reobservar en observación, descartar, a propuesta, quitar un paso y limpiar cerradas. La isla las lanza con un clic y ve el resultado en el momento.
+
+### Acciones con Claude {color=naranja icono=dialogo}
+
+Las que acaban en un encargo al chat: poner en curso (Claude mira los choques y lanza el subagente), un cierre que choca, añadir pasos, redescribir, fusionar o separar. La isla las lanza igual; el encargo llega al chat de esa sesión y su estado sigue en «Cambios».
+
+### Confirmaciones {color=aviso icono=aviso}
+
+Las mismas que el panel: eliminar, descartar y revertir piden un segundo clic, y cualquier otro clic lo deja sin hacer. La isla no añade ni quita ninguna.
+
+### Sin pisarse {color=verde icono=check}
+
+`cola.py` bloquea la cola mientras escribe, y el mod ejecuta las órdenes de una en una, vengan del panel o de la isla. La orden lleva lo que la isla vio: si la tarea cambió entretanto, el mod no la aplica y la isla se pone al día. Tras cada cambio, el mod manda la cola nueva a la isla, y el panel se redibuja como hoy.
+
+:::
+
+**Si el proyecto no tiene sesión viva**, la acción no se ejecuta en la isla: la isla ofrece **abrir una sesión y hacerlo**. Abre la sesión del proyecto (o retoma la última) y deja la acción en espera; en cuanto el enlace de esa sesión se conecta, se la entrega, y si el propietario no quiere abrir nada, la deja en «Cambios» como pendiente. Así se apoya en [abrir y retomar sesiones](#p11) y en [lo enviado sin sesión](#p7). Con varias sesiones vivas del mismo proyecto, va a la que lo tenga en foco o, si no se sabe, la isla pregunta a cuál.
+
+Otras funciones que podría llevar la isla, después de la prueba piloto: **«Claude te espera»** (un aviso cuando una sesión acaba su turno con una pregunta o lleva un rato esperando); **abrir** cualquier documento o aplicación de un proyecto por su nombre; los **documentos de la SF** comentados desde la isla en lugar de su columna; un **registro del día** (qué se pidió, qué se resolvió); y avisos de la **versión de la SF** y del latido.
 
 ::: preguntas 1 plegables
 
-### 8 · Qué reparto entre el panel y la isla {recomendada=A} {: #p8}
+### 8 · Qué reparto entre el panel y la isla {recomendada=A estado=decidida elegida=A} {: #p8}
 
 El panel `/sf` vive dentro de cada sesión de Claude Code y lleva su cola. La isla verá todas las sesiones a la vez. Hay que decidir si la isla solo enseña las tareas o también las cambia.
 
@@ -494,6 +541,9 @@ Opción C
 Recomendación
 :   **A.** Un solo sitio que escribe la cola, el panel que ya funciona, y la isla centrada en ver y hablar; B puede venir después si se echa de menos.
 
+Decisión
+:   **A con un matiz**: la isla es un frontal de la cola y del panel; enseña y también lanza las acciones, que se ejecutan en la sesión de Claude Code de cada proyecto, y de momento convive con el panel (decisión 526).
+
 :::
 
 ## Construcción | Por pasos, hasta la prueba piloto con ReHuse | Construcción {#construccion}
@@ -508,7 +558,8 @@ Recomendación
 | 3 · La isla de la sesión | sf_proxy y la ventana en un programa que lanza el mod; la píldora arriba en el centro con sus estados, la bandeja y los cambios de su sesión | Informe de la aplicación en marcha, con este diseño | Sí |
 | 4 · Entrar en una aplicación | La dirección fija de cada aplicación, desde la isla o desde Claude | Informe de la aplicación en marcha | Sí |
 | 5 · Prueba piloto con ReHuse | Un retoque de punta a punta en su frontal React en marcha | Informe de la aplicación en marcha | Es la piloto |
-| 6 · La isla del equipo | El enlace, el registro de sesiones, el arranque, lo enviado sin sesión y la herramienta del mod con estados y preguntas | Informe de la aplicación en marcha, con este diseño | Después |
+| 6 · La isla del equipo | El enlace, el registro de sesiones, el arranque con Windows con el OK del propietario, seguir al ratón o a la ventana activa, lo enviado sin sesión y la herramienta del mod con estados y preguntas | Informe de la aplicación en marcha, con este diseño | Después |
+| 6b · La isla, frontal de la cola | Las acciones de la cola por el enlace, con las mismas funciones y confirmaciones del panel, y «abrir una sesión y hacerlo» | Este informe | Después |
 | 7 · La vista abierta completa | Las secciones Ahora, Proyectos, Uso y Ajustes, nueva sesión y retomar, el envoltorio de la línea de estado, el atajo y el estilo elegido | Este informe | Después |
 | 8 · Actualizar con el plugin y macOS | La puesta al día de la isla al actualizar la SF y la prueba en un Mac | Este informe | Después |
 
@@ -522,6 +573,14 @@ Recomendación
 | 518 | La isla de escritorio es el canal entre el propietario y Claude, y el monitor de los cambios | El canal y el monitor |
 | 519 | sf_proxy pasará a ser parte de la isla de escritorio | sf_proxy vive en la isla, con transición en dos pasos |
 | 520 | La isla muestra los proyectos con Claude en marcha y la suscripción, con estética gamer, arriba en el centro | Las secciones Proyectos y Uso, la estética y la posición |
+| 521 | La isla de la SF se construye con Python y pywebview | La tecnología |
+| 522 | La isla de la SF lleva una estética de HUD táctico contenido | La estética y la maqueta |
+| 523 | La isla saca el uso de la suscripción de un envoltorio de la línea de estado | La fuente del uso |
+| 524 | La isla arranca siempre al iniciar Windows | La isla del equipo existe sin sesiones; la isla de la sesión queda como andamio para la prueba piloto |
+| 525 | La isla vive en la pantalla donde está el ratón o la ventana activa | Sigue al propietario entre pantallas, sin moverse abierta |
+| 526 | La isla es el frontal de la cola y del panel, y convive con el panel | Las acciones de la cola, ejecutadas en la sesión de cada proyecto |
+| 527 | La isla tiene un atajo de teclado global configurable | `Ctrl+Alt+Espacio` por defecto |
+| 528 | Sin ventana, la isla sigue funcionando con sf_proxy | El programa arranca sin ventana si falta |
 
 ## Separar | Lo que es de otras tareas | Separar {#separar}
 
@@ -529,7 +588,7 @@ Recomendación
 
 ### A las tareas de la aplicación en marcha {: #a-informe-549}
 
-«Crear la isla de la sesión» y «Que la isla sea una para todo el equipo», que propone el informe «Comentar una aplicación web en marcha», se construyen con este diseño: la primera, con la interfaz (la píldora arriba en el centro, sus estados, la bandeja y los cambios) y la tecnología; la segunda, con el enlace, el registro de sesiones, el arranque y lo enviado sin sesión. No se crean aquí otra vez.
+«Crear la isla de la sesión» y «Que la isla sea una para todo el equipo», que propone el informe «Comentar una aplicación web en marcha», se construyen con este diseño: la primera, con la interfaz (la píldora arriba en el centro, sus estados, la bandeja y los cambios) y la tecnología; la segunda, con el enlace, el registro de sesiones, el arranque con Windows (decisión 524), seguir al ratón o a la ventana activa (525) y lo enviado sin sesión. No se crean aquí otra vez.
 
 ### El estado de los comentarios, ya en cola {: #a-tareas-529-530}
 
@@ -543,8 +602,9 @@ Recomendación
 | --- | --- | --- | --- |
 | 1 | Comprobaciones para construir la isla | investigar | Antes de «Crear la isla de la sesión»: un prototipo de la píldora con pywebview en Windows Home (transparente, arriba en el centro, siempre encima, sin tomar el foco, a varias escalas y pantallas), si un proceso lanzado por el mod sobrevive a la sesión, la cookie de ReHuse en `rehuse.localhost` y el JSON de la línea de estado. Con informe y una captura. |
 | 2 | La vista abierta completa de la isla | implementar | Tras la isla del equipo: las secciones Ahora, Proyectos, Uso y Ajustes con los datos que manda el mod, «Nueva sesión» y «Retomar», el envoltorio de la línea de estado (con el OK del propietario para cambiar su ajuste), el atajo global, atravesar clics, «No molestar» y la estética elegida. |
-| 3 | Actualizar la isla con el plugin, y macOS | implementar | Que la isla se ponga al día al actualizar la SF (cerrarse y volver a abrirse con la versión nueva) y probarla en un Mac. |
-| 4 | La isla en los documentos de la SF | documentar | Los textos del anexo en «Cómo funciona la Software Factory», «Cómo funciona el panel» y el arranque, al cerrarse «Crear la isla de la sesión», y su puesta al día con la isla del equipo. |
+| 3 | La isla, frontal de la cola | implementar | Tras la isla del equipo: las acciones de la cola desde la isla, por el enlace, ejecutadas por el mod con las funciones del panel (`hooks/cola.ts`), con sus confirmaciones, la comprobación de lo que la isla vio y «abrir una sesión y hacerlo» cuando el proyecto no tiene sesión. Con pruebas de que panel e isla no se pisan. |
+| 4 | Actualizar la isla con el plugin, y macOS | implementar | Que la isla se ponga al día al actualizar la SF (cerrarse y volver a abrirse con la versión nueva) y probarla en un Mac. |
+| 5 | La isla en los documentos de la SF | documentar | Los textos del anexo en «Cómo funciona la Software Factory», «Cómo funciona el panel» (con la isla como segundo frontal de la cola) y el arranque, al cerrarse «Crear la isla de la sesión», y su puesta al día con la isla del equipo. |
 
 ## Anexo | Texto propuesto para los documentos compartidos | Anexo {#anexo}
 
