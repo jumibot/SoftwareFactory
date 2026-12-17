@@ -6,12 +6,14 @@ objetivo: Que el propietario vea cómo un comentario sobre una pantalla de su ap
 concepto: sf_proxy se pone delante del servidor de desarrollo de la aplicación, reenvía la aplicación, /api y el websocket de la recarga en caliente, y mete el kit de comentarios. El comentario va por sf_proxy y el mod al chat; Claude cambia el código, el servidor de desarrollo manda la actualización por el websocket y el kit marca el comentario resuelto al verla pasar.
 puntos-clave:
   Todo pasa por sf_proxy: la aplicación, /api y el websocket de la recarga. | pantalla > proxy > dev
-  El comentario llega a Claude como los de un documento. | pantalla > proxy > mod > claude
+  Señalas en la página y escribes en la isla. | pantalla > proxy, isla > proxy
+  El comentario llega a Claude como los de un documento. | isla > proxy > mod > claude
   Claude cambia el código y el servidor de desarrollo lo ve. | claude > codigo > dev
   La actualización vuelve por sf_proxy y el comentario queda resuelto. | dev > proxy > pantalla
-modulos-clave: nav, sesion, proyecto, pantalla, proxy, mod, claude, dev, codigo
+modulos-clave: nav, escritorio, sesion, proyecto, pantalla, isla, proxy, mod, claude, dev, codigo
 interconexiones-clave:
   pantalla > proxy
+  isla > proxy
   proxy > dev
   proxy > mod
   mod > claude
@@ -22,7 +24,8 @@ interconexiones-clave:
 actores: propietario, Claude, servidor de desarrollo
 glosario:
   sf_proxy | el servidor local de la sesión; aquí, delante de la aplicación en un puerto propio
-  kit | el kit de comentarios de la SF, metido en la página por sf_proxy
+  puntero | lo mínimo del kit en la página: resalta y recoge el elemento
+  isla | la aplicación de escritorio del kit, siempre encima
   isla | la interfaz del kit: una píldora flotante que se abre al comentar o al avisar
   servidor de desarrollo | Vite, en la máquina o en un contenedor con el código montado
   recarga en caliente | cambia el componente sin recargar ni perder el estado
@@ -30,18 +33,21 @@ glosario:
 foco: proxy
 opciones: desc=oculta, ayuda=oculta, abiertos
 nodos:
-  pantalla: Pantalla con la isla | señalas y comentas
-  proxy: sf_proxy | un puerto por aplicación
+  pantalla: Pantalla de la app | con el puntero
+  isla: Isla de escritorio | escribes y ves el estado
+  proxy: sf_proxy | un puerto, una entrada por app
   mod: Mod de la SF | lo pone en el chat
   claude: Claude | cambia el código
   codigo: Código del frontal | rama de retoques
   dev: Servidor de desarrollo | Vite, local o en Docker
 zonas:
-  nav: NAVEGADOR | pantalla | la aplicación con el kit
-  sesion: SESIÓN DE CLAUDE | proxy, mod, claude | reenvía, avisa y cambia
+  nav: NAVEGADOR | pantalla | la aplicación y el puntero
+  escritorio: ISLA | isla | la ventana, siempre encima
+  sesion: SF Y CLAUDE | proxy, mod, claude | reenvía, avisa y cambia
   proyecto: PROYECTO | codigo, dev | el código y su servidor
 flechas:
-  pantalla > proxy: COMENTA | principal
+  pantalla > proxy
+  isla > proxy | principal
   proxy > mod: PASA | principal
   mod > claude: MENSAJE | principal
   claude > codigo: EDITA | principal
@@ -50,12 +56,14 @@ flechas:
   proxy > pantalla: HMR | principal
   proxy > dev
 fichas:
-  pantalla: La aplicación tal cual, servida por sf_proxy en http://127.0.0.1 con un puerto propio, con el kit de comentarios en una isla dinámica: una píldora flotante, aislada (Shadow DOM), que se abre al comentar o al avisar.
+  pantalla: La aplicación tal cual, servida por sf_proxy en http://127.0.0.1 con un puerto propio; dentro, solo el puntero: resalta el elemento y recoge sus pistas.
     - Rutas de la SPA y /api: pasan todas al servidor de desarrollo
     - Inicio de sesión y cookies: los de la aplicación, en el origen de sf_proxy
     - Ctrl+Mayús+clic o «modo comentar»: señala un elemento
     - Manda: pantalla, elemento, selector, texto cercano y componente React con su archivo
-  proxy: Reenvía todo al servidor de la aplicación y añade solo lo suyo bajo /__sf/.
+  isla: La aplicación de escritorio del kit: una píldora siempre encima que se expande para escribir y enseña En curso y Resuelto.
+    - Habla con sf_proxy con su clave, por un canal de eventos
+  proxy: Parte de la isla (el mismo programa que su ventana). Reenvía todo al servidor de la aplicación y añade solo lo suyo bajo /__sf/.
     - Websocket: lo pasa en los dos sentidos
     - Reescribe: Host, Origin, Location, Set-Cookie y la CSP
     - Ve pasar cada actualización en caliente y la cuenta como versión nueva

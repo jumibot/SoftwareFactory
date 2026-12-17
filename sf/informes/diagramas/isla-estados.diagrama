@@ -1,0 +1,66 @@
+tipo: estados
+titulo: Los estados de la isla
+descripcion: La píldora descansa pequeña, se expande para señalar, escribir, seguir el cambio o avisar, y vuelve sola al reposo.
+pie: SF · ISLA DE ESCRITORIO | ESTADOS DE LA PÍLDORA
+objetivo: Que el propietario vea por qué estados pasa la píldora de la isla y qué la hace cambiar.
+concepto: En reposo es una píldora pequeña. Al pedir señalar, el puntero resalta elementos en la página; al elegir uno, la isla se expande para escribir. Al enviar, queda en curso hasta que la recarga en caliente trae el cambio y se ve resuelto. Un aviso la expande un momento; sin sf_proxy queda desconectada hasta reconectar.
+puntos-clave:
+  En reposo es una píldora pequeña. | reposo
+  Señalar y escribir son dos pasos. | senal > com
+  Resuelto llega con la recarga en caliente. | curso > resuelto
+  Avisos y desconexión vuelven al reposo. | aviso > reposo
+modulos-clave: reposo, senal, com, curso, resuelto, aviso, desc
+interconexiones-clave:
+  reposo > senal
+  senal > com
+  com > curso
+  curso > resuelto
+  resuelto > reposo
+  reposo > aviso
+  aviso > reposo
+  reposo > desc
+  desc > reposo
+actores: propietario, puntero, Claude, sf_proxy
+glosario:
+  isla | la aplicación de escritorio del kit: una píldora siempre encima
+  puntero | el script mínimo en la página que resalta y recoge el elemento
+  recarga en caliente | la actualización de Vite que cambia el componente sin recargar
+  sf_proxy | el servidor local de la sesión con el que habla la isla
+  modo comentar | el puntero resalta el elemento bajo el ratón para elegirlo
+foco: com
+nodos:
+  reposo: Reposo | píldora: conexión y abiertos
+  senal: Señalando | el puntero resalta
+  com: Comentando | sitio y texto
+  curso: En curso | Claude con ello
+  resuelto: Resuelto | el cambio ya se ve
+  aviso: Aviso | un texto corto
+  desc: Desconectada | guarda lo escrito
+flechas:
+  inicio > reposo
+  reposo > senal: SEÑALAR
+  senal > com: ELEGIR
+  senal > reposo: ESC | discontinua
+  com > curso: ENVIAR
+  curso > resuelto: RECARGA
+  curso > reposo: SOLO RESPUESTA | discontinua
+  resuelto > reposo
+  reposo > aviso: AVISO
+  aviso > reposo
+  reposo > desc
+  desc > reposo: RECONECTA
+fichas:
+  reposo: Una píldora pequeña en su borde, siempre encima.
+    - Enseña: el led de conexión y cuántos comentarios hay abiertos
+    - Pulsarla: abre la lista
+  senal: La isla pide al puntero el modo comentar; en la página, el elemento bajo el ratón se resalta.
+    - Alt+↑: sube al contenedor
+    - Ctrl+Mayús+clic en la página: elige sin pasar por la isla
+  com: La isla se expande con el sitio del elemento y el campo de texto, y toma el foco.
+    - Esc: cierra sin enviar → Reposo; lo escrito queda como borrador
+    - Ctrl+Intro: envía
+  curso: Enviado al chat; Claude contesta «En curso» con lo que va a hacer.
+  resuelto: sf_proxy ve pasar la recarga en caliente; el puntero hace un destello en el elemento.
+    - A los 4 s vuelve al reposo; queda por confirmar en la lista
+  aviso: Un texto de Claude o de la conexión, que se lee y se va solo.
+  desc: Sin conexión, desde cualquier estado: lo escrito se guarda y se envía al reconectar.
