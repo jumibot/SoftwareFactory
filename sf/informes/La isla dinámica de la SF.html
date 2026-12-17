@@ -1826,6 +1826,11 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <td data-label="Cuándo">Piloto con clic; después, a elegir</td>
 </tr>
 <tr>
+<td data-label="Experiencia"><a href="#vista-rapida">Vista rápida al pasar el ratón</a></td>
+<td data-label="Cómo es">Pasar el ratón por los puntos de sesión despliega la lista corta de proyectos bajo la píldora, sin abrir la vista completa; se va al salir</td>
+<td data-label="Cuándo">Después</td>
+</tr>
+<tr>
 <td data-label="Experiencia"><a href="#ajustes">Duración de los avisos</a></td>
 <td data-label="Cómo es">Cuánto se queda la franja antes de volver, y si avisa</td>
 <td data-label="Cuándo">Después</td>
@@ -1954,6 +1959,11 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <tr>
 <td data-label="Funcionalidad"><a href="#proyectos">Sesiones vivas</a></td>
 <td data-label="Qué hace">Cada proyecto con su turno, tareas en curso, subagentes y foco</td>
+<td data-label="Cuándo">Después · pregunta 1</td>
+</tr>
+<tr>
+<td data-label="Funcionalidad"><a href="#vista-rapida">Vista rápida de los proyectos</a></td>
+<td data-label="Qué hace">Todos los proyectos con sesión viva, y los recientes, en una línea cada uno con su estado resumido; un clic lleva a su ficha o a su sesión</td>
 <td data-label="Cuándo">Después · pregunta 1</td>
 </tr>
 <tr>
@@ -2418,6 +2428,9 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </tr>
 </tbody>
 </table>
+<h3 id="vista-rapida">Vista rápida de los proyectos</h3>
+<p><strong>De un vistazo, sin abrir la vista completa</strong>: bajo la píldora se despliega una lista corta, una línea por proyecto con sesión viva y, debajo y atenuados, los recientes. Cada línea lleva el color del proyecto y su estado resumido: el foco si lo hay («551 · Isla dinámica»), las tareas en curso, los subagentes trabajando o terminados sin recoger, lo que espera al propietario y las listas para probar, como cifras con su icono. Un clic en la línea abre su ficha en «Proyectos»; con <code>Ctrl</code>, lleva a su sesión (su terminal al frente, o retomarla si no la hay).</p>
+<p><strong>Se abre al pasar el ratón por los puntos de sesión de la píldora</strong>, tras medio segundo para no saltar al cruzarla, y se va al salir; con el teclado, el atajo global y <code>Ctrl+2</code> llevan a «Proyectos», que es la versión completa. Mide unos 440 px de ancho, como la franja de aviso, y cada línea unos 28 px. Llega <strong>después</strong>, con el enlace (<a href="#p1">la conexión</a>): en la isla de la sesión, la del piloto, solo hay un proyecto, y la lista no aporta.</p>
 <h3 id="foco">El foco de cada sesión</h3>
 <p><strong>El foco es la tarea en la que está el propietario en esa sesión</strong>: el número y un título corto, «551 · Isla dinámica», o nada si no hay. Lo guarda la cola del proyecto (<code>cola.py foco</code>) y el mod ya lo lee para la línea del foco que da al empezar, tras <code>/clear</code> y tras compactar; por el enlace pasa a la isla sin fuente nueva. Se ve <strong>en la ficha de la sesión</strong>, en «Proyectos» y en «Ahora», junto a su turno; <strong>en la píldora</strong>, al pasar el ratón por el punto de la sesión (en reposo no cabe más que el punto); y <strong>en los avisos de esa sesión</strong>, que nombran la tarea por su número. Cuando cambia, la ficha lo pone al día sin aviso; cuando se quita, la línea desaparece; si la tarea del foco se cierra o se descarta, se queda sin foco, como en la cola. En la isla de la sesión, la del piloto, se ve el foco de su sesión; el de todas llega con el enlace (<a href="#p1">la conexión</a>).</p>
 <p>Si el comentario «el foco si lo hay» se refería al foco del teclado, ya está: la isla nunca lo roba (<a href="#accesibilidad">Accesibilidad</a>).</p>
@@ -2837,7 +2850,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
    - <strong>Qué hace la primera versión</strong> <code>{#funcionalidades}</code>: la lista de lo que hace, una funcionalidad por línea con una frase y el enlace a su apartado, agrupada si ayuda, con cuándo llega cada una y la pregunta abierta de la que depende.</li>
 </ol>
 <p>Cuando las lleva, el resumen puede titularse por lo que es («La arquitectura de la solución», «Cómo se plantea…») con su propio ancla; va después de ellas y lleva la conclusión y las cuentas de preguntas, separaciones y tareas.</p></blockquote></div></details></main>
-  <footer class="pie"><p>SoftwareFactory · Informe de diseño · Versión 1.8 · 17/12/2026 · Propuesta · Tarea 551</p><p>Informe de la tarea «Diseñar la isla dinámica de la SF» (551). Parte de las decisiones sobre la isla y sf_proxy (515 a 520), del código de sf_proxy (tools/sf_proxy.py), del mod (hooks/proxy.ts, avisos.ts, subagentes.ts, panel.tsx), del kit de los documentos, de la documentación de pywebview y de la de la línea de estado de Claude Code, y del repositorio de referencia dynamic-island (alexddios), leído como inspiración. Espera la decisión del propietario de la Software Factory.</p><p class="procedencia">Generado el 17/12/2026 20:18 · fuente La isla dinámica de la SF.md · huella ae461ded1800 · commit 67427aa (con cambios sin commit) · estilo v8</p></footer>
+  <footer class="pie"><p>SoftwareFactory · Informe de diseño · Versión 1.8 · 17/12/2026 · Propuesta · Tarea 551</p><p>Informe de la tarea «Diseñar la isla dinámica de la SF» (551). Parte de las decisiones sobre la isla y sf_proxy (515 a 520), del código de sf_proxy (tools/sf_proxy.py), del mod (hooks/proxy.ts, avisos.ts, subagentes.ts, panel.tsx), del kit de los documentos, de la documentación de pywebview y de la de la línea de estado de Claude Code, y del repositorio de referencia dynamic-island (alexddios), leído como inspiración. Espera la decisión del propietario de la Software Factory.</p><p class="procedencia">Generado el 17/12/2026 20:18 · fuente La isla dinámica de la SF.md · huella a40cf866e299 · commit b2f4d56 (con cambios sin commit) · estilo v8</p></footer>
 </div>
 <script data-kit="skills/crear_documentos/assets/plegado.js">
 /* Secciones y tarjetas plegables de los documentos del generador común (skill crear_documentos).
@@ -4988,7 +5001,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   window.sfActualizar = { VERSION, trabajo, piezas, planear, cambios, aplicar: ejecutar, ofrecer, aviso, irA, get porVer() { return porVer.length; }, get conectada() { return conectada; }, get pendiente() { return pendiente; } };
 })();
 </script>
-<script type="application/json" id="sf-documento">{"titulo": "La isla dinámica de la SF", "tipo": "Informe de diseño", "version": "1.8", "tarea": "551", "fuente": "La isla dinámica de la SF.md", "huella": "ae461ded1800", "skill": "informe_deliberativa", "alResponder": ""}</script>
+<script type="application/json" id="sf-documento">{"titulo": "La isla dinámica de la SF", "tipo": "Informe de diseño", "version": "1.8", "tarea": "551", "fuente": "La isla dinámica de la SF.md", "huella": "a40cf866e299", "skill": "informe_deliberativa", "alResponder": ""}</script>
 <script data-kit="tools/kit_documentos/comentarios.js">
 /* Comentarios en la página (kit de la SF, tarea 475): en una página conectada, Ctrl+Mayús+clic (o Cmd+Mayús+clic) sobre cualquier punto
  * abre una ventana para escribir un comentario; al enviarlo, llega a Claude por sf_proxy como un mensaje del propietario

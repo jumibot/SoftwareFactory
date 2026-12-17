@@ -106,6 +106,7 @@ Esto no es lo que la isla hace, sino cómo se comporta: dónde está, cómo crec
 | [Plegarse ante pantalla completa](#pantallas) | Se queda en una raya de 2 px si algo la tapa | Después |
 | [Atajo global](#atajos) | Abre la isla desde cualquier ventana para escribir | Después |
 | [Abrir y cerrar](#ajustes) | Se abre con un clic o al pasar el ratón; se cierra al salir el ratón tras unos segundos, nunca mientras escribes | Piloto con clic; después, a elegir |
+| [Vista rápida al pasar el ratón](#vista-rapida) | Pasar el ratón por los puntos de sesión despliega la lista corta de proyectos bajo la píldora, sin abrir la vista completa; se va al salir | Después |
 | [Duración de los avisos](#ajustes) | Cuánto se queda la franja antes de volver, y si avisa | Después |
 | [Luz de «Claude ha acabado»](#ajustes) | Un brillo del color del estado durante unos segundos | Piloto |
 | [Atravesar clics y No molestar](#ajustes) | Deja pasar el ratón un rato; silencia avisos y confeti, y lo que llega espera en la Bandeja | Después |
@@ -144,6 +145,7 @@ Esto no es lo que la isla hace, sino cómo se comporta: dónde está, cómo crec
 | Funcionalidad | Qué hace | Cuándo |
 | --- | --- | --- |
 | [Sesiones vivas](#proyectos) | Cada proyecto con su turno, tareas en curso, subagentes y foco | Después · pregunta 1 |
+| [Vista rápida de los proyectos](#vista-rapida) | Todos los proyectos con sesión viva, y los recientes, en una línea cada uno con su estado resumido; un clic lleva a su ficha o a su sesión | Después · pregunta 1 |
 | [El foco de cada sesión](#foco) | La tarea en la que está el propietario, con su número y título corto, o nada si no hay | Piloto, el de su sesión; el de todas, después · pregunta 1 |
 | [Lo que te espera](#vista-abierta) | Preguntas, sesiones esperándote y listas para probar, en «Ahora» | Después · pregunta 1 |
 | [Proyectos recientes](#vista-abierta) | Los proyectos sin sesión, para continuarlos | Después |
@@ -463,6 +465,12 @@ Decisión
 | Foco: la tarea en la que está el propietario | La cola, que lo guarda (`cola.py foco`), y el mod, que ya lo lee para la línea del foco | Al cambiar o quitarse |
 | Páginas abiertas y sus comentarios | sf_proxy, ya dentro de la isla | En el momento |
 | Uso de la suscripción (5 h y 7 días, con su reinicio) | La línea de estado de Claude Code | En cada refresco de la línea de estado |
+
+### Vista rápida de los proyectos {: #vista-rapida}
+
+**De un vistazo, sin abrir la vista completa**: bajo la píldora se despliega una lista corta, una línea por proyecto con sesión viva y, debajo y atenuados, los recientes. Cada línea lleva el color del proyecto y su estado resumido: el foco si lo hay («551 · Isla dinámica»), las tareas en curso, los subagentes trabajando o terminados sin recoger, lo que espera al propietario y las listas para probar, como cifras con su icono. Un clic en la línea abre su ficha en «Proyectos»; con `Ctrl`, lleva a su sesión (su terminal al frente, o retomarla si no la hay).
+
+**Se abre al pasar el ratón por los puntos de sesión de la píldora**, tras medio segundo para no saltar al cruzarla, y se va al salir; con el teclado, el atajo global y `Ctrl+2` llevan a «Proyectos», que es la versión completa. Mide unos 440 px de ancho, como la franja de aviso, y cada línea unos 28 px. Llega **después**, con el enlace ([la conexión](#p1)): en la isla de la sesión, la del piloto, solo hay un proyecto, y la lista no aporta.
 
 ### El foco de cada sesión {: #foco}
 
