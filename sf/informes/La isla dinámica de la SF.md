@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Una píldora arriba en el centro de la pantalla; // por ella hablas con Claude, ves tus proyectos y sigues cada cambio.
 subtitulo: Cómo se construye la isla de escritorio de la SF, con sf_proxy dentro, hasta la prueba piloto con ReHuse.
-version: Versión 1.4 · 17/12/2026
+version: Versión 1.5 · 17/12/2026
 estado: Propuesta · Tarea 551
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
@@ -21,13 +21,13 @@ La isla es **un solo proceso del escritorio, en Python con una ventana web (pywe
 
 Cada sesión de Claude se conecta a la isla por un **enlace**: un hijo pequeño del mod que le pasa las líneas, como hoy hace sf_proxy con el mod, y muere con la sesión. Por él van al chat los comentarios, las respuestas y los encargos, y vuelven los acuses, los avisos de Claude y los datos de la sesión (tareas en curso, subagentes, lo que espera al propietario). **El uso de la suscripción sale de la línea de estado de Claude Code**, la única fuente documentada que lo da, con un envoltorio que deja el último valor a la isla.
 
-El camino a la **prueba piloto con ReHuse** sigue las dos etapas del informe «Comentar una aplicación web en marcha»: primero una isla por sesión, que el mod lanza como hoy lanza sf_proxy, y después la isla del equipo, con el enlace. Antes, una tarea corta de comprobaciones despeja lo que no se sabe aún (la píldora transparente en Windows Home, un proceso que sobreviva a la sesión, la cookie de ReHuse en un nombre `.localhost`). El propietario ha decidido ocho preguntas (tecnología, estética, uso, arranque, pantalla, panel, atajo y sin ventana): la más grande, que **la isla es también el frontal de la cola**, con acciones que se ejecutan en la sesión de cada proyecto ([La isla, frontal de la cola](#panel)). Lo que hace la isla, función a función, está en [Funcionalidades iniciales](#funcionalidades). Quedan **tres preguntas abiertas**: cómo se conecta cada sesión, adónde va lo enviado sin sesión y si la isla abre sesiones; las tres se tocan ahora, porque una acción de la cola sobre un proyecto sin sesión las necesita. Salen **cinco tareas**, y este diseño alimenta otras dos que ya propone aquel informe. La isla de referencia que propuso el propietario, dynamic-island, confirma el camino de la suscripción y aporta la forma de moverse de la píldora ([Lo que tomamos de dynamic-island](#referencia)).
+El camino a la **prueba piloto con ReHuse** sigue las dos etapas del informe «Comentar una aplicación web en marcha»: primero una isla por sesión, que el mod lanza como hoy lanza sf_proxy, y después la isla del equipo, con el enlace. Antes, una tarea corta de comprobaciones despeja lo que no se sabe aún (la píldora transparente en Windows Home, un proceso que sobreviva a la sesión, la cookie de ReHuse en un nombre `.localhost`). El propietario ha decidido ocho preguntas (tecnología, estética, uso, arranque, pantalla, panel, atajo y sin ventana): la más grande, que **la isla es también el frontal de la cola**, con acciones que se ejecutan en la sesión de cada proyecto ([La isla, frontal de la cola](#panel)). Lo que hace la isla, función a función, está en [La idea](#funcionalidades), la sección que sigue a este resumen. Quedan **tres preguntas abiertas**: cómo se conecta cada sesión, adónde va lo enviado sin sesión y si la isla abre sesiones; las tres se tocan ahora, porque una acción de la cola sobre un proyecto sin sesión las necesita. Salen **cinco tareas**, y este diseño alimenta otras dos que ya propone aquel informe. La isla de referencia que propuso el propietario, dynamic-island, confirma el camino de la suscripción y aporta la forma de moverse de la píldora ([Lo que tomamos de dynamic-island](#referencia)).
 
 ![](diagramas/isla-sf-piezas.diagrama)
 
-## Funcionalidades iniciales | Lo que hace la isla en su primera versión completa | Funcionalidades {#funcionalidades}
+## La idea | Qué es la isla y qué hace | La idea {#funcionalidades}
 
-**La primera versión completa de la isla hace lo de esta lista**, una funcionalidad por línea, con el enlace al apartado que la describe. «Piloto» es lo que lleva ya la isla de la sesión para la prueba piloto con ReHuse; «Después», lo que llega con la isla del equipo y las tareas siguientes. Cuando una funcionalidad depende de una pregunta abierta, se dice cuál.
+**La isla es la aplicación de escritorio de la SF**: una píldora siempre encima, arriba en el centro de la pantalla, por la que hablas con Claude en todos tus proyectos, sigues cada cambio que pides y gobiernas sus colas; lleva dentro sf_proxy, que sirve los documentos y las aplicaciones. Su primera versión completa hace lo de esta lista, una funcionalidad por línea, con el enlace al apartado que la describe. «Piloto» es lo que lleva ya la isla de la sesión para la prueba piloto con ReHuse; «Después», lo que llega con la isla del equipo y las tareas siguientes. Cuando una funcionalidad depende de una pregunta abierta, se dice cuál.
 
 ### Píldora y avisos
 
