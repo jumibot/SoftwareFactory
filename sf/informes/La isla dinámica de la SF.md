@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Una píldora arriba en el centro de la pantalla; // por ella hablas con Claude, ves tus proyectos y sigues cada cambio.
 subtitulo: Cómo se construye la isla de escritorio de la SF, con sf_proxy dentro, hasta la prueba piloto con ReHuse.
-version: Versión 1.8 · 17/12/2026
+version: Versión 1.9 · 17/12/2026
 estado: Propuesta · Tarea 551
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
@@ -58,12 +58,12 @@ pie: Informe de la tarea «Diseñar la isla dinámica de la SF» (551). Parte de
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:calc(var(--u)*24);font-size:calc(var(--u)*14);color:rgb(75,85,99)"><span style="display:flex;align-items:center;gap:calc(var(--u)*8)">Columnas <span style="display:inline-flex;align-items:center;justify-content:center;width:calc(var(--u)*44);height:calc(var(--u)*44);border:calc(var(--u)*1) solid rgb(0,114,107);border-radius:calc(var(--u)*6);font-weight:700;color:rgb(0,97,91)">1</span><span style="display:inline-flex;align-items:center;justify-content:center;width:calc(var(--u)*44);height:calc(var(--u)*44);border:calc(var(--u)*1) solid rgb(0,114,107);border-radius:calc(var(--u)*6);font-weight:700;color:rgb(0,97,91)">2</span><span style="display:inline-flex;align-items:center;justify-content:center;width:calc(var(--u)*44);height:calc(var(--u)*44);border:calc(var(--u)*1) solid rgb(0,114,107);border-radius:calc(var(--u)*6);font-weight:700;background:rgb(215,238,235);color:rgb(0,97,91)">3</span></span><span style="color:rgb(0,97,91)">128 ejercicios</span></div>
 <div style="display:flex;gap:calc(var(--u)*24)"><div style="flex:1;min-width:0;border:calc(var(--u)*1) solid rgb(0,114,107);border-radius:calc(var(--u)*12);background:#fff;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:center;min-height:calc(var(--u)*56);padding:0 calc(var(--u)*12);font-size:calc(var(--u)*16);font-weight:700;text-transform:uppercase;color:rgb(31,41,55)"><span>Abducción de hombros</span><span style="color:rgb(75,85,99)">⋮</span></div><div style="height:calc(var(--u)*170);background:linear-gradient(135deg,#e6f3f1,#c9e4e0)"></div></div><div style="flex:1;min-width:0;border:calc(var(--u)*1) solid rgb(0,114,107);border-radius:calc(var(--u)*12);background:#fff;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:center;min-height:calc(var(--u)*56);padding:0 calc(var(--u)*12);font-size:calc(var(--u)*16);font-weight:700;text-transform:uppercase;color:rgb(31,41,55)"><span>Abrazo del oso con goma elástica</span><span style="color:rgb(75,85,99)">⋮</span></div><div style="height:calc(var(--u)*170);background:linear-gradient(135deg,#e6f3f1,#c9e4e0)"></div></div><div style="flex:1;min-width:0;border:calc(var(--u)*1) solid rgb(0,114,107);border-radius:calc(var(--u)*12);background:#fff;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:center;min-height:calc(var(--u)*56);padding:0 calc(var(--u)*12);font-size:calc(var(--u)*16);font-weight:700;text-transform:uppercase;color:rgb(31,41,55)"><span>Activación aductores</span><span style="color:rgb(75,85,99)">⋮</span></div><div style="height:calc(var(--u)*170);background:linear-gradient(135deg,#e6f3f1,#c9e4e0)"></div></div></div>
 </div></div></div></div>
-<div data-escala="isla" style="position:absolute;top:calc(var(--u)*8);left:50%;transform:translateX(-50%);width:calc(var(--u)*240);height:calc(var(--u)*36);box-sizing:border-box;background:#000;border:calc(var(--u)*1) solid #2bd4c8;border-radius:calc(var(--u)*18);padding:calc(var(--u)*6) calc(var(--u)*14)"><div style="display:flex;justify-content:space-between;align-items:center;height:100%;font-family:ui-monospace,Consolas,monospace;font-size:calc(var(--u)*12);color:#e6edf3"><span style="color:#2bd4c8">● SF</span><span><span style="color:#f5b041">●</span> <span style="color:#7ee787">●</span></span><span style="letter-spacing:calc(var(--u)*1);color:#7ee787">▮▮▮▮▯</span></div></div>
+<div data-escala="isla" style="position:absolute;top:calc(var(--u)*8);left:50%;transform:translateX(-50%);width:calc(var(--u)*240);height:calc(var(--u)*36);box-sizing:border-box;background:#000;border:calc(var(--u)*1) solid #2bd4c8;border-radius:calc(var(--u)*18);padding:calc(var(--u)*6) calc(var(--u)*14)"><div style="display:flex;justify-content:space-between;align-items:center;height:100%;font-family:ui-monospace,Consolas,monospace;font-size:calc(var(--u)*12);color:#e6edf3"><span style="color:#2bd4c8">● ReHuse</span><span><span style="color:#f5b041">●</span> <span style="color:#7ee787">●</span></span><span style="letter-spacing:calc(var(--u)*1);color:#7ee787">▮▮▮▮▯</span></div></div>
 <div style="position:absolute;left:0;right:0;bottom:0;height:calc(var(--u)*48);background:#202020;display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*10)"><span style="width:calc(var(--u)*24);height:calc(var(--u)*24);background:#3c8dde;border-radius:calc(var(--u)*3)"></span><span style="width:calc(var(--u)*24);height:calc(var(--u)*24);background:#666;border-radius:calc(var(--u)*3)"></span><span style="width:calc(var(--u)*24);height:calc(var(--u)*24);background:rgb(0,114,107);border-radius:calc(var(--u)*3)"></span></div>
 </div></div>
 <p style="margin:.6em 0 .2em;font-size:.85em;color:var(--texto-suave)">Ampliación, a tamaño real (240 × 36 px):</p>
-<div style="width:240px;max-width:100%;height:36px;box-sizing:border-box;background:#000;border:1px solid #2bd4c8;border-radius:18px;padding:6px 14px;box-shadow:0 0 6px rgba(43,212,200,.45)"><div style="display:flex;justify-content:space-between;align-items:center;height:100%;font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#e6edf3"><span style="color:#2bd4c8">● SF</span><span><span style="color:#f5b041">●</span> <span style="color:#7ee787">●</span></span><span style="letter-spacing:1px;color:#7ee787">▮▮▮▮▯</span></div></div>
-<figcaption>En reposo: la píldora arriba en el centro, con el led de Claude, un punto por sesión y la energía de la suscripción. No tapa nada ni toma el foco.</figcaption>
+<div style="width:240px;max-width:100%;height:36px;box-sizing:border-box;background:#000;border:1px solid #2bd4c8;border-radius:18px;padding:6px 14px;box-shadow:0 0 6px rgba(43,212,200,.45)"><div style="display:flex;justify-content:space-between;align-items:center;height:100%;font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#e6edf3"><span style="color:#2bd4c8">● ReHuse</span><span><span style="color:#f5b041">●</span> <span style="color:#7ee787">●</span></span><span style="letter-spacing:1px;color:#7ee787">▮▮▮▮▯</span></div></div>
+<figcaption>En reposo: la píldora arriba en el centro, con el led de Claude y el proyecto actual (ReHuse, la ventana de delante), un punto por sesión y la energía de la suscripción. No tapa nada ni toma el foco.</figcaption>
 </figure>
 |||
 <figure class="maqueta vertical" role="img" aria-label="El mismo escritorio con la isla crecida a una franja de 440 × 86 px con un aviso: SoftwareFactory, tarea 551 lista para probar, con Activar; debajo, la franja a tamaño real" style="margin:0">
@@ -81,18 +81,18 @@ pie: Informe de la tarea «Diseñar la isla dinámica de la SF» (551). Parte de
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:calc(var(--u)*24);font-size:calc(var(--u)*14);color:rgb(75,85,99)"><span style="display:flex;align-items:center;gap:calc(var(--u)*8)">Columnas <span style="display:inline-flex;align-items:center;justify-content:center;width:calc(var(--u)*44);height:calc(var(--u)*44);border:calc(var(--u)*1) solid rgb(0,114,107);border-radius:calc(var(--u)*6);font-weight:700;color:rgb(0,97,91)">1</span><span style="display:inline-flex;align-items:center;justify-content:center;width:calc(var(--u)*44);height:calc(var(--u)*44);border:calc(var(--u)*1) solid rgb(0,114,107);border-radius:calc(var(--u)*6);font-weight:700;color:rgb(0,97,91)">2</span><span style="display:inline-flex;align-items:center;justify-content:center;width:calc(var(--u)*44);height:calc(var(--u)*44);border:calc(var(--u)*1) solid rgb(0,114,107);border-radius:calc(var(--u)*6);font-weight:700;background:rgb(215,238,235);color:rgb(0,97,91)">3</span></span><span style="color:rgb(0,97,91)">128 ejercicios</span></div>
 <div style="display:flex;gap:calc(var(--u)*24)"><div style="flex:1;min-width:0;border:calc(var(--u)*1) solid rgb(0,114,107);border-radius:calc(var(--u)*12);background:#fff;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:center;min-height:calc(var(--u)*56);padding:0 calc(var(--u)*12);font-size:calc(var(--u)*16);font-weight:700;text-transform:uppercase;color:rgb(31,41,55)"><span>Abducción de hombros</span><span style="color:rgb(75,85,99)">⋮</span></div><div style="height:calc(var(--u)*170);background:linear-gradient(135deg,#e6f3f1,#c9e4e0)"></div></div><div style="flex:1;min-width:0;border:calc(var(--u)*1) solid rgb(0,114,107);border-radius:calc(var(--u)*12);background:#fff;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:center;min-height:calc(var(--u)*56);padding:0 calc(var(--u)*12);font-size:calc(var(--u)*16);font-weight:700;text-transform:uppercase;color:rgb(31,41,55)"><span>Abrazo del oso con goma elástica</span><span style="color:rgb(75,85,99)">⋮</span></div><div style="height:calc(var(--u)*170);background:linear-gradient(135deg,#e6f3f1,#c9e4e0)"></div></div><div style="flex:1;min-width:0;border:calc(var(--u)*1) solid rgb(0,114,107);border-radius:calc(var(--u)*12);background:#fff;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:center;min-height:calc(var(--u)*56);padding:0 calc(var(--u)*12);font-size:calc(var(--u)*16);font-weight:700;text-transform:uppercase;color:rgb(31,41,55)"><span>Activación aductores</span><span style="color:rgb(75,85,99)">⋮</span></div><div style="height:calc(var(--u)*170);background:linear-gradient(135deg,#e6f3f1,#c9e4e0)"></div></div></div>
 </div></div></div></div>
-<div data-escala="isla" style="position:absolute;top:calc(var(--u)*8);left:50%;transform:translateX(-50%);width:calc(var(--u)*440);height:calc(var(--u)*86);box-sizing:border-box;background:#000;border:calc(var(--u)*1) solid #7ee787;border-radius:calc(var(--u)*18);padding:calc(var(--u)*6) calc(var(--u)*14)"><div style="display:flex;justify-content:space-between;align-items:center;height:calc(var(--u)*22);font-family:ui-monospace,Consolas,monospace;font-size:calc(var(--u)*12);color:#e6edf3"><span style="color:#2bd4c8">● SF</span><span><span style="color:#f5b041">●</span> <span style="color:#7ee787">●</span></span><span style="letter-spacing:calc(var(--u)*1);color:#7ee787">▮▮▮▮▯</span></div><div style="border-top:1px solid #30404d;margin-top:calc(var(--u)*6);padding-top:calc(var(--u)*8);display:flex;justify-content:space-between;align-items:center;gap:calc(var(--u)*8);font-family:ui-monospace,Consolas,monospace;font-size:calc(var(--u)*12);color:#e6edf3;white-space:nowrap"><span><span style="color:#7ee787">▌</span>SoftwareFactory · 551 lista para probar</span><span style="border:1px solid #7ee787;color:#7ee787;padding:calc(var(--u)*2) calc(var(--u)*8)">ACTIVAR</span></div></div>
+<div data-escala="isla" style="position:absolute;top:calc(var(--u)*8);left:50%;transform:translateX(-50%);width:calc(var(--u)*440);height:calc(var(--u)*86);box-sizing:border-box;background:#000;border:calc(var(--u)*1) solid #7ee787;border-radius:calc(var(--u)*18);padding:calc(var(--u)*6) calc(var(--u)*14)"><div style="display:flex;justify-content:space-between;align-items:center;height:calc(var(--u)*22);font-family:ui-monospace,Consolas,monospace;font-size:calc(var(--u)*12);color:#e6edf3"><span style="color:#2bd4c8">● ReHuse</span><span><span style="color:#f5b041">●</span> <span style="color:#7ee787">●</span></span><span style="letter-spacing:calc(var(--u)*1);color:#7ee787">▮▮▮▮▯</span></div><div style="border-top:1px solid #30404d;margin-top:calc(var(--u)*6);padding-top:calc(var(--u)*8);display:flex;justify-content:space-between;align-items:center;gap:calc(var(--u)*8);font-family:ui-monospace,Consolas,monospace;font-size:calc(var(--u)*12);color:#e6edf3;white-space:nowrap"><span><span style="color:#7ee787">▌</span>SoftwareFactory · 551 lista para probar</span><span style="border:1px solid #7ee787;color:#7ee787;padding:calc(var(--u)*2) calc(var(--u)*8)">ACTIVAR</span></div></div>
 <div style="position:absolute;left:0;right:0;bottom:0;height:calc(var(--u)*48);background:#202020;display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*10)"><span style="width:calc(var(--u)*24);height:calc(var(--u)*24);background:#3c8dde;border-radius:calc(var(--u)*3)"></span><span style="width:calc(var(--u)*24);height:calc(var(--u)*24);background:#666;border-radius:calc(var(--u)*3)"></span><span style="width:calc(var(--u)*24);height:calc(var(--u)*24);background:rgb(0,114,107);border-radius:calc(var(--u)*3)"></span></div>
 </div></div>
 <p style="margin:.6em 0 .2em;font-size:.85em;color:var(--texto-suave)">Ampliación, a tamaño real (440 × 86 px):</p>
-<div style="width:440px;max-width:100%;height:86px;box-sizing:border-box;background:#000;border:1px solid #7ee787;border-radius:18px;padding:6px 14px;box-shadow:0 0 8px rgba(126,231,135,.5)"><div style="display:flex;justify-content:space-between;align-items:center;height:22px;font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#e6edf3"><span style="color:#2bd4c8">● SF</span><span><span style="color:#f5b041">●</span> <span style="color:#7ee787">●</span></span><span style="letter-spacing:1px;color:#7ee787">▮▮▮▮▯</span></div><div style="border-top:1px solid #30404d;margin-top:6px;padding-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#e6edf3;white-space:nowrap"><span><span style="color:#7ee787">▌</span>SoftwareFactory · 551 lista para probar</span><span style="border:1px solid #7ee787;color:#7ee787;padding:2px 8px">ACTIVAR</span></div></div>
+<div style="width:440px;max-width:100%;height:86px;box-sizing:border-box;background:#000;border:1px solid #7ee787;border-radius:18px;padding:6px 14px;box-shadow:0 0 8px rgba(126,231,135,.5)"><div style="display:flex;justify-content:space-between;align-items:center;height:22px;font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#e6edf3"><span style="color:#2bd4c8">● ReHuse</span><span><span style="color:#f5b041">●</span> <span style="color:#7ee787">●</span></span><span style="letter-spacing:1px;color:#7ee787">▮▮▮▮▯</span></div><div style="border-top:1px solid #30404d;margin-top:6px;padding-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#e6edf3;white-space:nowrap"><span><span style="color:#7ee787">▌</span>SoftwareFactory · 551 lista para probar</span><span style="border:1px solid #7ee787;color:#7ee787;padding:2px 8px">ACTIVAR</span></div></div>
 <figcaption>Con un aviso: crece hacia abajo con un muelle, enseña lo que llega con el color de su proyecto y vuelve sola a los pocos segundos, sin robar el foco.</figcaption>
 </figure>
 :::
 
 **Las dos pantallas están a escala real**: un monitor de 1920 × 1080 px a escala 100 %, reducido entero con el mismo factor (el ancho de la columna entre 1920: 0,31 en el escritorio de este informe y 0,18 en un móvil de 390 px; medido en la página, la isla sale a 240,0 × 36,0 y 440,0 × 86,0 px de la pantalla de referencia). Dentro, la píldora en reposo mide 240 × 36 px, la franja de aviso 440 × 86 px, la barra de tareas 48 px de alto y la ventana de ReHuse 1400 × 860 px, con su menú de 320 px y su cabecera de 80 px, como en su código. A esa escala la isla apenas se lee, que es lo que se busca: ocupa una octava parte del ancho y no tapa nada; por eso cada pantalla lleva debajo su ampliación a tamaño real. En el móvil, las dos columnas se apilan.
 
-La isla abierta y el comentario sobre una aplicación se detallan más abajo, en [La interfaz](#interfaz) y en [El canal y el monitor](#canal).
+La isla abierta y el comentario sobre una aplicación se detallan más abajo, en [La interfaz](#interfaz) y en [El canal y el pulso](#canal).
 
 #### Lo que se ve y se siente
 
@@ -106,7 +106,7 @@ Esto no es lo que la isla hace, sino cómo se comporta: dónde está, cómo crec
 | [Plegarse ante pantalla completa](#pantallas) | Se queda en una raya de 2 px si algo la tapa | Después |
 | [Atajo global](#atajos) | Abre la isla desde cualquier ventana para escribir | Después |
 | [Abrir y cerrar](#ajustes) | Se abre con un clic o al pasar el ratón; se cierra al salir el ratón tras unos segundos, nunca mientras escribes | Piloto con clic; después, a elegir |
-| [Vista rápida al pasar el ratón](#vista-rapida) | Pasar el ratón por los puntos de sesión despliega la lista corta de proyectos bajo la píldora, sin abrir la vista completa; se va al salir | Después |
+| [El monitor al pasar el ratón](#vista-rapida) | Pasar el ratón por los puntos de sesión despliega el monitor en pequeño bajo la píldora, sin abrir la vista completa; se va al salir | Después |
 | [Duración de los avisos](#ajustes) | Cuánto se queda la franja antes de volver, y si avisa | Después |
 | [Luz de «Claude ha acabado»](#ajustes) | Un brillo del color del estado durante unos segundos | Piloto |
 | [Atravesar clics y No molestar](#ajustes) | Deja pasar el ratón un rato; silencia avisos y confeti, y lo que llega espera en la Bandeja | Después |
@@ -117,53 +117,26 @@ Esto no es lo que la isla hace, sino cómo se comporta: dónde está, cómo crec
 
 ## Qué hace la primera versión | La lista de funcionalidades, una por línea | Funcionalidades {#funcionalidades}
 
-**La primera versión completa de la isla hace lo de esta lista**; cómo se ve y cómo se comporta mientras lo hace (dónde está, cómo crece y avisa, sus ajustes de experiencia) está en [Cómo se verá y cómo se sentirá](#aspecto). Va una funcionalidad por línea, con el enlace al apartado que la describe. «Piloto» es lo que lleva ya la isla de la sesión para la prueba piloto con ReHuse; «Después», lo que llega con la isla del equipo y las tareas siguientes. Cuando una funcionalidad depende de una pregunta abierta, se dice cuál.
+**La primera versión completa de la isla hace lo de esta lista**; cómo se ve y cómo se comporta mientras lo hace (dónde está, cómo crece y avisa, sus ajustes de experiencia) está en [Cómo se verá y cómo se sentirá](#aspecto). Va una funcionalidad por línea, con el enlace al apartado que la describe. «Piloto» es lo que lleva ya la isla de la sesión para la prueba piloto con ReHuse; «Después», lo que llega con la isla del equipo y las tareas siguientes. Cuando una funcionalidad depende de una pregunta abierta, se dice cuál. **Hablar con Claude desde cada artefacto no está en la lista**: es un pilar de [La idea](#idea) y se diseña en [El canal y el pulso](#canal), con su estado, confirmar o reabrir, y el enrutado de lo enviado sin sesión. Dos cosas de ese canal solo están en su apartado: los encargos escritos en la isla y la Bandeja con las preguntas de Claude. Lo que era gestión (proyectos y sesiones, frontal de la cola, cambios) se resume en **Panel de la SF**, y el uso de la suscripción queda repartido entre el pulso y el diagnóstico de la línea de estado.
 
-### Canal con Claude
-
-| Funcionalidad | Qué hace | Cuándo |
-| --- | --- | --- |
-| [Hablar desde cada artefacto](#canal) | Comentar, contestar o pedir un cambio desde un documento, un informe, una página de decisión o una aplicación, y ver la respuesta allí | Piloto, con la sesión que lo abrió |
-| [Enrutar al proyecto](#p7) | Llevar lo enviado desde un artefacto a su sesión, a otra del proyecto o a una nueva | Después · preguntas 1, 7 y 11 |
-| [Comentar lo que se ve](#canal) | Señalar un elemento en la página y escribir el comentario en la isla | Piloto |
-| [Respuestas y estados de Claude](#canal) | «Claude está con ello», «En curso» y «Resuelto» junto a cada cosa | Piloto |
-| [Encargos desde la isla](#canal) | Escribir un encargo a un proyecto sin abrir su chat | Después |
-| [Preguntas de Claude](#vista-abierta) | Llegan a la Bandeja y se contestan en su sitio | Después |
-| [Lo enviado sin sesión](#p7) | Espera o va a otra sesión del proyecto | Después · pregunta 7 |
-
-### Monitor de cambios
+### El monitor de los proyectos activos
 
 | Funcionalidad | Qué hace | Cuándo |
 | --- | --- | --- |
-| [Cambios con su estado](#canal) | Cada comentario o encargo, de enviado a resuelto | Piloto, de su sesión |
-| [Confirmar o reabrir](#canal) | Dar por bueno un cambio resuelto o devolverlo al chat | Piloto |
-| [Todos los proyectos y filtros](#vista-abierta) | Los cambios de todas las sesiones, por proyecto y estado | Después |
-| [Actividad de 7 días](#vista-abierta) | Mapa de cambios y tareas cerradas por día y hora | Después |
+| [El monitor de los proyectos activos](#vista-rapida) | Lo que la isla enseña por defecto: el pulso y una línea por proyecto activo con su estado resumido; en pequeño al pasar el ratón, entero al abrirla | Piloto, su proyecto; todos, después · pregunta 1 |
+| [El pulso](#pulso) | Seis cifras de un vistazo: suscripción de 5 h y 7 días (con su reinicio), proyectos con sesión viva, tareas en curso, subagentes trabajando, lo que te espera y cambios sin resolver | Piloto, lo de su sesión; de todas y la suscripción, después · pregunta 1 |
+| [El foco de cada sesión](#foco) | En la línea de cada proyecto, la tarea en la que está el propietario, con su número y título corto, o nada si no hay | Piloto, el de su sesión; el de todas, después · pregunta 1 |
+| [Activar un proyecto](#activar) | Elegirlo en el monitor para que sea el actual: lo enviado va a él, sus avisos se destacan y su terminal viene al frente; sin sesión, la abre | Después · preguntas 11 y 12 |
 
-### Proyectos y sesiones
+### Panel de la SF
+
+La isla lleva dentro el panel de la SF, para todos los proyectos a la vez, con sus acciones ejecutadas en la sesión de cada proyecto (decisión 526). El detalle está en [La isla, frontal de la cola](#panel) y en [Proyectos y suscripción](#proyectos).
 
 | Funcionalidad | Qué hace | Cuándo |
 | --- | --- | --- |
-| [Sesiones vivas](#proyectos) | Cada proyecto con su turno, tareas en curso, subagentes y foco | Después · pregunta 1 |
-| [Vista rápida de los proyectos](#vista-rapida) | Todos los proyectos con sesión viva, y los recientes, en una línea cada uno con su estado resumido; un clic lleva a su ficha o a su sesión | Después · pregunta 1 |
-| [El foco de cada sesión](#foco) | La tarea en la que está el propietario, con su número y título corto, o nada si no hay | Piloto, el de su sesión; el de todas, después · pregunta 1 |
-| [Lo que te espera](#vista-abierta) | Preguntas, sesiones esperándote y listas para probar, en «Ahora» | Después · pregunta 1 |
-| [Proyectos recientes](#vista-abierta) | Los proyectos sin sesión, para continuarlos | Después |
+| [Fichas de los proyectos](#proyectos) | Cada proyecto con sus sesiones, tareas, subagentes, lo que te espera y los cambios sin resolver; y los recientes sin sesión | Después · pregunta 1 |
+| [Acciones de la cola](#panel) | Las del panel, con sus confirmaciones, en la sesión del proyecto; sin sesión, abre una y se la entrega | Después · preguntas 1, 7 y 11 |
 | [Nueva sesión y retomar](#nueva-sesion) | Abrir o retomar una sesión de Claude Code en un terminal | Después · pregunta 11 |
-
-### Frontal de la cola
-
-| Funcionalidad | Qué hace | Cuándo |
-| --- | --- | --- |
-| [Acciones de la cola](#panel) | Poner en curso, activar rama, cerrar, observar, descartar… en la sesión del proyecto | Después · pregunta 1 |
-| [Abrir una sesión y hacerlo](#panel) | Para un proyecto sin sesión, abre una y le entrega la acción | Después · preguntas 7 y 11 |
-
-### Uso de la suscripción
-
-| Funcionalidad | Qué hace | Cuándo |
-| --- | --- | --- |
-| [Barras de 5 h y 7 días](#suscripcion) | Lo usado y cuándo se reinicia, de la línea de estado | Después |
-| [Diagnóstico de la línea de estado](#suscripcion) | Dice por qué faltan datos y la configura con tu OK | Después |
 
 ### sf_proxy y páginas
 
@@ -179,15 +152,16 @@ Esto no es lo que la isla hace, sino cómo se comporta: dónde está, cómo crec
 | Funcionalidad | Qué hace | Cuándo |
 | --- | --- | --- |
 | [Arranque con Windows](#sf-proxy) | Está siempre, aunque no haya sesiones | Después |
-| [Ajustes de funcionamiento](#ajustes) | El terminal para abrir sesiones, arrancar con Windows, el puerto de sf_proxy, los proyectos ocultos y la configuración de la línea de estado | Después |
+| [Ajustes de funcionamiento](#ajustes) | El terminal para abrir sesiones, el puerto de sf_proxy y los proyectos ocultos | Después |
+| [Diagnóstico de la línea de estado](#suscripcion) | Dice por qué faltan los datos de la suscripción y configura la línea de estado con tu OK | Después |
 
 ## La arquitectura de la solución | Una sola pieza del escritorio que sirve, enruta y sigue todo | Arquitectura {#arquitectura}
 
-La isla es **un solo proceso del escritorio, en Python con una ventana web (pywebview)**, que **arranca con Windows** y está siempre presente, con tres partes: la **ventana**, una píldora anclada arriba en el centro de la pantalla que crece hacia abajo; **sf_proxy**, que pasa a vivir en ella con un solo puerto para los documentos y las aplicaciones; y el **monitor**, que apunta cada cosa que va y viene entre el propietario y Claude, con su estado, y sabe qué sesiones de Claude Code están vivas y en qué andan.
+La isla es **un solo proceso del escritorio, en Python con una ventana web (pywebview)**, que **arranca con Windows** y está siempre presente, con tres partes: la **ventana**, una píldora anclada arriba en el centro de la pantalla que crece hacia abajo; **sf_proxy**, que pasa a vivir en ella con un solo puerto para los documentos y las aplicaciones; y el **monitor**, que guarda el registro de lo que va y viene entre el propietario y Claude, con su estado, sabe qué sesiones de Claude Code están vivas y en qué andan, y de todo eso da solo **el pulso**: unas pocas cifras de un vistazo.
 
 Cada sesión de Claude se conecta a la isla por un **enlace**: un hijo pequeño del mod que le pasa las líneas, como hoy hace sf_proxy con el mod, y muere con la sesión. Por él van al chat los comentarios, las respuestas y los encargos, y vuelven los acuses, los avisos de Claude y los datos de la sesión (tareas en curso, subagentes, lo que espera al propietario). **El uso de la suscripción sale de la línea de estado de Claude Code**, la única fuente documentada que lo da, con un envoltorio que deja el último valor a la isla.
 
-El camino a la **prueba piloto con ReHuse** sigue las dos etapas del informe «Comentar una aplicación web en marcha»: primero una isla por sesión, que el mod lanza como hoy lanza sf_proxy, y después la isla del equipo, con el enlace. Antes, una tarea corta de comprobaciones despeja lo que no se sabe aún (la píldora transparente en Windows Home, un proceso que sobreviva a la sesión, la cookie de ReHuse en un nombre `.localhost`). El propietario ha decidido ocho preguntas (tecnología, estética, uso, arranque, pantalla, panel, atajo y sin ventana): la más grande, que **la isla es también el frontal de la cola**, con acciones que se ejecutan en la sesión de cada proyecto ([La isla, frontal de la cola](#panel)). Quedan **tres preguntas abiertas**: cómo se conecta cada sesión, adónde va lo enviado sin sesión y si la isla abre sesiones; las tres se tocan ahora, porque una acción de la cola sobre un proyecto sin sesión las necesita. Salen **seis tareas**, y este diseño alimenta otras dos que ya propone aquel informe. La isla de referencia que propuso el propietario, dynamic-island, confirma el camino de la suscripción y aporta la forma de moverse de la píldora ([Lo que tomamos de dynamic-island](#referencia)).
+El camino a la **prueba piloto con ReHuse** sigue las dos etapas del informe «Comentar una aplicación web en marcha»: primero una isla por sesión, que el mod lanza como hoy lanza sf_proxy, y después la isla del equipo, con el enlace. Antes, una tarea corta de comprobaciones despeja lo que no se sabe aún (la píldora transparente en Windows Home, un proceso que sobreviva a la sesión, la cookie de ReHuse en un nombre `.localhost`). El propietario ha decidido ocho preguntas (tecnología, estética, uso, arranque, pantalla, panel, atajo y sin ventana): la más grande, que **la isla es también el frontal de la cola**, con acciones que se ejecutan en la sesión de cada proyecto ([La isla, frontal de la cola](#panel)). Quedan **cuatro preguntas abiertas**: cómo se conecta cada sesión, adónde va lo enviado sin sesión, si la isla abre sesiones y qué hace activar un proyecto; las tres primeras se tocan ahora, porque una acción de la cola sobre un proyecto sin sesión las necesita. Salen **siete tareas**, y este diseño alimenta otras dos que ya propone aquel informe. La isla de referencia que propuso el propietario, dynamic-island, confirma el camino de la suscripción y aporta la forma de moverse de la píldora ([Lo que tomamos de dynamic-island](#referencia)).
 
 ![](diagramas/isla-sf-piezas.diagrama)
 
@@ -229,13 +203,13 @@ El camino a la **prueba piloto con ReHuse** sigue las dos etapas del informe «C
 
 :::
 
-**De su vista abierta**, que el propietario mandó en dos capturas (la pestaña de Claude y los ajustes), sirve la disposición: navegación por secciones a la izquierda, tarjetas a la derecha y una franja arriba con la hora y las píldoras de estado. También sirven tal cual el **ritmo de uso** con dos barras, los **proyectos como fichas** (clic para continuar, clic derecho para una sesión nueva), «**Nueva sesión**» y «**Retomar la última**», la **actividad de 7 días** como mapa de 7 × 24 y casi todos sus **ajustes**. No sirven la música, las notas, el calendario, las apps, el portapapeles ni el sistema, ni los tokens y mensajes de hoy, que saca de archivos internos de Claude Code. Su ritmo de uso dice «Claude Code no dice cuándo se reinicia»; la línea de estado sí lo da (`resets_at`). Se recoge en [La vista abierta](#interfaz).
+**De su vista abierta**, que el propietario mandó en dos capturas (la pestaña de Claude y los ajustes), sirve la disposición: navegación por secciones a la izquierda, tarjetas a la derecha y una franja arriba con la hora y las píldoras de estado. También sirven tal cual el **ritmo de uso** con dos barras, los **proyectos como fichas** (clic para continuar, clic derecho para una sesión nueva), «**Nueva sesión**» y «**Retomar la última**» y casi todos sus **ajustes**. No sirven la **actividad de 7 días** como mapa de 7 × 24 (el monitor aquí es solo el [pulso](#pulso)), la música, las notas, el calendario, las apps, el portapapeles ni el sistema, ni los tokens y mensajes de hoy, que saca de archivos internos de Claude Code. Su ritmo de uso dice «Claude Code no dice cuándo se reinicia»; la línea de estado sí lo da (`resets_at`). Se recoge en [La vista abierta](#interfaz).
 
 **Cambia poco de las recomendaciones.** La tecnología sigue en Python con una ventana web: QML encaja con su escritorio, pero en Windows sería PySide6, más pesado y sin reutilizar el HTML de la SF (ver [la pregunta de la tecnología](#p2)). La estética recomendada gana su brillo de estado y el confeti, y la interfaz, el muelle, la franja de avisos y el plegado.
 
 ## La interfaz | Una píldora arriba en el centro que crece hacia abajo | Interfaz {#interfaz}
 
-**En reposo es una píldora de unos 240 × 36 px, anclada arriba en el centro de su pantalla**, siempre encima y sin tomar el foco, como la Dynamic Island. Enseña de un vistazo un led de conexión, **un punto por sesión viva** en el color de su proyecto, cuántas cosas esperan al propietario y una barra de energía con lo que queda de la ventana de cinco horas de la suscripción. Solo crece cuando hace falta, y siempre hacia abajo, **con un muelle**: rebota un poco al crecer y al encoger, y al pasar el ratón se ensancha unos píxeles. Un aviso sale como una franja de unos 440 × 86 px, en cola si llegan varios. **Es una sola píldora para todas las sesiones**, agrupadas por proyecto, como pide la decisión «La isla muestra los proyectos con Claude en marcha y la suscripción…» (520); cada envío sigue yendo a la sesión que toca.
+**En reposo es una píldora de unos 240 × 36 px, anclada arriba en el centro de su pantalla**, siempre encima y sin tomar el foco, como la Dynamic Island. Enseña de un vistazo un led de conexión, **un punto por sesión viva** en el color de su proyecto, cuántas cosas esperan al propietario y una barra de energía con lo que queda de la ventana de cinco horas de la suscripción: es **el pulso en mínimo**, y el resto sale al pasar el ratón (el [monitor](#vista-rapida)) o al abrirla. El nombre de la izquierda es el del **proyecto actual**. Solo crece cuando hace falta, y siempre hacia abajo, **con un muelle**: rebota un poco al crecer y al encoger, y al pasar el ratón se ensancha unos píxeles. Un aviso sale como una franja de unos 440 × 86 px, en cola si llegan varios. **Es una sola píldora para todas las sesiones**, agrupadas por proyecto, como pide la decisión «La isla muestra los proyectos con Claude en marcha y la suscripción…» (520); cada envío sigue yendo a la sesión que toca.
 
 ![](diagramas/isla-sf-estados.diagrama)
 
@@ -247,7 +221,7 @@ El camino a la **prueba piloto con ReHuse** sigue las dos etapas del informe «C
 
 ### Ahora {color=turquesa icono=lupa}
 
-La portada. **Lo que te espera** (preguntas de Claude, sesiones esperándote y desde cuándo, listas para probar), las sesiones vivas con su estado y el uso de la suscripción en dos barras. Botones «Nueva sesión» y «Retomar la última».
+La portada y lo que se ve por defecto: **el [monitor de los proyectos activos](#vista-rapida)**. Arriba, el pulso en una fila de cifras; debajo, una línea por proyecto activo con su foco, y **lo que te espera** (preguntas de Claude, sesiones esperándote y desde cuándo, listas para probar). Un clic en un proyecto lo activa. Botones «Nueva sesión» y «Retomar la última».
 
 ### Proyectos {color=turquesa icono=carpeta}
 
@@ -255,7 +229,7 @@ Una ficha por proyecto con sesión viva, en su color: cada sesión con su turno 
 
 ### Cambios {color=verde icono=check}
 
-El monitor: cada comentario o encargo con su estado (enviado, en el chat, en curso, resuelto, confirmado o reabierto), su proyecto, su página o pantalla y la tarea que lo lleva. Filtra por proyecto y por estado.
+Solo lo que **falta por resolver o por confirmar**, de todos los proyectos: cada cambio en una línea con su estado, su proyecto y su artefacto; un clic lo abre en su sitio, donde se confirma o se reabre. Lo confirmado se va. Sin filtros ni historial: el detalle de cada cambio vive junto a su artefacto.
 
 ### Bandeja {color=naranja icono=dialogo}
 
@@ -267,7 +241,7 @@ Los documentos y las aplicaciones abiertos por sf_proxy, por proyecto y sesión,
 
 ### Uso {color=info icono=codigo}
 
-El ritmo de uso: las ventanas de 5 horas y 7 días, con su barra, su porcentaje y su reinicio (que sí da la línea de estado), y el modelo. La actividad de 7 días como mapa de 7 × 24, pero de la SF: cambios pedidos y resueltos y tareas cerradas, del monitor y del historial de la cola, no tokens leídos de archivos internos.
+Las ventanas de 5 horas y 7 días, con su barra, su porcentaje y su reinicio (que sí da la línea de estado), y el modelo; si faltan datos, por qué, con «Configurar». Nada más: sin mapas de actividad.
 
 ### Ajustes {color=aviso icono=aviso}
 
@@ -466,11 +440,35 @@ Decisión
 | Páginas abiertas y sus comentarios | sf_proxy, ya dentro de la isla | En el momento |
 | Uso de la suscripción (5 h y 7 días, con su reinicio) | La línea de estado de Claude Code | En cada refresco de la línea de estado |
 
-### Vista rápida de los proyectos {: #vista-rapida}
+### El monitor de los proyectos activos {: #vista-rapida}
 
-**De un vistazo, sin abrir la vista completa**: bajo la píldora se despliega una lista corta, una línea por proyecto con sesión viva y, debajo y atenuados, los recientes. Cada línea lleva el color del proyecto y su estado resumido: el foco si lo hay («551 · Isla dinámica»), las tareas en curso, los subagentes trabajando o terminados sin recoger, lo que espera al propietario y las listas para probar, como cifras con su icono. Un clic en la línea abre su ficha en «Proyectos»; con `Ctrl`, lleva a su sesión (su terminal al frente, o retomarla si no la hay).
+**Es lo que la isla enseña por defecto**: lo que resume la píldora en reposo y lo primero que se ve al abrirla («Ahora»). Arriba, el [pulso](#pulso); debajo, **una línea por proyecto activo** (con sesión viva), en su color: su nombre, **su foco si lo hay** («551 · Isla dinámica»), su turno (trabajando o esperándote desde cuándo) y, como cifras con su icono, tareas en curso, subagentes, lo que te espera y listas para probar. Debajo y atenuados, los recientes sin sesión. El proyecto actual va el primero y marcado.
 
-**Se abre al pasar el ratón por los puntos de sesión de la píldora**, tras medio segundo para no saltar al cruzarla, y se va al salir; con el teclado, el atajo global y `Ctrl+2` llevan a «Proyectos», que es la versión completa. Mide unos 440 px de ancho, como la franja de aviso, y cada línea unos 28 px. Llega **después**, con el enlace ([la conexión](#p1)): en la isla de la sesión, la del piloto, solo hay un proyecto, y la lista no aporta.
+La vista rápida que pedía el propietario y este monitor **son la misma cosa** en dos tamaños, y se unen: **al pasar el ratón** por los puntos de sesión de la píldora, tras medio segundo para no saltar al cruzarla, se despliega en pequeño (unos 440 px de ancho y 28 px por línea) y se va al salir; **al abrir la isla**, entero en «Ahora». Un clic en una línea **activa el proyecto**; el menú de la línea lleva a su ficha en «Proyectos». En la isla de la sesión, la del piloto, el monitor tiene una sola línea, la de su proyecto; el de todos llega con el enlace ([la conexión](#p1)).
+
+### Activar un proyecto {: #activar}
+
+**Activar un proyecto es hacerlo el actual**, desde su línea del monitor, con un clic o con las flechas e `Intro`. La propuesta junta tres efectos: la isla lo toma como **proyecto actual** (un encargo escrito en la isla va a él sin elegir, sus avisos se destacan y los de los demás esperan en la Bandeja si «No molestar» está puesto); **su terminal de Claude Code viene al frente**, con el foco en escribir; y, **si no tiene sesión viva, la abre** o retoma la última ([abrir y retomar](#p11)). La isla no roba el foco, salvo cuando el propietario activa un proyecto: entonces sí, porque lo pide. Traer al frente una ventana de otro proceso en Windows tiene límites (el sistema solo lo deja a quien tiene el foco, que en ese momento es la isla): va a las comprobaciones. Como «activar» tiene más de un sentido razonable, es una pregunta.
+
+::: preguntas 1 plegables
+
+### 12 · Qué hace activar un proyecto {recomendada=A} {: #p12}
+
+Activar se pide desde el monitor. Puede cambiar solo lo que hace la isla, traer además la sesión al frente, o las dos cosas y abrir sesión si falta. No es activar la rama de una tarea, que es una acción de la cola.
+
+Opción A
+:   Proyecto actual de la isla, su terminal al frente y, sin sesión, abrirla o retomarla (según la pregunta 11).
+
+Opción B
+:   Solo proyecto actual de la isla: lo enviado va a él y sus avisos se destacan, sin tocar ventanas.
+
+Opción C
+:   Solo traer su terminal al frente, como un selector de ventanas; la isla no cambia de proyecto actual.
+
+Recomendación
+:   **A.** Es lo que se espera al elegir un proyecto en un monitor: ir a él y que la isla hable con él. B deja al propietario buscando la terminal, y C no aprovecha que la isla sepa a quién va cada cosa.
+
+:::
 
 ### El foco de cada sesión {: #foco}
 
@@ -509,9 +507,9 @@ Decisión
 
 :::
 
-## El canal y el monitor | Todo lo que va y viene, con su estado | Canal {#canal}
+## El canal y el pulso | Todo lo que va y viene, con su estado, y el pulso de todo | Canal {#canal}
 
-**Todo lo que va del propietario a Claude, y de Claude al propietario, pasa por el monitor**, que le da un número, su proyecto, su sesión y su estado, y lo guarda. Así nada se pierde aunque una sesión se cierre, y la sección «Cambios» enseña de un vistazo qué está pedido, qué está en curso y qué falta por confirmar.
+**Todo lo que va del propietario a Claude, y de Claude al propietario, pasa por el registro del monitor**, que le da un número, su proyecto, su sesión y su estado, y lo guarda. Así nada se pierde aunque una sesión se cierre. Pero el registro no se enseña como lista: **cada cambio se ve junto a su artefacto**, y del conjunto solo sale el pulso.
 
 ::: tarjetas 3
 
@@ -531,7 +529,15 @@ Enviado → en el chat → en curso → resuelto → confirmado por el propietar
 
 **Claude habla a la isla con la herramienta del mod que ya conoce.** Hoy `mcp__sf__abrir_pagina` abre una página o le manda un aviso; se amplía con el estado de un cambio («en-curso» o «resuelto», como ya admite la ruta de avisos de sf_proxy) y con una pregunta para la bandeja. El mod lo pasa por el enlace. Que cada cambio diga a qué comentario responde y que sf_proxy lleve el estado de cada comentario ya son dos tareas en cola, «Que cada cambio de una página diga a qué comentario responde» (529) y «Que sf_proxy lleve el estado de cada comentario» (530): con la isla, ese estado vive en el monitor.
 
-**El monitor se guarda en la isla**, en su carpeta de datos del usuario, un archivo por proyecto con una línea por evento, y olvida lo confirmado a los 30 días. No escribe en los proyectos ni en su cola: la cola sigue siendo solo de `cola.py`.
+**El registro del monitor se guarda en la isla**, en su carpeta de datos del usuario, un archivo por proyecto con una línea por evento, y olvida lo confirmado a los 30 días. No escribe en los proyectos ni en su cola: la cola sigue siendo solo de `cola.py`.
+
+### El pulso {: #pulso}
+
+**El monitor es breve: da el pulso, no gestiona.** Son seis cifras, en una fila, sin listas: el uso de la suscripción en **5 horas** y en **7 días** (con su reinicio al pasar el ratón), cuántos **proyectos** tienen sesión viva, cuántas **tareas** están en curso, cuántos **subagentes** trabajan, cuántas cosas **te esperan** (preguntas, sesiones esperándote y listas para probar) y cuántos **cambios** faltan por resolver o confirmar. Cada cifra lleva su icono y toma el color de aviso solo cuando pide atención: la suscripción por encima del 80 %, algo esperándote más de diez minutos. Un clic en una cifra lleva a su sitio (la Bandeja, «Cambios», «Proyectos» o «Uso»). Las fuentes son las de [Proyectos y suscripción](#proyectos); el pulso no guarda nada propio.
+
+Se ve en tres tamaños: en la **píldora en reposo**, lo mínimo (los puntos de sesión, lo que espera y la energía de cinco horas); en el [monitor](#vista-rapida) al pasar el ratón, la fila entera encima de las líneas de los proyectos; y en **«Ahora»**, arriba de la vista abierta.
+
+**El criterio para lo que había en el monitor**: lo que mide el conjunto se queda en el pulso; lo que trata un cambio concreto pasa al canal, junto a su artefacto (su estado, confirmar o reabrir) o a la ficha de su proyecto; y lo que es historia o análisis sale de la primera versión. Por eso la lista de todos los cambios con filtros se queda en «Cambios» solo con lo pendiente, y el mapa de actividad de 7 días desaparece. La decisión «La isla de escritorio es el canal entre el propietario y Claude, y el monitor de los cambios» (518) se cumple igual: la isla sigue cada cambio en su registro; lo que cambia es cuánto enseña.
 
 ::: preguntas 2 plegables
 
@@ -748,7 +754,7 @@ Decisión
 | 515 | Cada sesión guarda y borra solo sus páginas de sf_proxy | Las páginas y los cambios cuelgan de sesión y proyecto también en la isla |
 | 516 | La isla dinámica del kit de comentarios en caliente es una aplicación de escritorio | La isla es una ventana propia del escritorio |
 | 517 | sf_proxy mete el kit de comentarios como proxy inverso de la aplicación, con un solo puerto y enrutamiento | Un puerto para todo; cómo se distingue cada aplicación sigue abierto en el informe de la aplicación en marcha |
-| 518 | La isla de escritorio es el canal entre el propietario y Claude, y el monitor de los cambios | El canal y el monitor |
+| 518 | La isla de escritorio es el canal entre el propietario y Claude, y el monitor de los cambios | El canal y el pulso |
 | 519 | sf_proxy pasará a ser parte de la isla de escritorio | sf_proxy vive en la isla, con transición en dos pasos |
 | 520 | La isla muestra los proyectos con Claude en marcha y la suscripción, con estética gamer, arriba en el centro | Las secciones Proyectos y Uso, la estética y la posición |
 | 521 | La isla de la SF se construye con Python y pywebview | La tecnología |
