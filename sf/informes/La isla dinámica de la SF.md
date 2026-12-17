@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Una píldora arriba en el centro de la pantalla; // por ella hablas con Claude, ves tus proyectos y sigues cada cambio.
 subtitulo: Cómo se construye la isla de escritorio de la SF, con sf_proxy dentro, hasta la prueba piloto con ReHuse.
-version: Versión 1.1 · 17/12/2026
+version: Versión 1.2 · 17/12/2026
 estado: Propuesta · Tarea 551
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
@@ -21,7 +21,7 @@ Se propone que la isla sea **un solo proceso del escritorio, en Python con una v
 
 Cada sesión de Claude se conecta a la isla por un **enlace**: un hijo pequeño del mod que le pasa las líneas, como hoy hace sf_proxy con el mod, y muere con la sesión. Por él van al chat los comentarios, las respuestas y los encargos, y vuelven los acuses, los avisos de Claude y los datos de la sesión (tareas en curso, subagentes, lo que espera al propietario). **El uso de la suscripción sale de la línea de estado de Claude Code**, la única fuente documentada que lo da, con un envoltorio que deja el último valor a la isla.
 
-El camino a la **prueba piloto con ReHuse** sigue las dos etapas del informe «Comentar una aplicación web en marcha»: primero una isla por sesión, que el mod lanza como hoy lanza sf_proxy, y después la isla del equipo, con el enlace. Antes, una tarea corta de comprobaciones despeja lo que no se sabe aún (la píldora transparente en Windows Home, un proceso que sobreviva a la sesión, la cookie de ReHuse en un nombre `.localhost`). Quedan **diez preguntas abiertas**, cada una junto a lo que pregunta; las que más condicionan son la tecnología y cómo se conecta cada sesión. Salen **cuatro tareas**, y este diseño alimenta otras dos que ya propone aquel informe. La isla de referencia que propuso el propietario, dynamic-island, confirma el camino de la suscripción y aporta la forma de moverse de la píldora ([Lo que tomamos de dynamic-island](#referencia)).
+El camino a la **prueba piloto con ReHuse** sigue las dos etapas del informe «Comentar una aplicación web en marcha»: primero una isla por sesión, que el mod lanza como hoy lanza sf_proxy, y después la isla del equipo, con el enlace. Antes, una tarea corta de comprobaciones despeja lo que no se sabe aún (la píldora transparente en Windows Home, un proceso que sobreviva a la sesión, la cookie de ReHuse en un nombre `.localhost`). Quedan **once preguntas abiertas**, cada una junto a lo que pregunta; las que más condicionan son la tecnología y cómo se conecta cada sesión. Salen **cuatro tareas**, y este diseño alimenta otras dos que ya propone aquel informe. La isla de referencia que propuso el propietario, dynamic-island, confirma el camino de la suscripción y aporta la forma de moverse de la píldora ([Lo que tomamos de dynamic-island](#referencia)).
 
 ![](diagramas/isla-sf-piezas.diagrama)
 
@@ -63,6 +63,8 @@ El camino a la **prueba piloto con ReHuse** sigue las dos etapas del informe «C
 
 :::
 
+**De su vista abierta**, que el propietario mandó en dos capturas (la pestaña de Claude y los ajustes), sirve la disposición: navegación por secciones a la izquierda, tarjetas a la derecha y una franja arriba con la hora y las píldoras de estado. También sirven tal cual el **ritmo de uso** con dos barras, los **proyectos como fichas** (clic para continuar, clic derecho para una sesión nueva), «**Nueva sesión**» y «**Retomar la última**», la **actividad de 7 días** como mapa de 7 × 24 y casi todos sus **ajustes**. No sirven la música, las notas, el calendario, las apps, el portapapeles ni el sistema, ni los tokens y mensajes de hoy, que saca de archivos internos de Claude Code. Su ritmo de uso dice «Claude Code no dice cuándo se reinicia»; la línea de estado sí lo da (`resets_at`). Se recoge en [La vista abierta](#interfaz).
+
 **Cambia poco de las recomendaciones.** La tecnología sigue en Python con una ventana web: QML encaja con su escritorio, pero en Windows sería PySide6, más pesado y sin reutilizar el HTML de la SF (ver [la pregunta de la tecnología](#p2)). La estética recomendada gana su brillo de estado y el confeti, y la interfaz, el muelle, la franja de avisos y el plegado.
 
 ## La interfaz | Una píldora arriba en el centro que crece hacia abajo | Interfaz {#interfaz}
@@ -71,31 +73,96 @@ El camino a la **prueba piloto con ReHuse** sigue las dos etapas del informe «C
 
 ![](diagramas/isla-sf-estados.diagrama)
 
-::: tarjetas 2 plegables
+### La vista abierta
+
+**Abierta, la isla crece hacia abajo hasta un panel ancho, de unos 960 × 520 px**, con la navegación por secciones a la izquierda y tarjetas a la derecha, como la vista abierta de dynamic-island; en pantallas de menos de 1280 px de ancho, la navegación pasa a iconos. Arriba, una franja con la hora y las píldoras de estado: cuántas sesiones viven, «No molestar» y la conexión de sf_proxy. Hay siete secciones, pensadas para la SF:
+
+::: tarjetas 3 plegables
+
+### Ahora {color=turquesa icono=lupa}
+
+La portada. **Lo que te espera** (preguntas de Claude, sesiones esperándote y desde cuándo, listas para probar), las sesiones vivas con su estado y el uso de la suscripción en dos barras. Botones «Nueva sesión» y «Retomar la última».
 
 ### Proyectos {color=turquesa icono=carpeta}
 
-Una fila por sesión de Claude Code viva, agrupadas por proyecto: el turno (trabajando, o esperando al propietario desde hace cuánto), las tareas en curso con su paso, los subagentes trabajando o terminados sin recoger, el foco y las listas para probar. Pulsar una fila trae su terminal al frente si se puede, o copia su carpeta.
-
-### Bandeja {color=naranja icono=dialogo}
-
-Lo que llega de Claude y espera al propietario: preguntas, avisos, «listo para probar». Cada cosa se contesta en su sitio, y la respuesta va a la sesión de la que vino.
+Una ficha por proyecto con sesión viva, en su color: cada sesión con su turno (trabajando, o esperándote desde hace cuánto), las tareas en curso con su paso, los subagentes trabajando o terminados sin recoger, el foco y las listas para probar. Debajo, los proyectos recientes sin sesión: clic, retomar; clic derecho, sesión nueva.
 
 ### Cambios {color=verde icono=check}
 
-El monitor: cada comentario o encargo, con su estado (enviado, en el chat, en curso, resuelto, confirmado o reabierto), su proyecto, su página o pantalla y la tarea que lo lleva. Filtra por proyecto y por estado.
+El monitor: cada comentario o encargo con su estado (enviado, en el chat, en curso, resuelto, confirmado o reabierto), su proyecto, su página o pantalla y la tarea que lo lleva. Filtra por proyecto y por estado.
+
+### Bandeja {color=naranja icono=dialogo}
+
+Lo que llega de Claude: preguntas, avisos, «listo para probar». Cada cosa se contesta en su sitio, y la respuesta va a la sesión de la que vino. Es la sección «Avisos» de dynamic-island, hecha canal.
 
 ### Páginas {color=frambuesa icono=documento}
 
-Los documentos y las aplicaciones abiertos por sf_proxy, por proyecto y sesión, con su conexión; abrir otra vez, copiar la dirección o cerrar.
+Los documentos y las aplicaciones abiertos por sf_proxy, por proyecto y sesión, con su conexión: abrir otra vez, copiar la dirección o cerrar. Las aplicaciones del proyecto, con su dirección fija.
+
+### Uso {color=info icono=codigo}
+
+El ritmo de uso: las ventanas de 5 horas y 7 días, con su barra, su porcentaje y su reinicio (que sí da la línea de estado), y el modelo. La actividad de 7 días como mapa de 7 × 24, pero de la SF: cambios pedidos y resueltos y tareas cerradas, del monitor y del historial de la cola, no tokens leídos de archivos internos.
+
+### Ajustes {color=aviso icono=aviso}
+
+Los de la isla y los de la SF, en la tabla de abajo.
 
 :::
+
+#### Nueva sesión y retomar
+
+dynamic-island abre y retoma sesiones desde la isla. En Windows también se puede: la isla abre un terminal (Windows Terminal, si está; si no, PowerShell) en la carpeta del proyecto con `claude` para una sesión nueva, `claude --continue` para retomar la última de esa carpeta o `claude --resume <id>` para una concreta. Son opciones documentadas de Claude Code. La isla conoce el id de cada sesión que ha visto por su enlace, así que «Retomar» no necesita leer archivos internos. Lo que no puede es abrir una sesión dentro de la aplicación de escritorio de Claude o de un editor.
+
+::: preguntas 1 plegables
+
+### 11 · Si la isla abre y retoma sesiones de Claude Code {recomendada=A} {: #p11}
+
+En la sección «Ahora» y en las fichas de proyecto, la isla puede ofrecer «Nueva sesión» y «Retomar». Hoy, para abrir una sesión, el propietario abre un terminal en la carpeta del proyecto y escribe `claude`.
+
+Opción A
+:   La isla abre un terminal en la carpeta del proyecto con `claude`, `claude --continue` o `claude --resume <id>`; el terminal, configurable (Windows Terminal por defecto).
+
+Opción B
+:   La isla solo copia la orden con la carpeta al portapapeles, para pegarla donde el propietario trabaje (terminal, editor).
+
+Opción C
+:   Sin estos botones: la isla solo enseña.
+
+Recomendación
+:   **A.** Un clic para seguir en un proyecto, con opciones documentadas, y con B como acción secundaria («Copiar la orden») para quien trabaje en un editor.
+
+:::
+
+#### Ajustes
+
+Los de dynamic-island que tienen sentido aquí, y los propios de la SF. Se guardan en la carpeta de datos de la isla.
+
+| Ajuste | De dónde | Por defecto |
+| --- | --- | --- |
+| Abrir al hacer clic o al pasar el ratón | dynamic-island | Al hacer clic |
+| Cerrar al salir el ratón, tras unos segundos | dynamic-island | 3 s; nunca mientras se escribe |
+| Ancho en reposo | dynamic-island | 240 px |
+| Avisos en la isla y su duración | dynamic-island | Sí, 6 s |
+| Color de acento | dynamic-island | El del estilo de la SF; cada proyecto, el suyo |
+| Confeti al resolverse un cambio | dynamic-island | Sí; nunca con «reducir movimiento» |
+| Luz de «Claude ha acabado» y cuánto dura | dynamic-island | 9 s |
+| Atravesar clics: un atajo que deja pasar el ratón a lo de debajo, y cuánto dura | dynamic-island | `Ctrl+Alt+I`, 30 s |
+| No molestar: silencia avisos y confeti; lo que llega espera en la Bandeja | dynamic-island | No |
+| Reloj de 24 horas y segundos | dynamic-island | 24 h, sin segundos |
+| Pantalla en que vive | SF | La principal |
+| Atajo global para abrir la isla | SF | `Ctrl+Alt+Espacio` |
+| Arrancar con Windows | SF | No |
+| Terminal para abrir sesiones | SF | Windows Terminal |
+| Línea de estado: si está configurada y por qué faltan datos, con «Configurar» | SF | — |
+| Puerto de sf_proxy | SF | El fijo |
+| Proyectos ocultos | SF | Ninguno |
 
 #### Gestos y atajos
 
 - **Atajo global** para abrir la isla con el foco en escribir: `Ctrl+Alt+Espacio` por defecto, configurable. `Esc` la vuelve a la píldora.
-- **Dentro**: `Ctrl+1` a `Ctrl+4` cambian de pestaña; `Ctrl+Intro` envía; `Tab` recorre; las flechas mueven por las listas.
+- **Dentro**: `Ctrl+1` a `Ctrl+7` cambian de sección; `Ctrl+Intro` envía; `Tab` recorre; las flechas mueven por las listas.
 - **Ratón**: pulsar la píldora la abre; pasar por encima de un aviso lo retiene; clic derecho, su menú (ocultar, pantalla, ajustes, salir).
+- **Atravesar clics**: `Ctrl+Alt+I` deja pasar el ratón a lo de debajo durante 30 s.
 - **Señalar** en una aplicación o un documento: desde la isla o con `Ctrl+Mayús+clic` en la página, como hoy.
 
 ::: preguntas 1 plegables
@@ -121,24 +188,47 @@ La ventana es una página web, así que hereda lo de los documentos de la SF: co
 
 ### La estética, en alguna medida gamer
 
-**Se propone un HUD táctico contenido**: fondo casi negro translúcido, filetes finos con las esquinas en chaflán, las cifras en letra monoespaciada, el color de cada proyecto como un neón de un píxel con un brillo suave, la suscripción como **barras segmentadas de energía** (cinco horas y siete días) y los estados como insignias. Las animaciones son cortas (la píldora que crece con un muelle, un brillo suave del color del estado de Claude, un confeti breve al resolverse un cambio) y se apagan con «reducir movimiento». La maqueta enseña la píldora y el panel abierto en la pestaña de proyectos.
+**Se propone un HUD táctico contenido**: fondo casi negro translúcido, filetes finos con las esquinas en chaflán, las cifras en letra monoespaciada, el color de cada proyecto como un neón de un píxel con un brillo suave, la suscripción como **barras segmentadas de energía** (cinco horas y siete días) y los estados como insignias. Las animaciones son cortas (la píldora que crece con un muelle, un brillo suave del color del estado de Claude, un confeti breve al resolverse un cambio) y se apagan con «reducir movimiento». La maqueta enseña la píldora y la vista abierta en la sección «Ahora».
 
-<figure class="maqueta" role="img" aria-label="Maqueta de la isla con estilo HUD táctico: la píldora arriba y, debajo, el panel abierto en Proyectos con dos proyectos y las barras de energía de la suscripción" style="margin:1.5em auto;max-width:520px;font-family:var(--fuente-texto)">
+<figure class="maqueta" role="img" aria-label="Maqueta de la isla abierta con estilo HUD táctico: la píldora arriba y, debajo, el panel ancho con la navegación por secciones a la izquierda y la sección Ahora con lo que espera, las sesiones y el uso" style="margin:1.5em auto;max-width:860px;font-family:var(--fuente-texto)">
 <div style="background:#0b0f14;border-radius:14px;padding:16px;color:#e6edf3">
-<div style="margin:0 auto 14px;width:260px;height:36px;border-radius:18px;background:#000;border:1px solid #2bd4c8;display:flex;align-items:center;justify-content:space-between;padding:0 14px;box-shadow:0 0 6px rgba(43,212,200,.45);font-family:ui-monospace,Consolas,monospace;font-size:14px">
+<div style="margin:0 auto 14px;width:260px;max-width:100%;height:36px;border-radius:18px;background:#000;border:1px solid #2bd4c8;display:flex;align-items:center;justify-content:space-between;padding:0 14px;box-shadow:0 0 6px rgba(43,212,200,.45);font-family:ui-monospace,Consolas,monospace;font-size:14px;box-sizing:border-box">
 <span style="color:#2bd4c8">● SF</span><span><span style="color:#f5b041">●</span> <span style="color:#7ee787">●</span> <span style="color:#79c0ff">●</span></span><span style="color:#f5b041">2 ▲</span><span style="letter-spacing:1px;color:#7ee787">▮▮▮▮▯</span>
 </div>
-<div style="border:1px solid #30404d;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);background:#11181f;padding:14px 16px">
-<p style="margin:0 0 10px;font-family:ui-monospace,Consolas,monospace;font-size:13px;letter-spacing:2px;color:#9fb3c2">PROYECTOS · BANDEJA · CAMBIOS · PÁGINAS</p>
-<p style="margin:0;font-size:16px"><span style="color:#f5b041">▌</span><strong>ReHuse</strong> <span style="color:#9fb3c2">· esperándote 4 min</span></p>
-<p style="margin:2px 0 10px 14px;font-size:14px;color:#c9d6df">Tarea 12 en curso · paso 3 de 5 · 1 subagente trabajando</p>
-<p style="margin:0;font-size:16px"><span style="color:#7ee787">▌</span><strong>SoftwareFactory</strong> <span style="color:#9fb3c2">· 2 sesiones · trabajando</span></p>
-<p style="margin:2px 0 12px 14px;font-size:14px;color:#c9d6df">Tarea 551 en curso · 1 lista para probar · 2 subagentes</p>
-<p style="margin:0;font-family:ui-monospace,Consolas,monospace;font-size:13px;color:#9fb3c2">5 H <span style="color:#7ee787;letter-spacing:1px">▮▮▮▮▮▮▮▯▯▯</span> 68 % · reinicio 16:40</p>
-<p style="margin:2px 0 0;font-family:ui-monospace,Consolas,monospace;font-size:13px;color:#9fb3c2">7 D <span style="color:#f5b041;letter-spacing:1px">▮▮▮▯▯▯▯▯▯▯</span> 31 % · reinicio lunes</p>
+<div style="border:1px solid #30404d;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);background:#11181f;padding:12px 14px">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px">
+<span style="font-family:ui-monospace,Consolas,monospace;font-size:22px;color:#e6edf3">16:05</span>
+<span style="font-family:ui-monospace,Consolas,monospace;font-size:13px;color:#9fb3c2">3 SESIONES · NO MOLESTAR: NO · PROXY <span style="color:#7ee787">●</span></span>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:12px">
+<div style="flex:0 0 150px;font-family:ui-monospace,Consolas,monospace;font-size:13px;letter-spacing:1px;color:#9fb3c2;line-height:2">
+<div style="color:#2bd4c8;border-left:2px solid #2bd4c8;padding-left:8px">▸ AHORA</div><div style="padding-left:10px">PROYECTOS</div><div style="padding-left:10px">CAMBIOS</div><div style="padding-left:10px">BANDEJA <span style="color:#f5b041">2</span></div><div style="padding-left:10px">PÁGINAS</div><div style="padding-left:10px">USO</div><div style="padding-left:10px">AJUSTES</div>
+</div>
+<div style="flex:1 1 300px;display:flex;flex-wrap:wrap;gap:12px">
+<div style="flex:1 1 260px;border:1px solid #30404d;padding:10px 12px">
+<p style="margin:0 0 6px;font-family:ui-monospace,Consolas,monospace;font-size:13px;letter-spacing:2px;color:#9fb3c2">TE ESPERA</p>
+<p style="margin:0;font-size:15px"><span style="color:#f5b041">▌</span><strong>ReHuse</strong> <span style="color:#c9d6df">· pregunta de Claude · 4 min</span></p>
+<p style="margin:4px 0 0;font-size:15px"><span style="color:#7ee787">▌</span><strong>SoftwareFactory</strong> <span style="color:#c9d6df">· tarea 551 lista para probar</span></p>
+<p style="margin:10px 0 0;font-size:14px"><span style="border:1px solid #2bd4c8;color:#2bd4c8;padding:2px 8px">＋ NUEVA SESIÓN</span> <span style="border:1px solid #30404d;color:#c9d6df;padding:2px 8px">↺ RETOMAR LA ÚLTIMA</span></p>
+</div>
+<div style="flex:1 1 220px;border:1px solid #30404d;padding:10px 12px;font-family:ui-monospace,Consolas,monospace;font-size:13px;color:#9fb3c2">
+<p style="margin:0 0 6px;letter-spacing:2px">USO · OPUS</p>
+<p style="margin:0">5 H <span style="color:#7ee787;letter-spacing:1px">▮▮▮▮▮▮▮▯▯▯</span> 68 %</p>
+<p style="margin:2px 0 8px">reinicio 16:40</p>
+<p style="margin:0">7 D <span style="color:#f5b041;letter-spacing:1px">▮▮▮▯▯▯▯▯▯▯</span> 31 %</p>
+<p style="margin:2px 0 0">reinicio lunes 09:00</p>
+</div>
+<div style="flex:1 1 100%;border:1px solid #30404d;padding:10px 12px">
+<p style="margin:0 0 6px;font-family:ui-monospace,Consolas,monospace;font-size:13px;letter-spacing:2px;color:#9fb3c2">SESIONES</p>
+<p style="margin:0;font-size:14px;color:#c9d6df"><span style="color:#f5b041">●</span> ReHuse · esperándote · tarea 12, paso 3 de 5 · 1 subagente</p>
+<p style="margin:2px 0 0;font-size:14px;color:#c9d6df"><span style="color:#7ee787">●</span> SoftwareFactory · trabajando 12 min · tarea 551 · 2 subagentes</p>
+<p style="margin:2px 0 0;font-size:14px;color:#c9d6df"><span style="color:#79c0ff">●</span> SoftwareFactory · esperándote · tarea 550</p>
 </div>
 </div>
-<figcaption>La dirección recomendada, el HUD táctico: la píldora con las sesiones y la energía, y el panel abierto en «Proyectos». Datos inventados para la maqueta.</figcaption>
+</div>
+</div>
+</div>
+<figcaption>La dirección recomendada, el HUD táctico, con la disposición de la vista abierta de dynamic-island: la píldora y, debajo, la sección «Ahora». Maqueta propia, con datos inventados.</figcaption>
 </figure>
 
 ::: preguntas 1 plegables
@@ -229,7 +319,7 @@ Recomendación
 
 ## El canal y el monitor | Todo lo que va y viene, con su estado | Canal {#canal}
 
-**Todo lo que va del propietario a Claude, y de Claude al propietario, pasa por el monitor**, que le da un número, su proyecto, su sesión y su estado, y lo guarda. Así nada se pierde aunque una sesión se cierre, y la pestaña «Cambios» enseña de un vistazo qué está pedido, qué está en curso y qué falta por confirmar.
+**Todo lo que va del propietario a Claude, y de Claude al propietario, pasa por el monitor**, que le da un número, su proyecto, su sesión y su estado, y lo guarda. Así nada se pierde aunque una sesión se cierre, y la sección «Cambios» enseña de un vistazo qué está pedido, qué está en curso y qué falta por confirmar.
 
 ::: tarjetas 3
 
@@ -419,7 +509,7 @@ Recomendación
 | 4 · Entrar en una aplicación | La dirección fija de cada aplicación, desde la isla o desde Claude | Informe de la aplicación en marcha | Sí |
 | 5 · Prueba piloto con ReHuse | Un retoque de punta a punta en su frontal React en marcha | Informe de la aplicación en marcha | Es la piloto |
 | 6 · La isla del equipo | El enlace, el registro de sesiones, el arranque, lo enviado sin sesión y la herramienta del mod con estados y preguntas | Informe de la aplicación en marcha, con este diseño | Después |
-| 7 · Proyectos, suscripción y estética | La pestaña Proyectos, el envoltorio de la línea de estado, el atajo y el estilo elegido | Este informe | Después |
+| 7 · La vista abierta completa | Las secciones Ahora, Proyectos, Uso y Ajustes, nueva sesión y retomar, el envoltorio de la línea de estado, el atajo y el estilo elegido | Este informe | Después |
 | 8 · Actualizar con el plugin y macOS | La puesta al día de la isla al actualizar la SF y la prueba en un Mac | Este informe | Después |
 
 ## Decidido | Lo que ya está decidido | Decidido {#decidido}
@@ -431,7 +521,7 @@ Recomendación
 | 517 | sf_proxy mete el kit de comentarios como proxy inverso de la aplicación, con un solo puerto y enrutamiento | Un puerto para todo; cómo se distingue cada aplicación sigue abierto en el informe de la aplicación en marcha |
 | 518 | La isla de escritorio es el canal entre el propietario y Claude, y el monitor de los cambios | El canal y el monitor |
 | 519 | sf_proxy pasará a ser parte de la isla de escritorio | sf_proxy vive en la isla, con transición en dos pasos |
-| 520 | La isla muestra los proyectos con Claude en marcha y la suscripción, con estética gamer, arriba en el centro | La pestaña Proyectos, la suscripción, la estética y la posición |
+| 520 | La isla muestra los proyectos con Claude en marcha y la suscripción, con estética gamer, arriba en el centro | Las secciones Proyectos y Uso, la estética y la posición |
 
 ## Separar | Lo que es de otras tareas | Separar {#separar}
 
@@ -452,7 +542,7 @@ Recomendación
 | Orden | Tarea | Tipo | Qué hace |
 | --- | --- | --- | --- |
 | 1 | Comprobaciones para construir la isla | investigar | Antes de «Crear la isla de la sesión»: un prototipo de la píldora con pywebview en Windows Home (transparente, arriba en el centro, siempre encima, sin tomar el foco, a varias escalas y pantallas), si un proceso lanzado por el mod sobrevive a la sesión, la cookie de ReHuse en `rehuse.localhost` y el JSON de la línea de estado. Con informe y una captura. |
-| 2 | Proyectos, suscripción y estética de la isla | implementar | Tras la isla del equipo: la pestaña Proyectos con los datos que manda el mod, el envoltorio de la línea de estado (con el OK del propietario para cambiar su ajuste), el atajo global y la estética elegida. |
+| 2 | La vista abierta completa de la isla | implementar | Tras la isla del equipo: las secciones Ahora, Proyectos, Uso y Ajustes con los datos que manda el mod, «Nueva sesión» y «Retomar», el envoltorio de la línea de estado (con el OK del propietario para cambiar su ajuste), el atajo global, atravesar clics, «No molestar» y la estética elegida. |
 | 3 | Actualizar la isla con el plugin, y macOS | implementar | Que la isla se ponga al día al actualizar la SF (cerrarse y volver a abrirse con la versión nueva) y probarla en un Mac. |
 | 4 | La isla en los documentos de la SF | documentar | Los textos del anexo en «Cómo funciona la Software Factory», «Cómo funciona el panel» y el arranque, al cerrarse «Crear la isla de la sesión», y su puesta al día con la isla del equipo. |
 
