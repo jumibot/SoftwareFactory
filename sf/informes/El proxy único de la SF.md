@@ -1,0 +1,303 @@
+---
+antetitulo: Software Factory · Informe de diseño · Diciembre 2026
+lema: Un solo sf_proxy para todo el equipo, // en un solo puerto.
+subtitulo: Cómo será el sf_proxy del futuro: un proceso para todas las sesiones y proyectos, que sirve los documentos, reenvía las aplicaciones y atiende a la isla y a SF desktop.
+version: Versión 1.0 · 18/12/2026
+estado: Propuesta · Tarea 555
+destino: proyecto
+herramientas: buscador lectura cabecera tablas
+menu: secciones
+tipo: Informe de diseño
+pie: Informe de la tarea «Diseñar el proxy único de la SF: un solo proxy y un solo puerto para todos los proyectos» (555). Parte del código de sf_proxy (tools/sf_proxy.py) y del mod (hooks/proxy.ts, register.tsx), del diseño con puerto único de las versiones 1.6 a 2.0 del informe «Comentar una aplicación web en marcha» y del informe «La isla dinámica de la SF». Espera la decisión del propietario de la Software Factory.
+---
+# El proxy único de la SF
+
+> **Alcance**
+> Solo para desarrollo en el equipo y su LAN: **no se diseña protección**. Primer caso: Windows Home con la aplicación en VirtualBox, en NAT; el piloto es ReHuse, con datos ficticios. La versión mínima de hoy (un sf_proxy por sesión que ya reenvía a la aplicación) es de la tarea 549; la isla y SF desktop se diseñan en sus tareas, y aquí solo cuenta lo que piden al proxy.
+
+## Resumen | Un proceso, un puerto, todos los clientes | Resumen {#resumen}
+
+Se propone **un solo sf_proxy por equipo**, en un **puerto fijo**, que no nace ni muere con las sesiones de Claude Code. Es la capa del medio de la SF: debajo, las sesiones, cada una con su mod; encima, sus clientes, que **solo hablan con las sesiones a través de él**: la isla dinámica y SF desktop en el escritorio, y las páginas en el navegador.
+
+Mira la dirección de cada petición: `127.0.0.1:<puerto>/p/<token>/` son los documentos de la SF, como hoy, y `<aplicación>.localhost:<puerto>` es cada aplicación en marcha, reenviada a su servidor de desarrollo con su HMR, sus rutas, `/api` y sus cookies. Lo que llega para Claude se apunta en un **registro en disco** que sabe de qué sesión es cada cosa, y **el mod de cada sesión pasa de padre a cliente**: se registra, manda sus datos y recoge lo suyo.
+
+![](diagramas/proxy-unico-piezas.diagrama)
+
+Ni la isla ni SF desktop se construyen hasta que exista la **versión 1** de este proxy, así que esa versión enruta también lo que piden los dos: la isla, el pulso, la suscripción, los cambios y la bandeja; SF desktop, las sesiones abiertas, sus acciones con su resultado y los avisos de cambio de la cola. Quedan **ocho preguntas abiertas**, todas con recomendación, y salen **siete tareas**, en el orden de la versión 1.
+
+## La versión 1 | Lo que la isla y SF desktop necesitan para arrancar | Versión 1 {#v1}
+
+**La versión 1 es la que deja empezar a la isla y a SF desktop**: todo lo que piden al proxy y todo lo que hoy hace el de cada sesión, en un solo proceso. Lo demás espera a que algo lo pida.
+
+::: columnas
+
+#### Entra en la versión 1
+
+- Un proceso por equipo, en un puerto fijo, con su arranque y su parada ([proceso](#proceso)).
+- El registro de sesiones, proyectos, páginas y aplicaciones, en disco.
+- El mod como cliente: se registra, manda sus datos y recoge lo suyo.
+- Los documentos, con las rutas de hoy.
+- Las aplicaciones por subdominio, con el reenvío de la versión mínima.
+- Las rutas de los clientes del equipo: estado, eventos, enviar, cambios, activar un proyecto y el uso de la suscripción, para la isla; las acciones con su resultado y el aviso de cambio de la cola, para SF desktop.
+- La transición sin romper las páginas abiertas, y la actualización en marcha.
+
+|||
+
+#### Después
+
+- Guardar la acción de un proyecto sin sesión hasta que se abra, si SF desktop lo elige (su pregunta 1); el mecanismo es el de la [pregunta 7](#p7).
+- Hablar directamente con un subagente de retoques (tarea 554).
+- Abrir el proxy a otros equipos de la LAN: `*.localhost` solo funciona en el propio equipo y pediría otros nombres.
+
+:::
+
+**Lo mínimo para que la isla arranque** son cinco cosas: el estado de todo al abrirse, los eventos con cada cambio, enviar lo que escribe el propietario a un proyecto, que cada mod mande sus datos y que llegue el uso de la suscripción. **SF desktop pide además** llevar una acción a una sesión y traer su resultado, y que la sesión avise cuando cambia su cola. Lanzar SF desktop lo hace la isla en el propio equipo, sin pasar por el proxy.
+
+## Un proceso para el equipo | Quién lo arranca, cuándo muere y dónde vive | Proceso {#proceso}
+
+**Un solo proceso atiende todas las sesiones y proyectos.** No depende de ninguna: al cerrar una, sus páginas quedan sin destinatario, pero el proxy sigue sirviendo las de las demás. Deja en la carpeta de datos de la SF del equipo un **archivo de estado** con su puerto, su versión, su número de proceso y la clave de los clientes; así lo encuentra cada mod sin lanzarlo y sabe si es de su versión.
+
+Lanzarlo desde el mod pide que **sobreviva al mod**: hoy el hijo muere con el módulo. Se hace con un lanzador que arranca el proxy desligado y acaba enseguida; que Claude Code lo permita en Windows se comprueba lo primero, en la tarea del proceso.
+
+::: preguntas 2 plegables
+
+### 1 · Si el proxy vive en su propio proceso o dentro del programa de la isla {recomendada=A} {: #p1}
+
+Se decidió que sf_proxy sería parte de la isla, en el mismo programa (519). Después, que la isla no se construye hasta que el proxy único tenga su versión 1 (539), y que la SF son tres capas, con sf_proxy en medio y la isla y SF desktop como clientes (541). Falta fijar si esa capa es un proceso aparte o va dentro del programa de la isla.
+
+Opción A
+:   Aparte: el proxy es su propio proceso, y la isla, SF desktop y los mods son sus clientes. Cambia la decisión 519.
+
+Opción B
+:   Dentro de la isla: cuando llegue, la isla carga el código del proxy en su programa, y sin ventana sigue sirviendo (528).
+
+Recomendación
+:   **A.** Un fallo o una actualización de la ventana no desconecta ninguna página, y los tres clientes hablan igual con él.
+
+### 2 · Quién arranca el proxy y cuándo se para {recomendada=A} {: #p2}
+
+Hoy cada sesión lanza su sf_proxy al abrir la primera página y lo para al cerrarse o con `/clear`. El proxy único no es de ninguna sesión. La isla arrancará con Windows (524), pero hasta que exista no hay quien lo levante solo.
+
+Opción A
+:   Lo arranca el mod que lo necesita si no responde, y cuando exista la isla, también ella al iniciar Windows. Solo se para con una orden; nunca al cerrar una sesión.
+
+Opción B
+:   Igual que A, pero se para solo tras 30 minutos sin sesiones ni páginas abiertas.
+
+Opción C
+:   Un acceso en el inicio de Windows desde ya, sin arranque desde el mod.
+
+Recomendación
+:   **A.** Siempre está cuando hace falta, sin instalar nada hasta que llegue la isla; pararlo no ahorra casi nada y obliga a reconectar.
+
+:::
+
+## Sesiones, proyectos y mensajes | El registro y cómo llega cada cosa a su sesión | Registro {#registro}
+
+**El registro es la memoria del proxy**, en disco: un reinicio no pierde nada. Guarda cada sesión viva (su id, la carpeta de su proyecto y sus datos: turno, tareas en curso, subagentes, listas para probar y foco), cada página abierta (de qué sesión es, como hoy, 515), cada aplicación (su nombre, la dirección de su servidor de desarrollo y su sesión dueña), lo pendiente de entregar, cada cambio con su estado y el último uso de la suscripción.
+
+Un **documento** es de la sesión que lo abrió, por su token. Una **aplicación** no lleva token: su dirección es fija y se guarda en marcadores, así que el proxy tiene que saber de qué sesión es ([pregunta 3](#p3)). Todo comentario va al **mod de esa sesión** y de ahí al principal, nunca a un subagente (536). La isla se entera de cada paso por sus eventos.
+
+![](diagramas/proxy-unico-mensaje.diagrama)
+
+::: preguntas 3 plegables
+
+### 3 · A qué sesión va un comentario hecho en una aplicación {recomendada=A} {: #p3}
+
+Una aplicación se abre por su dirección fija (`rehuse.localhost:<puerto>`), sin pasar por Claude, y puede haber varias sesiones abiertas en su proyecto. Los retoques de interfaz van en una tarea por sesión con su rama activa (531).
+
+Opción A
+:   A su sesión dueña: la última que la abrió o empezó una tarea de retoques en ese proyecto. Si no hay ninguna viva, el comentario espera y la página y la isla lo dicen.
+
+Opción B
+:   A todas las sesiones de su proyecto.
+
+Opción C
+:   El propietario elige la sesión en la isla cada vez.
+
+Recomendación
+:   **A.** Va a la sesión que tiene la rama activa, sin duplicar el trabajo ni pedir nada al propietario.
+
+### 4 · Cómo recibe el mod lo de su sesión {recomendada=A} {: #p4}
+
+Hoy el mod lee lo que llega de las páginas en la salida de su hijo, línea a línea. Con el proxy aparte, el mod tiene que pedírselo, y solo sabe hacer peticiones HTTP.
+
+Opción A
+:   Una espera larga: el mod pide «lo mío desde el número N» y el proxy contesta en cuanto hay algo, o a los 25 segundos vacío; el mod vuelve a pedir.
+
+Opción B
+:   Un canal de eventos abierto todo el tiempo, si el `fetch` del mod sabe leer una respuesta que no acaba.
+
+Opción C
+:   Un buzón en disco por sesión, que el mod lee en su latido.
+
+Recomendación
+:   **A.** Funciona con cualquier `fetch`, entrega al momento y, con el número, no se pierde ni se repite nada tras un corte.
+
+### 7 · Qué pasa con lo que llega para una sesión que no está {recomendada=A} {: #p7}
+
+Hoy, si la sesión se cierra, su sf_proxy muere y la página queda sin conexión. Con el proxy único la página sigue conectada aunque su sesión no esté, por ejemplo tras cerrar Claude o durante un `/reload-plugins`.
+
+Opción A
+:   Espera en el registro hasta 7 días por si la sesión vuelve (al reanudarla); la página y la isla dicen «sin sesión: se entrega al volver». Con `/clear` se borra, como hoy (515).
+
+Opción B
+:   Se rechaza: la página dice que no hay sesión.
+
+Opción C
+:   Pasa a otra sesión viva del mismo proyecto.
+
+Recomendación
+:   **A.** No se pierde nada de lo escrito y no salta a una sesión que no sabe de qué va.
+
+:::
+
+## Enrutado | Qué pide cada cliente y por dónde va | Enrutado {#enrutado}
+
+**El proxy decide por la cabecera `Host` y después por la ruta.** `127.0.0.1:<puerto>` o `localhost:<puerto>` llevan a lo de la SF; `<aplicación>.localhost:<puerto>` lleva a esa aplicación, y todo lo suyo se reenvía salvo `/__sf/`. Un subdominio desconocido da una página con las aplicaciones registradas. El nombre de una aplicación es único en el equipo; si otro proyecto repite uno, su registro se rechaza y lo dice. Cada familia de rutas tiene su prefijo, y las de los clientes del equipo (`/_equipo/`) son las mismas para la isla y para SF desktop.
+
+| Petición | Quién la envía | A quién va | Ruta y canal | Cuándo |
+| --- | --- | --- | --- | --- |
+| Servir un documento | Navegador | Proxy | `GET /p/<token>/…`, HTTP | v1 |
+| Respuestas y comentarios de un documento | Página | Sesión que la abrió | `POST /api/…`, HTTP | v1 |
+| Estado, acuses y avisos de un documento | Página | Proxy | `GET /sf/estado`, HTTP cada pocos segundos | v1 |
+| La aplicación: páginas, `/api`, cookies | Navegador | Su servidor de desarrollo | Todo bajo `<app>.localhost`, HTTP | v1 |
+| HMR de Vite | Navegador | Su servidor de desarrollo | El mismo, websocket de paso | v1 |
+| El kit y los comentarios de la aplicación | Puntero | Sesión dueña | `/__sf/kit.js` y `POST /__sf/comentario`, HTTP | v1 |
+| Estados para el puntero | Proxy | Puntero | `GET /__sf/eventos`, eventos | v1 |
+| Registrarse y despedirse | Mod | Proxy | `POST /_mod/sesion`, HTTP | v1 |
+| Abrir una página, acusar, avisar | Mod | Proxy | `/_mod/registrar`, `/_mod/acuse`, `/_mod/aviso`, HTTP, como hoy | v1 |
+| Lo de su sesión | Proxy | Mod | `GET /_mod/eventos?desde=N`, espera larga ([pregunta 4](#p4)) | v1 |
+| Datos de la sesión: turno, tareas, subagentes, foco | Mod | Clientes del equipo | `POST /_mod/datos` en cada cambio, HTTP | v1 |
+| Uso de la suscripción: 5 horas y 7 días | Envoltorio de la línea de estado | Clientes del equipo | `POST /_equipo/uso` en cada refresco, HTTP | v1 |
+| El pulso y el estado de todo al abrirse | Isla | Proxy | `GET /_equipo/estado`, HTTP | v1 |
+| Cada cambio: pulso, foco, suscripción, cambios y su estado, bandeja | Proxy | Isla | `GET /_equipo/eventos`, eventos | v1 |
+| Escribir a un proyecto o contestar la bandeja | Isla | Sesión del proyecto | `POST /_equipo/enviar`, HTTP | v1 |
+| Confirmar o reabrir un cambio | Isla | Proxy y sesión | `POST /_equipo/cambio`, HTTP | v1 |
+| Activar un proyecto | Isla | Proxy | `POST /_equipo/activar`, HTTP; traer su terminal al frente lo hace la isla | v1 |
+| Quién eres y qué versión | Mod y clientes | Proxy | `GET /sf/quien`, HTTP | v1 |
+| Parar o reiniciar | Mod y clientes | Proxy | `POST /_mod/parar`, HTTP | v1 |
+| Qué sesiones hay abiertas y de qué proyecto | SF desktop | Proxy | `GET /_equipo/estado` y sus eventos, los mismos de la isla | v1 |
+| Llevar una acción a una sesión | SF desktop | Sesión del proyecto | `POST /_equipo/accion`, entregada al mod en su espera, como lo demás | v1 |
+| El resultado de la acción | Mod | SF desktop | `POST /_mod/resultado`, y al cliente por `/_equipo/eventos` | v1 |
+| La cola de un proyecto ha cambiado | Mod | SF desktop | `POST /_mod/datos` con el aviso, y al cliente por `/_equipo/eventos`; SF desktop la vuelve a leer del disco | v1 |
+| Guardar la acción de un proyecto sin sesión hasta que se abra | SF desktop | Sesión del proyecto, al abrirse | La misma `POST /_equipo/accion`, pendiente en el registro como en la [pregunta 7](#p7) | Condicionado a la pregunta 1 de «SF desktop» |
+
+Los eventos son `text/event-stream`, de la biblioteca estándar de Python: van en un solo sentido, y lo que va al revés es una petición. El envoltorio de la línea de estado es el de la decisión 523: deja el último uso al proxy y encadena la línea de estado que ya hubiera.
+{: .nota}
+
+## El puerto fijo | Una dirección que no cambia | Puerto {#puerto}
+
+**La dirección de una aplicación es su marcador**, y sus cookies son de su origen: si el puerto cambia, se pierden los dos. Por eso el proxy usa siempre el mismo, un número fijo de la SF que se puede cambiar en la configuración del equipo. Si el puerto lo tiene otro sf_proxy, el mod lo encuentra por su archivo de estado y `/sf/quien`, y lo usa.
+
+::: preguntas 1 plegables
+
+### 5 · Qué hace el proxy si su puerto fijo está ocupado por otro programa {recomendada=A} {: #p5}
+
+Hoy cada proyecto tiene su puerto, que elige el sistema la primera vez y se repite; si está ocupado, toma otro y las páginas abiertas no reconectan. Con un solo puerto para todo, perderlo afecta a todos los proyectos.
+
+Opción A
+:   No arranca: el mod y la isla dicen qué programa lo ocupa y cómo cambiar el puerto en la configuración. Sin proxy, las páginas se leen desde el disco, sin comentarios.
+
+Opción B
+:   Toma el siguiente libre y lo anuncia en su archivo de estado; los marcadores y las sesiones de las aplicaciones de ese día no valen.
+
+Recomendación
+:   **A.** Es raro, y un puerto que cambia rompe en silencio los marcadores y las cookies; mejor decirlo una vez y fijarlo.
+
+:::
+
+## Reconexión y transición | Sin romper las páginas abiertas | Transición {#transicion}
+
+**Las páginas reconectan solas si el proxy vuelve en el mismo puerto con sus tokens**: el kit ya reintenta cada 5 segundos. Con el registro en disco y el puerto fijo, eso cubre casi todo.
+
+::: tarjetas 2 plegables
+
+### Se reinicia el proxy {color=turquesa icono=rama}
+
+Por un fallo, una actualización o un reinicio del equipo. Vuelve con el registro, en el mismo puerto; las páginas y la isla reconectan y lo pendiente se entrega.
+
+### Se recarga o se cierra una sesión {color=naranja icono=dialogo}
+
+Un `/reload-plugins` o cerrar Claude no tocan el proxy. Las páginas siguen conectadas y lo que envían espera a su sesión ([pregunta 7](#p7)).
+
+### Un /clear {color=frambuesa icono=aviso}
+
+Borra las páginas y lo pendiente de esa sesión, como hoy (515); sus tokens dejan de valer.
+
+### Se actualiza el plugin {color=verde icono=codigo}
+
+El código nuevo del proxy no entra solo en el proceso que ya corre ([pregunta 8](#p8)).
+
+:::
+
+**Del de hoy al único.** Hoy cada proyecto tiene su puerto, guardado por el mod, y las páginas y las aplicaciones abiertas apuntan a él. Al pasar al proxy único, el mod le entrega lo guardado de su sesión (tokens y últimos números) para que esas páginas sigan siendo suyas.
+
+::: preguntas 2 plegables
+
+### 6 · Qué pasa con las páginas abiertas con el sf_proxy de hoy {recomendada=A} {: #p6}
+
+Hoy cada proyecto usa su propio puerto, y las páginas abiertas, también las de la versión mínima de comentar una aplicación, solo reconectan en ese puerto. El proxy único escucha en otro.
+
+Opción A
+:   Durante 7 días el proxy único escucha también en los puertos de hoy de cada proyecto, con los tokens que le entregan los mods; después los suelta.
+
+Opción B
+:   Corte limpio: esas páginas dicen «sin conexión» y se vuelven a abrir una vez.
+
+Recomendación
+:   **A.** Nada se rompe al actualizar, y escuchar en unos puertos más es poco código que se quita después.
+
+### 8 · Cómo se actualiza el proxy que ya está en marcha {recomendada=A} {: #p8}
+
+El proxy ya no muere con las sesiones, así que al actualizar el plugin sigue corriendo con el código viejo. Las sesiones nuevas traen el mod nuevo.
+
+Opción A
+:   El mod compara su versión con la del proxy (`/sf/quien`); si es más vieja, le pide reiniciarse: guarda el registro, sale y el lanzador arranca el nuevo en el mismo puerto.
+
+Opción B
+:   Sigue el viejo hasta que el propietario lo reinicie o reinicie el equipo.
+
+Recomendación
+:   **A.** Las páginas no lo notan, porque reconectan solas, y nunca convive un mod nuevo con un proxy viejo.
+
+:::
+
+## Los clientes de escritorio | La isla y SF desktop | Clientes {#clientes}
+
+**Para la isla y SF desktop, el proxy es la única puerta a las sesiones** (541). La isla le pide el estado al abrirse, escucha sus eventos (el pulso, la suscripción, los cambios y la bandeja) y le manda lo que escribe el propietario; no guarda nada que el proxy ya tenga. SF desktop, la gestión multiproyecto, usa las mismas rutas de `/_equipo/` para saber qué sesiones hay, y además lleva acciones a cada sesión y recibe su resultado y los avisos de cambio de la cola; la cola la lee del disco, sin el proxy. Lanzar SF desktop lo hace la isla en el propio equipo.
+
+## Tareas | En el orden de la versión 1 | Tareas {#tareas}
+
+| Orden | Tarea | Tipo | Qué hace |
+| --- | --- | --- | --- |
+| 1 | El proceso del proxy único | implementar | Un proceso por equipo en el puerto fijo, el lanzador desligado (comprobar primero que sobrevive al mod en Windows), el archivo de estado, `/sf/quien`, el registro en disco, los documentos con las rutas de hoy y la parada; según las preguntas [1](#p1), [2](#p2) y [5](#p5). |
+| 2 | El mod como cliente del proxy único | implementar | Registrarse y despedirse, la espera larga con su número, mandar los datos de la sesión, abrir páginas y avisar por el proxy único, y lo pendiente de una sesión que no está; según las preguntas [4](#p4) y [7](#p7). |
+| 3 | Las aplicaciones por subdominio en el proxy único | implementar | Llevar el reenvío de la versión mínima (549) al enrutado por `Host`, con HMR, `/api` y cookies, el registro de aplicaciones con su sesión dueña y los eventos del puntero; según la [pregunta 3](#p3). |
+| 4 | Las rutas de los clientes del equipo | implementar | Estado, eventos, enviar, cambios, activar un proyecto y el uso de la suscripción, con el envoltorio de la línea de estado (523; cambiar el ajuste pide el OK del propietario), y, para SF desktop, las acciones con su resultado y el aviso de cambio de la cola, probadas con un cliente de prueba sin ventana: lo que la isla y SF desktop necesitan para arrancar. |
+| 5 | Transición y actualización del proxy | implementar | Escuchar 7 días en los puertos de hoy con los tokens entregados por los mods, y el reinicio por versión; según las preguntas [6](#p6) y [8](#p8). |
+| 6 | Probar el proxy único con dos sesiones y ReHuse | probar | Dos proyectos y dos sesiones a la vez, documentos abiertos, ReHuse por su subdominio con un retoque de punta a punta, un `/reload-plugins`, un reinicio del proxy y una actualización, sin perder páginas. |
+| 7 | Contar el proxy único en los documentos de la SF | documentar | La especificación, «Cómo funciona la SF», `crear_documentos` («Abrir el documento») y el arranque, con las tres capas y el proxy del equipo en lugar del de cada sesión. |
+
+Tras la 6, la versión 1 está lista y pueden empezar la construcción de la isla (539) y la de SF desktop (556). Ejecutar en el mod cada acción que llega es de la tarea que sale de «SF desktop».
+
+## Anexo | Decisiones tomadas | Decidido {#decidido}
+
+| Nº | Decisión | Qué fija aquí |
+| --- | --- | --- |
+| 515 | Cada sesión guarda y borra solo sus páginas de sf_proxy | Las páginas son de su sesión; `/clear` borra solo las suyas |
+| 517 | sf_proxy mete el kit de comentarios como proxy inverso de la aplicación, con un solo puerto y enrutamiento | El puerto único y el reenvío |
+| 519 | sf_proxy pasará a ser parte de la isla de escritorio | Se replantea en la [pregunta 1](#p1) |
+| 523 | La isla saca el uso de la suscripción de un envoltorio de la línea de estado | Quién manda el uso al proxy |
+| 524 | La isla arranca siempre al iniciar Windows | Uno de los arranques del proxy ([pregunta 2](#p2)) |
+| 528 | Sin ventana, la isla sigue funcionando con sf_proxy | Un fallo de la ventana no desconecta las páginas |
+| 530 | De sf_proxy de hoy se pasa directamente a la isla del equipo | El registro de sesiones y el mod como cliente |
+| 534 | Cada aplicación tiene su subdominio de localhost en el puerto único | El enrutado por `Host` |
+| 535 | Con la aplicación en VirtualBox, Vite corre en la máquina virtual | El destino del reenvío, por la red NAT |
+| 536 | Los retoques desde una aplicación en marcha pasan por el principal | Todo comentario va al mod de su sesión |
+| 537 | Comentar una aplicación en marcha empieza con el sf_proxy de hoy y cambios mínimos | Este diseño es el del futuro |
+| 538 | La primera versión de la isla es la isla del equipo | Un solo cliente isla para todas las sesiones |
+| 539 | La isla se construye cuando el proxy único tenga su primera versión | El contenido de la versión 1 |
+| 540 | La isla da el pulso y lanza la SF multiproyecto, una aplicación de escritorio aparte | SF desktop, otro cliente, después |
+| 541 | Las piezas de la SF: Claude Code, sf_proxy, la isla y SF desktop | Las tres capas; los clientes, solo por el proxy |
+| 542 | La isla enseña el uso de la suscripción desde la primera versión | La ruta del uso, en la versión 1 |

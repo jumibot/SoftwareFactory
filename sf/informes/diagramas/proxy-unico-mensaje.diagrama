@@ -1,0 +1,50 @@
+tipo: secuencia
+titulo: Un comentario, de la aplicación al chat y a la isla
+descripcion: La sesión se registra y manda sus datos; el proxy entrega a la sesión dueña lo de su aplicación y avisa a la página y a la isla de cada estado.
+pie: SF · PROXY ÚNICO | UN MENSAJE
+objetivo: Que el propietario vea cómo llega un comentario de una aplicación a la sesión que la lleva y cómo se enteran la página y la isla de cada estado.
+concepto: El mod de la sesión se registra, manda sus datos y deja una espera abierta. El proxy apunta el comentario para la sesión dueña de la aplicación, se lo entrega y lo cuenta a la isla. El mod lo pone en el chat del principal y acusa; cuando Claude lo da por hecho, el estado vuelve a la página y a la isla.
+puntos-clave:
+  La sesión se registra y manda sus datos. | mod
+  El comentario va a la sesión dueña. | prx
+  Siempre al principal, por el mod. | cla
+  La isla se entera de cada estado por eventos. | isla
+  Los estados vuelven a la página. | pun
+modulos-clave: pun, isla, prx, mod, cla
+interconexiones-clave:
+  pun > prx
+  prx > mod
+  mod > cla
+glosario:
+  puntero | lo mínimo del kit dentro de la aplicación
+  isla | la de todo el equipo: un cliente más del proxy
+  espera | la petición que el mod deja abierta para recibir lo suyo
+  acuse | dónde quedó el mensaje
+  sesión dueña | la que lleva la aplicación ahora
+  principal | el agente de la sesión que recibe todo comentario
+foco: prx
+actores:
+  pun: Puntero
+  isla: Isla
+  prx: sf_proxy único
+  mod: Mod de la sesión
+  cla: Claude
+mensajes:
+  mod > prx: SE REGISTRA | estado=Viva
+  mod > prx: DATOS
+  prx > isla: PULSO
+  pun > prx: COMENTARIO | estado=Enviado
+  prx > isla: CAMBIO NUEVO
+  prx > mod: ENTREGA
+  mod > cla: MENSAJE TUYO
+  mod > prx: ACUSE | estado=Entregado
+  cla > mod: RESUELTO
+  mod > prx: AVISO | estado=Resuelto
+  prx > pun: RESUELTO | verde
+  prx > isla: RESUELTO | verde
+fichas:
+  pun: Lo mínimo del kit dentro de la aplicación; manda el comentario con su sitio y recibe su estado por eventos.
+  isla: Cuando exista, un cliente más: pide el estado al abrir y escucha los eventos; lo que escribe el propietario va por una petición.
+  prx: Sabe de qué sesión es cada aplicación y cada página; guarda lo pendiente si la sesión no está.
+  mod: Se registra al empezar la sesión, manda turno, tareas, subagentes y foco en cada cambio, y deja una espera abierta para lo suyo.
+  cla: El principal: lo hace o lo encarga a un subagente, y lo da por hecho con la herramienta del mod.
