@@ -1,0 +1,3 @@
+# Los esquemas de red tienen varias vistas, de la técnica a la lógica
+
+Un esquema de red se puede dibujar en varias vistas, desde la más fiel técnicamente (cada máquina virtual o contenedor dentro de su máquina real, la NAT como lo que es) hasta la más lógica (una máquina virtual o un contenedor como un nodo más, fuera de su máquina; una tarjeta NAT como un router, que no existe físicamente pero sí funcionalmente; las redes como nubes o segmentos). Quien pide el esquema elige la vista según para qué sirve. Porque cada lector necesita un nivel de detalle distinto, y la vista lógica explica mejor cómo circula el tráfico. Tarea 550.
