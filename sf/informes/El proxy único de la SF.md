@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Un solo sf_proxy para todo el equipo, // en un solo puerto.
 subtitulo: Cómo será el sf_proxy del futuro: un proceso para todas las sesiones y proyectos, que sirve los documentos, reenvía las aplicaciones y atiende a la isla y a SF desktop.
-version: Versión 1.4 · 18/12/2026
+version: Versión 1.5 · 18/12/2026
 estado: Decidido · Tarea 555
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
@@ -23,7 +23,7 @@ Mira la dirección de cada petición: `127.0.0.1:<puerto>/p/<token>/` son los do
 
 ![](diagramas/proxy-unico-piezas.diagrama)
 
-Ni la isla ni SF desktop se construyen hasta que exista la **versión 1** de este proxy, así que esa versión enruta también lo que piden los dos: la isla, el pulso, la suscripción, los cambios y la bandeja; SF desktop, las sesiones abiertas, sus acciones con su resultado y los avisos de cambio de la cola. **No queda ninguna pregunta abierta**: el propietario contestó las ocho. Salen **siete tareas**, en el orden de la versión 1.
+Ni la isla ni SF desktop se construyen hasta que exista la **versión 1** de este proxy, así que esa versión enruta también lo que piden los dos: la isla, el pulso, la suscripción, los cambios y la bandeja; SF desktop, las sesiones abiertas, sus acciones con su resultado y los avisos de cambio de la cola. **No queda ninguna pregunta abierta**: el propietario contestó las ocho. La [planificación](#tareas) ordena **ocho tareas** hasta la versión 1, con lo que se comprueba primero.
 
 ## La versión 1 | Lo que la isla y SF desktop necesitan para arrancar | Versión 1 {#v1}
 
@@ -421,19 +421,30 @@ Desde ese momento manda sus datos en cada cambio y recibe lo de su proyecto. **A
 
 **Para la isla y SF desktop, el proxy es la única puerta a las sesiones** (541). Al abrirse, la isla le pide el estado, escucha sus eventos (el pulso, la suscripción, los cambios y la bandeja) y le manda lo que escribe el propietario; no guarda nada que el proxy ya tenga. SF desktop, la gestión multiproyecto, usa las mismas rutas de `/_equipo/` para saber qué proyectos tienen sesión, y además lleva acciones a cada sesión y recibe su resultado y los avisos de cambio de la cola; la cola la lee del disco, sin el proxy. Lanzar SF desktop lo hace la isla en el propio equipo.
 
-## Tareas | En el orden de la versión 1 | Tareas {#tareas}
+## Planificación | Las tareas hasta la versión 1, y lo que arranca después | Planificación {#tareas}
 
-| Orden | Tarea | Tipo | Qué hace |
-| --- | --- | --- | --- |
-| 1 | El proceso del proxy único | implementar | Un proceso por equipo en el puerto fijo, el lanzador desligado (comprobar primero que sobrevive al mod en Windows), el archivo de estado, `/sf/quien`, el registro por proyecto en disco, los documentos con las rutas de hoy, la parada por orden y el aviso si el puerto está ocupado. |
-| 2 | El mod como cliente del proxy único | implementar | Al abrir la sesión, buscar o arrancar el proxy, registrarse en su proyecto (una sesión nueva sustituye a la anterior) y abrir la espera larga numerada; mandar los datos de la sesión, abrir páginas y avisar por el proxy único, y darse de baja al acabar. El rechazo sin sesión viva y el botón en rojo en las páginas. |
-| 3 | Las aplicaciones por subdominio en el proxy único | implementar | Llevar el reenvío de la versión mínima (549) al enrutado por `Host`, con HMR, `/api` y cookies, el registro de cada aplicación en su proyecto y los eventos del puntero. |
-| 4 | Las rutas de los clientes del equipo | implementar | Estado, eventos, enviar, cambios, activar un proyecto y el uso de la suscripción, con el envoltorio de la línea de estado (523; cambiar el ajuste pide el OK del propietario), y, para SF desktop, las acciones con su resultado y el aviso de cambio de la cola, probadas con un cliente de prueba sin ventana: lo que la isla y SF desktop necesitan para arrancar. |
-| 5 | Paso al proxy único y actualización en marcha | implementar | Dejar de lanzar el sf_proxy de cada sesión, con corte limpio (las páginas abiertas dicen «sin conexión» y se reabren una vez), y el reinicio del proxy cuando su versión es más vieja que la del mod. |
-| 6 | Probar el proxy único con dos sesiones y ReHuse | probar | Dos proyectos y dos sesiones a la vez, documentos abiertos, ReHuse por su subdominio con un retoque de punta a punta, un `/reload-plugins`, una sesión cerrada sin darse de baja (botón en rojo y vuelta a la normalidad al abrir otra), un proxy caído, un registro dañado y una actualización, sin que el usuario repare nada. |
-| 7 | Contar el proxy único en los documentos de la SF | documentar | La especificación, «Cómo funciona la SF», `crear_documentos` («Abrir el documento») y el arranque, con las tres capas y el proxy del equipo en lugar del de cada sesión. |
+**El camino es corto y tiene dos tramos en paralelo.** Primero se comprueba lo que condiciona todo; después, el proceso del proxy; tras él, el mod y las aplicaciones a la vez; tras el mod, las rutas de los clientes y el paso al proxy único a la vez. La prueba con dos sesiones y ReHuse cierra la versión 1: ese es el **hito**, y desde él arrancan la isla (539) y SF desktop (548), sin esperarse una a otra.
 
-Tras la 6, la versión 1 está lista y pueden empezar la construcción de la isla (539) y la de SF desktop (556). Ejecutar en el mod cada acción que llega es de la tarea que sale de «SF desktop».
+> [!aviso]
+> **Lo primero, porque condiciona todo:** comprobar que en Windows un proceso lanzado desde el mod sigue vivo cuando el mod muere (un `/reload-plugins`, cerrar la sesión). Si no sobrevive, el proxy no puede arrancarlo el mod y hay que buscar otro arranque antes de seguir.
+
+![](diagramas/proxy-unico-plan.diagrama)
+
+| Orden | Tarea | Tipo y tamaño | Depende de | Entrega | Cómo se prueba |
+| --- | --- | --- | --- | --- | --- |
+| 0 | Comprobar que el proceso lanzado desde el mod sobrevive al mod | investigar · pequeña | Nada | Cómo arrancar el proxy desligado en Windows, o por qué no se puede | Lanzarlo desde un mod de prueba, recargar el mod y cerrar la sesión: el proceso sigue |
+| Antes | La versión mínima de comentar una aplicación (549) | implementar | Su propia tarea | El reenvío a la aplicación, con HMR, `/api` y cookies, sobre el sf_proxy de cada sesión | La suya, con ReHuse |
+| 1 | El proceso del proxy único | implementar · grande | 0 | Puerto fijo, lanzador desligado, archivo de estado, `/sf/quien`, registro por proyecto en disco, documentos con las rutas de hoy, parada por orden y aviso si el puerto está ocupado | Pruebas del servidor: arrancar, servir un documento, reiniciar sin perder el registro, puerto ocupado |
+| 2 | El mod como cliente del proxy único | implementar · mediana | 1 | Conectarse al abrir la sesión, espera larga numerada, datos de la sesión, abrir páginas y avisar, baja al acabar, rechazo sin sesión y botón en rojo | Dos sesiones de prueba: registro, sustitución, `/reload-plugins` sin perder mensajes, botón en rojo al cerrar |
+| 3 | Las aplicaciones por subdominio | implementar · mediana | 1 y la versión mínima | El reenvío de la versión mínima, enrutado por `Host`, con cada aplicación en su proyecto y los eventos del puntero | Un Vite de prueba por su subdominio: HMR, una ruta de la SPA recargada, `/api` y una cookie |
+| 4 | Las rutas de los clientes del equipo | implementar · mediana | 2 | Estado, eventos, enviar, cambios, activar, suscripción, acciones con su resultado y aviso de cambio de la cola | Un cliente de prueba sin ventana que hace de isla y de SF desktop |
+| 5 | Paso al proxy único y actualización en marcha | implementar · pequeña | 2 | Fin del sf_proxy de cada sesión, con corte limpio, y reinicio por versión | Actualizar el plugin con páginas abiertas: dicen «sin conexión» y se reabren; un proxy viejo se reinicia solo |
+| 6 | Probar el proxy único con dos sesiones y ReHuse | probar · mediana | 3, 4 y 5 | La versión 1 lista: **el hito** | Dos proyectos a la vez, ReHuse con un retoque de punta a punta y cada fallo de [la tabla](#fallos), sin que el usuario repare nada |
+| 7 | Contar el proxy único en los documentos de la SF | documentar · pequeña | 6 | La especificación, «Cómo funciona la SF», `crear_documentos` y el arranque, con las tres capas | Revisión del propietario |
+| Después | Construir la isla | implementar | 6 (539) | La de su tarea | La de su tarea |
+| Después | Construir SF desktop | implementar | 6, sin esperar a la isla (548) | La de su tarea | La de su tarea |
+
+Ejecutar en el mod cada acción que llega de SF desktop es de la tarea que sale de su informe.
 
 ## Anexo | Decisiones tomadas | Decidido {#decidido}
 

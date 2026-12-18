@@ -1,0 +1,73 @@
+tipo: proceso
+titulo: La planificación del proxy único
+descripcion: Qué va primero, qué va en paralelo y qué arranca cuando la versión 1 está lista.
+pie: SF · PROXY ÚNICO | PLANIFICACIÓN
+objetivo: Que el propietario vea el orden de las tareas, qué va en paralelo y qué en serie, y que tras la versión 1 arrancan la isla y SF desktop.
+concepto: Primero se comprueba el proceso desligado y se termina la versión mínima de la 549. Después, el proceso del proxy; tras él, en paralelo, el mod y las aplicaciones; tras el mod, en paralelo, las rutas de los clientes y el paso al proxy único. La prueba cierra la versión 1, y arrancan la documentación, la isla y SF desktop.
+puntos-clave:
+  La comprobación va primero. | comp
+  La versión mínima alimenta las aplicaciones. | min > apps
+  Dos tramos en paralelo. | proc > apps
+  La prueba cierra la versión 1. | prueba
+  Tras la versión 1 arrancan la isla y SF desktop. | prueba > isla
+modulos-clave: antes, v1, despues, comp, min, proc, mod, apps, rutas, paso, prueba, isla, desk
+interconexiones-clave:
+  comp > proc
+  min > apps
+  proc > mod
+  proc > apps
+  mod > rutas
+  mod > paso
+  prueba > isla
+  prueba > desk
+actores: ninguno
+glosario:
+  proceso desligado | el proxy que sigue vivo cuando el mod muere
+  versión mínima | el sf_proxy de cada sesión que ya reenvía a la aplicación
+  versión 1 | lo que la isla y SF desktop necesitan para arrancar
+  hito | el punto en que la versión 1 está lista
+  cliente | la isla, SF desktop o un mod
+foco: prueba
+opciones: completo
+nodos:
+  comp: Comprobar el proceso desligado | pequeña
+  min: Terminar la versión mínima | en marcha
+  proc: Montar el proceso del proxy | grande
+  mod: Conectar el mod como cliente | mediana
+  apps: Enrutar las aplicaciones | mediana
+  rutas: Abrir las rutas de los clientes | mediana
+  paso: Pasar al proxy único | pequeña
+  prueba: Probar la versión 1 | mediana
+  doc: Contarlo en los documentos | pequeña · acaba aquí
+  isla: Construir la isla | sigue en su tarea | previsto
+  desk: Construir SF desktop | sigue en su tarea | previsto
+zonas:
+  antes: ANTES | comp, min | lo que condiciona o se reutiliza
+  v1: VERSIÓN 1 | proc, mod, apps, rutas, paso, prueba | el proxy único
+  despues: TRAS LA VERSIÓN 1 | doc, isla, desk | lo que arranca con el hito
+flechas:
+  inicio > comp
+  comp > proc | flujo
+  min > apps: REENVÍO
+  proc > mod | flujo
+  proc > apps
+  mod > rutas | flujo
+  mod > paso
+  rutas > prueba | flujo
+  paso > prueba
+  apps > prueba
+  prueba > doc
+  prueba > isla | flujo
+  prueba > desk
+fichas:
+  comp: Si un proceso lanzado desde el mod no sobrevive al mod en Windows, cambia cómo se arranca el proxy.
+  min: El sf_proxy de cada sesión que ya reenvía a la aplicación; su reenvío se lleva al proxy único.
+  proc: Puerto fijo, lanzador, archivo de estado, registro por proyecto, documentos y parada.
+  mod: Conectarse al abrir la sesión, espera larga, datos, baja y botón en rojo sin sesión.
+  apps: Enrutado por Host, HMR, /api, cookies y eventos del puntero.
+  rutas: Estado, eventos, enviar, cambios, activar, suscripción, acciones y aviso de cola.
+  paso: Corte limpio desde el proxy de hoy y reinicio por versión.
+  prueba: Dos sesiones, ReHuse y los fallos de la tabla; al pasar, la versión 1 está lista.
+  doc: Especificación, «Cómo funciona la SF», crear_documentos y arranque.
+  isla: Arranca con la versión 1 (539).
+  desk: Arranca con la versión 1, sin esperar a la isla (548).
