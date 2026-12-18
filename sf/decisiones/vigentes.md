@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 558 | 2026-12-18 | [Los esquemas de red llevan iconos de correo y de terminal](558-2026-12-18-los-esquemas-de-red-llevan-iconos-de-correo-y-de-terminal.md) |
 | 557 | 2026-12-18 | [SF desktop funciona en Windows, macOS y Linux](557-2026-12-18-sf-desktop-funciona-en-windows-macos-y-linux.md) |
 | 556 | 2026-12-18 | [El mod actualiza el proxy en marcha si su versión es más vieja](556-2026-12-18-el-mod-actualiza-el-proxy-en-marcha-si-su-version-es-mas-vieja.md) |
 | 555 | 2026-12-18 | [Del sf_proxy de hoy al proxy único, con corte limpio](555-2026-12-18-del-sf-proxy-de-hoy-al-proxy-unico-con-corte-limpio.md) |
