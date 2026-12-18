@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Señalas un elemento de tu aplicación y escribes qué cambiar; // Claude lo cambia y la pantalla se pone al día sola, sin recargar.
 subtitulo: Cómo puede sf_proxy envolver el frontal React de un proyecto en desarrollo, en la misma máquina, para comentarlo como un documento y ver el cambio al momento.
-version: Versión 1.9 · 18/12/2026
+version: Versión 2.0 · 18/12/2026
 estado: Propuesta · Tarea 549
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
@@ -23,7 +23,7 @@ Lo nuevo es el **modo aplicación** de sf_proxy (reenviar en vez de servir un ar
 
 Para el caso del propietario, con la aplicación en VirtualBox, la propuesta concreta está en [Recomendación para el caso de VirtualBox](#recomendacion-virtualbox). La isla se diseña en su tarea, «Diseñar la isla dinámica de la SF» (551); aquí, lo que toca a comentar ([La isla de escritorio](#isla)).
 
-Hay **diez preguntas decididas** (el proxy inverso con un solo puerto; la isla como aplicación de escritorio y canal con Claude; el componente sacado del árbol de React; una tarea de retoques de interfaz por sesión; siempre un subagente; la SF lanza el servidor de desarrollo; de sf_proxy directamente a la isla del equipo; un subdominio por aplicación; Vite en la máquina virtual sobre el código de Windows; y todo retoque pasa por el principal), **seis pasan a la tarea de la isla** y **no queda ninguna abierta**. Salen **siete tareas**, más una aparte para llevar la isla a los documentos de la SF y la ya creada 554 para valorar la comunicación directa con el subagente.
+Salen **siete tareas**, más una aparte para llevar la isla a los documentos de la SF y la ya creada 554 para valorar la comunicación directa con el subagente; las preguntas de la isla pasan a su tarea (551).
 
 **El servidor de desarrollo es solo el del frontal.** El back-end no cambia: las llamadas de la web a `/api` pasan tal cual por sf_proxy y por Vite hasta la API que ya corre en la máquina virtual, con su base de datos y su nginx.
 
