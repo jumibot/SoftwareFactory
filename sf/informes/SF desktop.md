@@ -2,13 +2,13 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Todos tus proyectos en una ventana; // cada acción, en la sesión de su proyecto.
 subtitulo: El planteamiento de SF desktop, la gestión multiproyecto de la SF fuera de las sesiones.
-version: Versión 1.2 · 18/12/2026
-estado: Propuesta · Tarea 556
+version: Versión 1.3 · 18/12/2026
+estado: Decidido · Tarea 556
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
 menu: secciones
 tipo: Informe de diseño
-pie: Informe de la tarea «Diseñar SF desktop: la aplicación de escritorio que lleva la SF multiproyecto fuera de las sesiones» (556). Parte de las decisiones sobre la isla, el proxy único y las capas de la SF, del informe «La isla dinámica de la SF» y del panel de hoy (hooks del mod y «Cómo funciona el panel»). Recoge las respuestas del propietario de la Software Factory; espera su decisión en la pregunta abierta.
+pie: Informe de la tarea «Diseñar SF desktop: la aplicación de escritorio que lleva la SF multiproyecto fuera de las sesiones» (556). Parte de las decisiones sobre la isla, el proxy único y las capas de la SF, del informe «La isla dinámica de la SF» y del panel de hoy (hooks del mod y «Cómo funciona el panel»). Recoge las respuestas del propietario de la Software Factory.
 ---
 # SF desktop
 
@@ -74,7 +74,7 @@ pywebview dibuja la ventana con el navegador del sistema. **La interfaz y el có
 
 | | Windows | macOS | Linux |
 | --- | --- | --- | --- |
-| La ventana | WebView2, que trae Windows 11 | WKWebView, con PyObjC | WebKit2GTK 2.22 o posterior, o Qt ([pregunta 7](#p7)) |
+| La ventana | WebView2, que trae Windows 11 | WKWebView, con PyObjC | WebKit2GTK 2.22 o posterior; Qt si GTK no está instalado |
 | Lo que se instala | pywebview, con pip | pywebview y PyObjC, con pip | pywebview con pip, y los paquetes de GTK del sistema |
 | Python | El que ya usa el mod: `python` o `py` | `python3`, como el mod | `python3`, como el mod |
 | El acceso | En el menú Inicio | Una aplicación mínima en Aplicaciones | Un lanzador `.desktop` en el menú de aplicaciones |
@@ -92,23 +92,6 @@ Lo demás es **igual en los tres**:
 - **Traer la ventana al frente** puede no funcionar en Linux con Wayland, que no deja a una aplicación tomar el foco: la ventana avisa en su icono.
 - **La primera versión de la isla se prueba en Windows** y deja fuera macOS. Donde no haya isla, SF desktop se abre desde su acceso.
 - **Probarla en macOS y Linux** pide un equipo de cada uno, o una máquina virtual para Linux.
-
-::: preguntas 1
-
-### 7 · Con qué dibuja la ventana en Linux {recomendada=A} {: #p7}
-
-En Linux, pywebview no elige solo: hay que decirle si dibuja la ventana con GTK o con Qt. En Windows y macOS no hay que elegir. Hoy la SF no tiene ninguna ventana propia en Linux.
-
-Opción A
-:   GTK, y Qt si GTK no está instalado.
-
-Opción B
-:   Solo Qt, instalado con pip: no pide paquetes del sistema, pero añade unos cientos de MB.
-
-Recomendación
-:   **A.** GTK y su WebKit vienen en la mayoría de los escritorios de Linux, y es lo más ligero; Qt cubre los que no lo traen.
-
-:::
 
 ## Cuándo se construye | Detrás del proxy único | Construcción {#construccion}
 
@@ -155,8 +138,9 @@ Las pantallas, los estados y los textos de SF desktop, a partir de las funcional
 | 547 | Con SF desktop, el panel deja la gestión | [El panel de cada sesión](#panel) |
 | 548 | SF desktop se construye tras el proxy único, sin esperar a la isla | [Cuándo se construye](#construccion) |
 | 557 | SF desktop funciona en Windows, macOS y Linux | [La tecnología](#tecnologia), en los tres sistemas |
+| 566 | En Linux, SF desktop dibuja su ventana con GTK, y con Qt si falta GTK | La ventana en Linux, en [En cada sistema](#sistemas) |
 
-Queda **una pregunta abierta**, la de [Linux](#p7); salen **cinco tareas** y dos separaciones.
+No queda **ninguna pregunta abierta**; salen **cinco tareas** y dos separaciones.
 
 ::: preguntas 2 plegables
 
@@ -258,5 +242,22 @@ Recomendación
 
 Decisión
 :   **A** (decisión 548).
+
+
+### 7 · Con qué dibuja la ventana en Linux {recomendada=A estado=decidida elegida=A} {: #p7}
+
+En Linux, pywebview no elige solo: hay que decirle si dibuja la ventana con GTK o con Qt. En Windows y macOS no hay que elegir. Hoy la SF no tiene ninguna ventana propia en Linux.
+
+Opción A
+:   GTK, y Qt si GTK no está instalado.
+
+Opción B
+:   Solo Qt, instalado con pip: no pide paquetes del sistema, pero añade unos cientos de MB.
+
+Recomendación
+:   **A.** GTK y su WebKit vienen en la mayoría de los escritorios de Linux, y es lo más ligero; Qt cubre los que no lo traen.
+
+Decisión
+:   **A**: GTK, y Qt si GTK no está instalado (decisión 566).
 
 :::
