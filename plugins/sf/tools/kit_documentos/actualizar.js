@@ -4,7 +4,8 @@
  *     secciones por su id y su huella (el HTML de cada <details class="seccion">, sin su estado abierto). Se sustituyen
  *     solo las que cambiaron, sin recargar, conservando la posición de lectura, las secciones abiertas y lo elegido sin
  *     enviar; cada pieza del kit se reinicializa sobre la sección nueva (window.sfAlActualizar, ver abajo).
- *   · «recargar» llega cuando Claude vuelve a abrir la página (token nuevo): se recarga entera en la dirección nueva.
+ *   · «recargar» llega cuando Claude vuelve a abrir la página (token nuevo): se recarga entera en la dirección nueva. Antes de
+ *     cualquier recarga se vuelve a preguntar, porque la dirección pudo cambiar tras la última consulta (tarea 566).
  * Si hay una sección nueva o quitada, cambia la portada o el menú, una pieza no puede reinicializarse o algo falla, se
  * recarga la página entera guardando el sitio donde se leía (sección, desplazamiento y secciones abiertas).
  * Si el propietario envió un comentario hace poco (comentarios.js), se aplica solo: la regeneración es la respuesta; si no,
@@ -46,7 +47,7 @@
   window.addEventListener('beforeprint', () => document.querySelectorAll('.sf-aura').forEach(e => e.remove()));
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
-  const VERSION = '1.3.0', CADA = 4000, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
+  const VERSION = '1.4.0', CADA = 4000, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
   const CLAVE_POS = 'sf-posicion:' + SF.ruta, CLAVE_REC = 'sf-recargada:' + SF.ruta, CLAVE_COM = 'sf-comentario-enviado:' + SF.ruta;
   // Lo que no se puede reinicializar sin más (scripts propios, lector de libros, escenas, lienzos): recarga entera.
   const SIN_REINICIO = 'script, .lector, .escena, canvas, iframe, video';
@@ -256,7 +257,20 @@
     const el = document.getElementById(a.id);
     if (el) window.scrollBy({ top: el.getBoundingClientRect().top - a.top, behavior: 'auto' });
   }
-  function recargarEntera(url) {
+  // La dirección de esta pestaña deja de valer en cuanto Claude vuelve a abrir la página, aunque la última consulta aún no lo
+  // supiera: se pregunta a sf_proxy justo antes de recargar y se va a la dirección que diga. Sin conexión o sin token que valga no
+  // se recarga (la pestaña acabaría en un error): se queda como está, lo dice y deja la marca «Versión nueva».
+  async function recargarEntera() {
+    let url = '';
+    try {
+      const r = await preguntar();
+      if (r.status === 401) { clearTimeout(temporizador); emitir(false, 'token'); aviso('Esta página ya no está conectada: ábrela de nuevo desde Claude.', 6000); return; }
+      if (!r.ok) throw new Error('estado ' + r.status);
+      url = (await r.json()).recargar || '';
+    } catch (_) {
+      emitir(false); lugarDeLaMarca().hidden = false;
+      aviso('Sin conexión con la sesión de Claude: la página se pondrá al día al reconectar.', 6000); return;
+    }
     const a = ancla();
     try {
       sessionStorage.setItem(CLAVE_POS, JSON.stringify({ ancla: a, abiertas: [...document.querySelectorAll('details[id]')].filter(d => d.open).map(d => d.id), t: Date.now() }));
@@ -489,16 +503,16 @@
     if (enCurso) return;
     enCurso = true;
     try {
-      if (pendiente === 'recargar' && urlRecarga) { recargarEntera(urlRecarga); return; }
+      if (pendiente === 'recargar') { await recargarEntera(); return; }
       const doc = await bajar();
       const plan = planear(doc);
       if (plan.modo === 'nada') { firmas = firmasDe(doc); if (marca) marca.hidden = true; pendiente = null; return; }
-      if (plan.modo === 'entera') { recargarEntera(); return; }
+      if (plan.modo === 'entera') { await recargarEntera(); return; }
       aplicarSecciones(plan, cambios(doc));
       if (marca) marca.hidden = true;
       pendiente = null;
     } catch (_) {
-      if (!porAviso) recargarEntera();
+      if (!porAviso) await recargarEntera();
     } finally { enCurso = false; }
   }
   // Una versión nueva en el servidor: se aplica sola si acaba de enviarse un comentario y no hay nada a medias; si no, se ofrece.
@@ -520,11 +534,12 @@
     conectada = c;
     document.dispatchEvent(new CustomEvent('sf-conexion', { detail: { conectada: c, motivo: motivo || '' } }));
   }
+  const preguntar = () => fetch(SF.estado || '/sf/estado', { headers: { 'X-SF-Token': SF.token }, cache: 'no-store' });
   async function consultar() {
     clearTimeout(temporizador);
     let espera = CADA;
     try {
-      const r = await fetch(SF.estado || '/sf/estado', { headers: { 'X-SF-Token': SF.token }, cache: 'no-store' });
+      const r = await preguntar();
       if (r.status === 401) { emitir(false, 'token'); return; }
       const e = r.ok ? await r.json() : {};
       emitir(true);

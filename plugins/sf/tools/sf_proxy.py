@@ -1,5 +1,9 @@
 """sf_proxy: el servidor local de una sesión de Claude con la SF (tarea 475, decisiones 416 y 417).
 
+Una aplicación web en marcha también pasa por aquí, pero solo para anotarla (tareas 557 y 566): verla y comentarla con el
+kit, no para usarla entera. Por eso conserva dos límites, a propósito: los envíos de la aplicación llegan hasta 64 KB
+(MAX_CUERPO; más, 413) y sus respuestas se pasan enteras, sin eventos en directo (SSE). Para eso, su propia dirección.
+
 Sirve las páginas interactivas que genera la SF y atiende sus peticiones, solo en 127.0.0.1. Lo lanza el mod de la
 SF (hooks/proxy.ts) con $.process.spawn, como hijo de una sola sesión: muere con ella. Python estándar, 3.9 o
 posterior:
@@ -55,8 +59,8 @@ Rutas:
                                aplicación no lleva «version»: la pone al día su servidor de desarrollo.
   GET  /__sf/kit.js            con una aplicación registrada: window.SF (token, pagina, ruta, aplicacion, api, acuses,
                                estado, ultimo), comentarios.js y el kit de aplicación (kit_aplicacion/kit.js).
-  *    lo demás                con una aplicación registrada, se reenvía a ella (cuerpo hasta MAX_CUERPO, respuesta
-                               entera): con su Host, Location de vuelta a sf_proxy, el HTML pedido sin comprimir y con
+  *    lo demás                con una aplicación registrada, se reenvía a ella (cuerpo hasta MAX_CUERPO, 64 KB, y respuesta
+                               entera, sin eventos en directo: es para anotarla): con su Host, Location de vuelta a sf_proxy, Vary sin Origin, el HTML pedido sin comprimir y con
                                <script src="/__sf/kit.js"> al principio de <head>, y el websocket (Upgrade) por un túnel
                                que copia los bytes en los dos sentidos. Son de sf_proxy, y no de la aplicación, /p/, /sf/,
                                /_mod/, /__sf/ y /api/ con X-SF-Token.
@@ -499,6 +503,12 @@ def location_propia(valor: str, destino: str, origen: str) -> str:
     return origen + (p.path or '/') + (f'?{p.query}' if p.query else '') + (f'#{p.fragment}' if p.fragment else '')
 
 
+def vary_propio(valor: str) -> str:
+    """El Vary de la aplicación sin Origin: aquí todo va a un solo origen, el de sf_proxy. Con él, el navegador no le daría al
+    kit, de su caché, el módulo que ejecutó (Vite lo pone), y sin ese módulo no se sabe la línea de una pista (tarea 566)."""
+    return ', '.join(x.strip() for x in valor.split(',') if x.strip() and x.strip().lower() != 'origin')
+
+
 def con_kit_aplicacion(cuerpo: bytes, tipo: str) -> bytes:
     """El HTML de la aplicación con <script src="/__sf/kit.js"> al principio de <head>: síncrono, así window.SF ya
     está antes que los módulos de la aplicación. Si ya lo lleva o no se puede leer, tal cual."""
@@ -774,6 +784,10 @@ class Atender(http.server.BaseHTTPRequestHandler):
         for k, v in cabeceras:
             if k.lower() in SALTO or (k.lower() == 'content-length' and not sin_cuerpo):
                 continue
+            if k.lower() == 'vary':
+                v = vary_propio(v)
+                if not v:
+                    continue
             self.send_header(k, location_propia(v, destino, self.server.origen) if k.lower() == 'location' else v)
         if not sin_cuerpo:
             self.send_header('Content-Length', str(len(datos)))

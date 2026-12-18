@@ -118,6 +118,42 @@ class PonerseAlDia(Navegador):
         self.assertTrue(p.evaluate('window.sinRecargar === true'))          # sin recargar
         self.assertEqual(p.locator('details.seccion.sf-seccion-cambiada').count(), 1)   # y con un destello en lo que cambió
 
+    def test_actualizar_justo_cuando_claude_vuelve_a_abrirla_acaba_en_la_direccion_nueva(self):
+        """Tarea 566: entre dos consultas, la pestaña aún no sabe que su dirección ha cambiado."""
+        p, vieja = self.abrir()
+        p.wait_for_function('window.sfActualizar && window.sfActualizar.conectada === true')
+        self.cambiar('Contexto nuevo, ya cambiado.')
+        p.wait_for_selector('.sf-toast-pregunta', state='visible', timeout=12000)
+        nueva, reutilizada = self.srv.estado.registrar(self.html, self.raiz, 'Un informe · Informe', 'informe.html')
+        self.assertTrue(reutilizada)
+        p.locator('.sf-toast-si').click()
+        p.wait_for_function('t => window.SF && window.SF.token === t', arg=nueva.token, timeout=8000)
+        p.wait_for_function('window.sfActualizar && window.sfActualizar.conectada === true', timeout=8000)
+        self.assertIn('Contexto nuevo', p.locator('#p7 .tarjeta-cuerpo').text_content())
+        self.assertIsNone(self.srv.estado.anterior(vieja.token))   # y el token viejo deja de valer
+
+    def test_reabierta_dos_veces_seguidas_va_a_la_ultima_direccion(self):
+        p, vieja = self.abrir()
+        p.wait_for_function('window.sfActualizar && window.sfActualizar.conectada === true')
+        registrar = lambda: self.srv.estado.registrar(self.html, self.raiz, 'Un informe · Informe', 'informe.html')[0]
+        registrar()
+        p.wait_for_selector('.sf-toast-pregunta', state='visible', timeout=12000)   # ya conoce la primera dirección nueva
+        ultima = registrar()
+        p.locator('.sf-toast-si').click()
+        p.wait_for_function('t => window.SF && window.SF.token === t', arg=ultima.token, timeout=8000)
+
+    def test_si_su_token_ya_no_vale_se_queda_en_la_pagina_y_lo_dice(self):
+        p, _ = self.abrir()
+        p.wait_for_function('window.sfActualizar && window.sfActualizar.conectada === true')
+        self.cambiar('Contexto nuevo, ya cambiado.')
+        p.wait_for_selector('.sf-toast-pregunta', state='visible', timeout=12000)
+        self.sin_pestana_viva()   # Claude la abre en otra pestaña: el token de esta no vale ya para nada
+        self.srv.estado.registrar(self.html, self.raiz, 'Un informe · Informe', 'informe.html')
+        p.locator('.sf-toast-si').click()
+        p.wait_for_selector('.sf-toast:has-text("ya no está conectada")', timeout=8000)
+        self.assertGreater(p.locator('details.seccion').count(), 0)
+        self.assertFalse(p.evaluate('window.sfActualizar.conectada'))
+
     def test_dos_actualizaciones_no_duplican_escuchas(self):
         p, _ = self.abrir()
         p.evaluate('window.sinRecargar = true')

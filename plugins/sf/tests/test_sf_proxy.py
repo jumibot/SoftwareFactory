@@ -681,7 +681,9 @@ class ViteDePrueba(http.server.BaseHTTPRequestHandler):
         if self.headers.get('Upgrade', '').lower() == 'websocket':
             return self.websocket()
         if self.path == '/@vite/client':
-            return self.contestar(200, b'console.log("vite")', 'text/javascript')
+            return self.contestar(200, b'console.log("vite")', 'text/javascript', [('Vary', 'Origin'), ('Cache-Control', 'no-cache')])
+        if self.path == '/varia':
+            return self.contestar(200, b'x', 'text/plain', [('Vary', 'Accept, Origin')])
         if self.path == '/redir':
             return self.contestar(302, b'', 'text/plain', [('Location', f'http://localhost:{self.server.server_address[1]}/entrar?x=1')])
         if self.path == '/fuera':
@@ -782,6 +784,13 @@ class Aplicacion(Base):
         self.abrir_app()
         st, h, t = self.pedir('GET', '/comprimido')
         self.assertEqual((st, t, h.get('Content-Encoding')), (200, b'\x1f\x8b', 'gzip'))
+
+    def test_vary_va_sin_origin_para_que_el_kit_lea_de_la_cache_el_modulo_ejecutado(self):
+        self.abrir_app()
+        st, h, _ = self.pedir('GET', '/@vite/client')
+        self.assertNotIn('Vary', h)
+        self.assertEqual(h['Cache-Control'], 'no-cache')   # lo demás de la caché, como lo dice la aplicación
+        self.assertEqual(self.pedir('GET', '/varia')[1]['Vary'], 'Accept')
 
     def test_location_vuelve_a_sf_proxy(self):
         self.abrir_app()

@@ -7,6 +7,7 @@ React se baja una vez de npm (npm pack react@18.3.1 react-dom@18.3.1) a una carp
 
 python -I -X utf8 -m unittest discover -s plugins/sf/tests -p "test_kit_aplicacion.py"
 """
+import base64
 import functools
 import http.server
 import json
@@ -222,9 +223,11 @@ class Pistas(Aplicacion):
         pila = ('Error: react-stack-top-frame\n    at exports.jsxDEV (http://127.0.0.1:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=abc:250:41)\n'
                 '    at Formulario (http://127.0.0.1:5173/src/pages/Formulario.tsx?t=17123:31:7)\n    at renderWithHooks (http://127.0.0.1:5173/node_modules/.vite/deps/react-dom_client.js:11:1)')
         r = p.evaluate('p => window.sfAplicacion.desdePila(p)', pila)
-        self.assertEqual(r, {'archivo': 'src/pages/Formulario.tsx', 'linea': 31})
+        # La línea de la pila es la del código transformado por Vite: no se da como la del archivo (tarea 566).
+        self.assertEqual(r, {'archivo': 'src/pages/Formulario.tsx', 'linea': 0, 'servido': {'url': 'http://127.0.0.1:5173/src/pages/Formulario.tsx?t=17123', 'linea': 31, 'columna': 7}})
         firefox = 'jsxDEV@http://127.0.0.1:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:250:41\nFormulario@http://127.0.0.1:5173/src/pages/Formulario.tsx?t=1:44:9'
-        self.assertEqual(p.evaluate('p => window.sfAplicacion.desdePila(p)', firefox), {'archivo': 'src/pages/Formulario.tsx', 'linea': 44})
+        r = p.evaluate('p => window.sfAplicacion.desdePila(p)', firefox)
+        self.assertEqual((r['archivo'], r['linea'], r['servido']['linea']), ('src/pages/Formulario.tsx', 0, 44))
         # Una fibra de React 19 (solo _debugStack), con su componente dueño.
         c = p.evaluate("""p => { const el = document.createElement('span'); document.body.appendChild(el);
           function Tarjeta() {} function Lista() {}
@@ -236,6 +239,80 @@ class Pistas(Aplicacion):
         self.assertEqual(c['archivo'], 'src/pages/Formulario.tsx')
         self.assertEqual(c['cadena'], ['Lista', 'Tarjeta'])
         self.assertEqual(c['dentroDe'], 'Lista')
+        self.assertEqual(c['linea'], 0)
+
+    ORIGINAL = "import x from 'x'\n\nexport default function Ficha() {\n  return (\n    <p>Hola</p>\n  )\n}\n"
+    # Lo que sirve Vite: más líneas que el original; el elemento, en la 6 (desde 1), columna 2 (desde 0).
+    SERVIDO = 'const a = 1;\nconst b = 2;\nconst c = 3;\nfunction Ficha() {\n  return (\n  _jsxDEV("p", {}));\n}\n'
+
+    def modulo_servido(self, fuente='Ficha.jsx', mappings=''):
+        (self.web / 'src').mkdir(exist_ok=True)
+        mapa = {'version': 3, 'sources': [fuente], 'sourcesContent': [self.ORIGINAL], 'names': [], 'mappings': mappings}
+        b = base64.b64encode(json.dumps(mapa).encode()).decode()
+        (self.web / 'src' / 'Ficha.jsx').write_text(self.SERVIDO + '//# sourceMappingURL=data:application/json;base64,' + b, encoding='utf-8')
+
+    # Un elemento de React 19 en la página: su fibra solo lleva la pila, con el sitio del código servido.
+    FIBRA = """async linea => { await (await fetch('/src/Ficha.jsx?t=1', { cache: 'reload' })).text();   // el navegador ya cargó el módulo
+      const el = document.createElement('p'); el.id = 'de19'; el.textContent = 'Hola'; document.body.appendChild(el);
+      function Ficha() {}
+      const ficha = { tag: 0, type: Ficha, return: null, child: null };
+      const pila = 'Error\\n    at Ficha (' + location.origin + '/src/Ficha.jsx?t=1:' + linea + ':3)';
+      el.__reactFiber$x = { tag: 5, type: 'p', return: ficha, _debugOwner: ficha, _debugStack: { stack: pila } };
+      ficha.child = el.__reactFiber$x; }"""
+
+    def comentar_de19(self, p, linea=6):
+        p.evaluate(self.FIBRA, linea)
+        p.locator('#de19').click(modifiers=['Control', 'Shift'])
+        p.locator('textarea').fill('Cámbialo.')
+        p.locator('textarea').press('Control+Enter')
+        self.assertTrue(self.esperar(lambda: self.peticiones()))
+        return json.loads(self.peticiones()[-1]['cuerpo'])
+
+    def test_con_react_19_la_linea_es_la_del_original_por_el_mapa_de_fuentes(self):
+        self.modulo_servido(mappings=';;;;;EAII')   # columna 2 → fuente 0, línea +4 (la 5), columna +4: el «<» de <p>
+        p, _ = self.abrir_app()
+        c = self.comentar_de19(p)
+        self.assertEqual((c['sitio']['componente']['archivo'], c['sitio']['componente']['linea']), ('src/Ficha.jsx', 5))
+        self.assertIn('(`Ficha` en `src/Ficha.jsx:5`)', c['texto'])
+        self.assertIn('Ficha = src/Ficha.jsx:5; la línea es aproximada', c['texto'])
+
+    def test_tras_un_cambio_en_caliente_la_linea_es_la_del_archivo_de_ahora(self):
+        """React 19 conserva la pila de la versión anterior del módulo."""
+        original = self.ORIGINAL
+        # Líneas nuevas por encima → corrida; el propio elemento cambiado → la misma; quitado, o con dudas → sin línea.
+        casos = {'encima': ('// uno\n// dos\n' + original, 7), 'el propio': (original.replace('>Hola<', '>Adiós<'), 5),
+                 'encima y el propio': ('// uno\n// dos\n' + original.replace('>Hola<', '>Adiós<'), 7),
+                 'quitado': (original.replace('    <p>Hola</p>\n', '    <b>Otro</b>\n'), 0),
+                 'cambiado y movido': (original.replace('    <p>Hola</p>', '    <div>\n      <p>Adiós</p>\n    </div>'), 0)}
+        for nombre, (ahora, linea) in casos.items():
+            with self.subTest(nombre):
+                self.modulo_servido(mappings=';;;;;EAII')
+                p, _ = self.abrir_app(self.nav.new_context())
+                p.evaluate(self.FIBRA, 6)
+                self.ORIGINAL = ahora
+                self.modulo_servido(mappings=';;;;;EAII')
+                self.ORIGINAL = original
+                c = p.evaluate("async () => (await window.sfAplicacion.lineas(window.sfAplicacion.pistas(document.querySelector('#de19')))).componente")
+                self.assertEqual((c['archivo'], c['linea']), ('src/Ficha.jsx', linea))
+                p.context.close()
+
+    def test_si_la_linea_del_original_no_es_segura_no_se_da(self):
+        casos = {'sin mapa': None, 'el sitio no crea un elemento': {'mappings': ';;;;;EAEA'}, 'mapa de otro archivo': {'mappings': ';;;;;EAII', 'fuente': 'Otro.jsx'},
+                 'sin nada en esa línea': {'mappings': ';;EAII'}}
+        for nombre, caso in casos.items():
+            with self.subTest(nombre):
+                self.modulo_servido(**(caso or {}))
+                if caso is None:
+                    (self.web / 'src' / 'Ficha.jsx').write_text(self.SERVIDO, encoding='utf-8')
+                p, _ = self.abrir_app(self.nav.new_context())
+                antes = len(self.peticiones())
+                c = self.comentar_de19(p)
+                self.assertTrue(self.esperar(lambda: len(self.peticiones()) > antes))
+                c = json.loads(self.peticiones()[-1]['cuerpo'])
+                self.assertEqual((c['sitio']['componente']['archivo'], c['sitio']['componente']['linea']), ('src/Ficha.jsx', 0))
+                self.assertIn('(`Ficha` en `src/Ficha.jsx`)', c['texto'])
+                self.assertNotIn('aproximada', c['texto'])
+                p.context.close()
 
 
 class Envio(Aplicacion):
@@ -275,6 +352,40 @@ class Envio(Aplicacion):
         self.srv.estado.avisar('Hecho: botón más pequeño.', id_=id_, para='comentario', ref='c1', estado='resuelto')
         p.wait_for_function("document.getElementById('sf-kit-aplicacion').shadowRoot.querySelector('.chip')?.textContent === 'Resuelto'", timeout=10000)
         self.assertIn('Hecho: botón más pequeño.', p.locator('.resp').inner_text())
+
+    CHIPS = "[...document.getElementById('sf-kit-aplicacion').shadowRoot.querySelectorAll('.lista .chip')].map(x => x.textContent)"
+    LISTA = "document.getElementById('sf-kit-aplicacion').shadowRoot.querySelector('.lista').textContent"
+
+    def test_un_aviso_sin_estado_no_resuelve_lo_que_esta_en_curso(self):
+        p, _ = self.abrir_app()
+        self.comentar(p)
+        self.assertTrue(self.esperar(lambda: self.peticiones()))
+        avisar = lambda texto, **k: self.srv.estado.avisar(texto, archivo=self.direccion, para='comentario', ref='c1', **k)
+        avisar('Voy a ello.', estado='en-curso')
+        p.locator('.lanzador').click()
+        p.wait_for_function(self.CHIPS + "[0] === 'En curso'", timeout=10000)
+        avisar('He cambiado el tamaño.')
+        p.wait_for_function(self.LISTA + ".includes('He cambiado el tamaño.')", timeout=10000)
+        self.assertEqual(p.evaluate(self.CHIPS), ['En curso'])
+        avisar('Hecho.', estado='resuelto')
+        p.wait_for_function(self.CHIPS + "[0] === 'Resuelto'", timeout=10000)
+
+    def test_un_aviso_general_solo_contesta_al_envio_que_espera(self):
+        p, _ = self.abrir_app()
+        self.comentar(p, 'Uno.')
+        self.assertTrue(self.esperar(lambda: len(self.peticiones()) == 1))
+        p.wait_for_function("!window.sfAplicacion.elegido", timeout=5000)
+        self.comentar(p, 'Dos.')
+        self.assertTrue(self.esperar(lambda: len(self.peticiones()) == 2))
+        p.wait_for_function(self.CHIPS + ".join() === 'Enviado,Enviado'", timeout=5000)
+        # Como en los documentos: sin destino, va al último envío que espera respuesta…
+        self.srv.estado.avisar('Contesto al segundo.')
+        p.wait_for_function(self.CHIPS + ".join() === 'Resuelto,Enviado'", timeout=10000)
+        # …y, si ya no espera ninguno, no resuelve otro: sale como aviso de la aplicación.
+        self.srv.estado.avisar('Voy a reiniciar el servidor.')
+        p.wait_for_function("document.getElementById('sf-kit-aplicacion').shadowRoot.querySelector('.general').textContent === 'Claude: Voy a reiniciar el servidor.'", timeout=10000)
+        self.assertEqual(p.evaluate(self.CHIPS), ['Resuelto', 'Enviado'])
+        self.assertNotIn('reiniciar', p.evaluate(self.LISTA))
 
     def test_sin_conexion_queda_guardado_y_sale_solo_al_reconectar(self):
         p, _ = self.abrir_app()

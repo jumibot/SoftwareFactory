@@ -10,14 +10,15 @@
  * aquí dentro): el botón de comentar, la lista de comentarios con su estado y la respuesta de Claude, y el formulario. El modo
  * señalar: Ctrl+Mayús+clic (Cmd+Mayús+clic) o el botón «Señalar»; resalta el elemento bajo el ratón, Alt+↑ sube al contenedor
  * (Alt+↓ vuelve), Esc sale. De cada elemento recoge varias pistas: la pantalla, el elemento y su papel accesible, atributos
- * estables, selector, texto cercano y, con React en desarrollo, la cadena de componentes y el archivo. Los avisos de Claude
+ * estables, selector, texto cercano y, con React en desarrollo, la cadena de componentes y el archivo, con su línea si se sabe la
+ * del original (tarea 566: con React 19, por el mapa de fuentes del módulo, al elegir el elemento). Los avisos de Claude
  * (para = comentario, ref, estado) los lee de SF.estado cada pocos segundos. No sale al imprimir. Expone window.sfAplicacion. */
 (function () {
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && window.SF.aplicacion && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF || window.sfAplicacion) return;
   const N = window.sfComentariosNucleo;
   if (!N) { try { console.warn('[SF] El kit de la aplicación necesita comentarios.js antes que él.'); } catch (_) {} return; }
-  const VERSION = '1.1.0', MAX = 4000, CADA = 3000, CADA_OCULTA = 10000;
+  const VERSION = '1.2.0', MAX = 4000, CADA = 3000, CADA_OCULTA = 10000, ESPERA_LINEAS = 1500, RECIENTE = 3 * 60 * 1000;
   const RUTA = SF.ruta || SF.pagina || '';
   const limpio = s => String(s || '').replace(/\s+/g, ' ').trim();
   const corto = (s, n) => { s = limpio(s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
@@ -112,7 +113,8 @@
 
   // ── El componente React y su archivo (en desarrollo; sin tocar el proyecto) ──
   // Hasta React 18, cada fibra de un elemento escrito con JSX en desarrollo lleva _debugSource {fileName, lineNumber}; React 19 solo
-  // guarda en _debugStack la pila de quien lo creó, que nombra el archivo. Sirve el archivo donde se escribió el elemento, que es
+  // guarda en _debugStack la pila de quien lo creó, que nombra el archivo, pero con la línea del código transformado por Vite: esa
+  // no se da nunca; la del original la pone después lineasDe, con el mapa de fuentes. Sirve el archivo donde se escribió el elemento, que es
   // el del componente que lo dibuja (_debugOwner); el de cada componente de la cadena, el de lo que él mismo dibuja.
   const SIN_ARCHIVO = /node_modules|\.vite\/deps|react-stack|jsx-dev-runtime|jsx-runtime|react_jsx|@react-refresh|@vite\/client|react-dom/;
   function normalizar(url) {
@@ -125,8 +127,8 @@
   function desdePila(pila) {   // Chrome («at f (url:1:2)») y Firefox («f@url:1:2»)
     const texto = pila && typeof pila === 'object' ? pila.stack : pila;
     for (const linea of String(texto || '').split('\n')) {
-      const m = /(\S+?):(\d+):(\d+)\)?\s*$/.exec(linea.trim());
-      if (m && !SIN_ARCHIVO.test(m[1])) return { archivo: normalizar(m[1]), linea: Number(m[2]) };
+      const m = /([a-z][a-z-]*:\/\/\S+?):(\d+):(\d+)\)?\s*$/i.exec(linea.trim());
+      if (m && !SIN_ARCHIVO.test(m[1])) return { archivo: normalizar(m[1]), linea: 0, servido: { url: m[1], linea: Number(m[2]), columna: Number(m[3]) } };
     }
     return null;
   }
@@ -137,6 +139,85 @@
       return desdePila(f._debugStack);
     } catch (_) { return null; }
   }
+  // ── La línea del original, por el mapa de fuentes que Vite sirve dentro de cada módulo ──
+  // Solo al elegir un elemento, sin parar la página. Tras un cambio en caliente, React conserva la pila de la versión anterior del
+  // módulo: lo ejecutado se lee de la caché del navegador (Vite da una dirección distinta a cada versión) y su línea se lleva al
+  // archivo de ahora. Solo vale si el mapa es de ese archivo y en ese sitio del original se crea un elemento («<» o createElement);
+  // si algo no cuadra, o lo ejecutado ya no está en la caché, sin línea.
+  const modulos = new Map(), MAX_MODULOS = 12, B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  async function leerMapa(url, cache) {
+    const u = new URL(url, location.href);
+    if (u.origin !== location.origin) return null;
+    const r = await fetch(u.href, { cache, mode: 'same-origin' });
+    if (!r.ok) return null;
+    const codigo = await r.text(), i = codigo.lastIndexOf('sourceMappingURL=');
+    const datos = i < 0 ? null : /^data:[^,]*;base64,([\w+/=]+)/.exec(codigo.slice(i + 17));   // Vite lo pone dentro del módulo
+    return datos ? JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(datos[1]), x => x.charCodeAt(0)))) : null;
+  }
+  function mapaEjecutado(url) {
+    if (modulos.has(url)) return modulos.get(url);
+    const p = leerMapa(url, 'only-if-cached').catch(() => null);
+    if (modulos.size >= MAX_MODULOS) modulos.delete(modulos.keys().next().value);
+    modulos.set(url, p);
+    p.then(m => { if (!m) modulos.delete(url); });
+    return p;
+  }
+  const enLineas = s => String(s).split(/\r\n|\r|\n/);
+  // La línea n del archivo de antes, en el de ahora. Las líneas que salen una sola vez en los dos sirven de ancla: si n lo es, la
+  // suya; si no, solo si entre el ancla de encima y la de debajo hay las mismas líneas y en su sitio sigue la misma etiqueta. Si no, 0.
+  function lineaDeAhora(antes, ahora, n, etiqueta) {
+    const contar = ls => ls.reduce((m, x, i) => m.set(x, m.has(x) ? -1 : i), new Map());   // texto → su sitio, o -1 si se repite
+    const va = contar(antes), vb = contar(ahora);
+    const ancla = i => i < 0 ? -1 : i >= antes.length ? ahora.length : va.get(antes[i]) >= 0 && vb.get(antes[i]) >= 0 ? vb.get(antes[i]) : null;
+    let a = n - 1, b = n - 1;
+    if (ancla(a) !== null) return ancla(a) + 1;
+    while (ancla(a) === null) a--;
+    while (ancla(b) === null) b++;
+    const j = ancla(a) + (n - 1 - a);
+    return ancla(b) - ancla(a) === b - a && ahora[j].split(/(?=<)/).some(x => (/^<[\w.]*/.exec(x) || [''])[0] === etiqueta) ? j + 1 : 0;
+  }
+  function original(mapa, linea, columna) {   // línea desde 1 y columna desde 0 de lo servido → { fuente, linea, columna } del original
+    const lineas = String(mapa.mappings || '').split(';');
+    let fuente = 0, l = 0, c = 0, dada = null;
+    for (let i = 0; i < linea && i < lineas.length; i++) {
+      let gen = 0;
+      for (const seg of lineas[i].split(',')) {
+        const n = [];
+        let v = 0, paso = 0;
+        for (const x of seg) {
+          const d = B64.indexOf(x);
+          if (d < 0) return null;
+          v += (d & 31) << paso;
+          if (d & 32) paso += 5; else { n.push(v & 1 ? -(v >> 1) : v >> 1); v = 0; paso = 0; }
+        }
+        if (!n.length) continue;
+        gen += n[0];
+        if (n.length >= 4) { fuente += n[1]; l += n[2]; c += n[3]; }
+        if (i === linea - 1 && gen <= columna) dada = n.length >= 4 ? { fuente, linea: l + 1, columna: c } : null;
+      }
+    }
+    return dada;
+  }
+  async function lineaOriginal(servido) {
+    const mapa = await mapaEjecutado(servido.url), o = mapa && original(mapa, servido.linea, servido.columna - 1);
+    if (!o) return 0;
+    const nombre = s => normalizar(s).split('/').pop(), texto = (mapa.sourcesContent || [])[o.fuente];
+    if (typeof texto !== 'string' || nombre(mapa.sources[o.fuente] || '') !== nombre(servido.url)) return 0;
+    const antes = enLineas(texto), m = /^(<[\w.]*|([\w$]+\.)?createElement\b)/.exec((antes[o.linea - 1] || '').slice(o.columna));
+    if (!m) return 0;
+    const u = new URL(servido.url); u.searchParams.delete('t');
+    const deAhora = await leerMapa(u.href, 'no-store'), i = deAhora ? (deAhora.sources || []).findIndex(s => nombre(s) === nombre(servido.url)) : -1;
+    const actual = i >= 0 ? (deAhora.sourcesContent || [])[i] : null;
+    return typeof actual === 'string' ? lineaDeAhora(antes, enLineas(actual), o.linea, m[1]) : 0;
+  }
+  const porResolver = new WeakMap();   // componente de unas pistas → lo que falta por saber de él, y la promesa que lo pone
+  function lineasDe(sitio) {   // pone en las pistas las líneas que se puedan saber; nunca falla
+    const p = sitio && sitio.componente && porResolver.get(sitio.componente);
+    if (!p) return Promise.resolve(sitio);
+    if (!p.promesa) p.promesa = Promise.all(p.faltan.map(async f => { const n = await lineaOriginal(f.servido).catch(() => 0); if (n) f.poner(n); })).then(() => sitio);
+    return p.promesa;
+  }
+
   const fibraDe = el => { for (const k of Object.keys(el)) if (k.startsWith('__reactFiber$') || k.startsWith('__reactInternalInstance$')) return el[k]; return null; };
   const ES_COMPONENTE = { 0: 1, 1: 1, 2: 1, 11: 1, 14: 1, 15: 1 };
   function nombreComp(f) {
@@ -166,12 +247,20 @@
     const dueno = duenoFibra ? { nombre: nombreComp(duenoFibra), fibra: duenoFibra } : cercanos[cercanos.length - 1];
     if (!dueno) return null;
     const propia = fuenteDe(fibra) || archivoDeComponente(dueno.fibra);
-    const archivos = {};
-    for (const c of cercanos) { const s = c.fibra === dueno.fibra ? propia : archivoDeComponente(c.fibra); if (s) archivos[c.nombre] = s.archivo + (s.linea ? ':' + s.linea : ''); }
+    const archivos = {}, faltan = [];
+    for (const c of cercanos) {
+      const s = c.fibra === dueno.fibra ? propia : archivoDeComponente(c.fibra);
+      if (!s) continue;
+      archivos[c.nombre] = s.archivo + (s.linea ? ':' + s.linea : '');
+      if (s.servido && s !== propia) faltan.push({ servido: s.servido, poner: n => { archivos[c.nombre] = s.archivo + ':' + n; } });
+    }
     const i = cercanos.findIndex(c => c.fibra === dueno.fibra);
     const padre = i > 0 ? cercanos[i - 1].nombre : (cercanos.length > 1 && i < 0 ? cercanos[cercanos.length - 2].nombre : '');
-    return { nombre: dueno.nombre, archivo: propia ? propia.archivo : '', linea: propia ? propia.linea : 0, dentroDe: padre,
+    const comp = { nombre: dueno.nombre, archivo: propia ? propia.archivo : '', linea: propia ? propia.linea : 0, dentroDe: padre,
       cadena: cercanos.map(c => c.nombre), archivos };
+    if (propia && propia.servido) faltan.push({ servido: propia.servido, poner: n => { comp.linea = n; if (archivos[comp.nombre]) archivos[comp.nombre] = propia.archivo + ':' + n; } });
+    if (faltan.length) porResolver.set(comp, { faltan, promesa: null });
+    return comp;
   }
 
   function pistasDe(el) {
@@ -197,7 +286,7 @@
     const attrs = Object.entries(s.atributos || {}).map(([k, v]) => k + '="' + v + '"').join(' ');
     if (attrs) lineas.push('Atributos: ' + attrs);
     if (el.etiqueta) lineas.push('Elemento: <' + el.etiqueta + '>' + (el.rol ? ', papel ' + el.rol : '') + (el.nombre ? ', nombre «' + el.nombre + '»' : '') + ', ' + el.tamano + ' px en una ventana de ' + (s.pantalla ? s.pantalla.ventana : '?') + '.');
-    if (comp && comp.cadena.length) lineas.push('Componentes de React: ' + comp.cadena.join(' › ') + (Object.keys(comp.archivos).length ? ' (archivos: ' + Object.entries(comp.archivos).map(([k, v]) => k + ' = ' + v).join('; ') + '; la línea es aproximada)' : '') + '.');
+    if (comp && comp.cadena.length) lineas.push('Componentes de React: ' + comp.cadena.join(' › ') + (Object.keys(comp.archivos).length ? ' (archivos: ' + Object.entries(comp.archivos).map(([k, v]) => k + ' = ' + v).join('; ') + (Object.values(comp.archivos).some(v => /:\d+$/.test(v)) ? '; la línea es aproximada' : '') + ')' : '') + '.');
     lineas.push('Es un comentario del propietario sobre ese elemento de la aplicación (referencia ' + (c.ref || '?') + '): respóndele o, si pide un cambio, aplícalo.');
     if (c.ref) lineas.push('Para contestarle en la página, usa mcp__sf__abrir_pagina con la url «' + SF.aplicacion + '», un «aviso» corto, «para» = comentario, «ref» = ' + c.ref + ' y «estado» = en-curso al empezar el cambio y resuelto al acabarlo.');
     return lineas.join('\n');
@@ -249,7 +338,7 @@
     .chip.sin-enviar { background: #f31260; color: #fff; } .chip.en-curso { background: #f5a524; } .chip.resuelto { background: #3ecf8e; } .chip.enviado { background: #7aa7ff; }
     .txt { font-size: 13px; overflow-wrap: anywhere; }
     .ir { display: block; margin-top: .25rem; padding: 0; font-size: 11px; font-weight: 400; text-align: left; border: 0; opacity: .75; text-decoration: underline; overflow-wrap: anywhere; }
-    .resp { margin: .3rem 0 0; font-size: 12px; color: #b9f3d6; overflow-wrap: anywhere; }
+    .resp, .general { margin: .3rem 0 0; font-size: 12px; color: #b9f3d6; overflow-wrap: anywhere; }
     .quitar { position: absolute; top: .2rem; right: .25rem; padding: 0 .4rem; border: 0; font-size: 16px; line-height: 1.2; opacity: .7; }
     @media print { :host { display: none !important; } }
     @media (prefers-reduced-motion: no-preference) { .panel { animation: entra .18s ease-out; } @keyframes entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } } }
@@ -263,11 +352,12 @@
         '<p class="estado" role="status" aria-live="polite"></p>' +
         '<div class="botones"><button type="button" class="principal enviar">Enviar</button><button type="button" class="copiar" hidden>Copiar</button><button type="button" class="cancelar">Cancelar</button></div>' +
         '<p class="ayuda">Ctrl+Intro envía · Alt+↑ sube al contenedor · Esc cierra</p></div>' +
+      '<p class="general" role="status" aria-live="polite" hidden></p>' +
       '<ol class="lista" aria-label="Comentarios de esta aplicación"></ol><p class="vacio" hidden>Aún no hay comentarios.</p></div></section>';
   const q = s => raiz.querySelector(s);
   const marco = q('.marco'), rotulo = q('.rotulo'), lanzador = q('.lanzador'), panel = q('.panel'), cuenta = q('.cuenta'), led = q('.led');
   const botonSenalar = q('.senalar'), form = q('.form'), donde = q('.donde'), area = q('textarea'), estadoEl = q('.estado');
-  const enviarB = q('.enviar'), copiarB = q('.copiar'), lista = q('.lista'), vacio = q('.vacio'), ayudaSenalar = q('.ayuda-senalar');
+  const enviarB = q('.enviar'), copiarB = q('.copiar'), lista = q('.lista'), vacio = q('.vacio'), avisoGeneral = q('.general'), ayudaSenalar = q('.ayuda-senalar');
 
   // ── Señalar ──
   let senalando = false, objetivo = null, base = null, elegido = null, sitio = null, tecla = false, raton = null, subidas = [];
@@ -302,10 +392,13 @@
     const b = document.createElement('b'); b.textContent = s.resumen;
     donde.append(b, ' · ' + s.pantalla.ruta + (s.componente ? ' · ' + s.componente.cadena.slice(-3).join(' › ') + (s.componente.archivo ? ' (' + s.componente.archivo + (s.componente.linea ? ':' + s.componente.linea : '') + ')' : '') : ''));
   }
+  function ponerSitio(s) {   // enseña las pistas ya y, cuando se sepan, sus líneas
+    sitio = s; describir(s);
+    if (s.componente && porResolver.has(s.componente)) lineasDe(s).then(() => { if (sitio === s) { describir(s); if (area.value) guardarBorrador(); } });
+  }
   function elegir(el, borrador) {
     elegido = el; objetivo = el; senalar(false);
-    sitio = borrador ? borrador.sitio : pistasDe(el);
-    describir(sitio); resaltar(); lado();
+    ponerSitio(borrador ? borrador.sitio : pistasDe(el)); resaltar(); lado();
     form.hidden = false; abrirPanel(); estadoEl.textContent = ''; copiarB.hidden = true; enviarB.disabled = false; area.readOnly = false;
     if (borrador) area.value = borrador.texto || '';
     else if (!area.value) area.value = '';
@@ -322,14 +415,14 @@
     const p = el.parentElement;
     if (!p || p === document.documentElement || p === host) return true;
     subidas.push(el); mirar(p);
-    if (elegido) { elegido = p; sitio = pistasDe(p); describir(sitio); lado(); guardarBorrador(); }
+    if (elegido) { elegido = p; ponerSitio(pistasDe(p)); lado(); guardarBorrador(); }
     return true;
   }
   function bajar() {
     const el = subidas.pop();
     if (!el) return !!(objetivo || elegido);
     mirar(el);
-    if (elegido) { elegido = el; sitio = pistasDe(el); describir(sitio); lado(); guardarBorrador(); }
+    if (elegido) { elegido = el; ponerSitio(pistasDe(el)); lado(); guardarBorrador(); }
     return true;
   }
   const alMover = ev => {
@@ -379,6 +472,7 @@
     if (!texto || enviarB.disabled) { if (!texto) estadoEl.textContent = 'Escribe algo antes de enviar.'; return; }
     const c = { texto, sitio, ts: Date.now(), ref: N.nuevaRef() };
     enviarB.disabled = true; area.readOnly = true; estadoEl.textContent = 'Enviando…';
+    await Promise.race([lineasDe(c.sitio), new Promise(ok => setTimeout(ok, ESPERA_LINEAS))]);   // si tarda, sale sin línea
     const r = await N.enviar(c);
     pintarLista();
     if (r === 'ok') { estadoEl.textContent = 'Enviado a Claude.'; borrarBorrador(); setTimeout(() => { if (elegido && sitio === c.sitio) cerrarForm(false); }, 700); return; }
@@ -424,6 +518,15 @@
 
   // ── Los avisos de Claude y el estado de la conexión ──
   const CLAVE_AVISO = 'sf-aplicacion-aviso:' + RUTA;
+  // El envío que espera respuesta, como en los documentos («Claude está con ello»): lo anota comentarios.js al enviar y lo cierra el
+  // primer aviso que no sea «en curso». Un aviso sin «para» solo va a un comentario si hay uno; si no, sale en la ventanita.
+  const CLAVE_ESPERA = 'sf-comentario-enviado:' + RUTA;
+  const envio = {
+    get hay() { try { return !!sessionStorage.getItem(CLAVE_ESPERA); } catch (_) { return false; } },
+    empezar() { try { sessionStorage.setItem(CLAVE_ESPERA, String(Date.now())); } catch (_) {} },
+    acabar() { try { sessionStorage.removeItem(CLAVE_ESPERA); } catch (_) {} },
+  };
+  try { if (Date.now() - Number(sessionStorage.getItem(CLAVE_ESPERA) || 0) >= RECIENTE) envio.acabar(); } catch (_) {}
   let ultimoAviso = null, conectada = null, reintentoTimer = 0;
   try { const v = localStorage.getItem(CLAVE_AVISO); if (v !== null) ultimoAviso = Number(v) || 0; } catch (_) {}
   function emitir(c, motivo) {
@@ -443,13 +546,17 @@
       ultimoAviso = av.id;
       const automatico = av.texto === AVISO_EMPIEZA || /^Claude ha acabado/.test(av.texto);
       document.dispatchEvent(new CustomEvent('sf-aviso', { detail: { destino: av.para === 'comentario' ? 'comentarios' : '', ref: av.ref || '', texto: av.texto, automatico, estado: av.estado || '' } }));
-      if (av.para && av.para !== 'comentario') continue;
+      const suyo = av.para === 'comentario' || (!av.para && envio.hay);
+      if (av.texto === AVISO_EMPIEZA) continue;                   // sigue en marcha
+      if (av.estado === 'en-curso') envio.empezar(); else envio.acabar();
       if (automatico) continue;
+      if (!suyo) { avisoGeneral.textContent = 'Claude: ' + av.texto; avisoGeneral.hidden = false; continue; }
       const todosC = [...N.enviados, ...N.pendientes];
       const c = (av.ref && todosC.find(x => x.ref === av.ref)) || [...todosC].reverse().find(x => !x.respuesta) || [...todosC].reverse().find(x => x.estado === 'en-curso');
       if (!c) continue;
       c.respuesta = av.texto;
-      if (av.estado === 'en-curso') { c.estado = 'en-curso'; c.tCurso = Date.now(); } else delete c.estado;   // «Resuelto» lo marca el aviso de Claude al acabar
+      // Como en los documentos: sin estado, resuelto, salvo que ya esté en curso; ese lo resuelve el aviso de Claude al acabar.
+      if (av.estado === 'en-curso') { c.estado = 'en-curso'; c.tCurso = Date.now(); } else if (av.estado === 'resuelto' || c.estado !== 'en-curso') delete c.estado;
       cambia = true;
     }
     try { localStorage.setItem(CLAVE_AVISO, String(ultimoAviso)); } catch (_) {}
@@ -501,6 +608,6 @@
     }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montar, { once: true }); else montar();
-  window.sfAplicacion = { VERSION, host, pistas: pistasDe, componente: componenteDe, desdePila, senalar, abrir: abrirPanel, cerrar: cerrarPanel, enviar,
+  window.sfAplicacion = { VERSION, host, pistas: pistasDe, lineas: lineasDe, componente: componenteDe, desdePila, senalar, abrir: abrirPanel, cerrar: cerrarPanel, enviar,
     get conectada() { return conectada; }, get elegido() { return elegido; } };
 })();
