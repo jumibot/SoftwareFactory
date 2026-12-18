@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Señalas un elemento de tu aplicación y escribes qué cambiar; // Claude lo cambia y la pantalla se pone al día sola, sin recargar.
 subtitulo: Cómo puede el sf_proxy de hoy envolver, con cambios mínimos, el frontal React de un proyecto en desarrollo, en la misma máquina, para comentarlo como un documento y ver el cambio al momento.
-version: Versión 2.1 · 18/12/2026
+version: Versión 2.2 · 18/12/2026
 estado: Propuesta · Tarea 549
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
@@ -21,7 +21,7 @@ Se propone la **versión mínima**: el sf_proxy de hoy, **uno por sesión, hijo 
 
 Lo nuevo es poco y está en [Qué cambia en sf_proxy y en el mod](#minimo): en sf_proxy, un destino de tipo aplicación (reenviar en vez de servir un archivo, websockets incluidos) y el kit en su HTML; en el mod, que `abrir_pagina` acepte la dirección de una aplicación; y en el kit, la ventanita propia y la forma de encontrar el componente en el árbol de React. Lo que la versión mínima no puede, en [Lo que no se puede](#limites). Un solo proxy y un solo puerto para todos los proyectos, los subdominios por aplicación y la isla de escritorio quedan para [Más adelante](#mas-adelante).
 
-Para el caso del propietario, con la aplicación en VirtualBox, la propuesta concreta está en [Recomendación para el caso de VirtualBox](#recomendacion-virtualbox). Queda **una pregunta abierta** (la 18), junto a lo que pregunta, y salen **cinco tareas**, más la 554 ya creada.
+Para el caso del propietario, con la aplicación en VirtualBox, la propuesta concreta está en [Recomendación para el caso de VirtualBox](#recomendacion-virtualbox). **No queda ninguna pregunta abierta.** Salen **cinco tareas**, más la 554 ya creada.
 
 **El servidor de desarrollo es solo el del frontal.** El back-end no cambia: las llamadas de la web a `/api` pasan tal cual por sf_proxy y por Vite hasta la API que ya corre en la máquina virtual, con su base de datos y su nginx.
 
@@ -120,7 +120,7 @@ Leído el código (`tools/sf_proxy.py`, 742 líneas; `hooks/proxy.ts`, 466), est
 
 ::: preguntas 1 plegables
 
-### 18 · Dónde está la interfaz de comentarios en la versión mínima {recomendada=A} {: #p18}
+### 18 · Dónde está la interfaz de comentarios en la versión mínima {recomendada=A estado=decidida elegida=A} {: #p18}
 
 Sin la isla de escritorio, que queda para más adelante, hace falta algún sitio donde escribir el comentario y ver su estado. Hoy los comentarios de un documento viven en su columna de herramientas, que una aplicación no tiene.
 
@@ -132,6 +132,9 @@ Opción B
 
 Recomendación
 :   **A.** Es lo único que cabe en una versión mínima y reaprovecha el envío del kit actual; B retrasa la prueba piloto hasta construir la isla.
+
+Decisión
+:   **A**: una ventanita del kit dentro de la página, en un shadow DOM, hasta que llegue la isla (567).
 
 :::
 
@@ -560,7 +563,7 @@ El diseño de la isla pasa a «Diseñar la isla dinámica de la SF» (551), con 
 | --- | --- | --- | --- |
 | 1 | Preparar ReHuse para desarrollar con Vite en la máquina virtual | implementar | En el proyecto ReHuse, en paralelo a las de la SF: Vite en la máquina virtual (o un contenedor de ella) sobre la carpeta compartida de Windows, con `server.host`, `usePolling`, `node_modules` fuera de la carpeta compartida, `server.proxy` a la API de la propia máquina, el reenvío del 5173 y su arranque en el script de administración; comprobar que abre y se entra con un usuario, y que un cambio en Windows se ve. Es una tarea del proyecto ReHuse. |
 | 2 | Que sf_proxy reenvíe una aplicación en marcha y le meta el kit | implementar | Lo de [Qué cambia en sf_proxy y en el mod](#minimo): registrar una aplicación, reenviar con el túnel del websocket, `Host` y `Location`, el `<script src="/__sf/kit.js">` en el HTML, los avisos y el estado por dirección, y `url` en `abrir_pagina`. Con pruebas contra un Vite de prueba. Empieza cuando se cierre la 548. |
-| 3 | Que el kit comente una aplicación React | implementar | La ventanita propia del kit y el modo señalar, con las pistas del elemento (ruta, accesibilidad, atributos, selector, texto cercano, componente React y su archivo) y la numeración y el borrador de `comentarios.js` (pregunta 18). |
+| 3 | Que el kit comente una aplicación React | implementar | La ventanita propia del kit y el modo señalar, con las pistas del elemento (ruta, accesibilidad, atributos, selector, texto cercano, componente React y su archivo) y la numeración y el borrador de `comentarios.js` en un shadow DOM, dentro de la página (decisión 567). |
 | 4 | Prueba piloto con ReHuse | probar | En el equipo del propietario, con las tres anteriores: abrir el frontal de ReHuse desde Claude, entrar, comprobar el túnel del websocket de Vite, el reenvío del 5173 y la cookie de refresco en `http://127.0.0.1`, y hacer retoques de punta a punta (comentario, cambio, pantalla al día, «Resuelto» por Claude). Lo que falle vuelve a la tarea que toca. |
 | 5 | Las reglas de los retoques en caliente | documentar | En la orquestación y el flujo de tareas, la tarea de retoques con su rama activa y que siempre aplica un subagente (decisión 532), y en «Cómo funciona…» el uso, con lo aprendido en la prueba piloto. |
 | 554 (creada) | Que sf_proxy hable directamente con el subagente de retoques | investigar | Fase siguiente a la prueba piloto: valorar que un subagente de retoques consulte a sf_proxy por los comentarios nuevos, para más inmediatez, porque ya tiene el contexto una vez creado (opción B de la pregunta 17). |
@@ -582,3 +585,4 @@ El diseño de la isla pasa a «Diseñar la isla dinámica de la SF» (551), con 
 | 536 | Los retoques de interfaz pasan por el agente principal | Todo comentario llega al principal, que lanza un subagente o le escribe con `SendMessage`; la comunicación directa del proxy con el subagente se valorará después, en la tarea 554 ([pregunta 17](#p17)). |
 | 519 | sf_proxy pasará a ser parte de la isla de escritorio | sf_proxy vive en la isla y no en cada sesión; el mod se registra en ella como cliente ([Más adelante](#mas-adelante)). |
 | 537 | Comentar una aplicación en marcha empieza con el sf_proxy de hoy y cambios mínimos | Versión mínima: el sf_proxy de hoy, uno por sesión, con lo mínimo para reenviar a la aplicación y meterle el kit. Corrige en parte la 530 y aplaza la 517 y la 534; el proxy único, los subdominios y la isla pasan a [Más adelante](#mas-adelante). |
+| 567 | Una ventanita del kit dentro de la página, en un shadow DOM, hasta que llegue la isla | La interfaz de comentarios de la versión mínima vive en la página, sin chocar con los estilos de la aplicación; la isla la sustituirá más adelante ([pregunta 18](#p18)). |
