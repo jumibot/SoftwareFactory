@@ -2,13 +2,13 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Todos tus proyectos en una ventana; // cada acción, en la sesión de su proyecto.
 subtitulo: El planteamiento de SF desktop, la gestión multiproyecto de la SF fuera de las sesiones.
-version: Versión 1.1 · 18/12/2026
-estado: Decidido · Tarea 556
+version: Versión 1.2 · 18/12/2026
+estado: Propuesta · Tarea 556
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
 menu: secciones
 tipo: Informe de diseño
-pie: Informe de la tarea «Diseñar SF desktop: la aplicación de escritorio que lleva la SF multiproyecto fuera de las sesiones» (556). Parte de las decisiones sobre la isla, el proxy único y las capas de la SF, del informe «La isla dinámica de la SF» y del panel de hoy (hooks del mod y «Cómo funciona el panel»). Recoge las respuestas del propietario de la Software Factory.
+pie: Informe de la tarea «Diseñar SF desktop: la aplicación de escritorio que lleva la SF multiproyecto fuera de las sesiones» (556). Parte de las decisiones sobre la isla, el proxy único y las capas de la SF, del informe «La isla dinámica de la SF» y del panel de hoy (hooks del mod y «Cómo funciona el panel»). Recoge las respuestas del propietario de la Software Factory; espera su decisión en la pregunta abierta.
 ---
 # SF desktop
 
@@ -64,11 +64,51 @@ Un proyecto sin sesión **solo se mira**: su cola se lee del disco y se consulta
 
 SF desktop **guarda su lista de proyectos**: entra solo cada proyecto que abre una sesión con la SF, sigue en la lista aunque la sesión se cierre, y se añaden o quitan a mano.
 
-## La tecnología | Python y pywebview, como la isla | Tecnología {#tecnologia}
+## La tecnología | Python y pywebview, en Windows, macOS y Linux | Tecnología {#tecnologia}
 
-SF desktop se hace **con la misma tecnología que la isla**: Python con pywebview, una ventana con su interfaz en HTML, con el estilo de los documentos de la SF, que viaja en el plugin como código. Es una ventana normal, no transparente ni siempre encima, así que no pide las comprobaciones de la isla.
+SF desktop se hace **con la misma tecnología que la isla y funciona en Windows, macOS y Linux**: Python con pywebview, una ventana con su interfaz en HTML, con el estilo de los documentos de la SF, que viaja en el plugin como código. Es una ventana normal, no transparente ni siempre encima, así que no pide las comprobaciones de la isla. No arranca con el sistema: se abre cuando hace falta. Comparte con la isla el paquete de Python y el camino a sf_proxy.
 
-Una sola instancia: abrirla otra vez, desde la isla o desde su acceso, trae al frente la que ya está. No arranca con Windows: se abre cuando hace falta. Comparte con la isla el paquete de Python y el camino a sf_proxy.
+### En cada sistema {: #sistemas}
+
+pywebview dibuja la ventana con el navegador del sistema. **La interfaz y el código son los mismos en los tres**; cambia lo que hay debajo y cómo se instala.
+
+| | Windows | macOS | Linux |
+| --- | --- | --- | --- |
+| La ventana | WebView2, que trae Windows 11 | WKWebView, con PyObjC | WebKit2GTK 2.22 o posterior, o Qt ([pregunta 7](#p7)) |
+| Lo que se instala | pywebview, con pip | pywebview y PyObjC, con pip | pywebview con pip, y los paquetes de GTK del sistema |
+| Python | El que ya usa el mod: `python` o `py` | `python3`, como el mod | `python3`, como el mod |
+| El acceso | En el menú Inicio | Una aplicación mínima en Aplicaciones | Un lanzador `.desktop` en el menú de aplicaciones |
+
+Lo demás es **igual en los tres**:
+
+- **Cómo la lanza la isla:** con el mismo Python, como proceso aparte.
+- **Una sola instancia:** un bloqueo en la carpeta de datos de la SF del usuario. Si ya hay una abierta, la nueva le pide que pase al frente y se cierra.
+- **Las rutas:** la cola de cada proyecto en su carpeta `.sf/`, leída con la orden de la cola; la lista de proyectos, en la carpeta de datos de la SF. Sin rutas propias de un sistema.
+- **El acceso** se instala con el OK del propietario, como el de la isla.
+
+### Limitaciones {: #limitaciones}
+
+- **Linux pide paquetes del sistema** para GTK, que se instalan con el gestor de la distribución y permiso de administrador. La SF dice cuáles faltan y no los instala sola.
+- **Traer la ventana al frente** puede no funcionar en Linux con Wayland, que no deja a una aplicación tomar el foco: la ventana avisa en su icono.
+- **La primera versión de la isla se prueba en Windows** y deja fuera macOS. Donde no haya isla, SF desktop se abre desde su acceso.
+- **Probarla en macOS y Linux** pide un equipo de cada uno, o una máquina virtual para Linux.
+
+::: preguntas 1
+
+### 7 · Con qué dibuja la ventana en Linux {recomendada=A} {: #p7}
+
+En Linux, pywebview no elige solo: hay que decirle si dibuja la ventana con GTK o con Qt. En Windows y macOS no hay que elegir. Hoy la SF no tiene ninguna ventana propia en Linux.
+
+Opción A
+:   GTK, y Qt si GTK no está instalado.
+
+Opción B
+:   Solo Qt, instalado con pip: no pide paquetes del sistema, pero añade unos cientos de MB.
+
+Recomendación
+:   **A.** GTK y su WebKit vienen en la mayoría de los escritorios de Linux, y es lo más ligero; Qt cubre los que no lo traen.
+
+:::
 
 ## Cuándo se construye | Detrás del proxy único | Construcción {#construccion}
 
@@ -94,7 +134,7 @@ Las pantallas, los estados y los textos de SF desktop, a partir de las funcional
 | --- | --- | --- |
 | Diseñar la interfaz de SF desktop | diseñar | Las pantallas, los estados y los textos, a partir de la lista de funcionalidades, con la skill `sf:diseno_interfaz`. |
 | Que el mod ejecute las acciones que llegan por sf_proxy | implementar | En una rama, tras el proxy único: el mod recibe cada acción de SF desktop, la ejecuta como el panel y devuelve el resultado. |
-| Construir SF desktop | implementar | En una rama, tras el proxy único y la interfaz: la primera versión de este informe. |
+| Construir SF desktop | implementar | En una rama, tras el proxy único y la interfaz: la primera versión de este informe, comprobada en Windows, macOS y Linux. |
 | Que el panel deje la gestión | implementar | En una rama, al construirse SF desktop: el panel se queda con lo de la sesión y no muestra ningún proyecto que no esté bajo la SF. |
 | SF desktop en los documentos de la SF | documentar | Al construirse: en «Cómo funciona la Software Factory», «Cómo funciona el panel» y el arranque. |
 
@@ -114,8 +154,9 @@ Las pantallas, los estados y los textos de SF desktop, a partir de las funcional
 | 546 | SF desktop lleva también las órdenes que no son de una tarea | Las órdenes del proyecto, en la [primera versión](#funcionalidades), y el objetivo de [La idea](#idea) |
 | 547 | Con SF desktop, el panel deja la gestión | [El panel de cada sesión](#panel) |
 | 548 | SF desktop se construye tras el proxy único, sin esperar a la isla | [Cuándo se construye](#construccion) |
+| 557 | SF desktop funciona en Windows, macOS y Linux | [La tecnología](#tecnologia), en los tres sistemas |
 
-No queda **ninguna pregunta abierta**; salen **cinco tareas** y dos separaciones.
+Queda **una pregunta abierta**, la de [Linux](#p7); salen **cinco tareas** y dos separaciones.
 
 ::: preguntas 2 plegables
 
