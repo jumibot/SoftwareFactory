@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Una píldora arriba en el centro de la pantalla; // por ella hablas con Claude desde lo que genera la SF y sigues cada cambio.
 subtitulo: La primera versión de la isla de escritorio de la SF.
-version: Versión 2.5 · 18/12/2026
+version: Versión 2.6 · 18/12/2026
 estado: Propuesta · Tarea 551
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
@@ -17,15 +17,15 @@ pie: Informe de la tarea «Diseñar la isla dinámica de la SF» (551). Parte de
 
 ## La idea | El pulso de tus proyectos, a un vistazo | La idea {#idea}
 
-**La isla es la aplicación de escritorio de la SF que te da el pulso de todos tus proyectos con Claude en marcha**: una píldora siempre encima, arriba en el centro de la pantalla, que enseña lo que hace cada sesión y lo que te espera, deja activar un proyecto y abre SF desktop, donde se gestiona. No lleva bandeja ni atajo de teclado, de momento (575 y 576).
+**La isla da una visión general del avance del trabajo y de que todo funciona bien, y lanza otras herramientas** (decisión 578): monitoriza, y no es un sitio donde se trabaja. Es una píldora siempre encima, arriba en el centro de la pantalla, que enseña tres cosas: **el avance** (lo que hace cada sesión, sus tareas y subagentes, lo que te espera), **que todo funciona** (las sesiones que responden, sf_proxy, los subagentes y los errores) y **lo que lanza**: SF desktop, donde se gestiona, y una sesión de Claude Code en un proyecto. No lleva canal para comentar o contestar (577), ni bandeja (575), ni atajo de teclado (576).
 
-**Lo que añade a lo de hoy.** Hoy, para saber qué sesión te espera, hay que mirar el terminal de cada proyecto. Con la isla, **el estado de todas está en un solo sitio**, y desde él llegas al proyecto que lo necesita o a SF desktop.
+**Lo que añade a lo de hoy.** Hoy, para saber qué sesión te espera o si algo ha dejado de funcionar, hay que mirar el terminal de cada proyecto. Con la isla, **el estado de todas está en un solo sitio**, y desde él llegas a SF desktop o abres una sesión en el proyecto que no la tiene.
 
 **El problema que resuelve es la dispersión.** Hoy cada proyecto vive en su terminal, con su sesión de Claude, su panel y sus páginas en el navegador. Con varios a la vez, saber cuál te está esperando obliga a ir de ventana en ventana. La isla lo junta en **un sitio que no se mueve y no estorba**: pequeña mientras no pasa nada, y abierta solo cuando la necesitas.
 
 **Se distingue del panel** en que el panel vive dentro de Claude Code y lleva la cola, mientras que la isla vive fuera, en el escritorio, encima de lo que estás mirando, ve el pulso de todos los proyectos a la vez. Conviven. La gestión completa, fuera de las sesiones, será de SF desktop, otra aplicación que la isla lanza.
 
-<p class="idea-clave" style="margin:1.2em 0;text-align:center"><span style="display:inline-block;background:#ede4fb;color:#4b1d8f;border:1px solid #7b2cbf;border-radius:999px;padding:.45em 1.1em;font-weight:600;line-height:1.4">La idea clave · Ver el pulso de todos tus proyectos con Claude y abrir el que necesites, sin ir de terminal en terminal</span></p>
+<p class="idea-clave" style="margin:1.2em 0;text-align:center"><span style="display:inline-block;background:#ede4fb;color:#4b1d8f;border:1px solid #7b2cbf;border-radius:999px;padding:.45em 1.1em;font-weight:600;line-height:1.4">La idea clave · Ver cómo va el trabajo y si todo funciona, y lanzar lo que necesites, sin ir de terminal en terminal</span></p>
 
 <p style="font-size:.9em;color:var(--texto-suave)">El chip se escribe en HTML: el kit de los documentos aún no tiene un chip con color libre; se propone en las tareas («Un chip de color libre en el kit de los documentos»).</p>
 
@@ -104,8 +104,8 @@ No es lo que la isla hace, sino cómo se comporta. El detalle es de la interfaz,
 | Funcionalidad | Qué hace |
 | --- | --- |
 | [El monitor de los proyectos activos](#vista-rapida) | Lo que la isla enseña por defecto: el pulso y una línea por proyecto con Claude en marcha, con su turno y su estado resumido |
-| [Activar un proyecto](#activar) | Elegirlo en el monitor para que sea el actual y abrir una sesión de Claude Code en su carpeta (574) |
-| [El pulso](#pulso) | Unas pocas cifras de un vistazo: tareas en curso, subagentes trabajando, lo que te espera y el uso de la suscripción en 5 horas y en 7 días |
+| [Activar un proyecto](#activar) | En un proyecto sin sesión, abrir una sesión de Claude Code en su carpeta (574); con sesión, ya está activo (579) |
+| [El pulso](#pulso) | Unas pocas cifras de un vistazo: tareas en curso, subagentes trabajando, lo que te espera, los fallos (a decidir en la interfaz, 553) y el uso de la suscripción en 5 horas y en 7 días |
 | [Lanzar SF desktop](#arquitectura) | Abrir con un clic SF desktop, donde se gestionan los proyectos fuera de las sesiones |
 | [El foco](#foco) | En la línea de cada proyecto, la tarea en la que está el propietario, con su número y título corto, o nada si no hay |
 
@@ -124,7 +124,7 @@ No es lo que la isla hace, sino cómo se comporta. El detalle es de la interfaz,
 
 **Cada sesión de Claude Code se conecta a sf_proxy por su mod**, y se desconecta al cerrarse; así sf_proxy sabe qué sesiones viven y de qué proyecto es cada una, y la isla lo sabe por él. Cómo se conectan es del diseño del proxy (555).
 
-**Cómo se hablan.** Lo que se envía desde una página llega a sf_proxy, que lo lleva al mod de su sesión, y el mod lo pone en el chat como mensaje del propietario. De vuelta, el mod manda a sf_proxy los datos de la sesión (turno, tareas en curso, subagentes, foco), y sf_proxy los pasa a la isla. Activar un proyecto también va por sf_proxy: el mod trae su terminal al frente. Para la suscripción, un envoltorio de la línea de estado de Claude Code deja el último uso en un archivo que la isla lee.
+**Cómo se hablan.** Lo que se envía desde una página llega a sf_proxy, que lo lleva al mod de su sesión, y el mod lo pone en el chat como mensaje del propietario. De vuelta, el mod manda a sf_proxy los datos de la sesión (turno, tareas en curso, subagentes, foco), y sf_proxy los pasa a la isla. Activar un proyecto sin sesión abre una sesión de Claude Code en su carpeta (574), como hace SF desktop al incorporar una carpeta (573). Para la suscripción, un envoltorio de la línea de estado de Claude Code deja el último uso en un archivo que la isla lee.
 
 ![](diagramas/isla-sf-piezas.diagrama)
 
@@ -153,7 +153,7 @@ La tarea en la que está el propietario en cada sesión: su número y un título
 
 ### Activar un proyecto {: #activar}
 
-Elegir un proyecto en el monitor lo hace el actual: lo que escribes en la isla va a él, sus avisos se destacan y su terminal de Claude Code viene al frente. Solo los proyectos con sesión viva.
+Un proyecto con sesión abierta ya está activo (579). «Activar» solo se ofrece en los proyectos sin sesión, y abre una sesión de Claude Code en su carpeta (574): un terminal con Claude Code o, si en algún sistema no sabe cómo, la orden lista para copiar, como SF desktop al incorporar una carpeta (573). El monitor muestra los proyectos como activos (con sesión) o sin sesión.
 
 ## Los datos de cada sesión | De dónde sale cada dato | Datos {#proyectos}
 
@@ -347,6 +347,9 @@ Se aplican al construirse la isla, no antes: hasta entonces describen algo que n
 | 574 | Activar un proyecto desde la isla abre una sesión de Claude Code en él | Qué hace activar |
 | 575 | La isla no lleva bandeja de momento | Sin bandeja ni «Cambios» |
 | 576 | La isla no lleva atajo de teclado | Sin atajo |
+| 577 | La isla no lleva el canal de comentarios | Sin contestar ni comentar desde la isla |
+| 578 | La isla monitoriza el trabajo y lanza otras herramientas | La definición de la isla: avance, buen funcionamiento y lanzar |
+| 579 | Un proyecto con sesión abierta ya está activo | «Activar» solo en los proyectos sin sesión |
 
 #### La tecnología, comparada
 
