@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 576 | 2026-12-18 | [La isla no lleva atajo de teclado](576-2026-12-18-la-isla-no-lleva-atajo-de-teclado.md) |
 | 575 | 2026-12-18 | [La isla no lleva bandeja de momento](575-2026-12-18-la-isla-no-lleva-bandeja-de-momento.md) |
 | 574 | 2026-12-18 | [Activar un proyecto desde la isla abre una sesión de Claude Code en él](574-2026-12-18-activar-un-proyecto-desde-la-isla-abre-una-sesion-de-claude-code-en-el.md) |
 | 573 | 2026-12-18 | [SF desktop abre solo la sesión que incorpora una carpeta nueva](573-2026-12-18-sf-desktop-abre-solo-la-sesion-que-incorpora-una-carpeta-nueva.md) |
