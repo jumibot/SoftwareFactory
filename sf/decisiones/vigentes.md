@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 543 | 2026-12-18 | [SF desktop solo mira los proyectos sin sesión abierta](543-2026-12-18-sf-desktop-solo-mira-los-proyectos-sin-sesion-abierta.md) |
 | 542 | 2026-12-18 | [La isla enseña el uso de la suscripción desde la primera versión](542-2026-12-18-la-isla-ensena-el-uso-de-la-suscripcion-desde-la-primera-version.md) |
 | 541 | 2026-12-18 | [Las piezas de la SF: Claude Code, sf_proxy, la isla y SF desktop](541-2026-12-18-las-piezas-de-la-sf-claude-code-sf-proxy-la-isla-y-sf-desktop.md) |
 | 540 | 2026-12-18 | [La isla da el pulso y lanza la SF multiproyecto, una aplicación de escritorio aparte](540-2026-12-18-la-isla-da-el-pulso-y-lanza-la-sf-multiproyecto-una-aplicacion-de-escritorio-aparte.md) |
