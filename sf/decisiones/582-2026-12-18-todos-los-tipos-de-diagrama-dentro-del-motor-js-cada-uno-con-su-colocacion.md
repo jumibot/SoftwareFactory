@@ -1,0 +1,3 @@
+# Todos los tipos de diagrama dentro del motor JS, cada uno con su colocación
+
+Todos los tipos de diagrama, también secuencia y fases, pasan al motor JS único de la página. Los que no son cajas y flechas (secuencia, fases) tienen su propio módulo de colocación dentro del motor, y comparten con los demás el dibujo, el tema, la ficha al pulsar y la comprobación. Se hace por vueltas: arquitectura y piezas; estados y proceso; secuencia y fases. En cada una se comprueba que los diagramas existentes salen igual o mejor. Al final se quita de Python la colocación y el trazado. Porque así queda un solo motor, sin redundancias. Tarea 550.

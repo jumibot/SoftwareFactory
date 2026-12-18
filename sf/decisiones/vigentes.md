@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 582 | 2026-12-18 | [Todos los tipos de diagrama dentro del motor JS, cada uno con su colocación](582-2026-12-18-todos-los-tipos-de-diagrama-dentro-del-motor-js-cada-uno-con-su-colocacion.md) |
 | 581 | 2026-12-18 | [La isla enseña el funcionamiento con semáforos por elemento](581-2026-12-18-la-isla-ensena-el-funcionamiento-con-semaforos-por-elemento.md) |
 | 580 | 2026-12-18 | [El mensaje de un comentario de aplicación lleva el proyecto y su dirección](580-2026-12-18-el-mensaje-de-un-comentario-de-aplicacion-lleva-el-proyecto-y-su-direccion.md) |
 | 579 | 2026-12-18 | [Un proyecto con sesión abierta ya está activo](579-2026-12-18-un-proyecto-con-sesion-abierta-ya-esta-activo.md) |
