@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Señalas un elemento de tu aplicación y escribes qué cambiar; // Claude lo cambia y la pantalla se pone al día sola, sin recargar.
 subtitulo: Cómo puede sf_proxy envolver el frontal React de un proyecto en desarrollo, en la misma máquina, para comentarlo como un documento y ver el cambio al momento.
-version: Versión 1.5 · 17/12/2026
+version: Versión 1.6 · 18/12/2026
 estado: Propuesta · Tarea 549
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
@@ -19,7 +19,7 @@ pie: Informe de la tarea «Comentar la interfaz de una aplicación web en marcha
 
 Se propone que **sf_proxy se ponga delante del servidor de desarrollo del frontal** (Vite, con `npm run dev`; no el back-end), en un solo puerto para todas las aplicaciones, que enruta cada petición a la suya, y que le meta al servirla el kit de comentarios. La aplicación sigue corriendo donde siempre; **lo único que cambia es la dirección por la que se entra**, la de sf_proxy (`rehuse.localhost:<puerto>`), que se guarda en marcadores o se abre desde la isla, sin pasar por Claude. El propietario entra con su usuario como siempre, señala un elemento y escribe «esto más pequeño» en la isla, una ventanita de escritorio siempre encima. El comentario llega al chat como los de un documento, con la pantalla (la ruta), el elemento, su texto, el componente React y su archivo. Claude cambia el código, Vite manda la actualización por su websocket, que pasa por sf_proxy, y **React Fast Refresh cambia el componente sin recargar la página ni perder el estado ni la sesión**. sf_proxy ve pasar esa actualización y el comentario pasa solo a «Resuelto».
 
-Se apoya en lo que ya hay: sf_proxy sirve páginas con un token, recoge sus peticiones y las pasa al chat por el mod; el kit sabe enviar un comentario con su sitio, guardarlo sin conexión y enseñar la respuesta de Claude. Lo nuevo es el **modo aplicación** de sf_proxy (reenviar en vez de servir un archivo, websockets incluidos), el enrutamiento de varias aplicaciones por un solo puerto, la **isla de escritorio**, que es el canal de ida y vuelta con Claude y el monitor de todo lo pedido y su estado, con lo mínimo dentro de la página (el puntero que señala el elemento), y la forma de encontrar el componente en el árbol de React. Al ser solo local, no hacen falta certificados válidos ni acceso desde fuera.
+Lo nuevo es el **modo aplicación** de sf_proxy (reenviar en vez de servir un archivo, websockets incluidos), el enrutamiento de varias aplicaciones por un solo puerto, la **isla de escritorio**, que es el canal de ida y vuelta con Claude y el monitor de todo lo pedido y su estado, con lo mínimo dentro de la página (el puntero que señala el elemento), y la forma de encontrar el componente en el árbol de React. Al ser solo local, no hacen falta certificados válidos ni acceso desde fuera.
 
 Para el caso del propietario, con la aplicación en VirtualBox, la propuesta concreta está en [Recomendación para el caso de VirtualBox](#recomendacion-virtualbox). La isla se diseña en su tarea, «Diseñar la isla dinámica de la SF» (551); aquí, lo que toca a comentar ([La isla de escritorio](#isla)).
 
@@ -30,30 +30,6 @@ Hay **dos preguntas decididas** (el proxy inverso, con un solo puerto, y la isla
 **La primera prueba piloto es ReHuse**, en el equipo del propietario: las tareas que salen están ordenadas para llegar cuanto antes a un retoque de punta a punta en su frontal.
 
 ![](diagramas/ciclo-retoque.diagrama)
-
-## Lo que hay hoy | sf_proxy, el kit y una aplicación real, comprobados | Lo que hay {#lo-que-hay}
-
-**sf_proxy solo sabe servir archivos `.html` de la SF**, y está pensado para eso. Se comprobó en su código (`tools/sf_proxy.py` y `hooks/proxy.ts`): cada página se registra con un token y se sirve en `http://127.0.0.1:<puerto>/p/<token>/<ruta>`, con `window.SF` en un script en línea; sus peticiones van a `/api/…` y su estado a `/sf/estado`, y rechaza todo lo demás. No reenvía nada a otro servidor ni sabe de websockets. Una aplicación no cabe así: sus rutas empiezan en `/`, sus llamadas van a su propio `/api` y su recarga en caliente es un websocket.
-
-::: tarjetas 2 plegables
-
-### sf_proxy: un servidor de páginas con token {color=turquesa icono=codigo}
-
-Python estándar, un hilo por petición, solo en `127.0.0.1`. Comprueba `Host`, `Origin` y `Sec-Fetch-Site`, numera las peticiones y limita el ritmo. Cada página se reconoce por la fecha y el tamaño de su archivo (`version`), y la página que pregunta por `/sf/estado` ve cuándo cambia. La herramienta del mod `mcp__sf__abrir_pagina` la registra y abre el navegador; con `aviso`, le manda un texto.
-
-### El kit de comentarios, hecho para documentos {color=turquesa icono=documento}
-
-`comentarios.js` abre la ventana con Ctrl+Mayús+clic, guarda lo no enviado en el navegador y lo reenvía al reconectar, y enseña la respuesta de Claude junto a cada comentario («En curso», «Resuelto»). Pero **describe el sitio con la estructura de un documento**: sección, tarjeta, diagrama, párrafo. Su lista va en la columna de herramientas del documento, que una aplicación no tiene, y su estilo entraría en conflicto con el de la aplicación.
-
-### ReHuse, el primer caso real {color=aviso icono=aviso}
-
-Su web en `https://localhost` es **el frontal ya compilado**, servido por nginx en Docker **dentro de una máquina virtual de VirtualBox**, con un certificado propio. La máquina solo tiene una tarjeta NAT, que reenvía los puertos 443 y 80 de Windows a los suyos; su código es una copia propia (`~/rehuse`), que el script de administración pone al día desde Windows. La web compilada no tiene recarga en caliente, y ver un cambio pide reconstruir la imagen. Su nginx pone una CSP estricta (`script-src 'self'`), así que un script en línea metido en la página no correría. Su sesión es un token en la memoria de la web y una cookie de refresco `HttpOnly`, `Secure`, `SameSite=Strict` con ruta `/api/auth/refresh`. Su frontal es React 19 con Vite y React Router, y llama a `/api` en su propio origen. Para el ciclo en caliente hace falta su `npm run dev`.
-
-### Vite y React, lo que dan {color=info icono=lupa}
-
-Comprobado en Vite 5.4 instalado en otro proyecto del equipo: su cliente abre el websocket de la recarga en el **mismo host y puerto que la página** (salvo que el proyecto fije otro), con un token propio en la dirección, y el servidor acepta solo los `Host` de localhost o de su lista. React cuelga de cada elemento de la página su nodo interno (`__reactFiber$…`), con el componente que lo pinta y sus padres. **React 19 ya no guarda el archivo y la línea de cada elemento** (`_debugSource`, que React 18 sí tiene); guarda la pila de llamadas de quien lo creó (`_debugStack`), que en desarrollo nombra el archivo del componente.
-
-:::
 
 ## La propuesta | sf_proxy delante del servidor de desarrollo | Propuesta {#propuesta}
 
