@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 580 | 2026-12-18 | [El mensaje de un comentario de aplicación lleva el proyecto y su dirección](580-2026-12-18-el-mensaje-de-un-comentario-de-aplicacion-lleva-el-proyecto-y-su-direccion.md) |
 | 579 | 2026-12-18 | [Un proyecto con sesión abierta ya está activo](579-2026-12-18-un-proyecto-con-sesion-abierta-ya-esta-activo.md) |
 | 578 | 2026-12-18 | [La isla monitoriza el trabajo y lanza otras herramientas](578-2026-12-18-la-isla-monitoriza-el-trabajo-y-lanza-otras-herramientas.md) |
 | 577 | 2026-12-18 | [La isla no lleva el canal de comentarios](577-2026-12-18-la-isla-no-lleva-el-canal-de-comentarios.md) |
