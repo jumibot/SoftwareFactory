@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 549 | 2026-12-18 | [El proxy único es su propio proceso](549-2026-12-18-el-proxy-unico-es-su-propio-proceso.md) |
 | 548 | 2026-12-18 | [SF desktop se construye tras el proxy único, sin esperar a la isla](548-2026-12-18-sf-desktop-se-construye-tras-el-proxy-unico-sin-esperar-a-la-isla.md) |
 | 547 | 2026-12-18 | [Con SF desktop, el panel deja la gestión](547-2026-12-18-con-sf-desktop-el-panel-deja-la-gestion.md) |
 | 546 | 2026-12-18 | [SF desktop lleva también las órdenes que no son de una tarea](546-2026-12-18-sf-desktop-lleva-tambien-las-ordenes-que-no-son-de-una-tarea.md) |
