@@ -17,7 +17,7 @@ import { CATALOGO_PRUEBA, apagarAlCerrar, apagarAlEntrar, cambiarPrueba, desdeCo
 import { registrarPanel, turnarAvisos } from './panel'
 import { registrarLogoArranque } from './logoarranque'
 import { leerTema, registrarTema } from './tema'
-import { AVISO_ARRANQUE_EN_MARCHA, ESPERA_ARRANQUE, FUENTES_ARRANQUE, arranqueEnMarcha, arranqueTurnoAcabado, encargarArranque, leerAvisoSubagentes, rearmarAvisosSubagentes, recuperarSubagentes, SIN_AVISO } from './subagentes'
+import { AVISO_ARRANQUE_EN_MARCHA, ESPERA_ARRANQUE, FUENTES_ARRANQUE, arranqueEnMarcha, arranqueTurnoAcabado, encargarArranque, leerAvisoSubagentes, motivoModeloAgente, rearmarAvisosSubagentes, recuperarSubagentes, SIN_AVISO } from './subagentes'
 import { armarSugerencia, cancelarSugerencia, contextoFoco, frenarMenu, recordatorioFoco } from './foco'
 import { olvidarEnCurso, tomarEnCurso } from './encurso'
 import { asegurarSesion, decidirSesion, forzarActiva, forzarInactiva, latirSesion, sesionSfActual, sfApagada, soltarAlCerrar, tomarAvisoSesion } from './latido'
@@ -369,7 +369,12 @@ export const register: Register = on => {
 
   // Al volver un Agent del principal (un subagente en primer plano acaba con él; uno en segundo plano, recién lanzado),
   // los avisos de subagentes nuevos, tras su resultado (tarea 249).
+  // Antes, el freno: sin `model` (o un fork) no se lanza, tampoco desde un subagente (decisión 587); con la SF apagada, sin él (decisión 297).
   on('tool.call', { tool: 'Agent' }, async ($, e, next) => {
+    if (!(await sfApagada($).catch(() => true))) {
+      const motivo = motivoModeloAgente(e as { model?: unknown; subagent_type?: unknown })
+      if (motivo) return { deny: motivo }
+    }
     const r = await next(e)
     if (e.agentId || r.deny !== undefined) return r
     // Con la SF apagada en la sesión, sin avisos de subagentes: son de la sesión que la tiene (decisión 193).

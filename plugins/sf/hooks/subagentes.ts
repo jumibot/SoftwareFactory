@@ -278,3 +278,17 @@ export async function encargarArranque($: $, fuente?: string): Promise<void> {
     false,
   )
 }
+
+// ── Modelo obligatorio al lanzar un subagente (tarea 420; decisiones 339 y 587) ──
+// Sin `model`, el subagente hereda sin aviso el del principal, el más caro. El mod deniega el Agent sin modelo, también
+// el de un subagente. Un «fork» hereda siempre el modelo del principal e ignora `model`: no se puede especificar.
+const CRITERIOS_MODELO = 'Sonnet: pruebas, arreglos localizados, documentos, cambios mecánicos; Opus: diseño, arquitectura, fallos de causa desconocida; Haiku: búsquedas y extracción simples.'
+
+// El motivo del freno si la llamada a Agent no lleva modelo (o es un fork), o null si puede seguir.
+export function motivoModeloAgente(e: { model?: unknown; subagent_type?: unknown }): string | null {
+  if (typeof e.subagent_type === 'string' && e.subagent_type.trim().toLowerCase() === 'fork') {
+    return 'Un subagente «fork» hereda siempre el modelo del principal y no se puede especificar, y crear un subagente sin modelo está prohibido (decisión 587). Lánzalo como agente normal, con `model`. ' + CRITERIOS_MODELO
+  }
+  if (typeof e.model === 'string' && e.model.trim() !== '') return null
+  return 'Prohibido crear un subagente sin especificar el modelo (decisión 587): sin él hereda el del principal, el más caro. Repite la llamada con `model`. ' + CRITERIOS_MODELO
+}

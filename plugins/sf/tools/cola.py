@@ -2762,6 +2762,7 @@ def o_encargo(cola: Cola, a) -> str:
             ' comprobación de un documento avisa: mírala (su ruta va en la línea «Captura: …»); otras, solo para'
             ' depurar.']),
         *(['- Capturas, solo si el cambio es visual: una sola imagen, la de lo cambiado.'] if deliberativa else []),
+        '- Si lanzas algún subagente, con `model` siempre (el mod lo exige): Sonnet para pruebas y arreglos, Opus para diseño, Haiku para búsquedas simples.',
         '- Si algo exige una decisión del propietario, para y devuélvela con opciones.',
         '- Si un hook o un permiso te bloquea, no lo sortees (otra herramienta, un script, otra ruta): para y dilo en'
         ' el informe, con lo que bloqueó y por qué.',

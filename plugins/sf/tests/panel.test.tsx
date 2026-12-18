@@ -7,7 +7,7 @@ import { claveIncorporacion, colorDelEstilo, tareasEnDevelop } from '../hooks/le
 import { colorDeSesion } from '../hooks/constantes'
 import { numeroTarea } from '../hooks/foco'
 import { PRUEBA_PYTHON } from '../hooks/python'
-import { AVISO_ARRANQUE_EN_MARCHA, ESPERA_ARRANQUE, FILA_LOGO, pasosPorPasar, textoArranque } from '../hooks/subagentes'
+import { AVISO_ARRANQUE_EN_MARCHA, ESPERA_ARRANQUE, FILA_LOGO, motivoModeloAgente, pasosPorPasar, textoArranque } from '../hooks/subagentes'
 import { CABECERA_EN_CURSO, NINGUNA, SIN_CAMBIOS, bloqueEnCurso, tituloCorto } from '../hooks/encurso'
 import { abrirPanelSolo, firmaEstructura, firmaLista, pedirArriba, vistaCuerpo } from '../hooks/panel'
 import { NOMBRE, NOMBRE_ANCHO, bienvenida, partir } from '../hooks/bienvenida'
@@ -6874,8 +6874,49 @@ test('Avisos de subagentes: el resultado del Agent del principal lleva los nuevo
   })
   await preparar(m, { agentes })
   await escribe(m, 'hola')
-  const r = await m[0].tool.call({ tool: 'Agent', description: 'Tarea 1: panel', prompt: 'x' } as never)
+  const r = await m[0].tool.call({ tool: 'Agent', description: 'Tarea 1: panel', prompt: 'x', model: 'sonnet' } as never)
   expect((r as { context?: string[] }).context).toEqual([LANZA([4]), `Subagentes: ${RECOGE(1)}.`])
+})
+
+// ── El modelo del subagente, obligatorio (tarea 420, decisión 587) ──
+test('Agent sin modelo: se deniega y no llega al motor; con modelo pasa; desde un subagente, igual', async (...m) => {
+  let lanzados = 0
+  m[1]('tool.call', { tool: 'Agent' }, () => {
+    lanzados++
+    return { result: 'informe' as never }
+  })
+  await preparar(m, { agentes: [] })
+  const lanza = (extra: object, agentId?: string) => m[0].tool.call({ tool: 'Agent', description: 'x', prompt: 'x', ...(agentId ? { agentId } : {}), ...extra } as never) as Promise<{ deny?: string }>
+  for (const extra of [{}, { model: '' }, { model: '  ' }]) {
+    expect((await lanza(extra)).deny).toMatch(/Prohibido crear un subagente sin especificar el modelo.*Repite la llamada con `model`.*Sonnet.*Opus.*Haiku/)
+    expect((await lanza(extra, 'sub-1')).deny).toMatch(/Prohibido/)
+  }
+  expect(lanzados).toBe(0)
+  expect((await lanza({ model: 'sonnet' })).deny).toBeUndefined()
+  expect((await lanza({ model: 'haiku' }, 'sub-1')).deny).toBeUndefined()
+  expect(lanzados).toBe(2)
+  // Un fork hereda el modelo del principal: se deniega aunque lleve model.
+  expect((await lanza({ subagent_type: 'fork', model: 'sonnet' })).deny).toMatch(/fork.*agente normal, con `model`/)
+  expect(lanzados).toBe(2)
+})
+
+test('Agent sin modelo: con la SF apagada en la sesión, sin freno (decisión 297)', async (...m) => {
+  let lanzados = 0
+  m[1]('tool.call', { tool: 'Agent' }, () => {
+    lanzados++
+    return { result: 'informe' as never }
+  })
+  await preparar(m, { extra: { '/home/.claude/sf/latido-_sf.json': JSON.stringify({ carpeta: '/sf', sesion: 'sesion-2', latido: AHORA - 30_000 }) } })
+  const r = (await m[0].tool.call({ tool: 'Agent', description: 'x', prompt: 'x' } as never)) as { deny?: string }
+  expect(r.deny).toBeUndefined()
+  expect(lanzados).toBe(1)
+})
+
+test('motivoModeloAgente: ausente, vacío o fork, con motivo; con modelo, null', () => {
+  expect(motivoModeloAgente({})).toMatch(/587/)
+  expect(motivoModeloAgente({ model: 5 })).toMatch(/587/)
+  expect(motivoModeloAgente({ subagent_type: ' Fork ', model: 'opus' })).toMatch(/fork/)
+  expect(motivoModeloAgente({ model: 'opus', subagent_type: 'general-purpose' })).toBeNull()
 })
 
 // ── Arranque solo (tarea 400) ──

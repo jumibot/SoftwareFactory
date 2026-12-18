@@ -2415,6 +2415,10 @@ class Encargo(Base):
             self.assertIn(texto, m)
         self.assertEqual((r['encargo'], r['worktree'], r['rama_auxiliar']), (m, 'D:/wt-11', 'sub-11'))
 
+    def test_regla_del_modelo_de_los_subagentes(self):
+        for n in ('11',):
+            self.assertIn('Si lanzas algún subagente, con `model` siempre', self.orden('encargo', n))
+
     def test_lo_comprobado_en_lista_para_pasos(self):
         self.orden('crear', 'Deliberar', '--tipo', 'deliberar', '--en-curso')
         for n in ('11', '12'):  # con rama y deliberativa
