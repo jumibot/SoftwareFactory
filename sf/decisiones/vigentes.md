@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 551 | 2026-12-18 | [Un comentario hecho en una aplicación va a la sesión de su proyecto](551-2026-12-18-un-comentario-hecho-en-una-aplicacion-va-a-la-sesion-de-su-proyecto.md) |
 | 550 | 2026-12-18 | [El proxy lo arranca quien lo necesita y solo se para con una orden](550-2026-12-18-el-proxy-lo-arranca-quien-lo-necesita-y-solo-se-para-con-una-orden.md) |
 | 549 | 2026-12-18 | [El proxy único es su propio proceso](549-2026-12-18-el-proxy-unico-es-su-propio-proceso.md) |
 | 548 | 2026-12-18 | [SF desktop se construye tras el proxy único, sin esperar a la isla](548-2026-12-18-sf-desktop-se-construye-tras-el-proxy-unico-sin-esperar-a-la-isla.md) |
