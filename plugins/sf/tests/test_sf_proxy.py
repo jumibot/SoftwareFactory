@@ -5,6 +5,7 @@ límites de tamaño y ritmo, y los acuses.
 python -I -X utf8 -m pytest plugins/sf/tests/test_sf_proxy.py
 """
 import http.client
+import http.server
 import importlib.util
 import json
 import socket
@@ -645,3 +646,261 @@ class PuertoDeAntes(Base):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+# ── Una aplicación en marcha (tarea 557): sf_proxy la reenvía y le mete el kit, contra un Vite de prueba ──
+
+INDICE = ('<!doctype html><html lang="es"><head><meta charset="utf-8"><script type="module" src="/@vite/client"></script>'
+          '<title>App</title></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>')
+MARCO_HMR = b'{"type":"update"}'
+
+
+class ViteDePrueba(http.server.BaseHTTPRequestHandler):
+    """Hace de Vite: el index.html en cualquier ruta (SPA), sus módulos, /api que repite lo que recibe, una redirección
+    y el websocket de la recarga en caliente, que manda un mensaje al conectar y repite lo que le llega."""
+    protocol_version = 'HTTP/1.1'
+    vistas: list = []
+
+    def log_message(self, *_):
+        pass
+
+    def contestar(self, codigo, cuerpo, tipo, mas=()):
+        self.send_response(codigo)
+        self.send_header('Content-Type', tipo)
+        self.send_header('Content-Length', str(len(cuerpo)))
+        for k, v in mas:
+            self.send_header(k, v)
+        self.end_headers()
+        if self.command != 'HEAD':
+            self.wfile.write(cuerpo)
+
+    def atender(self):
+        largo = int(self.headers.get('Content-Length') or 0)
+        cuerpo = self.rfile.read(largo) if largo else b''
+        self.vistas.append({'metodo': self.command, 'camino': self.path, 'cabeceras': dict(self.headers.items()), 'cuerpo': cuerpo})
+        if self.headers.get('Upgrade', '').lower() == 'websocket':
+            return self.websocket()
+        if self.path == '/@vite/client':
+            return self.contestar(200, b'console.log("vite")', 'text/javascript')
+        if self.path == '/redir':
+            return self.contestar(302, b'', 'text/plain', [('Location', f'http://localhost:{self.server.server_address[1]}/entrar?x=1')])
+        if self.path == '/fuera':
+            return self.contestar(302, b'', 'text/plain', [('Location', 'https://otra.example/')])
+        if self.path == '/comprimido':
+            return self.contestar(200, b'\x1f\x8b', 'text/html', [('Content-Encoding', 'gzip')])
+        if self.path.startswith('/api/'):
+            datos = json.dumps({'host': self.headers.get('Host'), 'cuerpo': cuerpo.decode('utf-8')}).encode('utf-8')
+            return self.contestar(200, datos, 'application/json', [('Set-Cookie', 'a=1; Path=/'), ('Set-Cookie', 'b=2; Path=/')])
+        self.contestar(200, INDICE.encode('utf-8'), 'text/html; charset=utf-8')
+
+    do_GET = do_HEAD = do_POST = atender
+
+    def websocket(self):
+        import base64
+        import hashlib
+        clave = base64.b64encode(hashlib.sha1((self.headers['Sec-WebSocket-Key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').encode()).digest()).decode()
+        self.wfile.write((f'HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
+                          f'Sec-WebSocket-Accept: {clave}\r\nSec-WebSocket-Protocol: vite-hmr\r\n\r\n').encode())
+        self.wfile.write(b'\x81' + bytes([len(MARCO_HMR)]) + MARCO_HMR)
+        self.wfile.flush()
+        self.close_connection = True
+        while True:  # repite tal cual lo que llega, hasta que el otro cierra
+            trozo = self.connection.recv(65536)
+            if not trozo:
+                break
+            self.connection.sendall(trozo)
+
+
+class Aplicacion(Base):
+    def setUp(self):
+        super().setUp()
+        ViteDePrueba.vistas = []
+        self.vite = http.server.ThreadingHTTPServer(('127.0.0.1', 0), ViteDePrueba)
+        self.vite.daemon_threads = True
+        threading.Thread(target=self.vite.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True).start()
+        self.dir_vite = f'http://127.0.0.1:{self.vite.server_address[1]}'
+
+    def tearDown(self):
+        self.vite.shutdown()
+        self.vite.server_close()
+        super().tearDown()
+
+    def abrir_app(self, **mas):
+        st, r = self.mod('registrar', {'aplicacion': self.dir_vite, 'nombre': 'ReHuse web', **mas})
+        self.assertEqual(st, 200, r)
+        return r
+
+    def test_registrar_por_su_direccion_solo_de_esta_maquina(self):
+        r = self.abrir_app()
+        self.assertEqual(r['url'], f'{self.origen}/')
+        self.assertEqual(r['aplicacion'], self.dir_vite)
+        self.assertFalse(r['reutilizada'])
+        st, r2 = self.mod('registrar', {'aplicacion': f'{self.dir_vite}/pacientes/12?x=1'})
+        self.assertEqual(r2['url'], f'{self.origen}/pacientes/12?x=1')
+        for mala in ('http://otra.example:5173', 'http://192.168.56.10:5173', 'ftp://localhost:21', 'localhost:5173',
+                     'http://usuario:clave@localhost:5173', f'http://127.0.0.1:{self.srv.puerto}', ''):
+            self.assertEqual(self.mod('registrar', {'aplicacion': mala})[0], 400, mala)
+        for buena in ('https://localhost', 'http://[::1]:5173', 'HTTP://LocalHost:5173/'):
+            self.assertEqual(self.mod('registrar', {'aplicacion': buena})[0], 200, buena)
+        self.assertEqual(sp.destino_de('HTTP://LocalHost:5173/x'), 'http://localhost:5173')
+        self.assertEqual(sp.destino_de('http://[::1]:5173'), 'http://[::1]:5173')
+
+    def test_solo_vale_una_la_ultima_y_la_misma_conserva_su_token(self):
+        r = self.abrir_app()
+        self.assertEqual(self.abrir_app()['token'], r['token'])
+        st, otra = self.mod('registrar', {'aplicacion': 'http://localhost:5999'})
+        self.assertNotEqual(otra['token'], r['token'])
+        self.assertIsNone(self.srv.estado.pagina(r['token']))
+        self.assertEqual([p.destino for p in self.srv.estado.paginas.values()], ['http://localhost:5999'])
+
+    def test_con_la_pestana_viva_la_misma_es_reutilizada(self):
+        r = self.abrir_app()
+        self.pedir('GET', '/sf/estado', cabeceras={'X-SF-Token': r['token']})
+        self.assertTrue(self.abrir_app()['reutilizada'])
+        self.reloj.t += sp.VIVA + 1
+        self.assertFalse(self.abrir_app()['reutilizada'])
+
+    def test_reenvia_con_su_host_y_mete_el_kit_en_el_html(self):
+        self.abrir_app()
+        for camino in ('/', '/pacientes/12'):
+            st, h, t = self.pedir('GET', camino, cabeceras={'Accept-Encoding': 'gzip, br', 'Sec-Fetch-Site': 'none',
+                                                             'X-SF-Clave': 'nada'})
+            self.assertEqual(st, 200)
+            texto = t.decode('utf-8')
+            self.assertTrue(texto.startswith('<!doctype html><html lang="es"><head><script src="/__sf/kit.js"></script><meta'), texto)
+            self.assertEqual(texto.count('/__sf/kit.js'), 1)
+            self.assertEqual(int(h['Content-Length']), len(t))
+            self.assertNotIn('X-Frame-Options', h)  # las cabeceras son las de la aplicación
+        vista = ViteDePrueba.vistas[-1]
+        self.assertEqual(vista['cabeceras']['Host'], f'127.0.0.1:{self.vite.server_address[1]}')
+        self.assertEqual(vista['cabeceras']['Accept-Encoding'], 'identity')
+        self.assertNotIn('X-SF-Clave', vista['cabeceras'])
+        st, h, t = self.pedir('GET', '/@vite/client')
+        self.assertEqual((st, t), (200, b'console.log("vite")'))
+
+    def test_lo_comprimido_y_lo_que_no_es_html_va_tal_cual(self):
+        self.abrir_app()
+        st, h, t = self.pedir('GET', '/comprimido')
+        self.assertEqual((st, t, h.get('Content-Encoding')), (200, b'\x1f\x8b', 'gzip'))
+
+    def test_location_vuelve_a_sf_proxy(self):
+        self.abrir_app()
+        st, h, _ = self.pedir('GET', '/redir')
+        self.assertEqual((st, h['Location']), (302, f'{self.origen}/entrar?x=1'))
+        st, h, _ = self.pedir('GET', '/fuera')
+        self.assertEqual(h['Location'], 'https://otra.example/')
+
+    def test_api_de_la_aplicacion_pasa_y_la_del_kit_no(self):
+        r = self.abrir_app()
+        st, h, t = self.pedir('POST', '/api/datos', '{"x": 1}', {'Origin': self.origen, 'Content-Type': 'application/json'})
+        self.assertEqual(st, 200)
+        self.assertEqual(json.loads(t), {'host': f'127.0.0.1:{self.vite.server_address[1]}', 'cuerpo': '{"x": 1}'})
+        c = http.client.HTTPConnection('127.0.0.1', self.srv.puerto, timeout=5)
+        c.request('POST', '/api/datos', body=b'{}', headers={'Host': f'127.0.0.1:{self.srv.puerto}', 'Origin': self.origen})
+        cookies = [v for k, v in c.getresponse().getheaders() if k.lower() == 'set-cookie']
+        c.close()
+        self.assertEqual(cookies, ['a=1; Path=/', 'b=2; Path=/'])
+        antes = len(ViteDePrueba.vistas)
+        st, datos = self.enviar(r['token'], 1, camino='/api/comentarios')
+        self.assertEqual(st, 202)
+        self.assertEqual(self.lineas[-1]['pagina'], 'ReHuse web')
+        self.assertEqual(self.lineas[-1]['ruta'], self.dir_vite)
+        self.assertEqual(self.lineas[-1]['aplicacion'], self.dir_vite)  # para nombrarla por proyecto y dirección (580)
+        self.assertEqual(len(ViteDePrueba.vistas), antes)
+        self.assertEqual(self.enviar('otro' * 8, 2, camino='/api/comentarios')[0], 401)
+        self.assertEqual(self.srv.estado.acuses_de(self.srv.estado.pagina(r['token'])), {'1': 'enviada'})
+
+    def test_el_kit_lleva_window_sf_y_solo_para_la_propia_pagina(self):
+        self.assertEqual(self.pedir('GET', '/__sf/kit.js')[0], 404)
+        r = self.abrir_app()
+        st, h, t = self.pedir('GET', '/__sf/kit.js', cabeceras={'Sec-Fetch-Site': 'same-origin'})
+        self.assertEqual(st, 200)
+        self.assertTrue(h['Content-Type'].startswith('text/javascript'))
+        self.assertEqual(h['Cache-Control'], 'no-store')
+        primera, _, resto = t.decode('utf-8').partition('\n')
+        sf = json.loads(primera[len('window.SF=Object.freeze('):-2])
+        self.assertEqual(sf, {'token': r['token'], 'pagina': 'ReHuse web', 'ruta': self.dir_vite, 'aplicacion': self.dir_vite,
+                              'api': '/api/', 'acuses': '/sf/acuses', 'estado': '/sf/estado', 'ultimo': 0})
+        # Detrás: el núcleo de comentarios de los documentos (tarea 558) y el kit de aplicación.
+        self.assertEqual(resto, (sp.KIT / 'comentarios.js').read_text(encoding='utf-8') + '\n' + sp.KIT_APLICACION.read_text(encoding='utf-8'))
+        self.assertEqual(self.pedir('GET', '/__sf/kit.js', cabeceras={'Sec-Fetch-Site': 'cross-site'})[0], 403)
+        self.assertEqual(self.pedir('GET', '/__sf/otra')[0], 404)
+        self.assertFalse([v for v in ViteDePrueba.vistas if v['camino'].startswith('/__sf/')])
+
+    def test_estado_y_avisos_por_su_direccion_sin_version(self):
+        r = self.abrir_app()
+        self.fotos.clear()
+        self.assertEqual(self.mod('aviso', {'aplicacion': self.dir_vite + '/', 'texto': 'Lo cambio.', 'para': 'comentario',
+                                            'ref': 'c1', 'estado': 'en-curso'}), (200, {'paginas': 1}))
+        self.assertEqual(self.fotos[-1]['paginas'][0]['avisos'][0]['texto'], 'Lo cambio.')
+        st, _, t = self.pedir('GET', '/sf/estado', cabeceras={'X-SF-Token': r['token']})
+        self.assertEqual(json.loads(t), {'acuses': {}, 'avisos': [{'id': 1, 'texto': 'Lo cambio.', 'para': 'comentario',
+                                                                     'ref': 'c1', 'estado': 'en-curso'}]})
+        self.assertEqual(self.mod('aviso', {'aplicacion': 'http://localhost:1', 'texto': 'x'}), (200, {'paginas': 0}))
+        self.assertEqual(self.mod('aviso', {'aplicacion': 'http://otra.example', 'texto': 'x'})[0], 400)
+        self.assertEqual(self.mod('aviso', {'aplicacion': self.dir_vite, 'archivo': str(self.html), 'texto': 'x'})[0], 400)
+
+    def test_los_documentos_siguen_con_la_aplicacion(self):
+        self.abrir_app()
+        d = self.registrar()
+        st, _, t = self.pedir('GET', d['url'][len(self.origen):])
+        self.assertEqual(st, 200)
+        self.assertIn(b'Hola', t)
+        self.assertNotIn(b'/__sf/kit.js', t)
+
+    def test_sin_aplicacion_no_se_reenvia(self):
+        self.assertEqual(self.pedir('GET', '/')[0], 404)
+        self.assertEqual(ViteDePrueba.vistas, [])
+
+    def test_si_la_aplicacion_no_responde_lo_dice(self):
+        libre = socket.socket()
+        libre.bind(('127.0.0.1', 0))
+        puerto = libre.getsockname()[1]
+        libre.close()
+        self.mod('registrar', {'aplicacion': f'http://127.0.0.1:{puerto}'})
+        st, _, t = self.pedir('GET', '/')
+        self.assertEqual(st, 502)
+        self.assertIn('servidor de desarrollo', t.decode('utf-8'))
+
+    def test_el_websocket_de_la_recarga_pasa_por_el_tunel(self):
+        self.abrir_app()
+        s = socket.create_connection(('127.0.0.1', self.srv.puerto), timeout=5)
+        try:
+            s.sendall((f'GET /?token=abc HTTP/1.1\r\nHost: 127.0.0.1:{self.srv.puerto}\r\nUpgrade: websocket\r\n'
+                       f'Connection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n'
+                       f'Sec-WebSocket-Protocol: vite-hmr\r\nOrigin: {self.origen}\r\n\r\n').encode())
+            recibido = b''
+            while b'\r\n\r\n' not in recibido or len(recibido.partition(b'\r\n\r\n')[2]) < 2 + len(MARCO_HMR):
+                trozo = s.recv(4096)
+                self.assertTrue(trozo)
+                recibido += trozo
+            cabeza, _, resto = recibido.partition(b'\r\n\r\n')
+            self.assertTrue(cabeza.startswith(b'HTTP/1.1 101'), cabeza)
+            self.assertIn(b'Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=', cabeza)
+            self.assertEqual(resto, b'\x81' + bytes([len(MARCO_HMR)]) + MARCO_HMR)  # la actualización de Vite llega
+            s.sendall(b'\x81\x84abcd' + bytes(x ^ y for x, y in zip(b'hola', b'abcd')))
+            eco = b''
+            while len(eco) < 10:
+                eco += s.recv(4096)
+            self.assertEqual(eco, b'\x81\x84abcd' + bytes(x ^ y for x, y in zip(b'hola', b'abcd')))
+        finally:
+            s.close()
+        vista = next(v for v in ViteDePrueba.vistas if v['cabeceras'].get('Upgrade') == 'websocket')
+        self.assertEqual(vista['camino'], '/?token=abc')
+        self.assertEqual(vista['cabeceras']['Host'], f'127.0.0.1:{self.vite.server_address[1]}')
+        self.assertEqual(vista['cabeceras']['Sec-WebSocket-Protocol'], 'vite-hmr')
+
+    def test_la_instantanea_lleva_la_aplicacion_y_el_nuevo_la_recupera(self):
+        r = self.abrir_app()
+        self.enviar(r['token'], 1, camino='/api/comentarios')
+        self.mod('aviso', {'aplicacion': self.dir_vite, 'texto': 'En ello.'})
+        foto = json.loads(json.dumps(self.srv.estado.instantanea()))
+        nuevo = sp.Servidor(0, lambda _: None, sp.Registro(None, None), self.reloj)
+        try:
+            self.assertEqual(nuevo.estado.restaurar(foto), 1)
+            pagina = nuevo.estado.pagina(r['token'])
+            self.assertEqual((pagina.destino, pagina.titulo, pagina.ultimo), (self.dir_vite, 'ReHuse web', 1))
+            self.assertEqual(nuevo.estado.estado_de(pagina), {'acuses': {'1': 'enviada'}, 'avisos': [{'id': 1, 'texto': 'En ello.'}]})
+            self.assertIs(nuevo.estado.aplicacion(), pagina)
+        finally:
+            nuevo.server_close()

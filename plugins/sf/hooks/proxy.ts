@@ -4,7 +4,8 @@ import type { Entrega } from './avisos'
 import { abrirArchivo } from './cola'
 import { sfApagada } from './latido'
 import { normal } from './control'
-import { absoluta, carpetaClaude, claveIncorporacion, raizSesion } from './lectura'
+import { absoluta, carpetaClaude, claveIncorporacion, nombreCarpeta, raizSesion } from './lectura'
+import { configuracion } from './configuracion'
 import type { $ } from './lectura'
 import { detectarPython } from './python'
 
@@ -78,7 +79,7 @@ type Vivo = { puerto: number; clave: string; cerrar: () => Promise<void> }
 // Las líneas que escribe sf_proxy.py (su docstring tiene la lista).
 export type LineaProxy =
   | { tipo: 'listo'; puerto: number; clave: string }
-  | { tipo: 'peticion'; id: number; pagina: string; ruta: string; metodo: string; camino: string; n: number; tipoContenido?: string; cuerpo: string }
+  | { tipo: 'peticion'; id: number; pagina: string; ruta: string; metodo: string; camino: string; n: number; tipoContenido?: string; cuerpo: string; aplicacion?: string }
   | { tipo: 'paginas'; paginas: unknown[] }
   | { tipo: 'latido' | 'parado' }
 
@@ -119,7 +120,9 @@ export function mensajePeticion(p: Extract<LineaProxy, { tipo: 'peticion' }>): s
   } catch {
     // No es JSON: el cuerpo tal cual.
   }
-  const cabecera = `Desde la página «${p.pagina}» (${p.ruta}), enviado por sf_proxy (petición ${String(p.n)}, ${p.metodo} ${p.camino}):`
+  // De una aplicación (tarea 557, decisión 580): el nombre del proyecto y su dirección, que es lo que la identifica.
+  const origen = p.aplicacion ? `Desde la aplicación «${p.pagina}» (${p.aplicacion})` : `Desde la página «${p.pagina}» (${p.ruta})`
+  const cabecera = `${origen}, enviado por sf_proxy (petición ${String(p.n)}, ${p.metodo} ${p.camino}):`
   return `${cabecera}\n\n${cuerpo || '(sin contenido)'}`
 }
 
@@ -343,6 +346,36 @@ export async function abrirPagina($: $, archivo: string, opciones: { raiz?: stri
   return { ok: false, nombre, mensaje: `No se ha podido abrir ${nombre} conectada (${motivo}). Una página conectada solo se abre por sf_proxy, nunca desde el disco.` }
 }
 
+// Abre una aplicación web en marcha por sf_proxy (tarea 557, decisión 537): la registra por su dirección (la de su
+// servidor de desarrollo, por ejemplo http://localhost:5173) y abre la de sf_proxy, http://127.0.0.1:<puerto>/, que la
+// reenvía y le mete el kit de comentarios. La aplicación sigue donde está; solo cambia por qué dirección se entra.
+// Se registra con el nombre del proyecto de la sesión (decisión 580): el de .sf/proyecto.json o, sin él, el de su carpeta.
+export async function abrirAplicacion($: $, direccion: string): Promise<Apertura> {
+  let nombre = direccion.trim()
+  const raiz = await raizSesion($).catch(() => '')
+  const proyecto = (raiz ? (await configuracion($, raiz).catch(() => null))?.proyecto : null) ?? (raiz ? nombreCarpeta(raiz) : '')
+  const v = await encenderProxy($).catch(() => null)
+  let motivo = v ? '' : await motivoSinProxy($)
+  if (v) {
+    const r = await alMod($, v, 'registrar', { aplicacion: nombre, ...(proyecto ? { nombre: proyecto } : {}) }).catch((err: unknown) => {
+      motivo = String(err)
+      return null
+    })
+    const url = r?.ok && typeof r.datos.url === 'string' ? r.datos.url : null
+    if (r && !url) motivo = typeof r.datos.error === 'string' ? r.datos.error : `sf_proxy respondió ${String(r.status)}`
+    if (url && typeof r?.datos.aplicacion === 'string') nombre = r.datos.aplicacion
+    if (url && r?.datos.reutilizada === true) {
+      return { ok: true, nombre, url, mensaje: `Esa aplicación ya estaba abierta y viva por sf_proxy: no he abierto otra pestaña. Está en ${url}.` }
+    }
+    if (url) {
+      const error = await abrirArchivo($, url)
+      if (error === null) return { ok: true, nombre, url, mensaje: `Abierta por sf_proxy, con el kit de comentarios, conectada a esta sesión: ${nombre}.` }
+      return { ok: false, nombre, url, mensaje: `sf_proxy sirve ${nombre} en ${url}, pero no se ha podido abrir el navegador: ${error}.` }
+    }
+  }
+  return { ok: false, nombre, mensaje: `No se ha podido abrir ${nombre} por sf_proxy (${motivo}).` }
+}
+
 // Una página antigua, sin comentarios (tarea 517, normas 495 y 488): sf_proxy le añade al servirla lo que le falta del
 // kit (kitAnadido, las piezas). Lo que se le dice a Claude: que se sirve con ellas y que, al tocarla, se regenera.
 export function avisoKitAnadido(piezas: unknown): string {
@@ -353,15 +386,17 @@ export function avisoKitAnadido(piezas: unknown): string {
 
 // Manda un aviso a una página ya abierta por sf_proxy, sin abrirla otra vez: abrirla le daría un token nuevo y dejaría
 // sin conexión la que está abierta. La página lo enseña en su barra al ponerse al día (decisión 419).
-export async function avisarPaginaAbierta($: $, archivo: string, texto: string, para?: string, ref?: string, estado?: string): Promise<Apertura> {
-  const ruta = normal(archivo)
-  const nombre = await nombreDe($, ruta)
+// Con `aplicacion`, `archivo` es la dirección de una aplicación abierta con abrirAplicacion (tarea 557), y el aviso va
+// a ella por su dirección.
+export async function avisarPaginaAbierta($: $, archivo: string, texto: string, para?: string, ref?: string, estado?: string, aplicacion = false): Promise<Apertura> {
+  const ruta = aplicacion ? archivo.trim() : normal(archivo)
+  const nombre = aplicacion ? ruta : await nombreDe($, ruta)
   if (!vivo) await recuperarProxy($).catch(() => false)
   if (!vivo) return { ok: false, nombre, mensaje: `${nombre} no está abierta: sf_proxy no está encendido en esta sesión.` }
-  const r = await alMod($, vivo, 'aviso', { archivo: ruta, texto, para, ref, estado }).catch(() => null)
+  const r = await alMod($, vivo, 'aviso', { ...(aplicacion ? { aplicacion: ruta } : { archivo: ruta }), texto, para, ref, estado }).catch(() => null)
   if (!r?.ok) return { ok: false, nombre, mensaje: `No se ha podido mandar el aviso a ${nombre}: ${typeof r?.datos.error === 'string' ? r.datos.error : 'sf_proxy no ha respondido'}.` }
   if (!r.datos.paginas) return { ok: false, nombre, mensaje: `${nombre} no está abierta en esta sesión: ábrela antes, sin aviso.` }
-  return { ok: true, nombre, mensaje: `Aviso mandado a ${nombre}: la página lo enseña en su barra.` }
+  return { ok: true, nombre, mensaje: `Aviso mandado a ${nombre}: ${aplicacion ? 'la aplicación lo enseña en el kit de comentarios' : 'la página lo enseña en su barra'}.` }
 }
 
 // Lo que hacen la herramienta y /sf_abrir, y lo que llamará el botón Abrir del panel (tarea 452, decisión 456): abrir la página de `ruta` o, con `aviso`, mandárselo a la abierta.
@@ -376,31 +411,40 @@ export const TOOL_PAGINA = `mcp__sf__${HERRAMIENTA_PAGINA}` as const
 export const ESPEC_PAGINA = {
   name: HERRAMIENTA_PAGINA,
   description:
-    'Abre en el navegador una página HTML de la Software Factory conectada a esta sesión: enciende sf_proxy si hace falta, registra la página con un token nuevo y abre su dirección (http://127.0.0.1:…). Úsala siempre para abrir una página conectada (un informe o un documento con preguntas abiertas, una página de decisión; un documento antiguo se sirve con los comentarios del kit actual): nunca se abre desde el disco. Devuelve el nombre y la dirección de la página, y dice si abrió una pestaña nueva o recargó la que ya estaba abierta y viva (en ese caso no abre otra). Una página con preguntas abiertas solo se contesta abierta así: desde el disco se lee, pero dice «Para contestar, ábrela desde Claude». Con «aviso», no la abre: manda ese texto a la página ya abierta (abrirla otra vez le daría un token nuevo y dejaría sin conexión la abierta). La página lo enseña en la herramienta que corresponde: con «para» = comentario y «ref» = la referencia del comentario (el mensaje que recibes la trae: «Comentario c3»), junto a ese comentario y apagando su «Claude está con ello…»; con «para» = respuestas, en «Respuestas»; sin «para», en la herramienta del último envío pendiente de la página. A un comentario que pide un cambio, contesta al momento con «estado» = en-curso y lo que vas a hacer: su tarjeta dice «En curso» y pasa sola a «Resuelto» cuando la página aplica la versión nueva.',
+    'Abre en el navegador una página HTML de la Software Factory conectada a esta sesión: enciende sf_proxy si hace falta, registra la página con un token nuevo y abre su dirección (http://127.0.0.1:…). Úsala siempre para abrir una página conectada (un informe o un documento con preguntas abiertas, una página de decisión; un documento antiguo se sirve con los comentarios del kit actual): nunca se abre desde el disco. Con «url» en vez de «ruta», abre una aplicación web en marcha en esta máquina (la dirección de su servidor de desarrollo, por ejemplo http://localhost:5173): sf_proxy la reenvía desde su propia dirección y le mete el kit de comentarios; solo una a la vez. Devuelve el nombre y la dirección de la página, y dice si abrió una pestaña nueva o recargó la que ya estaba abierta y viva (en ese caso no abre otra). Una página con preguntas abiertas solo se contesta abierta así: desde el disco se lee, pero dice «Para contestar, ábrela desde Claude». Con «aviso», no la abre: manda ese texto a la página (o a la aplicación de esa «url») ya abierta (abrirla otra vez le daría un token nuevo y dejaría sin conexión la abierta). La página lo enseña en la herramienta que corresponde: con «para» = comentario y «ref» = la referencia del comentario (el mensaje que recibes la trae: «Comentario c3»), junto a ese comentario y apagando su «Claude está con ello…»; con «para» = respuestas, en «Respuestas»; sin «para», en la herramienta del último envío pendiente de la página. A un comentario que pide un cambio, contesta al momento con «estado» = en-curso y lo que vas a hacer: su tarjeta dice «En curso» y pasa sola a «Resuelto» cuando la página aplica la versión nueva.',
   inputSchema: {
     type: 'object',
     properties: {
-      ruta: { type: 'string', description: 'El .html de la página: relativo a la carpeta del proyecto, o absoluto.' },
+      ruta: { type: 'string', description: 'El .html de la página: relativo a la carpeta del proyecto, o absoluto. Va «ruta» o «url», no las dos.' },
+      url: { type: 'string', description: 'En vez de «ruta», la dirección de una aplicación web en marcha en esta máquina (http://localhost:<puerto>, 127.0.0.1 o [::1]), la de su servidor de desarrollo.' },
       aviso: { type: 'string', description: 'Opcional. Un aviso corto para la página ya abierta, en vez de abrirla (hasta 500 caracteres).' },
       para: { type: 'string', enum: ['comentario', 'respuestas'], description: 'Opcional, con «aviso»: a qué herramienta de la página va. comentario, junto a su comentario (con «ref»); respuestas, en «Respuestas». Sin él, al último envío pendiente.' },
       ref: { type: 'string', description: 'Opcional, con «para» = comentario: la referencia del comentario, la que trae el mensaje (por ejemplo c3).' },
       estado: { type: 'string', enum: ['en-curso', 'resuelto'], description: 'Opcional, con «para» = comentario: en-curso si el comentario pide un cambio que viene (la tarjeta dice «En curso» y se resuelve sola cuando la página aplica la versión nueva); resuelto si solo era una respuesta. Sin él, resuelto, salvo que el comentario ya esté en curso (el aviso con la lista de cambios no lo resuelve).' },
     },
-    required: ['ruta'],
     additionalProperties: false,
   },
   isDeferred: false,
 }
 
 // Una llamada a la herramienta: su resultado (el mensaje, el nombre y la dirección), o el error que lee Claude.
-export async function usarHerramientaPagina($: $, entrada: { ruta?: unknown; aviso?: unknown; para?: unknown; ref?: unknown; estado?: unknown }): Promise<{ result: string } | { deny: string }> {
-  if (typeof entrada.ruta !== 'string' || !entrada.ruta.trim()) return { deny: 'Falta «ruta»: el .html de la página, relativo al proyecto o absoluto.' }
+export async function usarHerramientaPagina($: $, entrada: { ruta?: unknown; url?: unknown; aviso?: unknown; para?: unknown; ref?: unknown; estado?: unknown }): Promise<{ result: string } | { deny: string }> {
+  const conUrl = entrada.url !== undefined
+  if (conUrl && entrada.ruta !== undefined) return { deny: 'Va «ruta» (una página .html) o «url» (una aplicación en marcha), no las dos.' }
+  if (conUrl && (typeof entrada.url !== 'string' || !/^https?:\/\/\S+$/i.test(entrada.url.trim()))) return { deny: '«url» es la dirección de la aplicación en esta máquina: http://localhost:<puerto>.' }
+  if (!conUrl && (typeof entrada.ruta !== 'string' || !entrada.ruta.trim())) return { deny: 'Falta «ruta» (el .html de la página, relativo al proyecto o absoluto) o «url» (la dirección de una aplicación en marcha).' }
   if (entrada.aviso !== undefined && (typeof entrada.aviso !== 'string' || !entrada.aviso.trim())) return { deny: '«aviso», si va, es el texto del aviso.' }
   if (entrada.para !== undefined && entrada.para !== 'comentario' && entrada.para !== 'respuestas') return { deny: '«para», si va, es comentario o respuestas.' }
   if (entrada.ref !== undefined && (typeof entrada.ref !== 'string' || !entrada.ref.trim() || entrada.ref.length > 40)) return { deny: '«ref», si va, es la referencia del comentario (corta).' }
   if (entrada.estado !== undefined && entrada.estado !== 'en-curso' && entrada.estado !== 'resuelto') return { deny: '«estado», si va, es en-curso o resuelto.' }
-  const r = await abrirDesde($, entrada.ruta, entrada.aviso as string | undefined, entrada.para as string | undefined, (entrada.ref as string | undefined)?.trim(), entrada.estado as string | undefined)
-  const texto = [r.mensaje, `Página: ${r.nombre}`, ...(r.url ? [`Dirección: ${r.url}`] : [])].join('\n')
+  const aviso = (entrada.aviso as string | undefined)?.trim()
+  const ref = (entrada.ref as string | undefined)?.trim()
+  const r = conUrl
+    ? aviso
+      ? await avisarPaginaAbierta($, entrada.url as string, aviso, entrada.para as string | undefined, ref, entrada.estado as string | undefined, true)
+      : await abrirAplicacion($, entrada.url as string)
+    : await abrirDesde($, entrada.ruta as string, aviso, entrada.para as string | undefined, ref, entrada.estado as string | undefined)
+  const texto = [r.mensaje, `${conUrl ? 'Aplicación' : 'Página'}: ${r.nombre}`, ...(r.url ? [`Dirección: ${r.url}`] : [])].join('\n')
   return r.ok ? { result: texto } : { deny: texto }
 }
 

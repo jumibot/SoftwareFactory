@@ -22,11 +22,11 @@ type Peticion = { tipo: 'peticion'; id: number; pagina: string; ruta: string; me
 // python: si responde a la prueba del intérprete; listo: si el hijo dice que escucha; drop: el motor no admite el
 // encargo (tras Esc); guardado: lo que hay en $.store; navegador: si abre lo que se le da; avisadas: cuántas páginas
 // reciben un aviso.
-type Opciones = { python?: boolean; listo?: boolean; drop?: boolean; guardado?: Record<string, unknown>; navegador?: boolean; avisadas?: number; reutilizada?: boolean; kitAnadido?: string[] }
+type Opciones = { python?: boolean; listo?: boolean; drop?: boolean; guardado?: Record<string, unknown>; navegador?: boolean; avisadas?: number; reutilizada?: boolean; kitAnadido?: string[]; registro?: Record<string, unknown>; proyecto?: string }
 
 // Un sf_proxy de mentira: cada $.process.spawn es un hijo cuyas líneas manda el caso (escribir), que dice que escucha
 // si listo, y que sabe si el mod lo ha cerrado. $.http.fetch responde como sus rutas /_mod/.
-function preparar([, on]: Motor, { python = true, listo = true, drop = false, guardado = {}, navegador = true, avisadas = 1, reutilizada = false, kitAnadido = [] }: Opciones = {}) {
+function preparar([, on]: Motor, { python = true, listo = true, drop = false, guardado = {}, navegador = true, avisadas = 1, reutilizada = false, kitAnadido = [], registro, proyecto }: Opciones = {}) {
   const reloj = mock.clock(on, { now: Date.parse('2026-11-27T12:00:00Z') })
   mock.env(on, { OS: 'Windows_NT', USERPROFILE: 'C:/home' })
   on('store.get', (_, e) => ({ value: guardado[e.key] as never }))
@@ -40,8 +40,10 @@ function preparar([, on]: Motor, { python = true, listo = true, drop = false, gu
   on('session.end', (_, e) => ({ sessionId: e.sessionId }) as never)
   on('turn.start', (_, e) => ({ turnId: e.turnId }))
   on('turn.complete', (_, e) => ({ text: e.answer }))
-  on('fs.exists', () => ({ value: false }))
-  on('fs.read', () => {
+  const esProyecto = (ruta: string) => !!proyecto && ruta.replace(/\\/g, '/').toLowerCase().endsWith('/proj/.sf/proyecto.json')
+  on('fs.exists', (_, e) => ({ value: esProyecto(e.path) }))
+  on('fs.read', (_, e) => {
+    if (esProyecto(e.path)) return { value: JSON.stringify({ proyecto }) } as never
     throw new Error('no existe')
   })
   on('fs.write', () => ({ value: undefined }))
@@ -97,7 +99,7 @@ function preparar([, on]: Motor, { python = true, listo = true, drop = false, gu
     const cuerpo = JSON.parse(typeof e.init?.body === 'string' ? e.init.body : '{}') as Record<string, unknown>
     pedidos.push({ url: e.url, cabeceras: { ...(e.init?.headers as Record<string, string>) }, cuerpo })
     if (e.url.endsWith('/_mod/parar')) for (const h of hijos) h.acabar()
-    const datos = e.url.endsWith('/_mod/registrar') ? { url: URL_PAGINA, token: 'tok', reutilizada, kitAnadido } : e.url.endsWith('/_mod/aviso') ? { paginas: avisadas } : { ok: true }
+    const datos = e.url.endsWith('/_mod/registrar') ? (registro ?? { url: URL_PAGINA, token: 'tok', reutilizada, kitAnadido }) : e.url.endsWith('/_mod/aviso') ? { paginas: avisadas } : { ok: true }
     return { value: { status: 200, ok: true, headers: {}, text: JSON.stringify(datos) } as never }
   })
   const prompts: string[] = []
@@ -261,12 +263,12 @@ test('sf_proxy: si el hijo no dice que escucha a tiempo, se cierra y no se abre 
 
 // ── La herramienta de las páginas (decisión 434) ──
 
-test('herramienta: se declara con la ruta obligatoria y el aviso opcional, a la vista desde el principio', () => {
+test('herramienta: se declara con la ruta o la url de una aplicación y el aviso opcional, a la vista desde el principio', () => {
   expect(TOOL_PAGINA).toBe('mcp__sf__abrir_pagina')
   expect(ESPEC_PAGINA.name).toBe('abrir_pagina')
   expect(ESPEC_PAGINA.isDeferred).toBe(false)
-  expect(ESPEC_PAGINA.inputSchema.required).toEqual(['ruta'])
-  expect(Object.keys(ESPEC_PAGINA.inputSchema.properties)).toEqual(['ruta', 'aviso', 'para', 'ref', 'estado'])
+  expect('required' in ESPEC_PAGINA.inputSchema).toBe(false)
+  expect(Object.keys(ESPEC_PAGINA.inputSchema.properties)).toEqual(['ruta', 'url', 'aviso', 'para', 'ref', 'estado'])
 })
 
 test('herramienta: enciende sf_proxy, registra la página, abre el navegador por el proxy y devuelve nombre y dirección', async (...m) => {
@@ -570,4 +572,69 @@ test('sf_proxy: el mensaje lleva el cuerpo tal cual, o su campo texto', () => {
   expect(mensajePeticion(peticion('{"texto": "  Respuestas  ", "x": 1}', 2))).toBe(`${cabecera}\n\nRespuestas`)
   expect(mensajePeticion(peticion('["texto"]', 2))).toBe(`${cabecera}\n\n["texto"]`)
   expect(mensajePeticion(peticion('', 2))).toBe(`${cabecera}\n\n(sin contenido)`)
+})
+
+// ── Una aplicación web en marcha (tarea 557): abrir_pagina con «url» la registra en sf_proxy por su dirección y abre la
+// de sf_proxy; los avisos van a ella por su dirección ──
+const VITE = 'http://localhost:5173'
+const URL_APP = `http://127.0.0.1:${String(PUERTO)}/`
+const REGISTRO_APP = { url: URL_APP, token: 'tok', reutilizada: false, aplicacion: VITE }
+
+test('herramienta: con url registra la aplicación por su dirección y abre la de sf_proxy', async (...m) => {
+  const a = preparar(m, { registro: REGISTRO_APP, proyecto: 'ReHuse' })
+  const r = await herramienta(m, { url: ` ${VITE} ` })
+  expect(r.result).toBe(`Abierta por sf_proxy, con el kit de comentarios, conectada a esta sesión: ${VITE}.\nAplicación: ${VITE}\nDirección: ${URL_APP}`)
+  // Con el nombre del proyecto de la sesión (decisión 580); la dirección sigue siendo la clave.
+  expect(a.pedidos.map(p => [p.url, p.cuerpo])).toEqual([[`http://127.0.0.1:${String(PUERTO)}/_mod/registrar`, { aplicacion: VITE, nombre: 'ReHuse' }]])
+  expect(a.abiertos).toEqual([['rundll32', 'url.dll,FileProtocolHandler', URL_APP]])
+  await cerrarSesion(m)
+})
+
+test('herramienta: con la aplicación viva no abre otra pestaña', async (...m) => {
+  const a = preparar(m, { registro: { ...REGISTRO_APP, reutilizada: true } })
+  const r = await herramienta(m, { url: VITE })
+  expect(String(r.result)).toContain('no he abierto otra pestaña')
+  expect(a.abiertos).toEqual([])
+  await cerrarSesion(m)
+})
+
+test('herramienta: si sf_proxy rechaza la dirección, es un error con su motivo', async (...m) => {
+  const a = preparar(m, { registro: { error: 'La aplicación se registra por su dirección en esta máquina.' } })
+  const r = await herramienta(m, { url: 'http://otra.example:5173' })
+  expect(r.isError).toBe(true)
+  expect(r.text).toContain('La aplicación se registra por su dirección en esta máquina.')
+  expect(a.abiertos).toEqual([])
+  await cerrarSesion(m)
+})
+
+test('herramienta: un aviso con url va a la aplicación por su dirección', async (...m) => {
+  const a = preparar(m, { registro: REGISTRO_APP })
+  await herramienta(m, { url: VITE })
+  const r = await herramienta(m, { url: VITE, aviso: ' Lo cambio. ', para: 'comentario', ref: 'c1', estado: 'en-curso' })
+  expect(r.result).toBe(`Aviso mandado a ${VITE}: la aplicación lo enseña en el kit de comentarios.\nAplicación: ${VITE}`)
+  expect(a.pedidos.at(-1)!.cuerpo).toEqual({ aplicacion: VITE, texto: 'Lo cambio.', para: 'comentario', ref: 'c1', estado: 'en-curso' })
+  expect(a.pedidos.filter(p => p.url.endsWith('/_mod/registrar'))).toHaveLength(1)
+  await cerrarSesion(m)
+})
+
+test('herramienta: ruta y url a la vez, o una url que no es una dirección, es un error', async (...m) => {
+  const a = preparar(m, { registro: REGISTRO_APP })
+  expect(JSON.stringify(await herramienta(m, { ruta: INFORME, url: VITE }))).toContain('no las dos')
+  expect((await herramienta(m, { url: 'localhost:5173' })).isError).toBe(true)
+  expect((await herramienta(m, { url: '' })).isError).toBe(true)
+  expect((await herramienta(m, { url: VITE, aviso: ' ' })).isError).toBe(true)
+  expect(a.hijos).toHaveLength(0)
+})
+
+test('herramienta: sin nombre en .sf/proyecto.json, la aplicación se registra con el de la carpeta', async (...m) => {
+  const a = preparar(m, { registro: REGISTRO_APP })
+  await herramienta(m, { url: VITE })
+  expect(a.pedidos[0]!.cuerpo).toEqual({ aplicacion: VITE, nombre: 'proj' })
+  await cerrarSesion(m)
+})
+
+test('sf_proxy: el comentario de una aplicación llega con el nombre del proyecto y su dirección (decisión 580)', () => {
+  const p = { ...peticion('{"texto": "Más pequeño."}'), pagina: 'ReHuse', ruta: VITE, camino: '/api/comentarios', aplicacion: VITE }
+  expect(mensajePeticion(p)).toBe(`Desde la aplicación «ReHuse» (${VITE}), enviado por sf_proxy (petición 1, POST /api/comentarios):\n\nMás pequeño.`)
+  expect(leerLinea(JSON.stringify({ ...p, id: 3 }))).toEqual({ ...p, id: 3 })
 })

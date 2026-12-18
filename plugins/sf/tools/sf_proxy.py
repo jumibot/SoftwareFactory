@@ -30,10 +30,16 @@ Rutas:
                                relativa al proyecto)} → {"url", "token", "reutilizada", "kitAnadido": las piezas
                                del kit que se le añaden al servirla, si es antigua (con_kit)}. Sin título, el <title> de la página. Token nuevo en cada apertura: deja sin valor
                                el anterior de esa página. La numeración vuelve a empezar con él.
+                               O {"aplicacion": "http://localhost:5173", "nombre"} (tarea 557): una aplicación en marcha
+                               de esta máquina (localhost, 127.0.0.1 o ::1; http o https, con un certificado propio sin
+                               verificarlo), que se sirve en la raíz del puerto de sf_proxy. Solo vale una, la última; la
+                               misma otra vez conserva su token. → {"url": http://127.0.0.1:<puerto>/…, "token",
+                               "reutilizada", "aplicacion": su origen}.
   POST /_mod/acuse      (mod)  {"id", "estado"}: en-el-chat, en-el-prompt o no-entregada.
-  POST /_mod/aviso      (mod)  {"texto", "id", "archivo", "para", "ref", "estado"}: (para: comentario o respuestas, y ref, el de un comentario; estado: en-curso o resuelto) un aviso para la página de la petición «id», o para la
-                               página registrada de ese archivo (sin los dos, para todas), que la página enseña al
-                               consultar su estado (decisión 419). → {"paginas": cuántas lo reciben}.
+  POST /_mod/aviso      (mod)  {"texto", "id", "archivo", "aplicacion", "para", "ref", "estado"}: (para: comentario o respuestas, y ref, el de un comentario; estado: en-curso o resuelto) un aviso para la página de la petición «id», o para la
+                               página registrada de ese archivo o para la aplicación de esa dirección (sin ninguno, para
+                               todas), que la página enseña al consultar su estado (decisión 419). → {"paginas": cuántas
+                               lo reciben}.
   POST /_mod/parar      (mod)  para el servidor.
   GET  /p/<token>/<ruta>       la página registrada, con window.SF dentro (el archivo no cambia) y, si es un
                                documento antiguo sin comentarios, con lo que le falta del kit (con_kit), y los recursos
@@ -45,7 +51,15 @@ Rutas:
                                no lleva número.
   GET  /sf/estado              con X-SF-Token: {"acuses", "avisos": [{"id", "texto"}], "version"}: lo que la página
                                consulta cada pocos segundos para ponerse al día en su sitio (decisión 419). «version»
-                               cambia al regenerar el archivo; la de la página servida va en window.SF.version.
+                               cambia al regenerar el archivo; la de la página servida va en window.SF.version. Una
+                               aplicación no lleva «version»: la pone al día su servidor de desarrollo.
+  GET  /__sf/kit.js            con una aplicación registrada: window.SF (token, pagina, ruta, aplicacion, api, acuses,
+                               estado, ultimo), comentarios.js y el kit de aplicación (kit_aplicacion/kit.js).
+  *    lo demás                con una aplicación registrada, se reenvía a ella (cuerpo hasta MAX_CUERPO, respuesta
+                               entera): con su Host, Location de vuelta a sf_proxy, el HTML pedido sin comprimir y con
+                               <script src="/__sf/kit.js"> al principio de <head>, y el websocket (Upgrade) por un túnel
+                               que copia los bytes en los dos sentidos. Son de sf_proxy, y no de la aplicación, /p/, /sf/,
+                               /_mod/, /__sf/ y /api/ con X-SF-Token.
 
 Protección: escucha solo en 127.0.0.1; sin token válido no atiende; peticiones numeradas (un número repetido o
 anterior se rechaza); Host y Origin del propio servidor (contra el «rebinding»); Sec-Fetch-Site de la propia página;
@@ -56,12 +70,14 @@ from __future__ import annotations
 
 import hmac
 import html
+import http.client
 import http.server
 import json
 import mimetypes
 import re
 import secrets
 import socket
+import ssl
 import sys
 import threading
 import time
@@ -97,10 +113,15 @@ MENSAJE_TOKEN = 'Esta página ya no está conectada: ábrela de nuevo desde la S
 
 
 class Pagina:
-    def __init__(self, archivo: Path, raiz: Path, titulo: str, nombre: str, token: str):
+    """Una página registrada: un archivo .html con su raíz o, sin archivo, una aplicación en marcha por su dirección
+    (destino, el origen de su servidor de desarrollo, tarea 557)."""
+
+    def __init__(self, archivo: Path | None, raiz: Path | None, titulo: str, nombre: str, token: str,
+                 destino: str | None = None):
         self.archivo = archivo
         self.raiz = raiz
-        self.relativa = archivo.relative_to(raiz).as_posix()
+        self.destino = destino
+        self.relativa = archivo.relative_to(raiz).as_posix() if archivo is not None and raiz is not None else ''
         self.titulo = titulo
         self.nombre = nombre
         self.token = token
@@ -108,6 +129,11 @@ class Pagina:
         self.recientes: deque[float] = deque()
         self.avisos: deque[dict] = deque(maxlen=MAX_AVISOS)
         self.visto: float | None = None  # cuándo consultó su pestaña /sf/estado por última vez
+
+    @property
+    def clave(self) -> str:
+        """Cómo se la conoce: la ruta real de su archivo o, si es una aplicación, su dirección."""
+        return self.destino if self.destino is not None else str(self.archivo)
 
 
 def version_de(archivo: Path) -> str:
@@ -155,6 +181,30 @@ class Estado:
             self.tokens[token] = clave
             return pagina, viva
 
+    def registrar_aplicacion(self, destino: str, titulo: str, nombre: str) -> tuple[Pagina, bool]:
+        """Registra una aplicación en marcha por su dirección (tarea 557): solo vale una, la última; la anterior, si era
+        otra, deja de valer. La misma otra vez conserva su token y su numeración, porque el token no va en la dirección
+        sino en /__sf/kit.js, que la pestaña abierta ya tiene. Devuelve (página, reutilizada: su pestaña está viva)."""
+        ahora = self.reloj()
+        with self.cerrojo:
+            for clave, otra in list(self.paginas.items()):
+                if otra.destino is not None and clave != destino:
+                    del self.paginas[clave]
+                    self.tokens.pop(otra.token, None)
+            pagina = self.paginas.get(destino)
+            if pagina:
+                pagina.titulo, pagina.nombre = titulo, nombre
+                return pagina, pagina.visto is not None and ahora - pagina.visto < VIVA
+            pagina = Pagina(None, None, titulo, nombre, secrets.token_urlsafe(24), destino)
+            self.paginas[destino] = pagina
+            self.tokens[pagina.token] = destino
+            return pagina, False
+
+    def aplicacion(self) -> Pagina | None:
+        """La aplicación registrada, si hay una."""
+        with self.cerrojo:
+            return next((p for p in self.paginas.values() if p.destino is not None), None)
+
     def anterior(self, token: str | None) -> Pagina | None:
         """La página nueva de una pestaña que se recarga, si `token` es el viejo y aún vale."""
         if not token:
@@ -171,7 +221,7 @@ class Estado:
         with self.cerrojo:
             pagina.visto = self.reloj()
             if con_el_nuevo:
-                clave = str(pagina.archivo)
+                clave = pagina.clave
                 self.anteriores = {t: v for t, v in self.anteriores.items() if v[0] != clave}
 
     def instantanea(self) -> dict:
@@ -179,7 +229,9 @@ class Estado:
         /reload-plugins, que mata a este): sus tokens, el último número de cada una y los acuses recientes."""
         with self.cerrojo:
             paginas = [{'archivo': str(p.archivo), 'raiz': str(p.raiz), 'titulo': p.titulo, 'nombre': p.nombre,
-                        'token': p.token, 'ultimo': p.ultimo} for p in self.paginas.values()]
+                        'token': p.token, 'ultimo': p.ultimo} if p.destino is None else
+                       {'aplicacion': p.destino, 'titulo': p.titulo, 'nombre': p.nombre, 'token': p.token,
+                        'ultimo': p.ultimo, 'avisos': list(p.avisos)} for p in self.paginas.values()]
             acuses = {str(i): [a, e] for i, (a, e) in list(self.acuses.items())[-MAX_ACUSES:]}
             return {'paginas': paginas, 'acuses': acuses, 'siguiente': self.siguiente, 'siguiente_aviso': self.siguiente_aviso}
 
@@ -190,6 +242,9 @@ class Estado:
             return 0
         recuperadas = 0
         for d in datos.get('paginas') or []:
+            if isinstance(d, dict) and 'aplicacion' in d:
+                recuperadas += self._restaurar_aplicacion(d)
+                continue
             try:
                 archivo = Path(d['archivo']).resolve(strict=True)
                 raiz = Path(d['raiz']).resolve(strict=True)
@@ -212,6 +267,22 @@ class Estado:
                 if isinstance(datos.get(campo), int) and datos[campo] > getattr(self, atributo):
                     setattr(self, atributo, datos[campo])
         return recuperadas
+
+    def _restaurar_aplicacion(self, d: dict) -> int:
+        """La aplicación de una instantánea, con su mismo token, su numeración y sus avisos. 1 si la recupera."""
+        destino = destino_de(d.get('aplicacion'))
+        token = d.get('token')
+        if not destino or not isinstance(token, str) or len(token) < 16:
+            return 0
+        pagina = Pagina(None, None, str(d.get('titulo') or destino), str(d.get('nombre') or destino), token, destino)
+        pagina.ultimo = d['ultimo'] if isinstance(d.get('ultimo'), int) else 0
+        pagina.avisos.extend(a for a in (d.get('avisos') or []) if isinstance(a, dict) and isinstance(a.get('id'), int))
+        with self.cerrojo:
+            if any(p.destino is not None for p in self.paginas.values()):
+                return 0  # solo vale una
+            self.paginas[destino] = pagina
+            self.tokens[token] = destino
+        return 1
 
     def pagina(self, token: str | None) -> Pagina | None:
         if not token:
@@ -236,7 +307,7 @@ class Estado:
             self.recientes.append(ahora)
             id_ = self.siguiente
             self.siguiente += 1
-            self.acuses[id_] = (str(pagina.archivo), 'enviada')
+            self.acuses[id_] = (pagina.clave, 'enviada')
             return id_
 
     def acusar(self, id_: int, estado: str) -> bool:
@@ -248,12 +319,12 @@ class Estado:
 
     def acuses_de(self, pagina: Pagina) -> dict[str, str]:
         with self.cerrojo:
-            return {str(i): e for i, (p, e) in self.acuses.items() if p == str(pagina.archivo)}
+            return {str(i): e for i, (p, e) in self.acuses.items() if p == pagina.clave}
 
-    def avisar(self, texto: str, id_: int | None = None, archivo: Path | None = None, para: str | None = None,
+    def avisar(self, texto: str, id_: int | None = None, archivo: Path | str | None = None, para: str | None = None,
                ref: str | None = None, estado: str | None = None) -> int:
-        """Apunta un aviso para la página de la petición id_, o para la del archivo (o para todas). Cuántas páginas
-        lo reciben."""
+        """Apunta un aviso para la página de la petición id_, o para la del archivo o la aplicación (su ruta real o su
+        dirección; sin ninguno, para todas). Cuántas páginas lo reciben."""
         with self.cerrojo:
             if archivo is not None:
                 paginas = [self.paginas[str(archivo)]] if str(archivo) in self.paginas else []
@@ -278,6 +349,8 @@ class Estado:
         acuses = self.acuses_de(pagina)
         with self.cerrojo:
             avisos = list(pagina.avisos)
+        if pagina.archivo is None:  # una aplicación: sin versión, la pone al día Vite (tarea 557)
+            return {'acuses': acuses, 'avisos': avisos}
         return {'acuses': acuses, 'avisos': avisos, 'version': version_de(pagina.archivo)}
 
 
@@ -377,6 +450,79 @@ def con_sf(contenido: str, datos: dict) -> str:
     return contenido[:m.end()] + script + contenido[m.end():] if m else script + contenido
 
 
+# ── Una aplicación en marcha (tarea 557, decisión 537): sf_proxy la reenvía desde la raíz de su puerto y le mete el kit ──
+# Solo destinos de esta máquina; la aplicación ve su propio Host, las redirecciones vuelven a sf_proxy, el HTML se pide
+# sin comprimir y lleva <script src="/__sf/kit.js">, y el websocket de la recarga en caliente pasa por un túnel.
+LOCALES = ('localhost', '127.0.0.1', '::1')
+KIT_APLICACION = Path(__file__).resolve().parent / 'kit_aplicacion' / 'kit.js'
+ETIQUETA_KIT = '<script src="/__sf/kit.js"></script>'
+ESPERA_APLICACION = 60.0  # segundos que se espera a la aplicación en cada petición (Vite tarda en el primer módulo)
+ESPERA_CONEXION = 5.0
+# Cabeceras de un solo salto: no pasan de un lado al otro. Host, Content-Length y Accept-Encoding se ponen aparte.
+SALTO = {'connection', 'keep-alive', 'proxy-connection', 'te', 'trailer', 'transfer-encoding', 'upgrade'}
+HTML_SIN_CABEZA = re.compile(r'<html\b[^>]*>|<!doctype[^>]*>', re.I)
+CHARSET = re.compile(r'charset=["\']?([\w.:-]+)', re.I)
+
+
+def destino_de(url: object) -> str | None:
+    """El origen de una aplicación de esta máquina (http o https, localhost, 127.0.0.1 o ::1), o None."""
+    if not isinstance(url, str) or not url.strip():
+        return None
+    try:
+        p = urllib.parse.urlsplit(url.strip())
+        puerto = p.port
+    except ValueError:
+        return None
+    host = (p.hostname or '').lower()
+    if p.scheme not in ('http', 'https') or host not in LOCALES or p.username or p.password:
+        return None
+    return f'{p.scheme}://{f"[{host}]" if ":" in host else host}' + (f':{puerto}' if puerto else '')
+
+
+def _extremo(url: str) -> tuple[str, str, int] | None:
+    try:
+        p = urllib.parse.urlsplit(url)
+        return p.scheme, (p.hostname or '').lower(), p.port or (443 if p.scheme == 'https' else 80)
+    except ValueError:
+        return None
+
+
+def location_propia(valor: str, destino: str, origen: str) -> str:
+    """Una redirección de la aplicación a su propia dirección (con cualquiera de sus nombres locales) vuelve a sf_proxy;
+    las relativas y las que van a otro sitio, tal cual."""
+    lugar, suyo = _extremo(valor), _extremo(destino)
+    if not lugar or not suyo or not urllib.parse.urlsplit(valor).netloc:
+        return valor
+    if lugar[0] != suyo[0] or lugar[2] != suyo[2] or lugar[1] not in LOCALES:
+        return valor
+    p = urllib.parse.urlsplit(valor)
+    return origen + (p.path or '/') + (f'?{p.query}' if p.query else '') + (f'#{p.fragment}' if p.fragment else '')
+
+
+def con_kit_aplicacion(cuerpo: bytes, tipo: str) -> bytes:
+    """El HTML de la aplicación con <script src="/__sf/kit.js"> al principio de <head>: síncrono, así window.SF ya
+    está antes que los módulos de la aplicación. Si ya lo lleva o no se puede leer, tal cual."""
+    m = CHARSET.search(tipo or '')
+    codigo = m.group(1) if m else 'utf-8'
+    try:
+        texto = cuerpo.decode(codigo, 'surrogateescape')
+    except (LookupError, UnicodeDecodeError):
+        return cuerpo
+    if ETIQUETA_KIT in texto:
+        return cuerpo
+    m = CABEZA.search(texto) or HTML_SIN_CABEZA.search(texto)
+    texto = texto[:m.end()] + ETIQUETA_KIT + texto[m.end():] if m else ETIQUETA_KIT + texto
+    try:
+        return texto.encode(codigo, 'surrogateescape')
+    except (LookupError, UnicodeEncodeError):
+        return cuerpo
+
+
+def es_websocket(cabeceras) -> bool:
+    return ('upgrade' in (cabeceras.get('Connection') or '').lower()
+            and (cabeceras.get('Upgrade') or '').lower() == 'websocket')
+
+
 def escuchan(puerto: int) -> bool:
     """Si algo acepta conexiones en 127.0.0.1:puerto ahora mismo."""
     try:
@@ -448,6 +594,8 @@ class Atender(http.server.BaseHTTPRequestHandler):
         pass
 
     def end_headers(self):
+        if getattr(self, 'reenviando', False):  # lo de la aplicación va con sus cabeceras, tal cual
+            return super().end_headers()
         # Nunca cabeceras CORS. La dirección lleva el token: no sale en el Referer de un enlace.
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
@@ -501,6 +649,7 @@ class Atender(http.server.BaseHTTPRequestHandler):
     def atender(self) -> None:
         s = self.server
         self.leido = False
+        self.reenviando = False
         if self.headers.get('Host') != f'127.0.0.1:{s.puerto}':
             return self.error(403, 'Host ajeno.')
         partes = urllib.parse.urlsplit(self.path)
@@ -515,8 +664,15 @@ class Atender(http.server.BaseHTTPRequestHandler):
             if sitio not in (None, 'none', 'same-origin'):
                 return self.error(403, 'Origen ajeno.')
             return self.servir(camino[len('/p/'):])
+        # Con una aplicación registrada, lo que no es de sf_proxy va a ella: /sf/, /__sf/ y, con X-SF-Token, /api/.
+        aplicacion = s.estado.aplicacion()
+        es_api = camino == '/api' or camino.startswith('/api/')
+        if aplicacion and not (camino.startswith(('/sf/', '/__sf/')) or (es_api and self.headers.get('X-SF-Token') is not None)):
+            return self.reenviar(aplicacion)
         if sitio not in (None, 'same-origin'):
             return self.error(403, 'Origen ajeno.')
+        if camino == '/__sf/kit.js':
+            return self.kit(aplicacion)
         token = self.headers.get('X-SF-Token')
         pagina = s.estado.pagina(token)
         recargar = None
@@ -540,9 +696,142 @@ class Atender(http.server.BaseHTTPRequestHandler):
             if recargar:
                 datos['recargar'] = recargar  # la pestaña navega a la dirección con el token nuevo (decisión 462)
             return self.enviar_json(200, datos)
-        if camino == '/api' or camino.startswith('/api/'):
+        if es_api:
             return self.peticion(pagina, camino, origen)
         self.error(404, 'No existe.')
+
+    def kit(self, aplicacion: Pagina | None) -> None:
+        """/__sf/kit.js: window.SF de la aplicación registrada y, detrás, kit_documentos/comentarios.js (su núcleo de envío) y el kit de
+        aplicación (kit_aplicacion/kit.js)."""
+        if self.command not in ('GET', 'HEAD'):
+            return self.error(405, 'Solo GET.')
+        if not aplicacion:
+            return self.error(404, 'No hay ninguna aplicación registrada.')
+        datos = {'token': aplicacion.token, 'pagina': aplicacion.titulo, 'ruta': aplicacion.nombre,
+                 'aplicacion': aplicacion.destino, 'api': '/api/', 'acuses': '/sf/acuses', 'estado': '/sf/estado',
+                 'ultimo': aplicacion.ultimo}
+        js = json.dumps(datos, ensure_ascii=True).replace('</', '<\\/')
+        try:  # el núcleo de comentarios de los documentos (en una aplicación no pinta nada) y el kit de aplicación
+            cuerpo = (KIT / 'comentarios.js').read_text(encoding='utf-8') + '\n' + KIT_APLICACION.read_text(encoding='utf-8')
+        except OSError:
+            cuerpo = ''
+        self.responder(200, f'window.SF=Object.freeze({js});\n{cuerpo}'.encode('utf-8'), 'text/javascript; charset=utf-8')
+
+    def camino_entero(self) -> str:
+        partes = urllib.parse.urlsplit(self.path)
+        return (partes.path or '/') + (f'?{partes.query}' if partes.query else '')
+
+    def cabeceras_para(self, destino: str) -> list[tuple[str, str]]:
+        """Las cabeceras de la petición para la aplicación: su Host, sin las de un salto ni las de la SF."""
+        conexion = {x.strip().lower() for x in (self.headers.get('Connection') or '').split(',')}
+        fuera = SALTO | conexion | {'host', 'content-length', 'accept-encoding'}
+        return [('Host', urllib.parse.urlsplit(destino).netloc)] + [
+            (k, v) for k, v in self.headers.items() if k.lower() not in fuera and not k.lower().startswith('x-sf-')]
+
+    def no_responde(self, aplicacion: Pagina, err: Exception) -> None:
+        self.close_connection = True
+        texto = (f'La aplicación no responde en {aplicacion.destino} ({err}). '
+                 '¿Está en marcha su servidor de desarrollo?')
+        self.responder(502, texto.encode('utf-8'), 'text/plain; charset=utf-8')
+
+    def reenviar(self, aplicacion: Pagina) -> None:
+        """Reenvía la petición a la aplicación y devuelve su respuesta entera, con Location hacia sf_proxy y, si es
+        HTML, con el kit. El websocket de la recarga en caliente va por su túnel."""
+        if es_websocket(self.headers):
+            return self.tunel(aplicacion)
+        cuerpo = self.leer_cuerpo()
+        if cuerpo is None:
+            return
+        destino = aplicacion.destino
+        d = urllib.parse.urlsplit(destino)
+        if d.scheme == 'https':
+            c = http.client.HTTPSConnection(d.hostname, d.port or 443, timeout=ESPERA_APLICACION,
+                                            context=ssl._create_unverified_context())  # local, con certificado propio
+        else:
+            c = http.client.HTTPConnection(d.hostname, d.port or 80, timeout=ESPERA_APLICACION)
+        try:
+            c.putrequest(self.command, self.camino_entero(), skip_host=True, skip_accept_encoding=True)
+            for k, v in self.cabeceras_para(destino):
+                c.putheader(k, v)
+            c.putheader('Accept-Encoding', 'identity')  # el HTML, sin comprimir, para meterle el kit
+            if cuerpo or self.command in ('POST', 'PUT', 'PATCH'):
+                c.putheader('Content-Length', str(len(cuerpo)))
+            c.endheaders(cuerpo or None)
+            r = c.getresponse()
+            datos = r.read()
+            cabeceras = r.getheaders()
+        except (OSError, http.client.HTTPException) as err:
+            return self.no_responde(aplicacion, err)
+        finally:
+            c.close()
+        sin_cuerpo = self.command == 'HEAD' or r.status in (204, 304) or 100 <= r.status < 200
+        tipo = next((v for k, v in cabeceras if k.lower() == 'content-type'), '')
+        codificado = next((v for k, v in cabeceras if k.lower() == 'content-encoding'), 'identity').lower() != 'identity'
+        if not sin_cuerpo and not codificado and tipo.lower().startswith('text/html'):
+            datos = con_kit_aplicacion(datos, tipo)
+        self.reenviando = True
+        self.send_response_only(r.status, r.reason)
+        for k, v in cabeceras:
+            if k.lower() in SALTO or (k.lower() == 'content-length' and not sin_cuerpo):
+                continue
+            self.send_header(k, location_propia(v, destino, self.server.origen) if k.lower() == 'location' else v)
+        if not sin_cuerpo:
+            self.send_header('Content-Length', str(len(datos)))
+        self.end_headers()
+        if not sin_cuerpo:
+            self.wfile.write(datos)
+
+    def tunel(self, aplicacion: Pagina) -> None:
+        """El websocket de la recarga en caliente de Vite: abre la conexión con la aplicación, le pasa la petición con
+        su Host y copia los bytes en los dos sentidos, sin leerlos, hasta que uno de los dos cierra."""
+        destino = aplicacion.destino
+        d = urllib.parse.urlsplit(destino)
+        try:
+            otro = socket.create_connection((d.hostname, d.port or (443 if d.scheme == 'https' else 80)), timeout=ESPERA_CONEXION)
+            if d.scheme == 'https':
+                otro = ssl._create_unverified_context().wrap_socket(otro, server_hostname=d.hostname)
+            otro.settimeout(None)
+        except OSError as err:
+            return self.no_responde(aplicacion, err)
+        self.close_connection = True
+        self.leido = True
+        cabeceras = [('Host', d.netloc)] + [(k, v) for k, v in self.headers.items()
+                                             if k.lower() != 'host' and not k.lower().startswith('x-sf-')]
+        cabeza = f'{self.command} {self.camino_entero()} HTTP/1.1\r\n' + ''.join(f'{k}: {v}\r\n' for k, v in cabeceras) + '\r\n'
+
+        def cortar() -> None:
+            for extremo in (otro, self.connection):
+                try:
+                    extremo.shutdown(socket.SHUT_RDWR)
+                except (OSError, ValueError):
+                    pass
+
+        def hacia_la_aplicacion() -> None:
+            try:
+                while True:
+                    trozo = self.rfile.read1(65536)
+                    if not trozo:
+                        break
+                    otro.sendall(trozo)
+            except (OSError, ValueError):
+                pass
+            finally:
+                cortar()
+
+        try:
+            otro.sendall(cabeza.encode('latin-1', 'replace'))
+            hilo = threading.Thread(target=hacia_la_aplicacion, daemon=True)
+            hilo.start()
+            while True:
+                trozo = otro.recv(65536)
+                if not trozo:
+                    break
+                self.connection.sendall(trozo)
+        except (OSError, ValueError):
+            pass
+        finally:
+            cortar()
+            otro.close()
 
     def del_mod(self, orden: str, origen: str | None) -> None:
         s = self.server
@@ -572,6 +861,10 @@ class Atender(http.server.BaseHTTPRequestHandler):
         if orden == 'aviso':
             texto, id_, archivo = datos.get('texto'), datos.get('id'), datos.get('archivo')
             para, ref, estado = datos.get('para'), datos.get('ref'), datos.get('estado')
+            aplicacion = datos.get('aplicacion')
+            destino = destino_de(aplicacion) if aplicacion is not None else None
+            if aplicacion is not None and (not destino or archivo is not None):
+                return self.error(400, 'El aviso va a una aplicación por su dirección (http://localhost:<puerto>) o a un archivo, no a los dos.')
             if (not isinstance(texto, str) or not texto.strip() or (id_ is not None and not isinstance(id_, int))
                     or (archivo is not None and (not isinstance(archivo, str) or not archivo))):
                 return self.error(400, 'Hace falta el texto del aviso (y, si va a una página, el id de su petición o su archivo).')
@@ -583,9 +876,11 @@ class Atender(http.server.BaseHTTPRequestHandler):
                 return self.error(400, 'El estado del aviso es en-curso o resuelto.')
             texto = texto.strip()[:MAX_AVISO]
             # El archivo, resuelto como al registrarlo: la página se conoce por su ruta real.
-            ruta = Path(archivo).resolve() if archivo else None
+            ruta = destino or (Path(archivo).resolve() if archivo else None)
             paginas = s.estado.avisar(texto, id_, ruta, para, ref or None, estado)
-            s.registro.apuntar(tipo='aviso', texto=texto, id=id_, archivo=archivo, para=para, ref=ref, estado=estado, paginas=paginas)
+            s.registro.apuntar(tipo='aviso', texto=texto, id=id_, archivo=archivo, aplicacion=destino, para=para, ref=ref, estado=estado, paginas=paginas)
+            if paginas and s.estado.aplicacion():  # los avisos de la aplicación viajan en la instantánea
+                s.salida({'tipo': 'paginas', **s.estado.instantanea()})
             return self.enviar_json(200, {'paginas': paginas})
         if orden == 'parar':
             self.enviar_json(200, {'parado': True})
@@ -594,8 +889,30 @@ class Atender(http.server.BaseHTTPRequestHandler):
             return
         self.error(404, 'No existe.')
 
+    def registrar_aplicacion(self, datos: dict) -> None:
+        """Registra una aplicación en marcha por su dirección (tarea 557): «aplicacion», su dirección en esta máquina;
+        «nombre», cómo se llama en el chat (por omisión, la dirección). Devuelve la dirección de sf_proxy con la ruta
+        pedida."""
+        s = self.server
+        url = datos.get('aplicacion')
+        destino = destino_de(url)
+        if not destino:
+            return self.error(400, 'La aplicación se registra por su dirección en esta máquina: http(s)://localhost:<puerto> (o 127.0.0.1, o [::1]).')
+        extremo = _extremo(destino)
+        if extremo and extremo[0] == 'http' and extremo[2] == s.puerto:
+            return self.error(400, 'Esa dirección es la de sf_proxy, no la de la aplicación.')
+        nombre = datos.get('nombre') if isinstance(datos.get('nombre'), str) and datos['nombre'].strip() else destino
+        pagina, reutilizada = s.estado.registrar_aplicacion(destino, nombre.strip(), destino)
+        p = urllib.parse.urlsplit(url.strip())
+        direccion = s.origen + (p.path or '/') + (f'?{p.query}' if p.query else '')
+        s.registro.apuntar(tipo='registrada', pagina=pagina.titulo, aplicacion=destino)
+        s.salida({'tipo': 'paginas', **s.estado.instantanea()})
+        self.enviar_json(200, {'url': direccion, 'token': pagina.token, 'reutilizada': reutilizada, 'aplicacion': destino})
+
     def registrar(self, datos: dict) -> None:
         s = self.server
+        if 'aplicacion' in datos:
+            return self.registrar_aplicacion(datos)
         archivo = datos.get('archivo')
         if not isinstance(archivo, str) or not archivo:
             return self.error(400, 'Falta archivo.')
@@ -679,6 +996,8 @@ class Atender(http.server.BaseHTTPRequestHandler):
             s.registro.apuntar(tipo='rechazada', codigo=aceptada[0], **base)
             return self.error(aceptada[0], aceptada[1], ultimo=pagina.ultimo)
         s.registro.apuntar(tipo='peticion', id=aceptada, cuerpo=texto[:MAX_CUERPO_REGISTRO], **base)
+        if pagina.destino is not None:  # de una aplicación: el mod la nombra por su proyecto y su dirección (decisión 580)
+            base['aplicacion'] = pagina.destino
         s.salida({'tipo': 'peticion', 'id': aceptada, **base,
                   'tipoContenido': self.headers.get('Content-Type', ''), 'cuerpo': texto})
         s.salida({'tipo': 'paginas', **s.estado.instantanea()})

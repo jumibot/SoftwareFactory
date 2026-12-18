@@ -5,20 +5,26 @@
  * el punto. Sin conexión, el comentario se guarda en el navegador (clave sf-comentarios:<página>) y se envía solo al
  * reconectar; también se puede copiar. Desde el disco (sin window.SF) no hace nada. No sale al imprimir.
  * Usa los datos del documento de #sf-documento si están (título, tipo, versión) y la numeración de peticiones de sf_proxy
- * (X-SF-N): si coincide con la de las respuestas, reintenta con el número que le dice el servidor. */
+ * (X-SF-N): si coincide con la de las respuestas, reintenta con el número que le dice el servidor.
+ * En una aplicación en marcha (tarea 558: window.SF.aplicacion, la dirección de la aplicación) no pinta nada de documento: solo
+ * deja en window.sfComentariosNucleo el envío con numeración, el borrador en el navegador y el reintento al reconectar,
+ * que usa aplicacion.js con su ventanita propia. */
 (function () {
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
+  const APP = !!SF.aplicacion;   // una aplicación en marcha, no un documento
   const VERSION = '1.6.0', REINTENTO = 5000, MAX = 4000;
   const limpio = s => String(s || '').replace(/\s+/g, ' ').trim();
   const corto = (s, n) => { s = limpio(s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
   let meta = {};
   try { meta = JSON.parse(document.getElementById('sf-documento').textContent) || {}; } catch (_) {}
-  const titulo = meta.titulo || document.title;
-  const CLAVE = 'sf-comentarios:' + SF.ruta;
+  const titulo = meta.titulo || (APP && SF.pagina) || document.title;
+  const RUTA = SF.ruta || SF.pagina || '';
+  const nucleo = { mensaje: null };   // en una aplicación, aplicacion.js pone aquí cómo se escribe el mensaje
+  const CLAVE = 'sf-comentarios:' + RUTA;
   const leer = () => { try { const v = JSON.parse(localStorage.getItem(CLAVE)); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
   let pendientes = leer();
-  const CLAVE_ENV = 'sf-comentarios-enviados:' + SF.ruta;
+  const CLAVE_ENV = 'sf-comentarios-enviados:' + RUTA;
   let enviados = (() => { try { const v = JSON.parse(localStorage.getItem(CLAVE_ENV)); return Array.isArray(v) ? v : []; } catch (_) { return []; } })();
   const guardarEnviados = () => { try { localStorage.setItem(CLAVE_ENV, JSON.stringify(enviados.slice(-30))); } catch (_) {} };
   const alCambiar = [];  // lo que se repinta al cambiar los comentarios (la herramienta «Comentarios»)
@@ -104,7 +110,7 @@
   }
 
   // La referencia de cada comentario («c3»): va en el mensaje a Claude, que la devuelve en su aviso (para = comentario, ref = c3).
-  const CLAVE_SEC = 'sf-comentarios-sec:' + SF.ruta;
+  const CLAVE_SEC = 'sf-comentarios-sec:' + RUTA;
   function nuevaRef() {
     let n = 0;
     try { n = Number(localStorage.getItem(CLAVE_SEC)) || 0; localStorage.setItem(CLAVE_SEC, String(n + 1)); } catch (_) { n = Date.now() % 100000; }
@@ -112,6 +118,7 @@
   }
   // ── El mensaje ──
   function mensaje(c) {
+    if (APP && nucleo.mensaje) return nucleo.mensaje(c);
     const datos = [meta.tipo ? meta.tipo.toLowerCase() + (meta.tarea ? ' de la tarea ' + meta.tarea : '') : meta.tarea ? 'tarea ' + meta.tarea : '',
       meta.version ? 'versión ' + meta.version : ''].filter(Boolean).join(', ');
     const s = c.sitio, sec = s.seccion.titulo ? '«' + s.seccion.titulo + '»' + (s.seccion.ancla ? ' (' + s.seccion.ancla + ')' : '') : '';
@@ -131,10 +138,10 @@
     try {
       r = await fetch(SF.api + 'comentarios', { method: 'POST', cache: 'no-store',
         headers: { 'Content-Type': 'application/json', 'X-SF-Token': SF.token, 'X-SF-N': String(numero + 1) },
-        body: JSON.stringify({ texto: mensaje(c), documento: titulo, ruta: SF.ruta, sitio: c.sitio, comentario: c.texto }) });
+        body: JSON.stringify({ texto: mensaje(c), documento: titulo, ruta: RUTA, sitio: c.sitio, comentario: c.texto }) });
       try { datos = await r.json(); } catch (_) {}
     } catch (_) { return 'sin-conexion'; }
-    if (r.status === 202) { numero = datos.n || numero + 1; try { sessionStorage.setItem('sf-comentario-enviado:' + SF.ruta, String(Date.now())); } catch (_) {} if (window.sfTrabajo) window.sfTrabajo.empezar('comentarios'); return 'ok'; }
+    if (r.status === 202) { numero = datos.n || numero + 1; try { sessionStorage.setItem('sf-comentario-enviado:' + RUTA, String(Date.now())); } catch (_) {} if (window.sfTrabajo) window.sfTrabajo.empezar('comentarios'); return 'ok'; }
     if (r.status === 409 && !otraVez) { numero = Math.max(numero, datos.ultimo || 0); return enviarUno(c, true); }
     if (r.status === 401) return 'caducada';
     return r.status === 429 ? 'sin-conexion' : 'error';
@@ -154,6 +161,7 @@
   let pastilla = null;
   function pintarPendientes() {
     alCambiar.forEach(f => f());
+    if (APP) return;   // en una aplicación, el aviso de lo pendiente es de su ventanita
     if (!pendientes.length) { if (pastilla) { pastilla.remove(); pastilla = null; } return; }
     if (!pastilla) {
       pastilla = document.createElement('div');
@@ -398,6 +406,23 @@
     api.aplicar();   // la herramienta entra en la columna (o en su botón, en pantalla pequeña)
   }
 
+  if (APP) {   // sin la interfaz de documento: solo el núcleo del envío (lo usa aplicacion.js)
+    Object.assign(nucleo, { VERSION, alCambiar, guardar, guardarEnviados, nuevaRef, enviarUno, copiar, titulo,
+      get pendientes() { return pendientes; }, get enviados() { return enviados; },
+      reanudar() { pintarPendientes(); if (pendientes.length) temporizador = setTimeout(vaciar, 1500); },
+      reintentar: vaciar,
+      // Quita comentarios de la lista y del navegador (no deshace nada en Claude).
+      quitar(cs) { const mios = new Set(cs); enviados = enviados.filter(c => !mios.has(c)); pendientes = pendientes.filter(c => !mios.has(c)); guardar(); guardarEnviados(); pintarPendientes(); },
+      // Pone un comentario en la cola de envío y lo intenta ya (el borrador se guarda en el navegador).
+      async enviar(c) {
+        const r = await enviarUno(c);
+        if (r === 'ok') { enviados.push(c); guardarEnviados(); } else { pendientes.push(c); guardar(); if (r !== 'caducada') temporizador = setTimeout(vaciar, REINTENTO); }
+        pintarPendientes();
+        return r;
+      } });
+    window.sfComentariosNucleo = nucleo;
+    return;
+  }
   document.addEventListener('click', ev => {
     if (!(ev.ctrlKey || ev.metaKey) || !ev.shiftKey || ev.button !== 0) return;   // Ctrl+Mayús+clic (Cmd+Mayús+clic)
     if (ev.target.closest('.sf-cm, .sf-barra, .sf-toast, .herramienta, .columna-herramientas, .botones-herramientas, .menu-botones')) return;
