@@ -1,0 +1,3 @@
+# El motor de colocación y trazado de los diagramas vive solo en JS
+
+El motor que coloca los nodos y traza las flechas de los esquemas de red, infraestructura y sistemas vive solo en el JS de la página: dibuja al cargar y vuelve a dibujar al plegar y desplegar. Python solo lee la descripción que escribe Claude, la valida y la incrusta en el documento. La comprobación se hace en el navegador, sobre lo que ve el lector. Porque tener las mismas reglas en Python y en JS haría que la figura desplegada y la plegada se separaran con cualquier arreglo, y el propietario no quiere redundancias. Los demás tipos de diagrama pasarán a este motor en una tarea aparte. Tarea 550.
