@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 540 | 2026-12-18 | [La isla da el pulso y lanza la SF multiproyecto, una aplicación de escritorio aparte](540-2026-12-18-la-isla-da-el-pulso-y-lanza-la-sf-multiproyecto-una-aplicacion-de-escritorio-aparte.md) |
 | 539 | 2026-12-18 | [La isla se construye cuando el proxy único tenga su primera versión](539-2026-12-18-la-isla-se-construye-cuando-el-proxy-unico-tenga-su-primera-version.md) |
 | 538 | 2026-12-18 | [La primera versión de la isla es la isla del equipo](538-2026-12-18-la-primera-version-de-la-isla-es-la-isla-del-equipo.md) |
 | 537 | 2026-12-18 | [Comentar una aplicación en marcha empieza con el sf_proxy de hoy y cambios mínimos](537-2026-12-18-comentar-una-aplicacion-en-marcha-empieza-con-el-sf-proxy-de-hoy-y-cambios-minimos.md) |
