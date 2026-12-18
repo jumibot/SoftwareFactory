@@ -1,0 +1,3 @@
+# En los esquemas de red, las redes son regiones separadas por fronteras
+
+En los esquemas de red, las redes y subredes no se dibujan como cajas que contienen otras cajas, sino como regiones del diagrama, una al lado de otra, separadas por fronteras. Los equipos que las unen (enrutador, cortafuegos, NAT, balanceador) se sientan sobre la frontera. El anidado queda para lo que de verdad contiene algo: una máquina con sus máquinas virtuales o un contenedor con sus procesos, que se pueden plegar. Porque las cajas dentro de cajas hacen que todos los esquemas se parezcan y ocultan por dónde pasa el tráfico. Matiza la recomendación del anidado de N niveles. Tarea 550.
