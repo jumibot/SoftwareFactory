@@ -2,13 +2,13 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Todos tus proyectos en una ventana; // cada acción, en la sesión de su proyecto.
 subtitulo: El planteamiento de SF desktop, la gestión multiproyecto de la SF fuera de las sesiones.
-version: Versión 1.5 · 18/12/2026
-estado: Propuesta · Tarea 556
+version: Versión 1.6 · 18/12/2026
+estado: Decidido · Tarea 556
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
 menu: secciones
 tipo: Informe de diseño
-pie: Informe de la tarea «Diseñar SF desktop: la aplicación de escritorio que lleva la SF multiproyecto fuera de las sesiones» (556). Parte de las decisiones sobre la isla, el proxy único y las capas de la SF, del informe «La isla dinámica de la SF» y del panel de hoy (hooks del mod y «Cómo funciona el panel»). Recoge las respuestas del propietario de la Software Factory; espera su decisión en la pregunta abierta.
+pie: Informe de la tarea «Diseñar SF desktop: la aplicación de escritorio que lleva la SF multiproyecto fuera de las sesiones» (556). Parte de las decisiones sobre la isla, el proxy único y las capas de la SF, del informe «La isla dinámica de la SF» y del panel de hoy (hooks del mod y «Cómo funciona el panel»). Recoge las respuestas del propietario de la Software Factory.
 ---
 # SF desktop
 
@@ -67,24 +67,7 @@ SF desktop **guarda su lista de proyectos**: entra solo cada proyecto que abre u
 
 ### Añadir un proyecto nuevo {: #anadir}
 
-«Añadir proyecto nuevo a la SF» pide la carpeta, **abre una sesión de Claude Code en ella** y su panel ofrece incorporarla, como hoy en una carpeta fuera de la SF. Al acabar, el proyecto entra solo en la lista, porque ya abre sesión con la SF.
-
-::: preguntas 1
-
-### 8 · Cómo abre SF desktop la sesión que incorpora la carpeta {recomendada=A} {: #p8}
-
-Para incorporar una carpeta hace falta una sesión de Claude Code en ella: su panel ofrece la incorporación y la hace. SF desktop no habla con Claude directamente, y hoy ninguna pieza de la SF abre un terminal. Abrirlo cambia en cada sistema: Windows Terminal o la consola en Windows, la aplicación Terminal en macOS y el terminal por defecto en Linux, que varía con la distribución.
-
-Opción A
-:   SF desktop abre un terminal con Claude Code en esa carpeta; si no encuentra cómo, como en algún Linux, se lo pide al propietario con la orden lista para copiar.
-
-Opción B
-:   Siempre se lo pide al propietario: le enseña la carpeta y la orden, y espera a que la sesión aparezca.
-
-Recomendación
-:   **A.** Es un clic en los casos comunes, y el caso que falla sigue funcionando con la orden para copiar.
-
-:::
+«Añadir proyecto nuevo a la SF» pide la carpeta, **abre un terminal con Claude Code en ella** y su panel ofrece incorporarla, como hoy en una carpeta fuera de la SF. Si en algún sistema no sabe abrir el terminal, como en algún Linux, da la orden lista para copiar. Al acabar, el proyecto entra solo en la lista, porque ya abre sesión con la SF.
 
 ## La tecnología | Python y pywebview, en Windows, macOS y Linux | Tecnología {#tecnologia}
 
@@ -140,7 +123,7 @@ La planificación tiene **dos tramos**. El diseño de la interfaz empieza ya, en
 | Antes | Terminar la versión 1 del proxy único (555) | implementar | Su propia tarea | Las sesiones abiertas y su proyecto, las acciones con su resultado y el aviso de cambio de la cola | La suya |
 | 1 · ya, en paralelo al proxy | Diseñar la interfaz de SF desktop | diseñar · mediana | Este informe | Las pantallas, los estados, los textos y los bocetos, con sus criterios de aceptación, en su propio informe, con `sf:diseno_interfaz` | Revisión del propietario sobre los bocetos |
 | 2 | Que el mod ejecute las acciones que llegan por sf_proxy | implementar · mediana | La versión 1 del proxy | El mod recibe cada acción de una tarea o del proyecto, la ejecuta como el panel y devuelve el resultado | Un cliente de prueba sin ventana manda cada acción a una sesión de prueba: la cola cambia como con el panel y el resultado vuelve |
-| 3 | Construir SF desktop | implementar · grande | 1 y 2 | La primera versión de este informe en Windows, macOS y Linux, con su acceso, una sola instancia y «Añadir proyecto nuevo a la SF» | Dos proyectos, uno con sesión y otro sin ella: cada acción de punta a punta y los botones apagados sin sesión; y añadir una carpeta de prueba hasta verla en la lista. En los tres sistemas (en Linux, con GTK y con Qt) |
+| 3 | Construir SF desktop | implementar · grande | 1 y 2 | La primera versión de este informe en Windows, macOS y Linux, con su acceso, una sola instancia y «Añadir proyecto nuevo a la SF» | Dos proyectos, uno con sesión y otro sin ella: cada acción de punta a punta y los botones apagados sin sesión; y añadir una carpeta de prueba hasta verla en la lista: el terminal se abre con Claude Code en ella en Windows (Windows Terminal y la consola), en macOS (Terminal) y en Linux (el terminal por defecto), y, sin terminal que abrir, sale la orden para copiar. En los tres sistemas (en Linux, con GTK y con Qt) |
 | 4 | Que el panel deje la gestión | implementar · pequeña | 3 | El panel solo con lo de la sesión; en una carpeta fuera de la SF, solo la oferta de incorporarla | Las pruebas del panel; en una sesión, las tareas, las propuestas y los documentos ya no salen en el panel y sí en SF desktop |
 | 5 | SF desktop en los documentos de la SF | documentar · pequeña | 3 y 4 | «Cómo funciona la Software Factory», «Cómo funciona el panel» y el arranque | Revisión del propietario |
 
@@ -163,8 +146,9 @@ La planificación tiene **dos tramos**. El diseño de la interfaz empieza ya, en
 | 557 | SF desktop funciona en Windows, macOS y Linux | [La tecnología](#tecnologia), en los tres sistemas |
 | 566 | En Linux, SF desktop dibuja su ventana con GTK, y con Qt si falta GTK | La ventana en Linux, en [En cada sistema](#sistemas) |
 | 568 | Un proyecto nuevo se incorpora a la SF desde el panel o desde SF desktop | [Añadir un proyecto nuevo](#anadir) y la excepción del [panel](#panel); matiza la 547 |
+| 573 | SF desktop abre solo la sesión que incorpora una carpeta nueva | Cómo se abre la sesión que incorpora, en [Añadir un proyecto nuevo](#anadir) |
 
-Queda **una pregunta abierta**, la de [cómo se abre la sesión que incorpora](#p8); salen **cinco tareas**, en la [planificación](#tareas), y una separación.
+No queda **ninguna pregunta abierta**; salen **cinco tareas**, en la [planificación](#tareas), y una separación.
 
 ::: preguntas 2 plegables
 
@@ -283,5 +267,22 @@ Recomendación
 
 Decisión
 :   **A**: GTK, y Qt si GTK no está instalado (decisión 566).
+
+
+### 8 · Cómo abre SF desktop la sesión que incorpora la carpeta {recomendada=A estado=decidida elegida=A} {: #p8}
+
+Para incorporar una carpeta hace falta una sesión de Claude Code en ella: su panel ofrece la incorporación y la hace. SF desktop no habla con Claude directamente, y hoy ninguna pieza de la SF abre un terminal. Abrirlo cambia en cada sistema: Windows Terminal o la consola en Windows, la aplicación Terminal en macOS y el terminal por defecto en Linux, que varía con la distribución.
+
+Opción A
+:   SF desktop abre un terminal con Claude Code en esa carpeta; si no encuentra cómo, como en algún Linux, se lo pide al propietario con la orden lista para copiar.
+
+Opción B
+:   Siempre se lo pide al propietario: le enseña la carpeta y la orden, y espera a que la sesión aparezca.
+
+Recomendación
+:   **A.** Es un clic en los casos comunes, y el caso que falla sigue funcionando con la orden para copiar.
+
+Decisión
+:   **A** (decisión 573).
 
 :::
