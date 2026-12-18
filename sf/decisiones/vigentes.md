@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 560 | 2026-12-18 | [En los esquemas de infraestructura, la imagen va en mono bajo el contenedor y el puerto no se repite bajo la puerta](560-2026-12-18-en-los-esquemas-de-infraestructura-la-imagen-va-en-mono-bajo-el-contenedor-y-el-puerto-no-se-repite-bajo-la-puerta.md) |
 | 559 | 2026-12-18 | [La NAT se dibuja como una puerta que corta el borde de su zona](559-2026-12-18-la-nat-se-dibuja-como-una-puerta-que-corta-el-borde-de-su-zona.md) |
 | 558 | 2026-12-18 | [Los esquemas de red llevan iconos de correo y de terminal](558-2026-12-18-los-esquemas-de-red-llevan-iconos-de-correo-y-de-terminal.md) |
 | 557 | 2026-12-18 | [SF desktop funciona en Windows, macOS y Linux](557-2026-12-18-sf-desktop-funciona-en-windows-macos-y-linux.md) |
