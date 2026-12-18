@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Una píldora arriba en el centro de la pantalla; // por ella hablas con Claude desde lo que genera la SF y sigues cada cambio.
 subtitulo: La primera versión de la isla de escritorio de la SF.
-version: Versión 2.2 · 18/12/2026
+version: Versión 2.3 · 18/12/2026
 estado: Propuesta · Tarea 551
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
@@ -122,7 +122,7 @@ No es lo que la isla hace, sino cómo se comporta. El detalle es de la interfaz,
 
 **Depende del proxy único.** La isla usa sf_proxy para los documentos, las aplicaciones y las sesiones; se diseña en la tarea 555, «Diseñar el proxy único de la SF», en su propio informe, «El proxy único de la SF», y la isla no se construye hasta su primera versión (decisión 539).
 
-**SF desktop**, la SF multiproyecto, es el otro cliente de escritorio, que la isla lanza; lleva la gestión fuera de las sesiones y se diseña en la tarea «Diseñar SF desktop: la aplicación de escritorio que lleva la SF multiproyecto fuera de las sesiones» (556), con su informe «SF desktop» (decisión 540).
+**SF desktop** es el otro cliente de escritorio, que la isla lanza; lleva la gestión fuera de las sesiones y se diseña en la tarea «Diseñar SF desktop: la aplicación de escritorio que lleva la SF multiproyecto fuera de las sesiones» (556), con su informe «SF desktop» (decisión 540).
 
 **Cada sesión de Claude Code se conecta a sf_proxy por su mod**, y se desconecta al cerrarse; así sf_proxy sabe qué sesiones viven y de qué proyecto es cada una, y la isla lo sabe por él. Cómo se conectan es del diseño del proxy (555).
 
