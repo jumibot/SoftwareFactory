@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 535 | 2026-12-18 | [Con la aplicación en VirtualBox, Vite corre en la máquina virtual](535-2026-12-18-con-la-aplicacion-en-virtualbox-vite-corre-en-la-maquina-virtual.md) |
 | 534 | 2026-12-18 | [Cada aplicación tiene su subdominio de localhost en el puerto único](534-2026-12-18-cada-aplicacion-tiene-su-subdominio-de-localhost-en-el-puerto-unico.md) |
 | 533 | 2026-12-18 | [La SF arranca el servidor de desarrollo con la orden del proyecto](533-2026-12-18-la-sf-arranca-el-servidor-de-desarrollo-con-la-orden-del-proyecto.md) |
 | 532 | 2026-12-18 | [Cada retoque de interfaz lo aplica un subagente](532-2026-12-18-cada-retoque-de-interfaz-lo-aplica-un-subagente.md) |
