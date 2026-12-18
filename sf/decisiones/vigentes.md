@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 538 | 2026-12-18 | [La primera versión de la isla es la isla del equipo](538-2026-12-18-la-primera-version-de-la-isla-es-la-isla-del-equipo.md) |
 | 537 | 2026-12-18 | [Comentar una aplicación en marcha empieza con el sf_proxy de hoy y cambios mínimos](537-2026-12-18-comentar-una-aplicacion-en-marcha-empieza-con-el-sf-proxy-de-hoy-y-cambios-minimos.md) |
 | 536 | 2026-12-18 | [Los retoques desde una aplicación en marcha pasan por el principal](536-2026-12-18-los-retoques-desde-una-aplicacion-en-marcha-pasan-por-el-principal.md) |
 | 535 | 2026-12-18 | [Con la aplicación en VirtualBox, Vite corre en la máquina virtual](535-2026-12-18-con-la-aplicacion-en-virtualbox-vite-corre-en-la-maquina-virtual.md) |
