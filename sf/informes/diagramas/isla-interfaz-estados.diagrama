@@ -45,5 +45,5 @@ fichas:
     - Enseña: el proyecto actual, un punto por proyecto activo, lo que te espera y la energía de 5 horas
   aviso: Una franja de 440 × 86 px con lo que llegó y su acción. Vuelve sola a los 6 s; con el ratón encima, se queda.
   monitor: Lo que se ve al abrir: arriba, el pulso; debajo, una línea por proyecto activo con su foco y su turno.
-    - Clic o Intro en una línea: activar el proyecto (abre una sesión de Claude Code en su carpeta)
+    - «Activar» en un proyecto sin sesión: abre una sesión de Claude Code en su carpeta (con sesión, ya está activo)
     - «SF desktop»: abre la aplicación de gestión

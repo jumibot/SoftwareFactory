@@ -1,8 +1,8 @@
 ---
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
-lema: Una píldora arriba en el centro que crece cuando hace falta; // abierta, el pulso de tus proyectos y la puerta a SF desktop.
+lema: Una píldora arriba en el centro que crece cuando hace falta; // abierta, cómo va el trabajo y si todo funciona.
 subtitulo: La interfaz de la primera versión de la isla dinámica de la SF.
-version: Versión 1.2 · 18/12/2026
+version: Versión 1.3 · 18/12/2026
 estado: Propuesta · Tarea 553
 tarea: 553
 destino: proyecto
@@ -14,19 +14,19 @@ pie: Informe de la tarea «Diseñar la interfaz de la isla dinámica de la SF» 
 # La interfaz de la isla dinámica de la SF
 
 > **Alcance**
-> Solo lo que ves y tocas en la primera versión: la píldora, los avisos, la isla abierta con el monitor, sus estados y los gestos. Lo que la isla hace por dentro está en «La isla dinámica de la SF»; la gestión de las tareas, en «SF desktop». Proyectos, tareas y textos de las maquetas son inventados.
+> La isla monitoriza y lanza otras herramientas (578). Solo lo que ves y tocas en la primera versión: la píldora, los avisos, la isla abierta con el monitor, sus estados y los gestos. Lo que la isla hace por dentro está en «La isla dinámica de la SF»; la gestión de las tareas, en «SF desktop». Proyectos, tareas y textos de las maquetas son inventados.
 
 > [!aviso]
-> Esta versión recoge las decisiones posteriores a la primera: la isla es una para todo el equipo (538), da el pulso y lanza SF desktop (540), enseña la suscripción (542) y se construye cuando el proxy único tenga su primera versión (539). No lleva bandeja (575) ni atajo de teclado (576). La gestión de las tareas, antes el panel de la isla, es de SF desktop (540 y 547), y la isla no la lleva.
+> Esta versión recoge las decisiones posteriores a la primera: la isla es una para todo el equipo (538), da el pulso y lanza SF desktop (540), enseña la suscripción (542) y se construye cuando el proxy único tenga su primera versión (539). No lleva bandeja (575), canal para comentar y contestar (577) ni atajo de teclado (576); es un sitio donde se mira, no donde se trabaja (578). La gestión de las tareas, antes el panel de la isla, es de SF desktop (540 y 547), y la isla no la lleva.
 
 
 ## Resumen | La isla, de un vistazo | Resumen {#resumen}
 
-**La isla tiene tres formas y todas cuelgan de la píldora.** En reposo es una píldora de 240 × 36 px arriba en el centro, siempre encima y sin tomar nunca el foco. Cuando llega algo de Claude crece un momento en un aviso y vuelve sola. Un clic la abre hacia abajo, en un panel de 960 × 520 px que es **el monitor**: el pulso en una fila de cifras y una línea por proyecto. Desde ahí se activa un proyecto y se abre **SF desktop**, donde se gestionan las tareas.
+**La isla da una visión general del avance del trabajo y de que todo funciona bien, y lanza otras herramientas** (decisión 578): monitoriza, y no es un sitio donde se trabaja. Tiene tres formas, y todas cuelgan de la píldora. En reposo es una píldora de 240 × 36 px arriba en el centro, siempre encima y sin tomar nunca el foco. Cuando algo pide tu atención crece un momento en un aviso y vuelve sola. Un clic la abre hacia abajo, en un panel de 960 × 520 px que es **el monitor**: el pulso en una fila de cifras y una línea por proyecto.
 
-**Activar un proyecto es un clic en su línea del monitor** y abre una sesión de Claude Code en su carpeta (decisión 574): un terminal con Claude Code o, si no sabe cómo, la orden lista para copiar. La estética es un HUD táctico con algo de juego: fondo casi negro, filetes finos con chaflán, cifras monoespaciadas, el color de cada proyecto como un neón fino, la suscripción como barras de energía y un brillo cuando Claude acaba.
+**Cada parte del monitor responde a una de las tres cosas.** El **avance** se ve en las tareas en curso, los subagentes, lo que te espera y el foco de cada proyecto. **Que todo funciona** se ve en las sesiones que responden, en sf_proxy y en una cifra de fallos ([pregunta 6](#p6)). Y **lanza**: activar un proyecto sin sesión abre una sesión de Claude Code en su carpeta (574 y 579), y un botón abre SF desktop, donde se gestionan las tareas. La estética es un HUD táctico con algo de juego: fondo casi negro, filetes finos con chaflán, cifras monoespaciadas, el color de cada proyecto como un neón fino, la suscripción como barras de energía y un brillo cuando Claude acaba.
 
-**Ni el panel de tareas ni la bandeja ni el atajo están en la primera versión.** Queda **una pregunta abierta**, junto a lo que pregunta: qué pasa al activar un proyecto que ya tiene sesión.
+**Ni el panel de tareas ni la bandeja ni el canal ni el atajo están en la primera versión.** Queda **una pregunta abierta**, junto a lo que pregunta: qué enseña la isla del correcto funcionamiento. Un proyecto con sesión abierta ya está activo (579): el monitor los muestra como activos o sin sesión, con su botón «Activar» en estos.
 
 ![](diagramas/isla-interfaz-estados.diagrama)
 
@@ -36,11 +36,13 @@ pie: Informe de la tarea «Diseñar la interfaz de la isla dinámica de la SF» 
 
 | Se pidió | En la primera versión | Por qué |
 | --- | --- | --- |
-| Ver todos los proyectos | Sí: una línea por proyecto con Claude en marcha y, según la [pregunta 5](#p5), un grupo «Sin sesión» con los demás | La isla es la del equipo (538) |
-| Activar uno | Sí: abre una sesión de Claude Code en su carpeta | Retomar un proyecto sin buscar su carpeta (574) |
+| Ver todos los proyectos | Sí: una línea por proyecto con sesión (activos) y un grupo «Sin sesión» con los demás, con su botón «Activar» | La isla es la del equipo (538) |
+| Activar uno | Sí, solo los que no tienen sesión: abre una en su carpeta; con sesión, ya está activo | Retomar un proyecto sin buscar su carpeta (574, 579) |
 | El panel de tareas | No: lo hace SF desktop; la isla lo abre con un clic | La gestión es de SF desktop (540, 547) |
 | El atajo global | No: la isla no lleva atajo de teclado | Decisión 576 |
 | La bandeja | No: fuera de momento | Decisión 575 |
+| Comentar y contestar a Claude desde la isla | No: los comentarios siguen en cada documento | Decisión 577 |
+| Ver que todo funciona | Sí: sesiones que responden, sf_proxy y fallos, según la [pregunta 6](#p6) | Es la mitad de lo que la isla es (578) |
 | El uso de la suscripción | Sí, en la píldora y en el pulso | Parte del pulso (542) |
 
 La isla se construye cuando el proxy único tenga su primera versión (539); este informe es solo el diseño.
@@ -55,34 +57,33 @@ La bandeja (lo que te espera y lo que está en marcha, con «Cambios») queda pa
 
 ::: tarjetas 2 plegables
 
-### Ver el pulso y activar un proyecto {color=turquesa icono=lupa}
+### Ver cómo va el trabajo {color=turquesa icono=lupa}
 
 1. La píldora está en ámbar: dice «2 ▲».
 2. Lía la pulsa y se abre en el monitor.
-3. Ve que Faro la espera desde hace 12 minutos.
-4. Pulsa la línea de Faro, que ya tiene su sesión abierta.
+3. Ve que Faro la espera desde hace 12 minutos y que Atlas y Brújula trabajan.
 
 Momento clave
-:   La terminal de Faro viene al frente y la píldora ya dice «FARO»: dos clics desde que lo vio ([pregunta 5](#p5)).
+:   Sabe de un vistazo qué sesión la espera y cuánto, y va a su terminal: Faro ya está activo, porque tiene su sesión abierta (579).
 
 Si falla
-:   Si la terminal no se puede traer, Faro pasa igual a ser el actual y un aviso dice «No he podido traer la terminal de Faro: está en la barra de tareas».
+:   Si una sesión deja de responder, su línea se pone en gris y dice «sin respuesta».
 
 ### Enterarte de que Claude te espera {color=naranja icono=aviso}
 
 1. Mientras Lía escribe en otro sitio, la píldora crece: «ATLAS · TE ESPERA».
-2. Pulsa «Ir».
+2. Pulsa el aviso.
 
 Momento clave
-:   La terminal de Atlas viene al frente sin que Lía la busque ([pregunta 5](#p5)).
+:   La isla se abre en el monitor con la línea de Atlas elegida: ve de cuál se trata y desde cuándo, y va a su terminal.
 
 Si falla
-:   Si no se puede traer, Atlas pasa igual a ser el actual y el aviso dice «No he podido traer la terminal de Atlas: está en la barra de tareas».
+:   Si Claude ya ha seguido, el aviso vuelve solo a los 6 segundos y la píldora lo refleja.
 
 ### Retomar un proyecto parado {color=verde icono=carpeta}
 
 1. Lía abre la isla y ve «Sin sesión» con Cometa, un proyecto que hoy no tiene Claude abierto.
-2. Pulsa su línea.
+2. Pulsa «Activar».
 
 Momento clave
 :   Se abre un terminal con Claude Code en la carpeta de Cometa, sin que Lía la busque.
@@ -93,11 +94,11 @@ Si falla
 ### Moverse con el teclado {color=info icono=codigo}
 
 1. Lía abre la isla con un clic en la píldora.
-2. Con las flechas elige un proyecto y con `Intro` lo activa.
+2. Con las flechas elige un proyecto sin sesión y con `Intro` lo activa.
 3. `Esc` la devuelve a la píldora.
 
 Momento clave
-:   Activa un proyecto sin soltar el teclado, una vez abierta la isla.
+:   Activa un proyecto sin sesión sin soltar el teclado, una vez abierta la isla.
 
 Si falla
 :   Si el proyecto no se puede activar, la línea lo dice y la isla sigue abierta.
@@ -108,9 +109,9 @@ Si falla
 
 | Pantalla | Se llega desde | Para qué |
 | --- | --- | --- |
-| Píldora | Siempre a la vista | Saber de un vistazo si algo te espera |
+| Píldora | Siempre a la vista | Saber de un vistazo cómo va el trabajo y si algo te espera |
 | Aviso | Llega algo de Claude | Enterarte sin perder el foco |
-| Monitor | Clic en la píldora | Ver el pulso, activar un proyecto y abrir SF desktop |
+| Monitor | Clic en la píldora | Ver el pulso, activar un proyecto sin sesión y abrir SF desktop |
 
 La isla tiene un solo nivel: no abre ventanas encima de sí misma. Lo que hay que confirmar o escribir se hace en su línea. Lo que pide gestionar tareas lo hace SF desktop, en su ventana.
 
@@ -155,6 +156,7 @@ El borde toma el color del proyecto actual, como un neón fino.
 <figure><div class="i i-pil"><span class="c-cian">◉ ATLAS</span><span><span class="c-cian">●</span> <span class="c-viol">●</span> <span class="c-azul">●</span></span><span class="c-gri">0</span><span class="c-ver">▮▮▮▮▯</span></div><figcaption>Claude trabajando y nada que te espere.</figcaption></figure>
 <figure><div class="i i-pil" style="border-color:#f5b041;box-shadow:0 0 8px rgba(245,176,65,.5)"><span class="c-amb">▲ ATLAS</span><span><span class="c-cian">●</span> <span class="c-viol">●</span> <span class="c-azul">●</span></span><span class="c-amb">2 ▲</span><span class="c-ver">▮▮▮▯▯</span></div><figcaption>Algo te espera hace más de diez minutos.</figcaption></figure>
 <figure><div class="i i-pil i-brillo"><span class="c-ver">✓ ATLAS</span><span><span class="c-cian">●</span> <span class="c-viol">●</span> <span class="c-azul">●</span></span><span class="c-gri">0</span><span class="c-ver">▮▮▮▯▯</span></div><figcaption>Claude ha acabado: un brillo verde durante unos segundos.</figcaption></figure>
+<figure><div class="i i-pil" style="border-color:#ff7b72;box-shadow:0 0 8px rgba(255,123,114,.5)"><span class="c-roj">✕ SF_PROXY</span><span class="c-roj">SIN RESPUESTA</span></div><figcaption>sf_proxy no responde: la píldora, en rojo y con la palabra (si se aprueba la [pregunta 6](#p6)).</figcaption></figure>
 <figure><div class="i i-pil i-apag"><span>○ SF</span><span>SIN PROYECTOS ACTIVOS</span></div><figcaption>Ningún proyecto con Claude en marcha.</figcaption></figure>
 <figure><div class="i i-pil"><span class="c-cian">● ATLAS</span><span><span class="c-cian">●</span> <span class="c-viol">●</span> <span class="c-azul">●</span></span><span class="c-gri">0</span><span class="c-gri">5H ?</span></div><figcaption>Sin datos de la suscripción: la energía dice «?», y al pasar el ratón, por qué.</figcaption></figure>
 </div>
@@ -165,20 +167,20 @@ El borde toma el color del proyecto actual, como un neón fino.
 
 ::: columnas
 
-<figure class="maqueta vertical" role="img" aria-label="El mismo escritorio con la isla crecida en un aviso de 440 × 86 px: Atlas te espera, con Ir; debajo, el aviso a tamaño real" style="margin:0">
+<figure class="maqueta vertical" role="img" aria-label="El mismo escritorio con la isla crecida en un aviso de 440 × 86 px: Atlas te espera; debajo, el aviso a tamaño real" style="margin:0">
 <div class="mq-pant" aria-hidden="true"><div class="mq-esc">
 <div class="mq-ven"><div class="mq-vent">Atlas · Informes</div><div class="mq-lat"></div><div class="mq-lin"></div><div class="mq-lin corta"></div><div class="mq-lin"></div><div class="mq-lin corta"></div></div>
-<div class="mq-pos"><div class="i i-avi" style="border-color:#f5b041;box-shadow:0 0 8px rgba(245,176,65,.5)"><div class="i-fil1"><span class="c-cian">● ATLAS</span><span><span class="c-cian">●</span> <span class="c-viol">●</span> <span class="c-azul">●</span></span><span class="c-amb">3 ▲</span><span class="c-ver">▮▮▮▯▯</span></div><div class="i-fil2"><span><span class="c-amb">▌</span>ATLAS · TE ESPERA</span><span class="i-bot c-amb">IR</span></div></div></div>
+<div class="mq-pos"><div class="i i-avi" style="border-color:#f5b041;box-shadow:0 0 8px rgba(245,176,65,.5)"><div class="i-fil1"><span class="c-cian">● ATLAS</span><span><span class="c-cian">●</span> <span class="c-viol">●</span> <span class="c-azul">●</span></span><span class="c-amb">3 ▲</span><span class="c-ver">▮▮▮▯▯</span></div><div class="i-fil2"><span><span class="c-amb">▌</span>ATLAS · TE ESPERA</span></div></div></div>
 <div class="mq-barra"></div>
 </div></div>
 <p class="mq-rot">Ampliación, a tamaño real (440 × 86 px):</p>
-<div class="mq-amp" aria-hidden="true" style="width:min(440px,100%)"><div style="--u:calc(100cqw / 440)"><div class="i i-avi" style="border-color:#f5b041;box-shadow:0 0 8px rgba(245,176,65,.5)"><div class="i-fil1"><span class="c-cian">● ATLAS</span><span><span class="c-cian">●</span> <span class="c-viol">●</span> <span class="c-azul">●</span></span><span class="c-amb">3 ▲</span><span class="c-ver">▮▮▮▯▯</span></div><div class="i-fil2"><span><span class="c-amb">▌</span>ATLAS · TE ESPERA</span><span class="i-bot c-amb">IR</span></div></div></div></div>
+<div class="mq-amp" aria-hidden="true" style="width:min(440px,100%)"><div style="--u:calc(100cqw / 440)"><div class="i i-avi" style="border-color:#f5b041;box-shadow:0 0 8px rgba(245,176,65,.5)"><div class="i-fil1"><span class="c-cian">● ATLAS</span><span><span class="c-cian">●</span> <span class="c-viol">●</span> <span class="c-azul">●</span></span><span class="c-amb">3 ▲</span><span class="c-ver">▮▮▮▯▯</span></div><div class="i-fil2"><span><span class="c-amb">▌</span>ATLAS · TE ESPERA</span></div></div></div></div>
 <figcaption>Un aviso de «te espera»: el borde, en el color de lo que avisa; el botón hace la acción y pulsar el resto abre la isla en el monitor.</figcaption>
 </figure>
 |||
 | Llega | Color | Botón | Pulsar el aviso |
 | --- | --- | --- | --- |
-| Claude te espera (una pregunta o su turno acabado) | Ámbar | Ir | Activa el proyecto |
+| Claude te espera (una pregunta o su turno acabado) | Ámbar | — | Abre el monitor, con su línea elegida |
 | Tarea lista para probar | Verde | Abrir SF desktop | Abre SF desktop |
 | Acción fallida (abrir una sesión o SF desktop) | Rojo | Reintentar | La misma acción |
 
@@ -190,36 +192,53 @@ Si lo que avisa es de la tarea en la que estás en ese proyecto, el aviso la nom
 
 **Abierta, la isla crece hacia abajo hasta 960 × 520 px y empieza siempre por el monitor.** La píldora pasa a ser su cabecera; a la izquierda, la navegación (Monitor y, abajo, «SF desktop», que lo abre); a la derecha, el contenido. Al abrirse toma el foco, porque lo has pedido; `Esc` o un clic fuera la devuelven a la píldora.
 
-<figure class="maqueta" role="img" aria-label="Escritorio de 1920 × 1080 a escala con la isla abierta en el monitor; debajo, la isla abierta ampliada: el pulso con seis cifras, tres proyectos activos, Atlas el actual, y uno sin sesión" style="margin:1.2em 0">
+<figure class="maqueta" role="img" aria-label="Escritorio de 1920 × 1080 a escala con la isla abierta en el monitor; debajo, la isla abierta ampliada: el pulso con siete cifras, tres proyectos activos, Atlas el actual, y uno sin sesión" style="margin:1.2em 0">
 <div class="mq-pant" aria-hidden="true" style="max-width:620px;margin:0 auto"><div class="mq-esc">
 <div class="mq-ven"><div class="mq-vent">Atlas · Informes</div><div class="mq-lat"></div><div class="mq-lin"></div><div class="mq-lin corta"></div><div class="mq-lin"></div><div class="mq-lin corta"></div></div>
-<div class="mq-pos"><div class="i i-ab"><div class="i-cab"><span class="c-cian">● ATLAS</span><span><span class="c-cian">●</span> <span class="c-viol">●</span> <span class="c-azul">●</span></span><span class="c-amb">2 ▲</span><span class="c-ver">5H ▮▮▮▯▯</span></div><div class="i-cuerpo"><div class="i-nav"><div class="act">▸ MONITOR</div><div class="c-gri" style="margin-top:calc(var(--u)*14)">SF DESKTOP ↗</div></div><div class="i-cont"><div class="i-rot">PULSO</div><div class="i-pulso"><div class="i-cifra"><span>5 HORAS · 62 %</span><b class="i-bar c-ver">▮▮▮▮▮▮▯▯▯▯</b><small>reinicia en 2 h 10 min</small></div><div class="i-cifra"><span>7 DÍAS · 31 %</span><b class="i-bar c-ver">▮▮▮▯▯▯▯▯▯▯</b><small>reinicia en 4 días</small></div><div class="i-cifra"><span>PROYECTOS</span><b class="">3</b></div><div class="i-cifra"><span>TAREAS</span><b class="">5</b></div><div class="i-cifra"><span>SUBAGENTES</span><b class="">2</b></div><div class="i-cifra alerta"><span>TE ESPERA</span><b class="c-amb">2</b><small>12 min</small></div></div><div class="i-rot">PROYECTOS ACTIVOS</div><div class="i-fila act"><span class="c-cian">▸●</span><span class="c-cian"><b>ATLAS</b><span class="i-etq">ACTUAL</span></span><span>12 · Exportar informes</span><span class="c-ver">◉ TRABAJANDO</span><span class="c-gri">2 TAREAS · 1 SUBAG.</span></div><div class="i-fila"><span class="c-viol">●</span><b class="c-viol">BRÚJULA</b><span>27 · Recordar contraseña</span><span class="c-ver">◉ TRABAJANDO</span><span class="c-gri">2 TAREAS · 1 SUBAG.</span></div><div class="i-fila"><span class="c-azul">●</span><b class="c-azul">FARO</b><span class="c-gri">sin foco</span><span class="c-amb">▲ TE ESPERA · 12 MIN</span><span class="c-gri">1 PARA PROBAR</span></div><div class="i-rot">SIN SESIÓN</div><div class="i-fila"><span class="c-gri">○</span><b class="c-gri">COMETA</b><span class="c-gri">sin foco</span><span class="c-gri">○ SIN SESIÓN</span><span class="c-gri">ABRIR SESIÓN</span></div><div class="i-pie">CLIC O INTRO: ACTIVAR · ↑↓: ELEGIR · ESC: CERRAR</div></div></div></div></div>
+<div class="mq-pos"><div class="i i-ab"><div class="i-cab"><span class="c-cian">● ATLAS</span><span><span class="c-cian">●</span> <span class="c-viol">●</span> <span class="c-azul">●</span></span><span class="c-amb">2 ▲</span><span class="c-ver">5H ▮▮▮▯▯</span></div><div class="i-cuerpo"><div class="i-nav"><div class="act">▸ MONITOR</div><div class="c-gri" style="margin-top:calc(var(--u)*14)">SF DESKTOP ↗</div></div><div class="i-cont"><div class="i-rot">PULSO</div><div class="i-pulso"><div class="i-cifra"><span>5 HORAS · 62 %</span><b class="i-bar c-ver">▮▮▮▮▮▮▯▯▯▯</b><small>reinicia en 2 h 10 min</small></div><div class="i-cifra"><span>7 DÍAS · 31 %</span><b class="i-bar c-ver">▮▮▮▯▯▯▯▯▯▯</b><small>reinicia en 4 días</small></div><div class="i-cifra"><span>PROYECTOS</span><b class="">3</b></div><div class="i-cifra"><span>TAREAS</span><b class="">5</b></div><div class="i-cifra"><span>SUBAGENTES</span><b class="">2</b></div><div class="i-cifra alerta"><span>TE ESPERA</span><b class="c-amb">2</b><small>12 min</small></div><div class="i-cifra"><span>FALLOS</span><b class="c-ver">0</b></div></div><div class="i-rot">PROYECTOS ACTIVOS</div><div class="i-fila act"><span class="c-cian">▸●</span><span class="c-cian"><b>ATLAS</b><span class="i-etq">ACTUAL</span></span><span>12 · Exportar informes</span><span class="c-ver">◉ TRABAJANDO</span><span class="c-gri">2 TAREAS · 1 SUBAG.</span></div><div class="i-fila"><span class="c-viol">●</span><b class="c-viol">BRÚJULA</b><span>27 · Recordar contraseña</span><span class="c-ver">◉ TRABAJANDO</span><span class="c-gri">2 TAREAS · 1 SUBAG.</span></div><div class="i-fila"><span class="c-azul">●</span><b class="c-azul">FARO</b><span class="c-gri">sin foco</span><span class="c-amb">▲ TE ESPERA · 12 MIN</span><span class="c-gri">1 PARA PROBAR</span></div><div class="i-rot">SIN SESIÓN</div><div class="i-fila"><span class="c-gri">○</span><b class="c-gri">COMETA</b><span class="c-gri">sin foco</span><span class="c-gri">○ SIN SESIÓN</span><span class="c-gri">ACTIVAR</span></div><div class="i-pie">INTRO O CLIC EN «ACTIVAR»: ABRIR SESIÓN · ↑↓: ELEGIR · ESC: CERRAR</div></div></div></div></div>
 <div class="mq-barra"></div>
 </div></div>
 <p class="mq-rot">Ampliación, a tamaño real (960 × 520 px) si la columna lo permite:</p>
 <div class="mq-amp" aria-hidden="true" style="width:min(960px,100%)"><div style="--u:calc(100cqw / 960)">
-<div class="i i-ab"><div class="i-cab"><span class="c-cian">● ATLAS</span><span><span class="c-cian">●</span> <span class="c-viol">●</span> <span class="c-azul">●</span></span><span class="c-amb">2 ▲</span><span class="c-ver">5H ▮▮▮▯▯</span></div><div class="i-cuerpo"><div class="i-nav"><div class="act">▸ MONITOR</div><div class="c-gri" style="margin-top:calc(var(--u)*14)">SF DESKTOP ↗</div></div><div class="i-cont"><div class="i-rot">PULSO</div><div class="i-pulso"><div class="i-cifra"><span>5 HORAS · 62 %</span><b class="i-bar c-ver">▮▮▮▮▮▮▯▯▯▯</b><small>reinicia en 2 h 10 min</small></div><div class="i-cifra"><span>7 DÍAS · 31 %</span><b class="i-bar c-ver">▮▮▮▯▯▯▯▯▯▯</b><small>reinicia en 4 días</small></div><div class="i-cifra"><span>PROYECTOS</span><b class="">3</b></div><div class="i-cifra"><span>TAREAS</span><b class="">5</b></div><div class="i-cifra"><span>SUBAGENTES</span><b class="">2</b></div><div class="i-cifra alerta"><span>TE ESPERA</span><b class="c-amb">2</b><small>12 min</small></div></div><div class="i-rot">PROYECTOS ACTIVOS</div><div class="i-fila act"><span class="c-cian">▸●</span><span class="c-cian"><b>ATLAS</b><span class="i-etq">ACTUAL</span></span><span>12 · Exportar informes</span><span class="c-ver">◉ TRABAJANDO</span><span class="c-gri">2 TAREAS · 1 SUBAG.</span></div><div class="i-fila"><span class="c-viol">●</span><b class="c-viol">BRÚJULA</b><span>27 · Recordar contraseña</span><span class="c-ver">◉ TRABAJANDO</span><span class="c-gri">2 TAREAS · 1 SUBAG.</span></div><div class="i-fila"><span class="c-azul">●</span><b class="c-azul">FARO</b><span class="c-gri">sin foco</span><span class="c-amb">▲ TE ESPERA · 12 MIN</span><span class="c-gri">1 PARA PROBAR</span></div><div class="i-rot">SIN SESIÓN</div><div class="i-fila"><span class="c-gri">○</span><b class="c-gri">COMETA</b><span class="c-gri">sin foco</span><span class="c-gri">○ SIN SESIÓN</span><span class="c-gri">ABRIR SESIÓN</span></div><div class="i-pie">CLIC O INTRO: ACTIVAR · ↑↓: ELEGIR · ESC: CERRAR</div></div></div></div>
+<div class="i i-ab"><div class="i-cab"><span class="c-cian">● ATLAS</span><span><span class="c-cian">●</span> <span class="c-viol">●</span> <span class="c-azul">●</span></span><span class="c-amb">2 ▲</span><span class="c-ver">5H ▮▮▮▯▯</span></div><div class="i-cuerpo"><div class="i-nav"><div class="act">▸ MONITOR</div><div class="c-gri" style="margin-top:calc(var(--u)*14)">SF DESKTOP ↗</div></div><div class="i-cont"><div class="i-rot">PULSO</div><div class="i-pulso"><div class="i-cifra"><span>5 HORAS · 62 %</span><b class="i-bar c-ver">▮▮▮▮▮▮▯▯▯▯</b><small>reinicia en 2 h 10 min</small></div><div class="i-cifra"><span>7 DÍAS · 31 %</span><b class="i-bar c-ver">▮▮▮▯▯▯▯▯▯▯</b><small>reinicia en 4 días</small></div><div class="i-cifra"><span>PROYECTOS</span><b class="">3</b></div><div class="i-cifra"><span>TAREAS</span><b class="">5</b></div><div class="i-cifra"><span>SUBAGENTES</span><b class="">2</b></div><div class="i-cifra alerta"><span>TE ESPERA</span><b class="c-amb">2</b><small>12 min</small></div><div class="i-cifra"><span>FALLOS</span><b class="c-ver">0</b></div></div><div class="i-rot">PROYECTOS ACTIVOS</div><div class="i-fila act"><span class="c-cian">▸●</span><span class="c-cian"><b>ATLAS</b><span class="i-etq">ACTUAL</span></span><span>12 · Exportar informes</span><span class="c-ver">◉ TRABAJANDO</span><span class="c-gri">2 TAREAS · 1 SUBAG.</span></div><div class="i-fila"><span class="c-viol">●</span><b class="c-viol">BRÚJULA</b><span>27 · Recordar contraseña</span><span class="c-ver">◉ TRABAJANDO</span><span class="c-gri">2 TAREAS · 1 SUBAG.</span></div><div class="i-fila"><span class="c-azul">●</span><b class="c-azul">FARO</b><span class="c-gri">sin foco</span><span class="c-amb">▲ TE ESPERA · 12 MIN</span><span class="c-gri">1 PARA PROBAR</span></div><div class="i-rot">SIN SESIÓN</div><div class="i-fila"><span class="c-gri">○</span><b class="c-gri">COMETA</b><span class="c-gri">sin foco</span><span class="c-gri">○ SIN SESIÓN</span><span class="c-gri">ACTIVAR</span></div><div class="i-pie">INTRO O CLIC EN «ACTIVAR»: ABRIR SESIÓN · ↑↓: ELEGIR · ESC: CERRAR</div></div></div></div>
 </div></div>
-<figcaption>El monitor: el pulso arriba y una línea por proyecto activo. Atlas es el actual; Faro te espera desde hace 12 minutos. El grupo «Sin sesión» depende de la [pregunta 5](#p5).</figcaption>
+<figcaption>El monitor: el pulso arriba y una línea por proyecto activo. Atlas es el actual; Faro te espera desde hace 12 minutos. Cometa no tiene sesión: su botón «Activar» abre una.</figcaption>
 </figure>
 
 ### El pulso {: #pulso}
 
-**Seis cifras en una fila, sin listas: lo que mide el conjunto.** Energía de 5 horas y de 7 días (con cuánto falta para reiniciarse), proyectos activos, tareas en curso, subagentes trabajando, y lo que te espera. Una cifra se pone en ámbar solo cuando pide atención: algo te espera desde hace más de diez minutos o la suscripción pasa del 80 %. Un clic en una cifra lleva a su sitio: «Te espera» elige la línea del proyecto que espera desde hace más; «Tareas» y «Subagentes», abren SF desktop, que es quien las gestiona; las de energía dicen, si faltan datos, por qué.
+**Siete cifras en una fila, sin listas: el avance y el buen funcionamiento del conjunto.** El avance: tareas en curso, subagentes trabajando y lo que te espera. El funcionamiento: los fallos ([pregunta 6](#p6)). Y el contexto: energía de 5 horas y de 7 días (con cuánto falta para reiniciarse) y proyectos activos. Una cifra se pone en ámbar solo cuando pide atención (algo te espera desde hace más de diez minutos o la suscripción pasa del 80 %), y en rojo si algo falla. Un clic en una cifra lleva a su sitio: «Te espera» elige la línea del proyecto que espera desde hace más; «Tareas» y «Subagentes», abren SF desktop, que es quien las gestiona; «Fallos» elige la línea del proyecto afectado; las de energía dicen, si faltan datos, por qué.
+
+::: preguntas 1 plegables
+
+### 6 · Qué enseña la isla del correcto funcionamiento {recomendada=A} {: #p6}
+
+La isla tiene que dar una visión de que todo funciona bien (578), además del avance. En este diseño, el pulso mide avance (tareas, subagentes, lo que te espera), y de lo que falla solo hay una cosa: la línea de un proyecto que deja de responder se pone en gris. No dice nada de sf_proxy, el proxy que conecta las sesiones con la isla, ni de un subagente que acaba con error.
+
+Opción A
+:   Una cifra más en el pulso, «Fallos»: sesiones que no responden, subagentes que acaban con error y sf_proxy caído. En rojo si no es cero y, al pulsarla, elige la línea afectada. Si sf_proxy no responde, la píldora se pone roja y lo dice. Si el dato de error de un subagente no existe, se confirma en las comprobaciones antes de construir.
+
+Opción B
+:   Solo lo ya diseñado: una sesión sin respuesta se ve en su línea, en gris. Sin cifra ni aviso de sf_proxy ni de errores.
+
+Recomendación
+:   **A.** Es una cifra y un estado, no una función nueva, y sin ella la isla no podría decir que todo funciona: un fallo de sf_proxy o de un subagente pasaría sin que lo vieras.
+
+:::
 
 ### Las líneas de los proyectos {: #lineas}
 
-**Una línea por proyecto con Claude en marcha**, el actual el primero y marcado: su punto y su nombre en su color, su foco (la tarea en la que estás en él, con número y título corto, o «sin foco»), su turno (trabajando, o te espera desde hace cuánto) y sus cifras. Un clic, o `Intro` con la línea elegida, la **activa**. Los proyectos sin Claude en marcha, si la [pregunta 5](#p5) lo aprueba, van debajo en un grupo «Sin sesión», en gris.
+**Una línea por proyecto con Claude en marcha**, el actual el primero y marcado: su punto y su nombre en su color, su foco (la tarea en la que estás en él, con número y título corto, o «sin foco»), su turno (trabajando, o te espera desde hace cuánto) y sus cifras. Un proyecto con sesión ya está activo (579): su línea no lleva botón. Los proyectos sin sesión van debajo, en un grupo «Sin sesión», en gris, con su botón «Activar» (`Intro` con la línea elegida).
 
 ### Activar un proyecto {: #activar}
 
-**Activar es decir «ahora voy a este», y abre una sesión de Claude Code en su carpeta** (decisión 574). Lo hace como SF desktop al incorporar una carpeta (573): abre un terminal con Claude Code y, si en algún sistema no sabe cómo, da la orden lista para copiar. El proyecto pasa a ser el actual: la píldora lleva su nombre y su color, su línea sube la primera y sus avisos se destacan. Lo que queda por decidir es qué pasa si ya tiene sesión abierta, para no duplicarla.
+**Un proyecto con sesión abierta ya está activo** (decisión 579), y «Activar» solo se ofrece en los que no la tienen. Activar abre una sesión de Claude Code en su carpeta (574), como SF desktop al incorporar una carpeta (573): un terminal con Claude Code o, si en algún sistema no sabe cómo, la orden lista para copiar. Por eso la isla no trae ningún terminal al frente. El proyecto pasa a la lista de activos al abrirse su sesión.
 
 ::: preguntas 2 plegables
 
 ### 1 · Qué hace activar un proyecto {recomendada=A estado=decidida elegida=D} {: #p1}
 
-En el monitor, un clic en la línea de un proyecto lo activa. Hoy, para ir a un proyecto, buscas su terminal en la barra de tareas.
+En el monitor, activar un proyecto es la acción con que se retoma. Antes, para ir a un proyecto, buscabas su terminal en la barra de tareas.
 
 Opción A
 :   Lo hace el actual en la isla, trae su terminal al frente y la isla vuelve a la píldora.
@@ -239,21 +258,27 @@ Recomendación
 Decisión
 :   **D**, como SF desktop al incorporar una carpeta (decisión 574): así se retoma un proyecto sin buscar su carpeta.
 
-### 5 · Qué pasa al activar un proyecto que ya tiene sesión, y si se activan los parados {recomendada=A} {: #p5}
+### 5 · Qué pasa al activar un proyecto que ya tiene sesión, y si se activan los parados {recomendada=A estado=decidida elegida=D} {: #p5}
 
-Activar un proyecto abre una sesión de Claude Code en su carpeta (574). Pero un proyecto con Claude ya abierto tiene su terminal en algún sitio de la barra de tareas, y la SF lleva una sola sesión con la SF por proyecto. Y el monitor solo enseña los proyectos con Claude en marcha: uno parado no tiene línea que pulsar. Mover ventanas de otro programa no siempre lo permite Windows.
+Activar un proyecto abre una sesión de Claude Code en su carpeta (574). Falta decir qué pasa con uno que ya tiene su sesión abierta, y si el monitor deja activar también los que no la tienen.
 
 Opción A
-:   Si ya tiene sesión, trae su terminal al frente; si no, abre una nueva. El monitor enseña también los parados, de la lista de SF desktop, en un grupo «Sin sesión». Si la terminal no se puede traer, lo dice.
+:   Si ya tiene sesión, trae su terminal al frente; si no, abre una nueva. El monitor enseña también los parados en un grupo «Sin sesión».
 
 Opción B
-:   Siempre abre una sesión nueva, también si ya hay una; y el monitor solo enseña los proyectos con Claude en marcha.
+:   Siempre abre una sesión nueva, también si ya hay una.
 
 Opción C
-:   Solo se activan los proyectos con sesión: trae su terminal. Abrir uno parado es de SF desktop.
+:   Solo se activan los proyectos con sesión: trae su terminal.
+
+Opción D
+:   Un proyecto con sesión abierta ya está activo: «Activar» solo se ofrece en los que no la tienen, y abre una. El monitor los ve como activos o sin sesión.
 
 Recomendación
-:   **A.** Retomar un proyecto parado es lo que pidió la decisión, y con sesión abierta una segunda duplicaría trabajo; B abre dos Claude en el mismo proyecto y C deja sin hacer lo decidido.
+:   **A.** Retomar un proyecto parado es lo que pidió la decisión, y con sesión abierta una segunda duplicaría trabajo.
+
+Decisión
+:   **D**: con sesión, ya está activo (decisión 579); no se trae ningún terminal al frente.
 
 :::
 
@@ -269,9 +294,9 @@ La isla da el pulso y abre SF desktop de tres maneras: con «SF desktop» al pie
 
 | Pantalla | Ideal | Vacío | Cargando | Parcial | Error |
 | --- | --- | --- | --- | --- | --- |
-| Píldora | Proyecto actual, puntos, lo que espera y energía | «SIN PROYECTOS ACTIVOS», en gris | Al arrancar, «SF» con el led parpadeando | Sin datos de la suscripción: «5H ?» | Un proyecto que deja de responder pierde su punto |
+| Píldora | Proyecto actual, puntos, lo que espera y energía | «SIN PROYECTOS ACTIVOS», en gris | Al arrancar, «SF» con el led parpadeando | Sin datos de la suscripción: «5H ?» | Un proyecto que deja de responder pierde su punto; si sf_proxy no responde, la píldora se pone roja y lo dice ([pregunta 6](#p6)) |
 | Aviso | Lo que llega y su botón | No aplica: solo sale con algo | No aplica | No aplica | Rojo, con «Reintentar» |
-| Monitor | Pulso y una línea por proyecto | «No hay proyectos con Claude en marcha» | Las cifras con «…» hasta tener datos | Una cifra sin dato dice «—» y, al pasar el ratón, por qué | La línea del proyecto que no responde, en gris, con «sin respuesta»; si no puede abrir un terminal, da la orden lista para copiar |
+| Monitor | Pulso y una línea por proyecto | «No hay proyectos con Claude en marcha» | Las cifras con «…» hasta tener datos | Una cifra sin dato dice «—» y, al pasar el ratón, por qué | La línea del proyecto que no responde, en gris, con «sin respuesta»; si no puede abrir un terminal, da la orden lista para copiar; la cifra «Fallos» en rojo cuenta lo que falla |
 
 Además, los estados propios de Claude en cada proyecto, que se ven en el led de la píldora y en su línea del monitor:
 
@@ -312,7 +337,6 @@ Un brillo verde en la píldora durante unos segundos y una lluvia breve de chisp
 
 | Sí | No |
 | --- | --- |
-| «No he podido traer la terminal de Faro: está en la barra de tareas» | «Error al enfocar la ventana» |
 | «No he podido abrir un terminal: copia esta orden y pégala en uno» | «Error al lanzar el proceso» |
 | «No he podido abrir SF desktop» | «Fallo de ejecución (código 1)» |
 | «Sin datos de la suscripción: Claude aún no ha contestado en esta sesión» | «rate_limits no disponible» |
@@ -328,9 +352,10 @@ Un brillo verde en la píldora durante unos segundos y una lluvia breve de chisp
 | La píldora no roba el foco | Lía escribe en su editor | Llega un aviso | El cursor sigue en el editor y el aviso vuelve solo a los 6 s |
 | El aviso espera al ratón | Un aviso a la vista | Lía pone el ratón encima | Se queda hasta que lo quita |
 | Abrir es ver el monitor | La isla en reposo | Lía la pulsa | Se abre en el monitor, con el pulso y una línea por proyecto activo |
-| Activar lleva al proyecto | Faro en el monitor, con su sesión abierta | Lía pulsa su línea | Faro es el actual y su terminal viene al frente ([pregunta 5](#p5)) |
-| Retomar un proyecto parado | Cometa, sin sesión, en el monitor | Lía pulsa su línea | Se abre un terminal con Claude Code en su carpeta; si no puede, la isla da la orden lista para copiar (574) |
+| Con sesión, ya está activo | Faro con su sesión abierta, en el monitor | Lía mira su línea | Faro sale como activo y no lleva botón «Activar» (579) |
+| Retomar un proyecto parado | Cometa, sin sesión, en el monitor | Lía pulsa «Activar» | Se abre un terminal con Claude Code en su carpeta; si no puede, la isla da la orden lista para copiar (574) |
 | Abrir SF desktop | La isla abierta | Lía pulsa «SF desktop» | Se abre SF desktop; si no puede, un aviso rojo con «Reintentar» |
+| Un fallo se ve | Una sesión de Cometa deja de responder | Se mira la isla | La cifra «Fallos» dice 1, en rojo, y su línea dice «sin respuesta» ([pregunta 6](#p6)) |
 | Sin proyectos | Ningún proyecto con Claude en marcha | Se mira la isla | La píldora dice «SIN PROYECTOS ACTIVOS» en gris |
 
 ## Decidido | Lo que ya fija esta interfaz | Decidido {#decidido}
@@ -355,6 +380,9 @@ Un brillo verde en la píldora durante unos segundos y una lluvia breve de chisp
 | 574 | Activar un proyecto desde la isla abre una sesión de Claude Code en él | Qué hace activar |
 | 575 | La isla no lleva bandeja de momento | Sin bandeja ni «Cambios»; queda para más adelante |
 | 576 | La isla no lleva atajo de teclado | Sin atajo global ni su cambio desde el menú |
+| 577 | La isla no lleva el canal de comentarios | Sin contestar ni comentar desde la isla; los comentarios siguen en cada documento |
+| 578 | La isla monitoriza el trabajo y lanza otras herramientas | La isla da el avance y el buen funcionamiento, y lanza SF desktop y las sesiones de Claude Code |
+| 579 | Un proyecto con sesión abierta ya está activo | «Activar» solo se ofrece en los proyectos sin sesión y abre una |
 
 ## Tareas | Las que salen de este informe | Tareas {#tareas}
 
@@ -362,13 +390,12 @@ Un brillo verde en la píldora durante unos segundos y una lluvia breve de chisp
 | --- | --- | --- |
 | Remitir a este diseño desde «La isla dinámica de la SF» | documentar | Que su apartado de la interfaz enlace a este informe, si su propia vuelta no lo hace ya. |
 | Las maquetas, en las comprobaciones de la isla | diseñar | Añadir a «Comprobaciones para construir la isla» un paso: el prototipo de la ventana usa estas maquetas y mide la píldora, el aviso y la isla abierta a escala 100 % en 1920 × 1080. |
-| Poner al día el apartado «Activar un proyecto» de «La isla dinámica de la SF» | documentar | Cambiarlo según el texto propuesto en el anexo, cuando se decida la pregunta 5. |
 
 ## Anexo | Preguntas que se quitan | Preguntas quitadas {#anexo-preguntas}
 
 **Qué acciones del panel lleva la isla (antes pregunta 2).** Ya no tiene sentido: el panel de tareas y todas sus acciones son de SF desktop (540 y 547), y la isla no lleva ninguna. Se quita.
 
-**Qué hacía activar (antes pregunta 1).** Respondida por la decisión 574; está en [Activar un proyecto](#activar). Queda de ella lo que pasa con un proyecto que ya tiene sesión, ahora la [pregunta 5](#p5).
+**Qué hacía activar (antes pregunta 1).** Respondida por la decisión 574; está en [Activar un proyecto](#activar). Lo que pasa con un proyecto que ya tiene sesión lo respondió la decisión 579: ya está activo, y «Activar» solo se ofrece en los que no la tienen.
 
 **Si la bandeja junta lo que te espera y lo que está en marcha (antes pregunta 3).** Respondida por la decisión 575: la isla no lleva bandeja de momento, ni «Te espera» y «En marcha» ni «Bandeja» y «Cambios». Pasa a [Más adelante](#mas-adelante).
 
@@ -376,7 +403,7 @@ Un brillo verde en la píldora durante unos segundos y una lluvia breve de chisp
 
 ## Anexo | Texto propuesto para otro documento | Texto propuesto {#anexo-texto}
 
-Para «La isla dinámica de la SF» (ya puesta al día, versión 2.4: la fila «Activar un proyecto» según la decisión 574, y sin las filas «Bandeja» y «Cambios»). Falta su apartado «Activar un proyecto», que cambiará la tarea que lo documente cuando se decida la pregunta 5. Diría: «Activar un proyecto lo hace el actual y abre una sesión de Claude Code en su carpeta: un terminal con Claude Code o, si no sabe cómo, la orden lista para copiar. Si el proyecto ya tiene sesión, trae su terminal al frente (pregunta 5 del informe «La interfaz de la isla dinámica de la SF»)». La fila «Lanzar SF desktop» podría decir «Abrir con un clic SF desktop, donde se gestionan los proyectos fuera de las sesiones».
+Para «La isla dinámica de la SF», ya puesta al día en su versión 2.6: la fila y el apartado «Activar un proyecto» según las decisiones 574 y 579, la frase de arquitectura y la ficha del mod en su diagrama, sin las filas «Bandeja» y «Cambios», y su definición según la 578.
 
 <style>
 .mq-pant{container-type:inline-size;border:4px solid #2a2f35;border-radius:8px;overflow:hidden}
@@ -405,7 +432,7 @@ Para «La isla dinámica de la SF» (ya puesta al día, versión 2.4: la fila «
 .i-nav .act{color:#2bd4c8;border-left-color:#2bd4c8;background:rgba(43,212,200,.08)}
 .i-cont{flex:1;min-width:0;padding:calc(var(--u)*14) calc(var(--u)*16);display:flex;flex-direction:column;gap:calc(var(--u)*10)}
 .i-rot{color:#9fb3c2;letter-spacing:calc(var(--u)*2);font-size:calc(var(--u)*11)}
-.i-pulso{display:grid;grid-template-columns:2fr 2fr 1fr 1fr 1fr 1fr;gap:calc(var(--u)*8)}
+.i-pulso{display:grid;grid-template-columns:2fr 2fr 1fr 1fr 1fr 1fr 1fr;gap:calc(var(--u)*8)}
 .i-cifra{border:calc(var(--u)*1) solid #30404d;padding:calc(var(--u)*7) calc(var(--u)*9);clip-path:polygon(calc(var(--u)*8) 0,100% 0,100% calc(100% - calc(var(--u)*8)),calc(100% - calc(var(--u)*8)) 100%,0 100%,0 calc(var(--u)*8));background:#0b1117;white-space:nowrap}
 .i-cifra span{display:block;color:#9fb3c2;font-size:calc(var(--u)*10);letter-spacing:calc(var(--u)*1)}
 .i-cifra b.i-bar{font-size:calc(var(--u)*14);letter-spacing:calc(var(--u)*1)}
