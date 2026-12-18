@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 559 | 2026-12-18 | [La NAT se dibuja como una puerta que corta el borde de su zona](559-2026-12-18-la-nat-se-dibuja-como-una-puerta-que-corta-el-borde-de-su-zona.md) |
 | 558 | 2026-12-18 | [Los esquemas de red llevan iconos de correo y de terminal](558-2026-12-18-los-esquemas-de-red-llevan-iconos-de-correo-y-de-terminal.md) |
 | 557 | 2026-12-18 | [SF desktop funciona en Windows, macOS y Linux](557-2026-12-18-sf-desktop-funciona-en-windows-macos-y-linux.md) |
 | 556 | 2026-12-18 | [El mod actualiza el proxy en marcha si su versión es más vieja](556-2026-12-18-el-mod-actualiza-el-proxy-en-marcha-si-su-version-es-mas-vieja.md) |
