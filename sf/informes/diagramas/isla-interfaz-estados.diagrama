@@ -1,38 +1,36 @@
 tipo: estados
 titulo: Por dónde pasa la isla
-descripcion: La píldora crece en un aviso cuando llega algo y vuelve sola; abierta, empieza por el monitor y desde ahí va al panel o a la bandeja.
+descripcion: La píldora crece en un aviso cuando llega algo y vuelve sola; abierta, empieza por el monitor y desde ahí se activa un proyecto, se pasa a la bandeja o se abre SF desktop.
 pie: SF · ISLA DINÁMICA | LA INTERFAZ DE LA PRIMERA VERSIÓN
 objetivo: Que el propietario vea las formas de la isla en la primera versión y qué gesto lleva de una a otra.
-concepto: En reposo es una píldora arriba en el centro. Lo que llega la hace crecer en un aviso, que vuelve solo o, pulsado, abre la isla en lo que avisa. Un clic o el atajo la abren en el monitor; desde ahí se va al panel o a la bandeja. Activar un proyecto trae su terminal y devuelve la píldora. Escape siempre vuelve a la píldora.
+concepto: En reposo es una píldora arriba en el centro. Lo que llega la hace crecer en un aviso, que vuelve solo o, pulsado, abre la isla en lo que avisa. Un clic o el atajo la abren en el monitor; desde ahí se va a la bandeja. Activar un proyecto abre una sesión de Claude Code en su carpeta; la gestión de las tareas es de SF desktop, que la isla abre. Escape siempre vuelve a la píldora.
 puntos-clave:
   En reposo es una píldora. | reposo
   Un aviso crece y vuelve solo. | aviso > reposo
   Abierta empieza por el monitor. | reposo > monitor
-  Del monitor al panel y a la bandeja. | monitor > panel
-  Activar trae su terminal. | monitor > reposo
-modulos-clave: reposo, aviso, monitor, panel, bandeja
+  Del monitor a la bandeja. | monitor > bandeja
+  Activar abre una sesión de Claude Code. | monitor
+  La gestión es de SF desktop. | monitor
+modulos-clave: reposo, aviso, monitor, bandeja
 interconexiones-clave:
   reposo > aviso
   aviso > reposo
   aviso > bandeja
   reposo > monitor
-  monitor > panel
   monitor > bandeja
-  monitor > reposo
 actores: propietario, Claude
 glosario:
   píldora | la isla en reposo, arriba en el centro
   aviso | la franja que crece con lo que llega y vuelve sola
   monitor | la vista por defecto: el pulso y una línea por proyecto activo
-  panel | las tareas de cada proyecto, con sus acciones
   bandeja | lo que te espera y lo que está en marcha
-  activar | hacer actual un proyecto y traer su terminal
+  activar | abrir una sesión de Claude Code en la carpeta del proyecto
+  SF desktop | la aplicación que gestiona las tareas de todos los proyectos
 foco: monitor
 nodos:
   reposo: Píldora | arriba, siempre encima
   aviso: Aviso | crece sin robar el foco
   monitor: Monitor | el pulso y los proyectos activos
-  panel: Panel de la SF | tareas y acciones
   bandeja: Bandeja | lo que te espera
 flechas:
   inicio > reposo
@@ -40,10 +38,10 @@ flechas:
   aviso > reposo: SOLO | discontinua
   aviso > bandeja: PULSAR
   reposo > monitor: CLIC O ATAJO
-  monitor > panel: PANEL
   monitor > bandeja: TE ESPERA
-  monitor > reposo: ACTIVAR | discontinua
 exterior:
+  monitor > terminal: ACTIVAR | quien=Claude_Code | sistema
+  monitor > desktop: SF_DESKTOP | quien=SF_desktop | sistema
   llega > aviso: PREGUNTA O RESUELTO | quien=Claude | sistema
 notas:
   DESDE CUALQUIER VISTA ABIERTA: Escape o clic fuera vuelve a la píldora
@@ -52,6 +50,6 @@ fichas:
     - Enseña: el proyecto actual, un punto por proyecto activo, lo que te espera y la energía de 5 horas
   aviso: Una franja de 440 × 86 px con lo que llegó y su acción. Vuelve sola a los 6 s; con el ratón encima, se queda.
   monitor: Lo que se ve al abrir: arriba, el pulso; debajo, una línea por proyecto activo con su foco y su turno.
-    - Clic o Intro en una línea: activar el proyecto
-  panel: Las tareas del proyecto elegido, por grupos, con las acciones de avanzar.
+    - Clic o Intro en una línea: activar el proyecto (abre una sesión de Claude Code en su carpeta)
+    - «SF desktop»: abre la aplicación de gestión
   bandeja: Lo que te espera (preguntas, listas para probar, cambios por confirmar) y, debajo, lo que está en marcha.
