@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Todos tus proyectos en una ventana; // cada acción, en la sesión de su proyecto.
 subtitulo: El planteamiento de SF desktop, la gestión multiproyecto de la SF fuera de las sesiones.
-version: Versión 1.3 · 18/12/2026
+version: Versión 1.4 · 18/12/2026
 estado: Decidido · Tarea 556
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
@@ -13,7 +13,7 @@ pie: Informe de la tarea «Diseñar SF desktop: la aplicación de escritorio que
 # SF desktop
 
 > **Alcance**
-> El planteamiento: la idea, la primera versión, la arquitectura y la tecnología. La interfaz se diseña en otra tarea.
+> El planteamiento: la idea, la primera versión, la arquitectura, la tecnología y la planificación. La interfaz se diseña en otra tarea.
 
 ## La idea | La SF de todos los proyectos, en una ventana | La idea {#idea}
 
@@ -99,27 +99,28 @@ SF desktop **se construye en cuanto el proxy único tenga su primera versión**,
 
 ## Separar | Lo que es de otras tareas | Separar {#separar}
 
-::: tarjetas 2
+::: tarjetas 1
 
 ### Al proxy único {: #a-tarea-555}
 
 Lo que SF desktop necesita del proxy único, para que su primera versión lo cubra: saber qué sesiones hay abiertas y de qué proyecto; llevar una acción a una sesión y traer su resultado; y avisar cuando cambia la cola de un proyecto. Cómo lo hace es de «Diseñar el proxy único de la SF» (555).
 
-### A la interfaz {: #a-interfaz}
-
-Las pantallas, los estados y los textos de SF desktop, a partir de las funcionalidades de este informe, en su propia tarea y su propio documento.
-
 :::
 
-## Tareas | Las que salen de este informe | Tareas {#tareas}
+## Planificación | Las tareas, en orden y con su tamaño | Planificación {#tareas}
 
-| Tarea | Tipo | Qué hace |
-| --- | --- | --- |
-| Diseñar la interfaz de SF desktop | diseñar | Las pantallas, los estados y los textos, a partir de la lista de funcionalidades, con la skill `sf:diseno_interfaz`. |
-| Que el mod ejecute las acciones que llegan por sf_proxy | implementar | En una rama, tras el proxy único: el mod recibe cada acción de SF desktop, la ejecuta como el panel y devuelve el resultado. |
-| Construir SF desktop | implementar | En una rama, tras el proxy único y la interfaz: la primera versión de este informe, comprobada en Windows, macOS y Linux. |
-| Que el panel deje la gestión | implementar | En una rama, al construirse SF desktop: el panel se queda con lo de la sesión y no muestra ningún proyecto que no esté bajo la SF. |
-| SF desktop en los documentos de la SF | documentar | Al construirse: en «Cómo funciona la Software Factory», «Cómo funciona el panel» y el arranque. |
+La planificación tiene **dos tramos**. El diseño de la interfaz empieza ya, en paralelo a la versión 1 del proxy único, que es de su propia tarea. Todo lo que toca sf_proxy espera a esa versión 1 (decisión 548) y va en serie: el mod, construir SF desktop, el panel y los documentos. **Construir SF desktop es la tarea grande** y la que espera a las dos ramas.
+
+![](diagramas/sf-desktop-plan.diagrama)
+
+| Orden | Tarea | Tipo y tamaño | Depende de | Entrega | Cómo se prueba |
+| --- | --- | --- | --- | --- | --- |
+| Antes | Terminar la versión 1 del proxy único (555) | implementar | Su propia tarea | Las sesiones abiertas y su proyecto, las acciones con su resultado y el aviso de cambio de la cola | La suya |
+| 1 · ya, en paralelo al proxy | Diseñar la interfaz de SF desktop | diseñar · mediana | Este informe | Las pantallas, los estados, los textos y los bocetos, con sus criterios de aceptación, en su propio informe, con `sf:diseno_interfaz` | Revisión del propietario sobre los bocetos |
+| 2 | Que el mod ejecute las acciones que llegan por sf_proxy | implementar · mediana | La versión 1 del proxy | El mod recibe cada acción de una tarea o del proyecto, la ejecuta como el panel y devuelve el resultado | Un cliente de prueba sin ventana manda cada acción a una sesión de prueba: la cola cambia como con el panel y el resultado vuelve |
+| 3 | Construir SF desktop | implementar · grande | 1 y 2 | La primera versión de este informe en Windows, macOS y Linux, con su acceso y una sola instancia | Dos proyectos, uno con sesión y otro sin ella: cada acción de punta a punta y los botones apagados sin sesión, en los tres sistemas (en Linux, con GTK y con Qt) |
+| 4 | Que el panel deje la gestión | implementar · pequeña | 3 | El panel solo con lo de la sesión, sin ningún proyecto que no esté bajo la SF | Las pruebas del panel; en una sesión, las tareas, las propuestas y los documentos ya no salen en el panel y sí en SF desktop |
+| 5 | SF desktop en los documentos de la SF | documentar · pequeña | 3 y 4 | «Cómo funciona la Software Factory», «Cómo funciona el panel» y el arranque | Revisión del propietario |
 
 ## Anexo | Decisiones tomadas | Decidido {#decidido}
 
@@ -140,7 +141,7 @@ Las pantallas, los estados y los textos de SF desktop, a partir de las funcional
 | 557 | SF desktop funciona en Windows, macOS y Linux | [La tecnología](#tecnologia), en los tres sistemas |
 | 566 | En Linux, SF desktop dibuja su ventana con GTK, y con Qt si falta GTK | La ventana en Linux, en [En cada sistema](#sistemas) |
 
-No queda **ninguna pregunta abierta**; salen **cinco tareas** y dos separaciones.
+No queda **ninguna pregunta abierta**; salen **cinco tareas**, en la [planificación](#tareas), y una separación.
 
 ::: preguntas 2 plegables
 
