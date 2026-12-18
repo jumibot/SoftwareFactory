@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 562 | 2026-12-18 | [Las comunicaciones de la SF toleran fallos y se reparan solas](562-2026-12-18-las-comunicaciones-de-la-sf-toleran-fallos-y-se-reparan-solas.md) |
 | 561 | 2026-12-18 | [Los esquemas de red, infraestructura y sistemas se implementan como las demás figuras de la skill](561-2026-12-18-los-esquemas-de-red-infraestructura-y-sistemas-se-implementan-como-las-demas-figuras-de-la-skill.md) |
 | 560 | 2026-12-18 | [En los esquemas de infraestructura, la imagen va en mono bajo el contenedor y el puerto no se repite bajo la puerta](560-2026-12-18-en-los-esquemas-de-infraestructura-la-imagen-va-en-mono-bajo-el-contenedor-y-el-puerto-no-se-repite-bajo-la-puerta.md) |
 | 559 | 2026-12-18 | [La NAT se dibuja como una puerta que corta el borde de su zona](559-2026-12-18-la-nat-se-dibuja-como-una-puerta-que-corta-el-borde-de-su-zona.md) |
