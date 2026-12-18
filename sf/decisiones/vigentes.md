@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 555 | 2026-12-18 | [Del sf_proxy de hoy al proxy único, con corte limpio](555-2026-12-18-del-sf-proxy-de-hoy-al-proxy-unico-con-corte-limpio.md) |
 | 554 | 2026-12-18 | [Si su puerto fijo está ocupado, el proxy no arranca y lo dice](554-2026-12-18-si-su-puerto-fijo-esta-ocupado-el-proxy-no-arranca-y-lo-dice.md) |
 | 553 | 2026-12-18 | [Lo que llega para un proyecto va a su sesión viva, porque un proyecto solo admite una sesión bajo la SF](553-2026-12-18-lo-que-llega-para-un-proyecto-va-a-su-sesion-viva-porque-un-proyecto-solo-admite-una-sesion-bajo-la-sf.md) |
 | 552 | 2026-12-18 | [El mod recibe lo de su sesión con una espera larga numerada](552-2026-12-18-el-mod-recibe-lo-de-su-sesion-con-una-espera-larga-numerada.md) |
