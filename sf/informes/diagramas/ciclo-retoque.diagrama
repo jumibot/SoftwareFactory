@@ -10,7 +10,7 @@ puntos-clave:
   El comentario llega a Claude como los de un documento. | isla > proxy > mod > claude
   Claude cambia el código y el servidor de desarrollo lo ve. | claude > codigo > dev
   La actualización vuelve por sf_proxy y el comentario queda resuelto. | dev > proxy > pantalla
-modulos-clave: nav, escritorio, sesion, proyecto, pantalla, isla, proxy, mod, claude, dev, codigo
+modulos-clave: escritorio, nav, sesion, proyecto, isla, pantalla, proxy, mod, claude, dev, codigo
 interconexiones-clave:
   pantalla > proxy
   isla > proxy
@@ -33,18 +33,18 @@ glosario:
 foco: proxy
 opciones: desc=oculta, ayuda=oculta, abiertos
 nodos:
-  pantalla: Pantalla de la app | con el puntero
   isla: Isla de escritorio | escribes y ves el estado
+  pantalla: Pantalla de la app | con el puntero
   proxy: sf_proxy | un puerto, una entrada por app
   mod: Mod de la SF | lo pone en el chat
   claude: Claude | cambia el código
-  codigo: Código del frontal | rama de retoques
   dev: Servidor de desarrollo | Vite, local o en Docker
+  codigo: Código del frontal | rama de retoques
 zonas:
-  nav: NAVEGADOR | pantalla | la aplicación y el puntero
   escritorio: ISLA | isla | la ventana, siempre encima
+  nav: NAVEGADOR | pantalla | la aplicación y el puntero
   sesion: SF Y CLAUDE | proxy, mod, claude | reenvía, avisa y cambia
-  proyecto: PROYECTO | codigo, dev | el código y su servidor
+  proyecto: PROYECTO | dev, codigo | el código y su servidor
 flechas:
   pantalla > proxy
   isla > proxy | principal
