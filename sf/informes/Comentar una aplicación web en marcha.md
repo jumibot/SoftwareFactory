@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Señalas un elemento de tu aplicación y escribes qué cambiar; // Claude lo cambia y la pantalla se pone al día sola, sin recargar.
 subtitulo: Cómo puede sf_proxy envolver el frontal React de un proyecto en desarrollo, en la misma máquina, para comentarlo como un documento y ver el cambio al momento.
-version: Versión 1.7 · 18/12/2026
+version: Versión 1.8 · 18/12/2026
 estado: Propuesta · Tarea 549
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
@@ -23,7 +23,7 @@ Lo nuevo es el **modo aplicación** de sf_proxy (reenviar en vez de servir un ar
 
 Para el caso del propietario, con la aplicación en VirtualBox, la propuesta concreta está en [Recomendación para el caso de VirtualBox](#recomendacion-virtualbox). La isla se diseña en su tarea, «Diseñar la isla dinámica de la SF» (551); aquí, lo que toca a comentar ([La isla de escritorio](#isla)).
 
-Hay **dos preguntas decididas** (el proxy inverso, con un solo puerto, y la isla como aplicación de escritorio, que además es el canal con Claude y el monitor de los cambios, con sf_proxy dentro), **seis pasan a la tarea de la isla** y quedan **siete abiertas**, cada una junto a lo que pregunta. Salen **ocho tareas**, más una aparte para llevar la isla a los documentos de la SF.
+Hay **nueve preguntas decididas** (el proxy inverso con un solo puerto; la isla como aplicación de escritorio y canal con Claude; el componente sacado del árbol de React; una tarea de retoques de interfaz por sesión; siempre un subagente; la SF lanza el servidor de desarrollo; de sf_proxy directamente a la isla del equipo; un subdominio por aplicación; y Vite en la máquina virtual sobre el código de Windows), **seis pasan a la tarea de la isla** y queda **una abierta** (la 17), junto a lo que pregunta. Salen **siete tareas**, más una aparte para llevar la isla a los documentos de la SF.
 
 **El servidor de desarrollo es solo el del frontal.** El back-end no cambia: las llamadas de la web a `/api` pasan tal cual por sf_proxy y por Vite hasta la API que ya corre en la máquina virtual, con su base de datos y su nginx.
 
@@ -107,7 +107,7 @@ Los subdominios de `localhost` van a `127.0.0.1` sin tocar el archivo `hosts` en
 
 ::: preguntas 1 plegables
 
-### 10 · Cómo distingue sf_proxy cada aplicación en el puerto único {recomendada=A} {: #p10}
+### 10 · Cómo distingue sf_proxy cada aplicación en el puerto único {recomendada=A estado=decidida elegida=A} {: #p10}
 
 sf_proxy atenderá todas las aplicaciones por un solo puerto (decidido) y tiene que saber a cuál va cada petición. Una aplicación React con Vite espera vivir en la raíz de su dirección, llamar a `/api` en la raíz y tener sus propias cookies y su propio almacenamiento.
 
@@ -122,6 +122,9 @@ Opción C
 
 Recomendación
 :   **A.** Es la única que no cambia el proyecto ni rompe nada de la SPA, y separa de verdad cada aplicación de las demás y de los documentos.
+
+Decisión
+:   **A**: un subdominio de `localhost` por aplicación (534). El propietario preguntó si complica la instalación y si seguirá entrando como siempre; respuesta: **no se instala nada, porque Chrome y Edge resuelven cualquier `*.localhost` a `127.0.0.1` por sí mismos, sin tocar el archivo `hosts` (Firefox no se ha comprobado aquí), y la aplicación sigue respondiendo en su dirección de siempre (`https://localhost`) sin el proxy, que es solo una puerta más.** Pegas reales: la sesión no se comparte entre `localhost` y `rehuse.localhost` (son orígenes distintos: se entra una vez por cada dirección); el certificado propio de ReHuse no afecta, porque el navegador solo ve `http://rehuse.localhost:<puerto>` de sf_proxy; y lo que no es un navegador (un script de Python o `curl` del sistema) puede no resolver `*.localhost`: en una prueba aquí, el resolvedor de Windows no lo resuelve, así que esas herramientas usan `127.0.0.1` y la cabecera `Host`.
 
 :::
 
@@ -157,7 +160,7 @@ Si **Vite corre en Windows**, la carpeta que sirve es la misma en que edita Clau
 
 ::: preguntas 1 plegables
 
-### 7 · Dónde corre el servidor de desarrollo, con la aplicación en VirtualBox {recomendada=A} {: #p7}
+### 7 · Dónde corre el servidor de desarrollo, con la aplicación en VirtualBox {recomendada=A estado=decidida elegida=B} {: #p7}
 
 En el equipo del propietario, Windows Home, la aplicación corre en contenedores Docker dentro de una máquina virtual de VirtualBox, con su propia copia del código. Claude edita en la carpeta de Windows. Para ver cada cambio al momento, el servidor de desarrollo del frontal (Vite) tiene que ver esa carpeta.
 
@@ -173,29 +176,32 @@ Opción C
 Recomendación
 :   **A.** Es la recarga más rápida y la más simple: una sola copia del código, avisos de cambio nativos y nada que montar en la máquina virtual; el frontal en Windows es solo para desarrollar, la máquina virtual sigue siendo la de pruebas.
 
+Decisión
+:   **B**: Vite corre en la máquina virtual, o en un contenedor de ella, sobre la carpeta del proyecto en Windows (535). Pide sondeo de archivos, un reenvío más para su puerto y `node_modules` fuera de la carpeta compartida; recomendación y tareas, ajustadas abajo.
+
 :::
 
-## Recomendación para el caso de VirtualBox | Vite en Windows, la API en la máquina virtual | Recomendación {#recomendacion-virtualbox}
+## Recomendación para el caso de VirtualBox | Vite y la API en la máquina virtual, sobre el código de Windows | Recomendación {#recomendacion-virtualbox}
 
-**Para el equipo del propietario se recomienda partir la aplicación en dos sitios**: el frontal, en desarrollo, en Windows; todo lo demás, donde ya está, en la máquina virtual. Junta las recomendaciones de dónde corre Vite ([pregunta 7](#p7)), quién lo arranca ([pregunta 5](#p5)) y en qué carpeta se hacen los retoques ([pregunta 3](#p3)); la red, los certificados y las carpetas compartidas están en [Con la aplicación en VirtualBox](#virtualbox).
+**Para el equipo del propietario, todo sigue en la máquina virtual, también Vite en desarrollo**, que ve el código de Windows por una carpeta compartida de VirtualBox (535). Junta las decisiones de dónde corre Vite ([pregunta 7](#p7)), quién lo arranca ([pregunta 5](#p5)) y en qué carpeta se hacen los retoques ([pregunta 3](#p3)); la red, los certificados y las carpetas compartidas están en [Con la aplicación en VirtualBox](#virtualbox).
 
 ::: tarjetas 3
 
 ### Dónde corre Vite {color=turquesa icono=carpeta}
 
-En Windows, con `npm run dev` en la carpeta del frontal del proyecto (en ReHuse, `ReHuse/frontend`), la misma en que edita Claude y en la que está activa la rama de retoques. Escucha solo en `localhost`; sf_proxy se pone delante.
+En la máquina virtual (o un contenedor de ella), con `npm run dev` sobre la carpeta de Windows compartida (`vboxsf`), la misma en que edita Claude y en la que está activa la rama de retoques. Escucha en todas sus direcciones (`server.host`), con sondeo de archivos (`usePolling`), y un reenvío más de la NAT, `127.0.0.1:5173` a su 5173, lo trae a Windows; sf_proxy se pone delante de ese puerto. `node_modules` se queda fuera de la carpeta compartida.
 
 ### Por dónde va /api {color=naranja icono=rama}
 
-La web llama a `/api` en su propio origen, como siempre. sf_proxy lo pasa a Vite, y Vite, con un `server.proxy` solo de desarrollo, a `https://localhost`: el reenvío del 443 de VirtualBox lo lleva al nginx de la máquina virtual, que lo da a la API. El back-end, la base de datos y el nginx no cambian ni se reconstruyen.
+La web llama a `/api` en su propio origen, como siempre. sf_proxy lo pasa a Vite, y Vite, con un `server.proxy` solo de desarrollo, a la API dentro de la propia máquina virtual. El back-end, la base de datos y el nginx no cambian ni se reconstruyen.
 
 ### Quién lo arranca {color=verde icono=check}
 
-La SF, al abrir la aplicación desde Claude: el mod lanza `npm run dev` como hijo de la sesión, con la orden y la carpeta anotadas en el proyecto, y los para al cerrarla; la isla, con sf_proxy dentro, la abre el mod si no está. La máquina virtual la sigue arrancando el script de administración de ReHuse, como hoy.
+El script de administración de ReHuse, como hoy: con Vite en la máquina virtual, la SF solo lo envuelve y, si no responde, dice cómo arrancarlo (533). La isla, con sf_proxy dentro, la abre el mod si no está.
 
 :::
 
-**Por qué así.** Es el único reparto en que la recarga en caliente funciona sin piezas añadidas: una sola copia del código, la que edita Claude; avisos de cambio nativos de Windows, sin sondeo; el websocket de Vite sin reenvíos de VirtualBox. Lo que cuesta es tener Node en Windows (ya está, Node 24) y un `npm install` del frontal. **Lo que no se prueba así** es el frontal compilado que sirve nginx: eso sigue siendo cosa de la máquina virtual de pruebas, como hoy.
+**Por qué así.** Deja todo el entorno donde ya está, sin Node ni `npm install` en Windows. Lo que cuesta es que los cambios que hace Claude en Windows no generan avisos de archivo dentro de la máquina virtual, así que Vite necesita sondeo, que tarda algo y gasta CPU, y el websocket de la recarga pasa por sf_proxy y por el reenvío del 5173. **Lo que no se prueba así** es el frontal compilado que sirve nginx: eso sigue siendo cosa de la máquina virtual de pruebas, como hoy.
 
 ## Qué elemento se comenta | Para que Claude lo encuentre en el código | Elemento {#elemento}
 
@@ -223,7 +229,7 @@ El mensaje que llega al chat sigue la forma del de un documento: «Comentario de
 
 ::: preguntas 1 plegables
 
-### 2 · Cómo se encuentran el componente y su archivo {recomendada=A} {: #p2}
+### 2 · Cómo se encuentran el componente y su archivo {recomendada=A estado=decidida elegida=A} {: #p2}
 
 Para que Claude cambie lo que el propietario señala, el comentario debe decir en qué archivo está. React 19, el de ReHuse, ya no guarda el archivo y la línea de cada elemento; solo la pila de llamadas de quien lo creó, que en desarrollo nombra el archivo.
 
@@ -238,6 +244,9 @@ Opción C
 
 Recomendación
 :   **A.** Basta para encontrar el componente en un proyecto normal sin cambiarlo; si en la práctica falla, el plugin de B se añade como tarea aparte.
+
+Decisión
+:   **A**: el componente y su archivo se sacan del árbol de React en desarrollo, sin tocar el proyecto (529).
 
 :::
 
@@ -305,14 +314,13 @@ El puntero y la ventana de la isla **hablan con sf_proxy**, en el propio equipo:
 
 **sf_proxy pasa a ser parte de la isla** (decisión «sf_proxy pasará a ser parte de la isla de escritorio», 519): el servidor que sirve las páginas y las aplicaciones, enruta por un solo puerto, guarda tokens y estado y lleva lo que llega a Claude vive en el mismo programa que la ventana. Hoy es un hijo del mod que nace y muere con cada sesión de Claude Code (`hooks/proxy.ts`); en la isla deja de depender de la vida de una sesión y **el mod pasa de padre a cliente**.
 
-**La transición, sin romper los documentos.** Los documentos se siguen sirviendo igual (`127.0.0.1:<puerto>/p/<token>/…`, con su token y su estado), y sus páginas no notan si sf_proxy es hijo del mod o vive en la isla. Lo que cambia es el mod: en vez de lanzar sf_proxy y leer sus líneas, se registra en la isla y le pregunta; la instantánea de páginas que hoy guarda el mod para recuperarlas tras un `/reload-plugins` la guarda la isla en el disco, porque ella no se recarga. Para llegar cuanto antes a la prueba piloto con ReHuse, se propone **hacerlo en dos etapas**:
+**La transición, sin romper los documentos.** Los documentos se siguen sirviendo igual (`127.0.0.1:<puerto>/p/<token>/…`, con su token y su estado), y sus páginas no notan si sf_proxy es hijo del mod o vive en la isla. Lo que cambia es el mod: en vez de lanzar sf_proxy y leer sus líneas, se registra en la isla y le pregunta; la instantánea de páginas que hoy guarda el mod para recuperarlas tras un `/reload-plugins` la guarda la isla en el disco, porque ella no se recarga. Se hace **directamente la isla del equipo**, sin pasar por una isla por sesión (530): un solo programa con sf_proxy (con el modo aplicación) y la ventana, independiente de las sesiones, con el registro de sesiones y el mod como cliente. Es la isla que se prueba en ReHuse. Aparte de la pregunta de abajo, el resto del diseño de la isla es de su tarea.
 
-1. **La isla de la sesión**: un solo programa con sf_proxy (con el modo aplicación) y la ventana, que el mod lanza como hoy lanza sf_proxy, uno por sesión. Es la isla que se prueba en ReHuse.
-2. **La isla del equipo**: el mismo programa, ya independiente de las sesiones, con el registro de sesiones, el mod como cliente y su arranque propio.
+Se hace **directamente la isla del equipo**, sin pasar por una isla por sesión (530): un solo programa con sf_proxy (con el modo aplicación) y la ventana, independiente de las sesiones, con el registro de sesiones y el mod como cliente. Es la isla que se prueba en ReHuse.
 
 ::: preguntas 1 plegables
 
-### 16 · Cómo se llega de sf_proxy de hoy a la isla {recomendada=A} {: #p16}
+### 16 · Cómo se llega de sf_proxy de hoy a la isla {recomendada=A estado=decidida elegida=B} {: #p16}
 
 Hoy sf_proxy es un hijo del mod, uno por sesión. La isla de escritorio lo llevará dentro y vivirá aparte de las sesiones, lo que cambia cómo arranca y cómo habla con el mod. La prueba piloto con ReHuse necesita ya la isla y el modo aplicación de sf_proxy.
 
@@ -324,6 +332,9 @@ Opción B
 
 Recomendación
 :   **A.** Llega antes a la prueba piloto con menos piezas nuevas a la vez, y la segunda etapa solo cambia cómo nace y con quién habla el programa, no lo que hace.
+
+Decisión
+:   **B**: directamente la isla del equipo, con el registro de sesiones y el mod como cliente (530). Choca con la recomendación de la pregunta 13 del informe de «Diseñar la isla dinámica de la SF» (551), que proponía la isla de la sesión para la primera versión; ese informe no se toca aquí y su tarea tendrá que ajustarlo.
 
 :::
 
@@ -437,9 +448,9 @@ Recomendación
 
 ::: preguntas 2 plegables
 
-### 3 · En qué rama y carpeta se hacen los retoques {recomendada=A} {: #p3}
+### 3 · En qué rama y carpeta se hacen los retoques {recomendada=A estado=decidida elegida=A} {: #p3}
 
-En la SF, cada cambio de código va en la rama de su tarea, a menudo en un worktree aparte. Pero el servidor de desarrollo solo ve la carpeta en la que corre: si el cambio va a otra, la pantalla no cambia hasta fusionarlo. Con Vite en Windows (la recomendación de la pregunta sobre VirtualBox), esa carpeta es la del proyecto en Windows.
+En la SF, cada cambio de código va en la rama de su tarea, a menudo en un worktree aparte. Pero el servidor de desarrollo solo ve la carpeta en la que corre: si el cambio va a otra, la pantalla no cambia hasta fusionarlo. Con Vite sobre la carpeta compartida (la recomendación de la pregunta sobre VirtualBox), esa carpeta es la del proyecto en Windows, la misma que ve la máquina virtual.
 
 Opción A
 :   Una tarea de retoques de interfaz por sesión, con su rama activa en la carpeta del proyecto donde corre el servidor de desarrollo; cada comentario es un paso, y se cierra como cualquier tarea.
@@ -453,7 +464,10 @@ Opción C
 Recomendación
 :   **A.** Es la única que da el cambio al momento sin un servidor por comentario, y mantiene la rama, el historial y el cierre de la SF.
 
-### 4 · Quién aplica cada retoque {recomendada=A} {: #p4}
+Decisión
+:   **A**, con un matiz del propietario: todos los retoques de interfaz en una sola tarea; más adelante se verá cómo plantear modificaciones que impliquen también el backend (531).
+
+### 4 · Quién aplica cada retoque {recomendada=A estado=decidida elegida=B} {: #p4}
 
 Hoy el agente principal no cambia código: lo delega en un subagente por tarea, que tarda en arrancar y leer. Para un «esto más pequeño», esa espera rompe la sensación de cambio al momento.
 
@@ -466,11 +480,27 @@ Opción B
 Recomendación
 :   **A.** El objetivo es ver el cambio al momento; el límite de lo pequeño se escribe en la orquestación y lo demás sigue el camino de siempre.
 
+Decisión
+:   **B**: siempre un subagente, y la pantalla se pone al día cuando acaba (532). El propietario preguntó si el proxy podría hablar directamente con el subagente; se contesta justo debajo y queda como [pregunta 17](#p17).
+
+### 17 · Si sf_proxy puede hablar directamente con el subagente {recomendada=A} {: #p17}
+
+El propietario preguntó si el proxy podría hablar directamente con el subagente que aplica los retoques, sin pasar por el chat. **Hoy, en Claude Code, un subagente recibe su encargo del agente principal y le devuelve su resultado al acabar; mientras trabaja, solo le puede escribir el principal, con `SendMessage`, dentro de su misma sesión.** Ni sf_proxy ni la isla pueden escribirle: lo que llega desde la aplicación entra como mensaje del propietario al principal, que decide. Lo que un subagente sí puede es ejecutar órdenes, así que podría ser él quien consulte a sf_proxy (por ejemplo, una orden que espere el próximo comentario) en lugar de recibirlo.
+
+Opción A
+:   Todo pasa por el principal: recibe el comentario, lanza un subagente por retoque o, si uno sigue vivo, le escribe con `SendMessage` para que reaproveche lo que ya leyó.
+
+Opción B
+:   Un subagente de retoques que se queda en espera y consulta a sf_proxy por los comentarios nuevos y los aplica sin pasar por el principal.
+
+Recomendación
+:   **A.** Es lo decidido en la pregunta 4 sin piezas nuevas; B ata un subagente a una espera larga, sin que el principal vea ni pueda parar lo que cambia, y habría que probar si Claude Code lo sostiene. Se puede revisar con la prueba piloto delante.
+
 :::
 
 ## Entrar en la aplicación | La misma aplicación, por la dirección de sf_proxy | Entrar {#abrir}
 
-**La aplicación sigue donde está**: en la máquina virtual, o con Vite en Windows. No hay que abrirla desde Claude: lo único que cambia es **por qué dirección se entra**, la de sf_proxy, que es la que mete el kit. Con el puerto único y un subdominio por aplicación ([pregunta 10](#p10)), esa dirección es fija, `http://rehuse.localhost:<puerto>/`, y se puede guardar en los marcadores del navegador; la isla también la abre con un clic, y Claude con la herramienta del mod cuando hace falta. Para que la dirección no cambie, sf_proxy (en la isla) usa siempre el mismo puerto.
+**La aplicación sigue donde está**: en la máquina virtual, con su servidor de desarrollo. No hay que abrirla desde Claude: lo único que cambia es **por qué dirección se entra**, la de sf_proxy, que es la que mete el kit. Con el puerto único y un subdominio por aplicación ([pregunta 10](#p10)), esa dirección es fija, `http://rehuse.localhost:<puerto>/`, y se puede guardar en los marcadores del navegador; la isla también la abre con un clic, y Claude con la herramienta del mod cuando hace falta. Para que la dirección no cambie, sf_proxy (en la isla) usa siempre el mismo puerto.
 
 **Sin enlace ni clave.** La dirección fija entra directa: sin token ni cookie de la SF, desde el marcador, la isla o Claude.
 
@@ -478,7 +508,7 @@ Las aplicaciones de un proyecto se anotan en `.sf/proyecto.json` con su nombre, 
 
 ::: preguntas 2 plegables
 
-### 5 · Quién arranca el servidor de desarrollo {recomendada=B} {: #p5}
+### 5 · Quién arranca el servidor de desarrollo {recomendada=B estado=decidida elegida=B} {: #p5}
 
 Para el ciclo en caliente tiene que estar en marcha el servidor de desarrollo del frontal (`npm run dev`). Hoy en ReHuse no lo hay: su web es la compilada, en la máquina virtual. Con Vite en Windows, arrancarlo es una orden en la carpeta del frontal; dentro de la máquina virtual, pasa por su script de administración.
 
@@ -490,6 +520,9 @@ Opción B
 
 Recomendación
 :   **B.** Con Vite en Windows es una orden local que muere con la sesión, sin procesos huérfanos, y entrar en la aplicación queda en un solo paso; si se eligiera Vite en la máquina virtual, A.
+
+Decisión
+:   **B**: la SF lo lanza con la orden anotada en el proyecto (533). Con Vite en la máquina virtual (pregunta 7), la SF solo lo envuelve, como dice esta opción para ese caso: lo arranca el script de administración de ReHuse.
 
 :::
 
@@ -504,6 +537,13 @@ Se mencionan para no cerrarles la puerta. **Aplicaciones sin servidor de desarro
 | 516 | La isla dinámica del kit de comentarios en caliente es una aplicación de escritorio | La interfaz del kit va en una ventana de escritorio, fuera de la página; en la página queda solo el puntero ([pregunta 8](#p8)). |
 | 517 | sf_proxy mete el kit de comentarios como proxy inverso de la aplicación, con un solo puerto y enrutamiento | sf_proxy reenvía cada aplicación sin cambiar el proyecto, todas por su puerto, y reconoce a cuál va cada petición ([pregunta 1](#p1), y cómo, [pregunta 10](#p10)). |
 | 518 | La isla de escritorio es el canal entre el propietario y Claude, y el monitor de los cambios | Lo que va y viene entre el propietario y Claude fuera del chat pasa por la isla, que sigue el estado de todo lo pedido; es su primera función de varias. |
+| 529 | El componente y su archivo se sacan del árbol de React en desarrollo | Sin tocar el proyecto: la cadena de componentes y el archivo de su pila ([pregunta 2](#p2)). |
+| 530 | De sf_proxy de hoy se pasa directamente a la isla del equipo | Sin isla por sesión: la isla del equipo, con el registro de sesiones y el mod como cliente ([pregunta 16](#p16)). |
+| 531 | Los retoques de interfaz van en una tarea por sesión, con su rama activa | Todos los retoques de interfaz en una sola tarea; los que impliquen backend se verán más adelante ([pregunta 3](#p3)). |
+| 532 | Cada retoque de interfaz lo aplica un subagente | Siempre un subagente; la pantalla se pone al día al acabar ([pregunta 4](#p4)). |
+| 533 | La SF arranca el servidor de desarrollo con la orden del proyecto | La SF lanza `npm run dev` con la orden anotada y lo para al cerrar la sesión ([pregunta 5](#p5)). |
+| 534 | Un subdominio de `localhost` por aplicación | Cada aplicación en `<aplicación>.localhost:<puerto>`, con su origen, sin tocar el proyecto ni `hosts` ([pregunta 10](#p10)). |
+| 535 | Vite corre en la máquina virtual sobre la carpeta del proyecto | Con la aplicación en VirtualBox, el servidor de desarrollo va en la máquina virtual (o un contenedor de ella), con sondeo y un reenvío más ([pregunta 7](#p7)). |
 | 519 | sf_proxy pasará a ser parte de la isla de escritorio | sf_proxy vive en la isla y no en cada sesión; el mod se registra en ella como cliente ([sf_proxy dentro de la isla](#proxy-en-la-isla)). |
 
 ## Separar | Lo que es de otras tareas | Separar {#separar}
@@ -528,12 +568,11 @@ El diseño de la isla pasa a «Diseñar la isla dinámica de la SF» (551), con 
 
 | Orden | Tarea | Tipo | Qué hace |
 | --- | --- | --- | --- |
-| 1 | Preparar el frontal de ReHuse para desarrollar en Windows | implementar | En el proyecto ReHuse, en paralelo a las de la SF: `npm install` del frontal en Windows y, solo en desarrollo, `server.proxy` de Vite que manda `/api` a `https://localhost` (el nginx de la máquina virtual, por su reenvío) con `secure: false`; comprobar que `npm run dev` abre y se entra con un usuario. Es una tarea del proyecto ReHuse. |
+| 1 | Preparar ReHuse para desarrollar con Vite en la máquina virtual | implementar | En el proyecto ReHuse, en paralelo a las de la SF: Vite en la máquina virtual (o un contenedor de ella) sobre la carpeta compartida de Windows, con `server.host`, `usePolling`, `node_modules` fuera de la carpeta compartida, `server.proxy` a la API de la propia máquina, el reenvío del 5173 y su arranque en el script de administración; comprobar que abre y se entra con un usuario, y que un cambio en Windows se ve. Es una tarea del proyecto ReHuse. |
 | 2 | Que sf_proxy envuelva el servidor de desarrollo de una aplicación | implementar | El modo aplicación: todas por su puerto, enrutadas como se decida (pregunta 10), reenvío con websockets, cabeceras reescritas, el kit en el HTML, rutas bajo `/__sf/`, una versión nueva por cada actualización de Vite y los canales de eventos del puntero y la isla. Con pruebas contra un Vite de prueba y, al acabar, contra el frontal de ReHuse. |
 | 3 | Que el puntero señale un elemento de una aplicación React | implementar | Lo mínimo del kit que mete sf_proxy en la página: el modo comentar con resaltado, Alt+↑ y Ctrl+Mayús+clic, las pistas del elemento (ruta, accesibilidad, atributos, selector, texto cercano, componente React y su archivo) y el destello al resolverse; partir `comentarios.js` en un núcleo común y la descripción del sitio de un documento o de una aplicación. |
-| 4 | Crear la isla de la sesión | implementar | Primera etapa de la isla, con el diseño de «Diseñar la isla dinámica de la SF» (551): un solo programa con sf_proxy y la ventana, que el mod lanza como hoy lanza sf_proxy; para la prueba piloto, al menos escribir y enviar un comentario, su estado y la respuesta de Claude, y abrir la entrada de cada aplicación. |
-| 5 | Entrar en una aplicación por sf_proxy | implementar | Las aplicaciones en `.sf/proyecto.json` (nombre, dirección del servidor de desarrollo, orden y carpeta para arrancarlo), la dirección fija de cada una, la entrada (desde la isla, `/sf_abrir` o la herramienta del mod) y el mensaje del comentario en el chat; si se elige que la SF lo arranque, el mod lanza `npm run dev` y lo para al cerrar la sesión. |
-| 6 | Prueba piloto del ciclo en caliente con ReHuse | probar | En el equipo del propietario, con las cinco anteriores: abrir el frontal de ReHuse desde Claude, entrar, comprobar la cookie de refresco en `http://127.0.0.1` y el websocket de Vite a través de sf_proxy, y hacer retoques de punta a punta (comentario, cambio, pantalla al día, «Resuelto»). Lo que falle vuelve a la tarea que toca. |
-| 7 | Que la isla sea una para todo el equipo | implementar | Segunda etapa: la isla, con sf_proxy dentro, independiente de las sesiones; el registro de sesiones, el mod como cliente que pregunta y espera, varias sesiones y proyectos (cada sesión guarda y borra solo lo suyo), el arranque que se decida en la tarea de la isla y la instantánea de páginas en el disco de la isla, sin romper los documentos abiertos. |
-| 8 | Las reglas de los retoques en caliente | documentar | En la orquestación y el flujo de tareas, la tarea de retoques con su rama activa y quién aplica cada retoque, según lo que se decida (preguntas 3 y 4), y en «Cómo funciona…» el uso, con lo aprendido en la prueba piloto. |
+| 4 | Crear la isla del equipo | implementar | Con el diseño de «Diseñar la isla dinámica de la SF» (551): un solo programa con sf_proxy y la ventana, independiente de las sesiones, con el registro de sesiones, el mod como cliente que pregunta y espera, varias sesiones y proyectos (cada sesión guarda y borra solo lo suyo) y la instantánea de páginas en el disco de la isla, sin romper los documentos abiertos; para la prueba piloto, al menos escribir y enviar un comentario, su estado y la respuesta de Claude, y abrir la entrada de cada aplicación. |
+| 5 | Entrar en una aplicación por sf_proxy | implementar | Las aplicaciones en `.sf/proyecto.json` (nombre, dirección del servidor de desarrollo, orden y carpeta para arrancarlo), la dirección fija de cada una, la entrada (desde la isla, `/sf_abrir` o la herramienta del mod) y el mensaje del comentario en el chat; si Vite corre en Windows, el mod lanza `npm run dev` y lo para al cerrar la sesión; con Vite en la máquina virtual, solo lo envuelve. |
+| 6 | Prueba piloto del ciclo en caliente con ReHuse | probar | En el equipo del propietario, con las cinco anteriores: abrir el frontal de ReHuse desde Claude, entrar, comprobar la cookie de refresco en `http://127.0.0.1` y el websocket de Vite a través de sf_proxy y el reenvío del 5173, y hacer retoques de punta a punta (comentario, cambio, pantalla al día, «Resuelto»). Lo que falle vuelve a la tarea que toca. |
+| 7 | Las reglas de los retoques en caliente | documentar | En la orquestación y el flujo de tareas, la tarea de retoques con su rama activa y que siempre aplica un subagente (decisión 532), y en «Cómo funciona…» el uso, con lo aprendido en la prueba piloto. |
 | Aparte | Que los documentos de la SF usen la misma isla | implementar | Después de la prueba piloto: los comentarios y las respuestas de los documentos, en la isla de escritorio en lugar de la columna de herramientas, con el puntero en el documento; es un cambio del kit actual de los documentos. |
