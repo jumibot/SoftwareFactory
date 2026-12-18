@@ -56,9 +56,12 @@ fichas:
     - 127.0.0.1 o localhost: documentos y rutas de la SF
     - nombre.localhost: se reenvía al servidor de desarrollo de esa aplicación, websocket incluido
   reg: Por proyecto: su sesión viva (una como mucho), sus páginas y sus aplicaciones.
-    - En disco: tokens, últimos números, acuses y lo pendiente de entregar
+    - En disco: tokens, últimos números, acuses y lo que su sesión aún no ha recogido
     - Un reinicio no desconecta nada
-  moda: Se registra al empezar la sesión, manda sus datos y pide lo suyo en bucle; lo pone en el chat.
+  moda: Se conecta al abrir la sesión de Claude Code y se da de baja al acabarla.
+    - Busca el proxy y, si no responde, lo arranca
+    - Se registra con su proyecto y sustituye a la sesión anterior
+    - Abre su espera larga numerada y manda sus datos en cada cambio
   modb: Otra sesión, de este proyecto o de otro; solo ve lo suyo.
   isla: Cuando se construya: pide el estado, escucha los eventos (pulso, suscripción, cambios, bandeja) y manda lo que escribe el propietario; lanza SF desktop.
   desk: Con su diseño (556): la cola, el panel y sus acciones, por las mismas rutas de los clientes.
