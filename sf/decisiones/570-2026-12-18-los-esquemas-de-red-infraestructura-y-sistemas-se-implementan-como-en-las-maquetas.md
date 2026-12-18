@@ -1,0 +1,3 @@
+# Los esquemas de red, infraestructura y sistemas se implementan como en las maquetas
+
+El propietario da el OK a la versión 6 de las maquetas de la tarea 550: los tipos de esquema de red, de infraestructura y de sistemas de información (de negocio o de caso de uso), con los 27 iconos propios, las cuatro vistas (técnica, topológica, lógica y de flujo), el plegado de cualquier caja a su icono, las 13 reglas generales del motor de colocación y trazado, y los detectores de la comprobación. Se implementan en la skill de diagramas y en sus herramientas. Porque las maquetas, tras seis vueltas, recogen todo lo que él ha pedido. Tarea 550.

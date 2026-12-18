@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 570 | 2026-12-18 | [Los esquemas de red, infraestructura y sistemas se implementan como en las maquetas](570-2026-12-18-los-esquemas-de-red-infraestructura-y-sistemas-se-implementan-como-en-las-maquetas.md) |
 | 569 | 2026-12-18 | [La NAT se llama «NAT» en los esquemas, no «puerta»](569-2026-12-18-la-nat-se-llama-nat-en-los-esquemas-no-puerta.md) |
 | 568 | 2026-12-18 | [Un proyecto nuevo se incorpora a la SF desde el panel o desde SF desktop](568-2026-12-18-un-proyecto-nuevo-se-incorpora-a-la-sf-desde-el-panel-o-desde-sf-desktop.md) |
 | 567 | 2026-12-18 | [En la versión mínima, los comentarios se escriben en una ventanita del kit dentro de la página](567-2026-12-18-en-la-version-minima-los-comentarios-se-escriben-en-una-ventanita-del-kit-dentro-de-la-pagina.md) |
