@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Una píldora arriba en el centro de la pantalla; // por ella hablas con Claude desde lo que genera la SF y sigues cada cambio.
 subtitulo: La primera versión de la isla de escritorio de la SF.
-version: Versión 2.3 · 18/12/2026
+version: Versión 2.4 · 18/12/2026
 estado: Propuesta · Tarea 551
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
@@ -104,12 +104,10 @@ No es lo que la isla hace, sino cómo se comporta. El detalle es de la interfaz,
 | Funcionalidad | Qué hace |
 | --- | --- |
 | [El monitor de los proyectos activos](#vista-rapida) | Lo que la isla enseña por defecto: el pulso y una línea por proyecto con Claude en marcha, con su turno y su estado resumido |
-| [Activar un proyecto](#activar) | Elegirlo en el monitor para que sea el actual: lo que escribes en la isla va a él, sus avisos se destacan y su terminal de Claude Code viene al frente |
+| [Activar un proyecto](#activar) | Elegirlo en el monitor para que sea el actual y abrir una sesión de Claude Code en su carpeta (574) |
 | [El pulso](#pulso) | Unas pocas cifras de un vistazo: tareas en curso, subagentes trabajando, lo que te espera, cambios sin resolver y el uso de la suscripción en 5 horas y en 7 días |
 | [Lanzar SF desktop](#arquitectura) | Abrir con un clic SF desktop, la aplicación de SF desktop, donde se gestionan los proyectos fuera de las sesiones |
 | [El foco](#foco) | En la línea de cada proyecto, la tarea en la que está el propietario, con su número y título corto, o nada si no hay |
-| [Cambios](#canal) | Lo que falta por resolver o confirmar, de todos los proyectos, para darlo por bueno o reabrirlo |
-| [Bandeja](#canal) | Lo que llega de Claude (preguntas, avisos, «listo para probar»), para contestarlo en su sitio |
 
 > **La interfaz**
 > Se diseña en la tarea «Diseñar la interfaz de la isla dinámica de la SF» (553), en su propio informe, a partir de las funcionalidades de esta lista.
