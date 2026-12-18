@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 566 | 2026-12-18 | [En Linux, SF desktop dibuja su ventana con GTK, y con Qt si falta GTK](566-2026-12-18-en-linux-sf-desktop-dibuja-su-ventana-con-gtk-y-con-qt-si-falta-gtk.md) |
 | 565 | 2026-12-18 | [Los esquemas de red tienen varias vistas, de la técnica a la lógica](565-2026-12-18-los-esquemas-de-red-tienen-varias-vistas-de-la-tecnica-a-la-logica.md) |
 | 564 | 2026-12-18 | [En los esquemas de red, las redes son regiones separadas por fronteras](564-2026-12-18-en-los-esquemas-de-red-las-redes-son-regiones-separadas-por-fronteras.md) |
 | 563 | 2026-12-18 | [Sin sesión viva en el proyecto, el proxy no acepta lo que llega y la página lo enseña en rojo](563-2026-12-18-sin-sesion-viva-en-el-proyecto-el-proxy-no-acepta-lo-que-llega-y-la-pagina-lo-ensena-en-rojo.md) |
