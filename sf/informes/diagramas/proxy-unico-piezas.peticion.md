@@ -9,7 +9,7 @@ Un solo sf_proxy en el equipo, en un puerto fijo, independiente de las sesiones.
 ## Puntos clave
 - Un solo proceso para todas las sesiones y proyectos.
 - El enrutador decide por la dirección: documento o aplicación.
-- El registro sabe de qué sesión es cada cosa y lo guarda en disco.
+- El registro sabe de qué proyecto es cada cosa y lo guarda en disco.
 - Cada mod se registra y recoge solo lo suyo.
 - Tres capas: Claude Code, sf_proxy y los clientes de escritorio (isla y SF desktop), que solo hablan con las sesiones a través de sf_proxy (decisión 541).
 
@@ -19,7 +19,7 @@ Navegador, sesiones de Claude Code con su mod, sf_proxy único, isla dinámica y
 ## Glosario
 - sf_proxy único | el servidor local de la SF, uno por equipo
 - enrutador | la parte que mira la dirección pedida
-- registro | sesiones, aplicaciones y páginas, con su dueño
+- registro | por proyecto: su sesión, sus páginas y aplicaciones
 - mod | el de la SF en cada sesión: cliente del proxy
 - subdominio | rehuse.localhost: la dirección de una aplicación
 - SF desktop | la gestión multiproyecto, fuera de las sesiones
