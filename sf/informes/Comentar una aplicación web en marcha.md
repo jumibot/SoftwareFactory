@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Señalas un elemento de tu aplicación y escribes qué cambiar; // Claude lo cambia y la pantalla se pone al día sola, sin recargar.
 subtitulo: Cómo puede sf_proxy envolver el frontal React de un proyecto en desarrollo, en la misma máquina, para comentarlo como un documento y ver el cambio al momento.
-version: Versión 1.8 · 18/12/2026
+version: Versión 1.9 · 18/12/2026
 estado: Propuesta · Tarea 549
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
@@ -23,7 +23,7 @@ Lo nuevo es el **modo aplicación** de sf_proxy (reenviar en vez de servir un ar
 
 Para el caso del propietario, con la aplicación en VirtualBox, la propuesta concreta está en [Recomendación para el caso de VirtualBox](#recomendacion-virtualbox). La isla se diseña en su tarea, «Diseñar la isla dinámica de la SF» (551); aquí, lo que toca a comentar ([La isla de escritorio](#isla)).
 
-Hay **nueve preguntas decididas** (el proxy inverso con un solo puerto; la isla como aplicación de escritorio y canal con Claude; el componente sacado del árbol de React; una tarea de retoques de interfaz por sesión; siempre un subagente; la SF lanza el servidor de desarrollo; de sf_proxy directamente a la isla del equipo; un subdominio por aplicación; y Vite en la máquina virtual sobre el código de Windows), **seis pasan a la tarea de la isla** y queda **una abierta** (la 17), junto a lo que pregunta. Salen **siete tareas**, más una aparte para llevar la isla a los documentos de la SF.
+Hay **diez preguntas decididas** (el proxy inverso con un solo puerto; la isla como aplicación de escritorio y canal con Claude; el componente sacado del árbol de React; una tarea de retoques de interfaz por sesión; siempre un subagente; la SF lanza el servidor de desarrollo; de sf_proxy directamente a la isla del equipo; un subdominio por aplicación; Vite en la máquina virtual sobre el código de Windows; y todo retoque pasa por el principal), **seis pasan a la tarea de la isla** y **no queda ninguna abierta**. Salen **siete tareas**, más una aparte para llevar la isla a los documentos de la SF y la ya creada 554 para valorar la comunicación directa con el subagente.
 
 **El servidor de desarrollo es solo el del frontal.** El back-end no cambia: las llamadas de la web a `/api` pasan tal cual por sf_proxy y por Vite hasta la API que ya corre en la máquina virtual, con su base de datos y su nginx.
 
@@ -483,7 +483,7 @@ Recomendación
 Decisión
 :   **B**: siempre un subagente, y la pantalla se pone al día cuando acaba (532). El propietario preguntó si el proxy podría hablar directamente con el subagente; se contesta justo debajo y queda como [pregunta 17](#p17).
 
-### 17 · Si sf_proxy puede hablar directamente con el subagente {recomendada=A} {: #p17}
+### 17 · Si sf_proxy puede hablar directamente con el subagente {recomendada=A estado=decidida elegida=A} {: #p17}
 
 El propietario preguntó si el proxy podría hablar directamente con el subagente que aplica los retoques, sin pasar por el chat. **Hoy, en Claude Code, un subagente recibe su encargo del agente principal y le devuelve su resultado al acabar; mientras trabaja, solo le puede escribir el principal, con `SendMessage`, dentro de su misma sesión.** Ni sf_proxy ni la isla pueden escribirle: lo que llega desde la aplicación entra como mensaje del propietario al principal, que decide. Lo que un subagente sí puede es ejecutar órdenes, así que podría ser él quien consulte a sf_proxy (por ejemplo, una orden que espere el próximo comentario) en lugar de recibirlo.
 
@@ -495,6 +495,9 @@ Opción B
 
 Recomendación
 :   **A.** Es lo decidido en la pregunta 4 sin piezas nuevas; B ata un subagente a una espera larga, sin que el principal vea ni pueda parar lo que cambia, y habría que probar si Claude Code lo sostiene. Se puede revisar con la prueba piloto delante.
+
+Decisión
+:   **A**: todo pasa por el principal (536). Matiz del propietario: B se valorará en una fase siguiente, para más inmediatez, porque el subagente ya tendría el contexto una vez creado; es la tarea «Que sf_proxy hable directamente con el subagente de retoques» (554).
 
 :::
 
@@ -544,6 +547,7 @@ Se mencionan para no cerrarles la puerta. **Aplicaciones sin servidor de desarro
 | 533 | La SF arranca el servidor de desarrollo con la orden del proyecto | La SF lanza `npm run dev` con la orden anotada y lo para al cerrar la sesión ([pregunta 5](#p5)). |
 | 534 | Un subdominio de `localhost` por aplicación | Cada aplicación en `<aplicación>.localhost:<puerto>`, con su origen, sin tocar el proyecto ni `hosts` ([pregunta 10](#p10)). |
 | 535 | Vite corre en la máquina virtual sobre la carpeta del proyecto | Con la aplicación en VirtualBox, el servidor de desarrollo va en la máquina virtual (o un contenedor de ella), con sondeo y un reenvío más ([pregunta 7](#p7)). |
+| 536 | Los retoques de interfaz pasan por el agente principal | Todo comentario llega al principal, que lanza un subagente o le escribe con `SendMessage`; la comunicación directa del proxy con el subagente se valorará después, en la tarea 554 ([pregunta 17](#p17)). |
 | 519 | sf_proxy pasará a ser parte de la isla de escritorio | sf_proxy vive en la isla y no en cada sesión; el mod se registra en ella como cliente ([sf_proxy dentro de la isla](#proxy-en-la-isla)). |
 
 ## Separar | Lo que es de otras tareas | Separar {#separar}
@@ -576,3 +580,4 @@ El diseño de la isla pasa a «Diseñar la isla dinámica de la SF» (551), con 
 | 6 | Prueba piloto del ciclo en caliente con ReHuse | probar | En el equipo del propietario, con las cinco anteriores: abrir el frontal de ReHuse desde Claude, entrar, comprobar la cookie de refresco en `http://127.0.0.1` y el websocket de Vite a través de sf_proxy y el reenvío del 5173, y hacer retoques de punta a punta (comentario, cambio, pantalla al día, «Resuelto»). Lo que falle vuelve a la tarea que toca. |
 | 7 | Las reglas de los retoques en caliente | documentar | En la orquestación y el flujo de tareas, la tarea de retoques con su rama activa y que siempre aplica un subagente (decisión 532), y en «Cómo funciona…» el uso, con lo aprendido en la prueba piloto. |
 | Aparte | Que los documentos de la SF usen la misma isla | implementar | Después de la prueba piloto: los comentarios y las respuestas de los documentos, en la isla de escritorio en lugar de la columna de herramientas, con el puntero en el documento; es un cambio del kit actual de los documentos. |
+| 554 (creada) | Que sf_proxy hable directamente con el subagente de retoques | investigar | Fase siguiente a la prueba piloto: valorar que un subagente de retoques consulte a sf_proxy por los comentarios nuevos, para más inmediatez, porque ya tiene el contexto una vez creado (opción B de la pregunta 17). |
