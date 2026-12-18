@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 568 | 2026-12-18 | [Un proyecto nuevo se incorpora a la SF desde el panel o desde SF desktop](568-2026-12-18-un-proyecto-nuevo-se-incorpora-a-la-sf-desde-el-panel-o-desde-sf-desktop.md) |
 | 567 | 2026-12-18 | [En la versión mínima, los comentarios se escriben en una ventanita del kit dentro de la página](567-2026-12-18-en-la-version-minima-los-comentarios-se-escriben-en-una-ventanita-del-kit-dentro-de-la-pagina.md) |
 | 566 | 2026-12-18 | [En Linux, SF desktop dibuja su ventana con GTK, y con Qt si falta GTK](566-2026-12-18-en-linux-sf-desktop-dibuja-su-ventana-con-gtk-y-con-qt-si-falta-gtk.md) |
 | 565 | 2026-12-18 | [Los esquemas de red tienen varias vistas, de la técnica a la lógica](565-2026-12-18-los-esquemas-de-red-tienen-varias-vistas-de-la-tecnica-a-la-logica.md) |
