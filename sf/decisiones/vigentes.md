@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 573 | 2026-12-18 | [SF desktop abre solo la sesión que incorpora una carpeta nueva](573-2026-12-18-sf-desktop-abre-solo-la-sesion-que-incorpora-una-carpeta-nueva.md) |
 | 572 | 2026-12-18 | [El motor de colocación y trazado de los diagramas vive solo en JS](572-2026-12-18-el-motor-de-colocacion-y-trazado-de-los-diagramas-vive-solo-en-js.md) |
 | 571 | 2026-12-18 | [El motor de colocación y trazado de los diagramas vive solo en JS](571-2026-12-18-el-motor-de-colocacion-y-trazado-de-los-diagramas-vive-solo-en-js.md) |
 | 570 | 2026-12-18 | [Los esquemas de red, infraestructura y sistemas se implementan como en las maquetas](570-2026-12-18-los-esquemas-de-red-infraestructura-y-sistemas-se-implementan-como-en-las-maquetas.md) |
