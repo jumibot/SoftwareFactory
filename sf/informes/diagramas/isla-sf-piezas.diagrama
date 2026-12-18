@@ -9,13 +9,14 @@ puntos-clave:
   Las páginas llegan por sf_proxy. | doc > proxy
   Todo pasa por el monitor. | proxy > mon
   Cada sesión se conecta por su enlace. | mon > mod
-modulos-clave: nav, isla, claude, ui, proxy, mon, doc, app, mod, chat
+modulos-clave: nav, isla, claude, ui, multi, proxy, mon, doc, app, mod, chat
 interconexiones-clave:
   doc > proxy
   app > proxy
   proxy > mon
   mon > ui
   ui > mon
+  ui > multi
   mon > mod
   mod > chat
 actores: propietario, navegador, isla, sesiones de Claude Code
@@ -30,13 +31,14 @@ nodos:
   doc: Documento de la SF | informe o página
   app: Aplicación | el frontal en marcha
   ui: Ventana | píldora y panel
+  multi: SF desktop | se diseña aparte
   proxy: sf_proxy | se diseña aparte
   mon: Monitor | cambios, sesiones, uso
   mod: Mod de la SF | enlace de la sesión
   chat: Chat de Claude | como mensaje tuyo
 zonas:
   nav: NAVEGADOR | doc, app | las páginas que comentas
-  isla: ISLA · ESCRITORIO | ui, proxy, mon | un solo proceso, arranca con Windows
+  isla: ISLA · ESCRITORIO | ui, multi, proxy, mon | un solo proceso, arranca con Windows
   claude: SESIONES DE CLAUDE CODE | mod, chat | una por proyecto activo
 flechas:
   doc > proxy | flujo
@@ -44,12 +46,14 @@ flechas:
   proxy > mon: APUNTA | flujo
   mon > ui
   ui > mon
+  ui > multi: LANZA
   mon > mod | flujo
   mod > chat | flujo
 fichas:
   doc: Un informe o una página de decisión, como hoy, con su token.
   app: El frontal en marcha, servido por sf_proxy.
   ui: La píldora arriba en el centro y su panel: proyectos activos, cambios y bandeja.
+  multi: SF desktop, la SF multiproyecto: otra aplicación de escritorio, que la isla lanza: la gestión de los proyectos fuera de las sesiones. Se diseña aparte.
   proxy: sf_proxy | se diseña aparte
   mon: Cada cosa enviada o recibida, con su estado; los datos de cada sesión; si entra la suscripción, el último uso que deja la línea de estado.
   mod: Cada sesión se conecta a la isla por un enlace, hijo de su mod, que muere con ella.

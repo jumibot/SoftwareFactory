@@ -23,7 +23,7 @@ pie: Informe de la tarea «Diseñar la isla dinámica de la SF» (551). Parte de
 
 **El problema que resuelve es la dispersión.** Hoy cada proyecto vive en su terminal, con su sesión de Claude, su panel y sus páginas en el navegador. Con varios a la vez, saber cuál te está esperando, qué pediste y si ya está hecho obliga a ir de ventana en ventana, y un comentario puede quedarse sin respuesta sin que lo notes. La isla lo junta en **un sitio que no se mueve y no estorba**: pequeña mientras no pasa nada, y abierta solo cuando la necesitas.
 
-**Se distingue del panel** en que el panel vive dentro de Claude Code y lleva la cola, mientras que la isla vive fuera, en el escritorio, encima de lo que estás mirando, ve todos los proyectos a la vez y habla desde los artefactos. Conviven.
+**Se distingue del panel** en que el panel vive dentro de Claude Code y lleva la cola, mientras que la isla vive fuera, en el escritorio, encima de lo que estás mirando, ve el pulso de todos los proyectos a la vez y habla desde los artefactos. Conviven. La gestión completa, fuera de las sesiones, será de SF desktop, otra aplicación que la isla lanza.
 
 <p class="idea-clave" style="margin:1.2em 0;text-align:center"><span style="display:inline-block;background:#ede4fb;color:#4b1d8f;border:1px solid #7b2cbf;border-radius:999px;padding:.45em 1.1em;font-weight:600;line-height:1.4">La idea clave · Hablar con Claude desde todo lo que genera la SF, y ver su pulso, sin volver al terminal</span></p>
 
@@ -99,13 +99,14 @@ No es lo que la isla hace, sino cómo se comporta. El detalle es de la interfaz,
 
 ## Qué hace la primera versión | Lo que verás, una funcionalidad por línea | Funcionalidades {#funcionalidades}
 
-**La primera versión de la isla hace lo de esta lista, y nada más.** El panel de la SF dentro de la isla depende de la [pregunta 16](#p16). Hablar con Claude desde cada artefacto no va en ella: es el pilar de [La idea](#idea). Lo que es transparente para ti, como servir los documentos y las aplicaciones, está en [la arquitectura](#arquitectura).
+**La primera versión de la isla hace lo de esta lista, y nada más.** La gestión (la cola, el panel y las acciones sobre las tareas) no está en la isla: es de SF desktop, que se diseña en la tarea «Diseñar SF desktop: la aplicación de escritorio que lleva la SF multiproyecto fuera de las sesiones» (556), con su informe «SF desktop». Hablar con Claude desde cada artefacto no va en ella: es el pilar de [La idea](#idea). Lo que es transparente para ti, como servir los documentos y las aplicaciones, está en [la arquitectura](#arquitectura).
 
 | Funcionalidad | Qué hace |
 | --- | --- |
 | [El monitor de los proyectos activos](#vista-rapida) | Lo que la isla enseña por defecto: el pulso y una línea por proyecto con Claude en marcha, con su turno y su estado resumido |
 | [Activar un proyecto](#activar) | Elegirlo en el monitor para que sea el actual: lo que escribes en la isla va a él, sus avisos se destacan y su terminal de Claude Code viene al frente |
 | [El pulso](#pulso) | Unas pocas cifras de un vistazo: tareas en curso, subagentes trabajando, lo que te espera, cambios sin resolver y, si entra, la suscripción |
+| [Lanzar SF desktop](#arquitectura) | Abrir con un clic SF desktop, la aplicación de SF desktop, donde se gestionan los proyectos fuera de las sesiones |
 | [El foco](#foco) | En la línea de cada proyecto, la tarea en la que está el propietario, con su número y título corto, o nada si no hay |
 | [Cambios](#canal) | Lo que falta por resolver o confirmar, de todos los proyectos, para darlo por bueno o reabrirlo |
 | [Bandeja](#canal) | Lo que llega de Claude (preguntas, avisos, «listo para probar»), para contestarlo en su sitio |
@@ -118,6 +119,8 @@ No es lo que la isla hace, sino cómo se comporta. El detalle es de la interfaz,
 **La isla es un solo programa del escritorio para todas las sesiones**, que arranca con Windows y vive aparte de ellas. Tiene dos piezas propias: la **ventana**, que enseña las funcionalidades (su diseño es de la tarea 553), y el **monitor**, que guarda el registro de lo que va y viene, con su estado, y los datos de cada sesión, y de ahí saca el pulso.
 
 **Depende del proxy único.** La isla usa sf_proxy para los documentos y las aplicaciones; se diseña en la tarea 555, «Diseñar el proxy único de la SF», en su propio informe, «El proxy único de la SF», y la isla no se construye hasta su primera versión (decisión 539).
+
+**SF desktop**, SF desktop, es otra aplicación de escritorio, aparte de la isla, que la isla lanza; lleva la gestión fuera de las sesiones y se diseña en la tarea «Diseñar SF desktop: la aplicación de escritorio que lleva la SF multiproyecto fuera de las sesiones» (556), con su informe «SF desktop» (decisión 540).
 
 **Cada sesión de Claude Code se conecta a la isla por un enlace**: un hijo pequeño del mod que le pasa líneas, como hoy sf_proxy al mod, y muere con la sesión. Así la isla sabe qué sesiones viven y de qué proyecto es cada una.
 
@@ -196,7 +199,7 @@ Si entra ([pregunta 14](#p14)), sale de la línea de estado, la única vía docu
 
 ## Choques con lo decidido | Decisiones que piden más que la primera versión | Choques {#choques}
 
-**Algunas decisiones ya tomadas pedían más que la primera versión.** La de la isla del equipo ya está decidida (538). Las de pantallas (525) y atajo (527) son de interfaz y pasan a la tarea 553. Quedan la suscripción y el frontal de la cola: para cada una, meterla en la primera versión o dejarla fuera, con recomendación.
+**Algunas decisiones ya tomadas pedían más que la primera versión.** La de la isla del equipo ya está decidida (538). Las de pantallas (525) y atajo (527) son de interfaz y pasan a la tarea 553. La del frontal de la cola la resuelve SF desktop (540). Queda la suscripción: meterla en la primera versión o dejarla fuera, con recomendación.
 
 ::: preguntas 5 plegables
 
@@ -242,7 +245,7 @@ Opción B
 Recomendación
 :   **A.** Vive solo en la ventana, no depende de nada más y el propietario trabaja con varias pantallas; si las comprobaciones muestran que mover la ventana falla, se queda en la principal.
 
-### 16 · Si la primera versión es frontal de la cola {recomendada=A} {: #p16}
+### 16 · Si la primera versión es frontal de la cola {recomendada=A estado=decidida elegida=A} {: #p16}
 
 «La isla es el frontal de la cola y del panel» (526): sus acciones se ejecutan en la sesión de cada proyecto.
 
@@ -254,6 +257,9 @@ Opción B
 
 Recomendación
 :   **A.** Cada sesión ya tiene su panel al lado; la primera versión se centra en ver los proyectos y hablar desde los artefactos, y la cola desde la isla puede venir después.
+
+Decisión
+:   **A**: la cola y el panel no van en la isla, sino en SF desktop, que la isla lanza (decisión 540); se diseña en la tarea 556.
 
 ### 17 · Si la primera versión tiene el atajo global {recomendada=A estado=separada destino=tarea_553} {: #p17}
 
@@ -346,7 +352,8 @@ Se aplican al construirse la isla, no antes: hasta entonces describen algo que n
 - Comentar una aplicación React en marcha es del informe «Comentar una aplicación web en marcha» ([Separar](#separar)).
 - La primera versión es la isla del equipo (decisión 538).
 - La isla no se construye hasta la primera versión del proxy único (decisión 539).
-- Quedan **dos preguntas abiertas**, la suscripción y el frontal de la cola ([Choques con lo decidido](#choques)); dos más pasan a la tarea 553. Salen **cuatro tareas**.
+- La isla ve el pulso de los proyectos y lanza SF desktop, que lleva la gestión (decisión 540, tarea 556).
+- Queda **una pregunta abierta**, la suscripción ([Choques con lo decidido](#choques)); dos más pasan a la tarea 553. Salen **cuatro tareas**.
 
 #### Las decisiones
 
@@ -363,11 +370,12 @@ Se aplican al construirse la isla, no antes: hasta entonces describen algo que n
 | 523 | La isla saca el uso de la suscripción de un envoltorio de la línea de estado | De dónde sale el uso y el porqué si faltan datos, si entra ([pregunta 14](#p14)) |
 | 524 | La isla arranca siempre al iniciar Windows | Arranca con Windows: es la isla del equipo (538) |
 | 525 | La isla vive en la pantalla donde está el ratón o la ventana activa | Choca; su pregunta pasa a la interfaz (553) |
-| 526 | La isla es el frontal de la cola y del panel, y convive con el panel | Choca: [pregunta 16](#p16) |
+| 526 | La isla es el frontal de la cola y del panel, y convive con el panel | La cola y el panel, en SF desktop (540, tarea 556) |
 | 527 | La isla tiene un atajo de teclado global configurable | Choca; su pregunta pasa a la interfaz (553) |
 | 528 | Sin ventana, la isla sigue funcionando con sf_proxy | Sin ventana, la isla sigue sirviendo con sf_proxy; es funcionamiento, no una función de la lista |
 | 538 | La primera versión de la isla es la isla del equipo | Un solo proceso para todas las sesiones, con un enlace por sesión |
 | 539 | La isla se construye cuando el proxy único tenga su primera versión | La construcción espera a la tarea 555 |
+| 540 | La isla ve el pulso de los proyectos y lanza SF desktop, funcional fuera de las sesiones | La gestión sale de la isla, a la tarea 556 |
 
 #### La tecnología, comparada
 
