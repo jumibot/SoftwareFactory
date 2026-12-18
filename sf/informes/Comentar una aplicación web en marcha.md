@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Señalas un elemento de tu aplicación y escribes qué cambiar; // Claude lo cambia y la pantalla se pone al día sola, sin recargar.
 subtitulo: Cómo puede sf_proxy envolver el frontal React de un proyecto en desarrollo, en la misma máquina, para comentarlo como un documento y ver el cambio al momento.
-version: Versión 1.6 · 18/12/2026
+version: Versión 1.7 · 18/12/2026
 estado: Propuesta · Tarea 549
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
@@ -13,7 +13,7 @@ pie: Informe de la tarea «Comentar la interfaz de una aplicación web en marcha
 # Comentar una aplicación web en marcha
 
 > **Alcance**
-> Solo para el desarrollo y en local, en el equipo donde corre Claude. **El caso principal es el del propietario**: Windows Home, con los contenedores Docker de la aplicación dentro de una máquina virtual de VirtualBox en ese equipo, a la que se llega por los reenvíos de puertos de su tarjeta NAT (así está montado ReHuse). **La primera prueba piloto será ReHuse**, en ese equipo. También vale con la aplicación directamente en Windows o en Docker del propio Windows. Primero, frontales React con Vite y React Fast Refresh; otros frameworks y las aplicaciones sin servidor de desarrollo quedan para después. Nada de producción, servidores remotos ni acceso desde otras máquinas.
+> Solo para el desarrollo y en local, en el equipo donde corre Claude. **El caso principal es el del propietario**: Windows Home, con los contenedores Docker de la aplicación dentro de una máquina virtual de VirtualBox en ese equipo, a la que se llega por los reenvíos de puertos de su tarjeta NAT (así está montado ReHuse). **La primera prueba piloto será ReHuse**, en ese equipo. También vale con la aplicación directamente en Windows o en Docker del propio Windows. Primero, frontales React con Vite y React Fast Refresh; otros frameworks y las aplicaciones sin servidor de desarrollo quedan para después. Nada de producción, servidores remotos ni acceso desde otras máquinas. **Solo para desarrollo local; la aplicación no se expone fuera de la LAN, así que no se diseña protección.**
 
 ## Resumen | Un retoque de interfaz en caliente, de punta a punta | Resumen {#resumen}
 
@@ -23,7 +23,7 @@ Lo nuevo es el **modo aplicación** de sf_proxy (reenviar en vez de servir un ar
 
 Para el caso del propietario, con la aplicación en VirtualBox, la propuesta concreta está en [Recomendación para el caso de VirtualBox](#recomendacion-virtualbox). La isla se diseña en su tarea, «Diseñar la isla dinámica de la SF» (551); aquí, lo que toca a comentar ([La isla de escritorio](#isla)).
 
-Hay **dos preguntas decididas** (el proxy inverso, con un solo puerto, y la isla como aplicación de escritorio, que además es el canal con Claude y el monitor de los cambios, con sf_proxy dentro), **seis pasan a la tarea de la isla** y quedan **ocho abiertas**, cada una junto a lo que pregunta. Salen **ocho tareas**, más una aparte para llevar la isla a los documentos de la SF.
+Hay **dos preguntas decididas** (el proxy inverso, con un solo puerto, y la isla como aplicación de escritorio, que además es el canal con Claude y el monitor de los cambios, con sf_proxy dentro), **seis pasan a la tarea de la isla** y quedan **siete abiertas**, cada una junto a lo que pregunta. Salen **ocho tareas**, más una aparte para llevar la isla a los documentos de la SF.
 
 **El servidor de desarrollo es solo el del frontal.** El back-end no cambia: las llamadas de la web a `/api` pasan tal cual por sf_proxy y por Vite hasta la API que ya corre en la máquina virtual, con su base de datos y su nginx.
 
@@ -43,7 +43,7 @@ sf_proxy atiende **todas las aplicaciones por un solo puerto**, el suyo de siemp
 | HTTPS y certificado propio | Hacia la aplicación, solo destinos de la propia máquina (`localhost`, `127.0.0.1`, `::1`), que incluyen los puertos que VirtualBox reenvía a su máquina virtual y los publicados por un contenedor; y con un certificado propio se acepta sin verificarlo: solo es local. Hacia el navegador, `http://127.0.0.1`, que el navegador ya trata como seguro. |
 | Cabeceras | `Host` y `Origin` pasan a los de la aplicación (Vite y la API los aceptan); `Location` de una redirección vuelve al puerto de sf_proxy; se quita `Strict-Transport-Security`; la CSP, si la hay, admite el script del kit. |
 | Inicio de sesión y cookies | Los de la aplicación, en su origen dentro de sf_proxy: el propietario entra una vez. El puerto de sf_proxy se guarda y se repite, para que la sesión siga en la próxima apertura. Si el navegador rechazara una cookie `Secure` en `http://127.0.0.1`, sf_proxy le quitaría esa marca. |
-| El kit | En el HTML de la página, como `<script src="/__sf/kit.js">`, que la CSP `'self'` admite. El token de la SF va en una cookie de `/__sf/` que pone la dirección de entrada (`/__sf/entrar?t=…`), no en la página: los scripts de la aplicación no lo ven. |
+| El kit | En el HTML de la página, como `<script src="/__sf/kit.js">`, que la CSP `'self'` admite. |
 
 **Docker o una máquina virtual en el mismo equipo** no cambian nada para sf_proxy: el destino es un puerto de `localhost`, publicado o reenviado. Lo que sí importa es que el servidor de desarrollo vea los cambios del código que edita Claude; el caso de VirtualBox, en su sección.
 
@@ -55,7 +55,7 @@ El proxy es lo único que no toca el proyecto, pero es la pieza más compleja. L
 
 ### Proxy inverso de sf_proxy {color=turquesa icono=rama pregunta=p1 opcion=A}
 
-Sirve a cualquier frontal sin cambiar nada del proyecto, y conserva la seguridad de hoy (token, solo local, numeración). Lleva más código: websockets, reescritura de cabeceras y una CSP que respetar.
+Sirve a cualquier frontal sin cambiar nada del proyecto. Lleva más código: websockets, reescritura de cabeceras y una CSP que respetar.
 
 ### Plugin de Vite de la SF {color=naranja icono=codigo pregunta=p1 opcion=B}
 
@@ -83,7 +83,7 @@ Opción C
 :   Una extensión del navegador de la SF que mete el kit en cualquier página.
 
 Recomendación
-:   **A.** No toca el proyecto, sirve también con Docker y aprovecha la conexión y la seguridad de sf_proxy; el plugin puede venir después solo para el archivo y la línea (ver la pregunta siguiente).
+:   **A.** No toca el proyecto, sirve también con Docker y aprovecha la conexión de sf_proxy; el plugin puede venir después solo para el archivo y la línea (ver la pregunta siguiente).
 
 Decisión
 :   **A**, con un matiz del propietario: un mismo puerto para todas las aplicaciones, con enrutamiento en sf_proxy (517).
@@ -299,7 +299,7 @@ Decisión
 
 :::
 
-El puntero y la ventana de la isla **hablan con sf_proxy**, en el propio equipo: la isla, que lo lleva dentro; el puntero, con la cookie de la SF de su aplicación. El puntero manda a sf_proxy el elemento elegido y sf_proxy se lo pasa a la isla, que se expande con su sitio; la isla manda el comentario y sf_proxy lo lleva al mod y al chat. Al revés, la isla pide el modo comentar o ir a un elemento, y sf_proxy se lo dice al puntero de esa aplicación. Para que sea al momento, sf_proxy abre a cada una un **canal de eventos** (`text/event-stream`, de la biblioteca estándar de Python), por el que llegan también los estados y los avisos. Como la recarga en caliente no toca la isla, lo escrito no se pierde; tras una recarga entera de la página, el puntero vuelve con ella y se reconecta.
+El puntero y la ventana de la isla **hablan con sf_proxy**, en el propio equipo: la isla, que lo lleva dentro; el puntero, directamente. El puntero manda a sf_proxy el elemento elegido y sf_proxy se lo pasa a la isla, que se expande con su sitio; la isla manda el comentario y sf_proxy lo lleva al mod y al chat. Al revés, la isla pide el modo comentar o ir a un elemento, y sf_proxy se lo dice al puntero de esa aplicación. Para que sea al momento, sf_proxy abre a cada una un **canal de eventos** (`text/event-stream`, de la biblioteca estándar de Python), por el que llegan también los estados y los avisos. Como la recarga en caliente no toca la isla, lo escrito no se pierde; tras una recarga entera de la página, el puntero vuelve con ella y se reconecta.
 
 ### sf_proxy dentro de la isla, y el camino a la prueba piloto {: #proxy-en-la-isla}
 
@@ -472,7 +472,7 @@ Recomendación
 
 **La aplicación sigue donde está**: en la máquina virtual, o con Vite en Windows. No hay que abrirla desde Claude: lo único que cambia es **por qué dirección se entra**, la de sf_proxy, que es la que mete el kit. Con el puerto único y un subdominio por aplicación ([pregunta 10](#p10)), esa dirección es fija, `http://rehuse.localhost:<puerto>/`, y se puede guardar en los marcadores del navegador; la isla también la abre con un clic, y Claude con la herramienta del mod cuando hace falta. Para que la dirección no cambie, sf_proxy (en la isla) usa siempre el mismo puerto.
 
-**El token, sin intervención.** sf_proxy no deja entrar sin la cookie de la SF de esa aplicación. La primera vez la pone un enlace de entrada (`/__sf/entrar?t=…`) que abre la isla, o Claude, y salta a la ruta pedida; después, la cookie dura, así que el marcador entra directo. Es una cookie `HttpOnly`, `SameSite=Strict`, de ese subdominio y de las rutas `/__sf/`: ninguna otra web del navegador la usa ni la lee. **En local, el efecto en la seguridad es pequeño**: quien ya puede ejecutar programas en el equipo podría llegar igual a `127.0.0.1`; lo que la cookie impide es que otra página del navegador hable con sf_proxy en nombre de la aplicación. Si caduca o se borra, la isla da otra entrada.
+**Sin enlace ni clave.** La dirección fija entra directa: sin token ni cookie de la SF, desde el marcador, la isla o Claude.
 
 Las aplicaciones de un proyecto se anotan en `.sf/proyecto.json` con su nombre, la dirección de su servidor de desarrollo y, si se quiere, cómo se arranca: así la isla las lista y Claude las abre por su nombre («ReHuse web»).
 
@@ -491,27 +491,7 @@ Opción B
 Recomendación
 :   **B.** Con Vite en Windows es una orden local que muere con la sesión, sin procesos huérfanos, y entrar en la aplicación queda en un solo paso; si se eligiera Vite en la máquina virtual, A.
 
-### 6 · Cómo se entra en la aplicación por sf_proxy {recomendada=A} {: #p6}
-
-La aplicación sigue en la máquina virtual (o con Vite en Windows); para comentarla, hay que entrar por la dirección de sf_proxy, que mete el kit. Hoy las páginas de la SF solo se abren desde Claude, con un enlace con token nuevo cada vez.
-
-Opción A
-:   Una dirección fija por aplicación (`rehuse.localhost:<puerto>`), que se guarda en marcadores o se abre desde la isla; la primera entrada, por un enlace de la isla o de Claude, deja una cookie que dura, y después se entra directo.
-
-Opción B
-:   Como los documentos: siempre un enlace con token nuevo, desde Claude (`abrir_pagina` con la dirección de la aplicación) o desde la isla.
-
-Opción C
-:   Una dirección fija sin token ni cookie: sf_proxy deja entrar a cualquiera desde el propio equipo.
-
-Recomendación
-:   **A.** Se entra como en cualquier web, sin pasar por Claude, y conserva la protección frente a otras páginas del navegador; B obliga a pedir un enlace cada vez, y C la pierde.
-
 :::
-
-## Seguridad | Lo que sigue protegido, en local | Seguridad {#seguridad}
-
-El modo aplicación conserva lo de hoy: escucha solo en `127.0.0.1`, cada apertura lleva su token y las peticiones de la SF van numeradas y con su ritmo limitado. Añade tres reglas. **Solo reenvía a destinos de la propia máquina**, así que no sirve para abrir nada de fuera. **El token no está en la página**, sino en una cookie `HttpOnly` de `/__sf/`, y las rutas de la SF exigen además el origen de la propia página; cada sesión de Claude habla con la isla con su propio token. Y **lo que llega al chat va marcado como comentario desde la aplicación**: el texto lo escribe el propietario en la isla, fuera de la página; un script de la aplicación solo podría fingir el elemento señalado, y Claude trata lo que llega como un comentario del propietario sobre la pantalla, no como una orden de otra cosa.
 
 ## Después | Extensiones que quedan fuera por ahora | Después {#despues}
 
@@ -549,11 +529,11 @@ El diseño de la isla pasa a «Diseñar la isla dinámica de la SF» (551), con 
 | Orden | Tarea | Tipo | Qué hace |
 | --- | --- | --- | --- |
 | 1 | Preparar el frontal de ReHuse para desarrollar en Windows | implementar | En el proyecto ReHuse, en paralelo a las de la SF: `npm install` del frontal en Windows y, solo en desarrollo, `server.proxy` de Vite que manda `/api` a `https://localhost` (el nginx de la máquina virtual, por su reenvío) con `secure: false`; comprobar que `npm run dev` abre y se entra con un usuario. Es una tarea del proyecto ReHuse. |
-| 2 | Que sf_proxy envuelva el servidor de desarrollo de una aplicación | implementar | El modo aplicación: todas por su puerto, enrutadas como se decida (pregunta 10), reenvío con websockets, cabeceras reescritas, el kit en el HTML, la entrada con cookie, rutas bajo `/__sf/`, una versión nueva por cada actualización de Vite y los canales de eventos del puntero y la isla. Con pruebas contra un Vite de prueba y, al acabar, contra el frontal de ReHuse. |
+| 2 | Que sf_proxy envuelva el servidor de desarrollo de una aplicación | implementar | El modo aplicación: todas por su puerto, enrutadas como se decida (pregunta 10), reenvío con websockets, cabeceras reescritas, el kit en el HTML, rutas bajo `/__sf/`, una versión nueva por cada actualización de Vite y los canales de eventos del puntero y la isla. Con pruebas contra un Vite de prueba y, al acabar, contra el frontal de ReHuse. |
 | 3 | Que el puntero señale un elemento de una aplicación React | implementar | Lo mínimo del kit que mete sf_proxy en la página: el modo comentar con resaltado, Alt+↑ y Ctrl+Mayús+clic, las pistas del elemento (ruta, accesibilidad, atributos, selector, texto cercano, componente React y su archivo) y el destello al resolverse; partir `comentarios.js` en un núcleo común y la descripción del sitio de un documento o de una aplicación. |
 | 4 | Crear la isla de la sesión | implementar | Primera etapa de la isla, con el diseño de «Diseñar la isla dinámica de la SF» (551): un solo programa con sf_proxy y la ventana, que el mod lanza como hoy lanza sf_proxy; para la prueba piloto, al menos escribir y enviar un comentario, su estado y la respuesta de Claude, y abrir la entrada de cada aplicación. |
-| 5 | Entrar en una aplicación por sf_proxy | implementar | Las aplicaciones en `.sf/proyecto.json` (nombre, dirección del servidor de desarrollo, orden y carpeta para arrancarlo), la dirección fija de cada una, la entrada que deja la cookie (desde la isla, `/sf_abrir` o la herramienta del mod) y el mensaje del comentario en el chat; si se elige que la SF lo arranque, el mod lanza `npm run dev` y lo para al cerrar la sesión. |
+| 5 | Entrar en una aplicación por sf_proxy | implementar | Las aplicaciones en `.sf/proyecto.json` (nombre, dirección del servidor de desarrollo, orden y carpeta para arrancarlo), la dirección fija de cada una, la entrada (desde la isla, `/sf_abrir` o la herramienta del mod) y el mensaje del comentario en el chat; si se elige que la SF lo arranque, el mod lanza `npm run dev` y lo para al cerrar la sesión. |
 | 6 | Prueba piloto del ciclo en caliente con ReHuse | probar | En el equipo del propietario, con las cinco anteriores: abrir el frontal de ReHuse desde Claude, entrar, comprobar la cookie de refresco en `http://127.0.0.1` y el websocket de Vite a través de sf_proxy, y hacer retoques de punta a punta (comentario, cambio, pantalla al día, «Resuelto»). Lo que falle vuelve a la tarea que toca. |
-| 7 | Que la isla sea una para todo el equipo | implementar | Segunda etapa: la isla, con sf_proxy dentro, independiente de las sesiones; el registro de sesiones con su token, el mod como cliente que pregunta y espera, varias sesiones y proyectos (cada sesión guarda y borra solo lo suyo), el arranque que se decida en la tarea de la isla y la instantánea de páginas en el disco de la isla, sin romper los documentos abiertos. |
+| 7 | Que la isla sea una para todo el equipo | implementar | Segunda etapa: la isla, con sf_proxy dentro, independiente de las sesiones; el registro de sesiones, el mod como cliente que pregunta y espera, varias sesiones y proyectos (cada sesión guarda y borra solo lo suyo), el arranque que se decida en la tarea de la isla y la instantánea de páginas en el disco de la isla, sin romper los documentos abiertos. |
 | 8 | Las reglas de los retoques en caliente | documentar | En la orquestación y el flujo de tareas, la tarea de retoques con su rama activa y quién aplica cada retoque, según lo que se decida (preguntas 3 y 4), y en «Cómo funciona…» el uso, con lo aprendido en la prueba piloto. |
 | Aparte | Que los documentos de la SF usen la misma isla | implementar | Después de la prueba piloto: los comentarios y las respuestas de los documentos, en la isla de escritorio en lugar de la columna de herramientas, con el puntero en el documento; es un cambio del kit actual de los documentos. |
