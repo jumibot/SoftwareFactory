@@ -1,0 +1,3 @@
+# Sin sesión viva en el proyecto, el proxy no acepta lo que llega y la página lo enseña en rojo
+
+Si un proyecto no tiene ninguna sesión viva, el proxy no acepta lo que llega para él (comentarios, respuestas, acciones): no lo guarda para después. Las páginas de los documentos y de las aplicaciones de ese proyecto ponen en rojo su botón de enviar y dicen que no hay sesión. Porque sin sesión no hay quien lo atienda, y guardarlo daría la falsa impresión de que se ha recibido. Corrige en parte la decisión 553: lo que llega sigue yendo a la sesión viva del proyecto, pero ya no espera a la siguiente. Tarea 555.
