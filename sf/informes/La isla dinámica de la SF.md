@@ -13,7 +13,7 @@ pie: Informe de la tarea «Diseñar la isla dinámica de la SF» (551). Parte de
 # La isla dinámica de la SF
 
 > **Alcance**
-> Solo la primera versión de la isla. El caso, las condiciones y lo decidido, en el anexo [Lo decidido](#decidido).
+> Solo la primera versión de la isla. **No queda ninguna pregunta abierta**: las de [Choques con lo decidido](#choques) están decididas o pasan a la interfaz (553). El caso, las condiciones y lo decidido, en el anexo [Lo decidido](#decidido).
 
 ## La idea | Hablar con Claude desde lo que genera la SF | La idea {#idea}
 
@@ -54,7 +54,7 @@ pie: Informe de la tarea «Diseñar la isla dinámica de la SF» (551). Parte de
 </div></div>
 <p style="margin:.6em 0 .2em;font-size:.85em;color:var(--texto-suave)">Ampliación, a tamaño real (240 × 36 px):</p>
 <div style="width:240px;max-width:100%;height:36px;box-sizing:border-box;background:#000;border:1px solid #2bd4c8;border-radius:18px;padding:6px 14px;box-shadow:0 0 6px rgba(43,212,200,.45)"><div style="display:flex;justify-content:space-between;align-items:center;height:100%;font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#e6edf3"><span style="color:#2bd4c8">● ReHuse</span><span style="color:#f5b041">1 ▲</span><span style="letter-spacing:1px;color:#7ee787">▮▮▮▮▯</span></div></div>
-<figcaption>En reposo: arriba en el centro, con el led de Claude, su proyecto, lo que te espera y, si entra la suscripción, su energía. No tapa nada ni toma el foco.</figcaption>
+<figcaption>En reposo: arriba en el centro, con el led de Claude, su proyecto, lo que te espera y la energía de la suscripción. No tapa nada ni toma el foco.</figcaption>
 </figure>
 |||
 <figure class="maqueta vertical" role="img" aria-label="El mismo escritorio con la isla crecida a una franja de 440 × 86 px con un aviso: ReHuse, el cambio «más pequeño» resuelto, con Ver; debajo, la franja a tamaño real" style="margin:0">
@@ -105,7 +105,7 @@ No es lo que la isla hace, sino cómo se comporta. El detalle es de la interfaz,
 | --- | --- |
 | [El monitor de los proyectos activos](#vista-rapida) | Lo que la isla enseña por defecto: el pulso y una línea por proyecto con Claude en marcha, con su turno y su estado resumido |
 | [Activar un proyecto](#activar) | Elegirlo en el monitor para que sea el actual: lo que escribes en la isla va a él, sus avisos se destacan y su terminal de Claude Code viene al frente |
-| [El pulso](#pulso) | Unas pocas cifras de un vistazo: tareas en curso, subagentes trabajando, lo que te espera, cambios sin resolver y, si entra, la suscripción |
+| [El pulso](#pulso) | Unas pocas cifras de un vistazo: tareas en curso, subagentes trabajando, lo que te espera, cambios sin resolver y el uso de la suscripción en 5 horas y en 7 días |
 | [Lanzar SF desktop](#arquitectura) | Abrir con un clic SF desktop, la aplicación de SF desktop, donde se gestionan los proyectos fuera de las sesiones |
 | [El foco](#foco) | En la línea de cada proyecto, la tarea en la que está el propietario, con su número y título corto, o nada si no hay |
 | [Cambios](#canal) | Lo que falta por resolver o confirmar, de todos los proyectos, para darlo por bueno o reabrirlo |
@@ -114,19 +114,21 @@ No es lo que la isla hace, sino cómo se comporta. El detalle es de la interfaz,
 > **La interfaz**
 > Se diseña en la tarea «Diseñar la interfaz de la isla dinámica de la SF» (553), en su propio informe, a partir de las funcionalidades de esta lista.
 
-## La arquitectura de la solución | Una isla del equipo, con un enlace por sesión | Arquitectura {#arquitectura}
+## La arquitectura de la solución | Tres capas: Claude Code, sf_proxy y los clientes de escritorio | Arquitectura {#arquitectura}
+
+**Tres capas** (decisión 541): **Claude Code**, con las sesiones y el mod de la SF en cada una; **sf_proxy**, en medio; y los dos **clientes de escritorio**, la isla dinámica y SF desktop. Los clientes hablan con las sesiones solo a través de sf_proxy.
 
 **La isla es un solo programa del escritorio para todas las sesiones**, que arranca con Windows y vive aparte de ellas. Tiene dos piezas propias: la **ventana**, que enseña las funcionalidades (su diseño es de la tarea 553), y el **monitor**, que guarda el registro de lo que va y viene, con su estado, y los datos de cada sesión, y de ahí saca el pulso.
 
-**Depende del proxy único.** La isla usa sf_proxy para los documentos y las aplicaciones; se diseña en la tarea 555, «Diseñar el proxy único de la SF», en su propio informe, «El proxy único de la SF», y la isla no se construye hasta su primera versión (decisión 539).
+**Depende del proxy único.** La isla usa sf_proxy para los documentos, las aplicaciones y las sesiones; se diseña en la tarea 555, «Diseñar el proxy único de la SF», en su propio informe, «El proxy único de la SF», y la isla no se construye hasta su primera versión (decisión 539).
 
-**SF desktop**, SF desktop, es otra aplicación de escritorio, aparte de la isla, que la isla lanza; lleva la gestión fuera de las sesiones y se diseña en la tarea «Diseñar SF desktop: la aplicación de escritorio que lleva la SF multiproyecto fuera de las sesiones» (556), con su informe «SF desktop» (decisión 540).
+**SF desktop**, la SF multiproyecto, es el otro cliente de escritorio, que la isla lanza; lleva la gestión fuera de las sesiones y se diseña en la tarea «Diseñar SF desktop: la aplicación de escritorio que lleva la SF multiproyecto fuera de las sesiones» (556), con su informe «SF desktop» (decisión 540).
 
-**Cada sesión de Claude Code se conecta a la isla por un enlace**: un hijo pequeño del mod que le pasa líneas, como hoy sf_proxy al mod, y muere con la sesión. Así la isla sabe qué sesiones viven y de qué proyecto es cada una.
+**Cada sesión de Claude Code se conecta a sf_proxy por su mod**, y se desconecta al cerrarse; así sf_proxy sabe qué sesiones viven y de qué proyecto es cada una, y la isla lo sabe por él. Cómo se conectan es del diseño del proxy (555).
 
-**Cómo se hablan.** Lo que se envía desde una página llega por sf_proxy al monitor, que lo apunta y se lo pasa al enlace de su sesión; el mod lo pone en el chat como mensaje del propietario. De vuelta, el mod manda por el enlace los acuses, los estados que da Claude y los datos de la sesión (turno, tareas en curso, subagentes, foco), y el monitor los da a la ventana y a la página. Activar un proyecto también va por su enlace: el mod trae su terminal al frente. Si entra la suscripción, un envoltorio de la línea de estado de Claude Code deja el último uso en un archivo que la isla lee.
+**Cómo se hablan.** Lo que se envía desde una página llega a sf_proxy, que lo lleva al mod de su sesión, y el mod lo pone en el chat como mensaje del propietario; la isla lo apunta en su monitor. De vuelta, el mod manda a sf_proxy los acuses, los estados que da Claude y los datos de la sesión (turno, tareas en curso, subagentes, foco), y sf_proxy los pasa a la isla y a la página. Activar un proyecto también va por sf_proxy: el mod trae su terminal al frente. Para la suscripción, un envoltorio de la línea de estado de Claude Code deja el último uso en un archivo que la isla lee.
 
-**El flujo principal.** Comentas un elemento de una página. El monitor lo apunta como «enviado» y lo pasa al enlace de su sesión, cuyo mod lo pone en el chat. Claude lo toma («en curso») y lo hace. Al cambiar la página, o cuando Claude lo da por hecho, el monitor lo marca «resuelto» en la página y en la ventana, y tú lo confirmas o lo reabres. Si su sesión ya no está, se queda como no entregado, con «Reintentar».
+**El flujo principal.** Comentas un elemento de una página. sf_proxy lo lleva al mod de su sesión, que lo pone en el chat, y la isla lo apunta como «enviado». Claude lo toma («en curso») y lo hace. Al cambiar la página, o cuando Claude lo da por hecho, la isla lo marca «resuelto» en la página y en la ventana, y tú lo confirmas o lo reabres. Si su sesión ya no está, se queda como no entregado, con «Reintentar».
 
 ![](diagramas/isla-sf-piezas.diagrama)
 
@@ -134,7 +136,7 @@ No es lo que la isla hace, sino cómo se comporta. El detalle es de la interfaz,
 
 | Pieza de hoy | Qué hace | Qué pasa con ella |
 | --- | --- | --- |
-| `hooks/proxy.ts` | Lanza sf_proxy, pone cada petición en el chat como mensaje del propietario, acusa dónde quedó y avisa a la página al empezar y acabar el turno | Lanza el enlace con la isla; el resto sigue igual |
+| `hooks/proxy.ts` | Lanza sf_proxy, pone cada petición en el chat como mensaje del propietario, acusa dónde quedó y avisa a la página al empezar y acabar el turno | Conecta la sesión con sf_proxy; el resto sigue igual |
 | `hooks/subagentes.ts`, `foco.ts` | Saben qué subagentes viven o han acabado, el foco y los turnos | Son la fuente de los datos de cada sesión |
 | Kit de los documentos | Comentarios y respuestas en la columna de herramientas, con su estado | Sigue igual |
 | Panel `/sf` | La cola de la sesión dentro de Claude Code | Sigue igual |
@@ -147,7 +149,7 @@ Lo que la isla enseña por defecto: el pulso y una línea por proyecto con Claud
 
 ### El pulso {: #pulso}
 
-Unas pocas cifras, sin listas: tareas en curso, subagentes trabajando, cosas que te esperan (preguntas, sesiones esperándote, listas para probar) y cambios sin resolver o sin confirmar; si entra la suscripción, su uso en 5 horas y en 7 días.
+Unas pocas cifras, sin listas: tareas en curso, subagentes trabajando, cosas que te esperan (preguntas, sesiones esperándote, listas para probar) y cambios sin resolver o sin confirmar; y el uso de la suscripción en 5 horas y en 7 días.
 
 ### El foco {: #foco}
 
@@ -182,7 +184,7 @@ Claude habla a la isla con la herramienta del mod que ya conoce: `mcp__sf__abrir
 
 ## Los datos de cada sesión | De dónde sale cada dato | Datos {#proyectos}
 
-**Ningún dato se inventa.** Los de cada sesión se los manda su mod a la isla por su enlace, en cada cambio: ya lee la cola, ve los turnos y la lista de subagentes del motor.
+**Ningún dato se inventa.** Los de cada sesión se los manda su mod a la isla a través de sf_proxy, en cada cambio: ya lee la cola, ve los turnos y la lista de subagentes del motor.
 
 | Dato | Fuente | Cuándo llega |
 | --- | --- | --- |
@@ -191,15 +193,15 @@ Claude habla a la isla con la herramienta del mod que ya conoce: `mcp__sf__abrir
 | Subagentes trabajando o terminados sin recoger | La lista de subagentes del motor, que ya usa el mod | Al lanzar o volver un subagente |
 | Foco | La cola (`cola.py foco`), que lee el mod | Al cambiar o quitarse |
 | Comentarios y respuestas de las páginas | sf_proxy | En el momento |
-| Uso de la suscripción, si entra | La línea de estado de Claude Code | En cada refresco de la línea de estado |
+| Uso de la suscripción | La línea de estado de Claude Code | En cada refresco de la línea de estado |
 
 ### La suscripción {: #suscripcion}
 
-Si entra ([pregunta 14](#p14)), sale de la línea de estado, la única vía documentada. Claude Code le pasa en cada refresco un JSON con `rate_limits.five_hour` y `rate_limits.seven_day`, cada uno con su porcentaje usado (`used_percentage`) y su hora de reinicio (`resets_at`), solo para suscriptores Pro, Max y Ultra y tras la primera respuesta de la sesión; cada ventana puede faltar por separado. No trae el plan. Un envoltorio recibe el JSON, deja el último uso a la isla y llama a la línea de estado que ya haya, que sigue igual. El uso es de la cuenta: vale el último valor, con su hora; si pasa el reinicio sin uno nuevo, la barra se vacía y lo dice. Si faltan datos, la isla dice por qué.
+Entra en la primera versión (decisión 542). Sale de la línea de estado, la única vía documentada. Claude Code le pasa en cada refresco un JSON con `rate_limits.five_hour` y `rate_limits.seven_day`, cada uno con su porcentaje usado (`used_percentage`) y su hora de reinicio (`resets_at`), solo para suscriptores Pro, Max y Ultra y tras la primera respuesta de la sesión; cada ventana puede faltar por separado. No trae el plan. Un envoltorio recibe el JSON, deja el último uso a la isla y llama a la línea de estado que ya haya, que sigue igual. El uso es de la cuenta: vale el último valor, con su hora; si pasa el reinicio sin uno nuevo, la barra se vacía y lo dice. Si faltan datos, la isla dice por qué.
 
 ## Choques con lo decidido | Decisiones que piden más que la primera versión | Choques {#choques}
 
-**Algunas decisiones ya tomadas pedían más que la primera versión.** La de la isla del equipo ya está decidida (538). Las de pantallas (525) y atajo (527) son de interfaz y pasan a la tarea 553. La del frontal de la cola la resuelve SF desktop (540). Queda la suscripción: meterla en la primera versión o dejarla fuera, con recomendación.
+**Algunas decisiones ya tomadas pedían más que la primera versión.** La de la isla del equipo ya está decidida (538). Las de pantallas (525) y atajo (527) son de interfaz y pasan a la tarea 553. La del frontal de la cola la resuelve SF desktop (540). La suscripción entra (542). No queda ninguna abierta.
 
 ::: preguntas 5 plegables
 
@@ -219,7 +221,7 @@ Recomendación
 Decisión
 :   **B**, la isla del equipo desde la primera versión (decisión 538).
 
-### 14 · Si la primera versión enseña la suscripción {recomendada=A} {: #p14}
+### 14 · Si la primera versión enseña la suscripción {recomendada=A estado=decidida elegida=A} {: #p14}
 
 La 520 pide ver la suscripción, y «La isla saca el uso de la suscripción de un envoltorio de la línea de estado» (523) dice de dónde. No hace falta para comentar ReHuse.
 
@@ -231,6 +233,9 @@ Opción B
 
 Recomendación
 :   **A.** Lo pidió el propietario desde el principio, es una pieza pequeña y aparte (un script y un ajuste) y no necesita la isla del equipo.
+
+Decisión
+:   **A**, la suscripción en la isla desde la primera versión (decisión 542).
 
 ### 15 · Si la primera versión sigue al propietario entre pantallas {recomendada=A estado=separada destino=tarea_553} {: #p15}
 
@@ -253,7 +258,7 @@ Opción A
 :   Fuera: la cola sigue en el panel de cada sesión.
 
 Opción B
-:   Dentro: las acciones del panel desde la isla, ejecutadas en la sesión de cada proyecto por su enlace.
+:   Dentro: las acciones del panel desde la isla, ejecutadas en la sesión de cada proyecto por sf_proxy.
 
 Recomendación
 :   **A.** Cada sesión ya tiene su panel al lado; la primera versión se centra en ver los proyectos y hablar desde los artefactos, y la cola desde la isla puede venir después.
@@ -282,10 +287,10 @@ Cinco pasos. El primero despeja lo que no se sabe; el último es la prueba pilot
 
 | Paso | Qué deja | De dónde |
 | --- | --- | --- |
-| 0 · Comprobaciones | Una ventana transparente, arriba en el centro y siempre encima en Windows Home con pywebview, a varias escalas y pantallas; un proceso que arranca con Windows y recibe los enlaces; y, si entra la suscripción, el JSON de la línea de estado | Este informe |
+| 0 · Comprobaciones | Una ventana transparente, arriba en el centro y siempre encima en Windows Home con pywebview, a varias escalas y pantallas; un proceso que arranca con Windows; y el JSON de la línea de estado | Este informe |
 | 1 · El proxy único, primera versión | Lo que la isla usa para los documentos y las aplicaciones | Tarea 555 |
 | 2 · El puntero | Señalar el elemento de una aplicación React | Informe de la aplicación en marcha |
-| 3 · La isla del equipo | La ventana y el monitor en un programa que arranca con Windows, y el enlace de cada sesión | Este diseño y el de la interfaz (553) |
+| 3 · La isla del equipo | La ventana y el monitor en un programa que arranca con Windows y habla con las sesiones por sf_proxy | Este diseño y el de la interfaz (553) |
 | 4 · Prueba piloto con ReHuse | Un retoque de punta a punta en su frontal React en marcha | Informe de la aplicación en marcha |
 
 ## Separar | Lo que es de otras tareas | Separar {#separar}
@@ -310,7 +315,7 @@ Cinco pasos. El primero despeja lo que no se sabe; el último es la prueba pilot
 
 | Orden | Tarea | Tipo | Qué hace |
 | --- | --- | --- | --- |
-| 1 | Comprobaciones para construir la isla | investigar | Antes de construir la isla: un prototipo de la ventana con pywebview en Windows Home (transparente, arriba en el centro, siempre encima, sin tomar el foco, a varias escalas y pantallas), un proceso que arranca con Windows y recibe los enlaces de las sesiones, y, si entra la suscripción, el JSON de la línea de estado. Con informe y una captura. |
+| 1 | Comprobaciones para construir la isla | investigar | Antes de construir la isla: un prototipo de la ventana con pywebview en Windows Home (transparente, arriba en el centro, siempre encima, sin tomar el foco, a varias escalas y pantallas), un proceso que arranca con Windows, y el JSON de la línea de estado. Con informe y una captura. |
 | 2 | La isla en los documentos de la SF | documentar | Los textos del anexo en «Cómo funciona la Software Factory», «Cómo funciona el panel» y el arranque, al construirse la isla. |
 | 3 | Que el informe deliberativo admita esta estructura | implementar | En una rama, cambiar «Estructura» de la skill `sf:informe_deliberativa` y su plantilla con el texto del anexo. Este informe ya lo sigue, por instrucción del propietario. |
 | 4 | Un chip de color libre en el kit de los documentos | implementar | En una rama, añadir a `sf:crear_documentos` un chip en línea o en párrafo propio con un color del tema o `#rrggbb` (por ejemplo `[texto]{: .chip color=malva}`), con su contraste en claro y oscuro, y pasar a él el chip de «La idea» de este informe. |
@@ -321,11 +326,11 @@ Se aplican al construirse la isla, no antes: hasta entonces describen algo que n
 
 #### «Cómo funciona la Software Factory», en «Abrir, contestar y comentar»
 
-> Todo documento que crea la SF se abre por **`sf_proxy`** y se sigue desde la **isla**, la aplicación de escritorio de la SF: una píldora arriba en el centro de la pantalla, por la que comentas, contestas y sigues el estado de lo que pides. Lo que contestas o comentas va al chat de la sesión que abrió la página. La isla vive aparte de las sesiones y arranca con Windows; cada sesión se conecta a ella por un enlace del mod.
+> Todo documento que crea la SF se abre por **`sf_proxy`** y se sigue desde la **isla**, la aplicación de escritorio de la SF: una píldora arriba en el centro de la pantalla, por la que comentas, contestas y sigues el estado de lo que pides. Lo que contestas o comentas va al chat de la sesión que abrió la página. La isla vive aparte de las sesiones y arranca con Windows; habla con cada sesión a través de sf_proxy.
 
 #### «Cómo funciona el panel», en la lista de piezas
 
-> - para una página conectada, la isla de escritorio, que usa `sf_proxy` para servir la página y pasa a Claude, como mensaje tuyo, lo que ella envía. La isla sigue viva aunque se cierre la sesión; cada sesión se conecta a ella por su enlace.
+> - para una página conectada, la isla de escritorio, que usa `sf_proxy` para servir la página y pasa a Claude, como mensaje tuyo, lo que ella envía. La isla sigue viva aunque se cierre la sesión; habla con cada sesión a través de sf_proxy.
 
 #### «Arranque de Claude en la SF», en la tabla de piezas
 
@@ -353,7 +358,8 @@ Se aplican al construirse la isla, no antes: hasta entonces describen algo que n
 - La primera versión es la isla del equipo (decisión 538).
 - La isla no se construye hasta la primera versión del proxy único (decisión 539).
 - La isla ve el pulso de los proyectos y lanza SF desktop, que lleva la gestión (decisión 540, tarea 556).
-- Queda **una pregunta abierta**, la suscripción ([Choques con lo decidido](#choques)); dos más pasan a la tarea 553. Salen **cuatro tareas**.
+- La suscripción entra en la primera versión (decisión 542).
+- **No queda ninguna pregunta abierta**; dos pasan a la tarea 553. Salen **cuatro tareas**.
 
 #### Las decisiones
 
@@ -364,18 +370,20 @@ Se aplican al construirse la isla, no antes: hasta entonces describen algo que n
 | 517 | sf_proxy mete el kit de comentarios como proxy inverso de la aplicación, con un solo puerto y enrutamiento | El proxy, en la tarea 555 |
 | 518 | La isla de escritorio es el canal entre el propietario y Claude, y el monitor de los cambios | El monitor y el canal |
 | 519 | sf_proxy pasará a ser parte de la isla de escritorio | El proxy, en la tarea 555 |
-| 520 | La isla muestra los proyectos con Claude en marcha y la suscripción, con estética gamer, arriba en el centro | Entra entera, salvo la suscripción, que depende de la [pregunta 14](#p14) |
+| 520 | La isla muestra los proyectos con Claude en marcha y la suscripción, con estética gamer, arriba en el centro | Entra entera, con la suscripción (542) |
 | 521 | La isla de la SF se construye con Python y pywebview | La tecnología, comparada abajo |
 | 522 | La isla de la SF lleva una estética de HUD táctico contenido | La estética de las maquetas; su detalle, en la interfaz (553) |
-| 523 | La isla saca el uso de la suscripción de un envoltorio de la línea de estado | De dónde sale el uso y el porqué si faltan datos, si entra ([pregunta 14](#p14)) |
+| 523 | La isla saca el uso de la suscripción de un envoltorio de la línea de estado | De dónde sale el uso y el porqué si faltan datos |
 | 524 | La isla arranca siempre al iniciar Windows | Arranca con Windows: es la isla del equipo (538) |
 | 525 | La isla vive en la pantalla donde está el ratón o la ventana activa | Choca; su pregunta pasa a la interfaz (553) |
 | 526 | La isla es el frontal de la cola y del panel, y convive con el panel | La cola y el panel, en SF desktop (540, tarea 556) |
 | 527 | La isla tiene un atajo de teclado global configurable | Choca; su pregunta pasa a la interfaz (553) |
 | 528 | Sin ventana, la isla sigue funcionando con sf_proxy | Sin ventana, la isla sigue sirviendo con sf_proxy; es funcionamiento, no una función de la lista |
-| 538 | La primera versión de la isla es la isla del equipo | Un solo proceso para todas las sesiones, con un enlace por sesión |
+| 538 | La primera versión de la isla es la isla del equipo | Un solo proceso para todas las sesiones |
 | 539 | La isla se construye cuando el proxy único tenga su primera versión | La construcción espera a la tarea 555 |
 | 540 | La isla ve el pulso de los proyectos y lanza SF desktop, funcional fuera de las sesiones | La gestión sale de la isla, a la tarea 556 |
+| 541 | Las piezas son tres capas: Claude Code, sf_proxy y la isla dinámica o SF desktop | Los clientes hablan con las sesiones solo por sf_proxy |
+| 542 | La suscripción, en la isla desde la primera versión | En el pulso y en la píldora |
 
 #### La tecnología, comparada
 
