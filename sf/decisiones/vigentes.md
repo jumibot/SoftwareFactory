@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 546 | 2026-12-18 | [SF desktop lleva también las órdenes que no son de una tarea](546-2026-12-18-sf-desktop-lleva-tambien-las-ordenes-que-no-son-de-una-tarea.md) |
 | 545 | 2026-12-18 | [SF desktop lleva su propia lista de proyectos](545-2026-12-18-sf-desktop-lleva-su-propia-lista-de-proyectos.md) |
 | 544 | 2026-12-18 | [SF desktop lee el estado del disco y la sesión le avisa de los cambios](544-2026-12-18-sf-desktop-lee-el-estado-del-disco-y-la-sesion-le-avisa-de-los-cambios.md) |
 | 543 | 2026-12-18 | [SF desktop solo mira los proyectos sin sesión abierta](543-2026-12-18-sf-desktop-solo-mira-los-proyectos-sin-sesion-abierta.md) |
