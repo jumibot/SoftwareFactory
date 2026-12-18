@@ -2,7 +2,7 @@ tipo: arquitectura
 titulo: Las piezas de la isla
 descripcion: Tres capas: las sesiones de Claude Code con su mod, sf_proxy en medio y los dos clientes de escritorio, la isla dinámica y SF desktop, que hablan con las sesiones solo por sf_proxy.
 pie: SF · ISLA DE ESCRITORIO | TRES CAPAS
-objetivo: Que el propietario vea las tres capas y por dónde va un comentario hasta el chat de su sesión.
+objetivo: Que el propietario vea las tres capas y por dónde va una página hasta el chat de su sesión.
 concepto: Claude Code, sf_proxy y los clientes de escritorio. Las páginas y los clientes hablan con las sesiones solo por sf_proxy; el mod de cada sesión pone lo que llega en el chat y devuelve el estado y los datos.
 puntos-clave:
   sf_proxy está en medio de todo. | proxy
@@ -21,7 +21,7 @@ interconexiones-clave:
   mod > chat
 actores: propietario, navegador, clientes de escritorio, sesiones de Claude Code
 glosario:
-  isla | el cliente ligero: el pulso de los proyectos y el canal
+  isla | el cliente ligero: el pulso de los proyectos
   SF desktop | el cliente de gestión de todos los proyectos
   sf_proxy | el servidor local en medio de todo
   mod | el de la SF en cada sesión: se conecta a sf_proxy
@@ -52,7 +52,7 @@ flechas:
 fichas:
   doc: Un informe o una página de decisión, como hoy.
   app: El frontal en marcha, servido por sf_proxy.
-  isl: La píldora arriba en el centro y su monitor: el pulso de los proyectos, cambios y bandeja. Arranca con Windows.
+  isl: La píldora arriba en el centro y su monitor: el pulso de los proyectos. Arranca con Windows.
   desk: SF desktop: la gestión fuera de las sesiones. La isla la lanza. Se diseña aparte.
   proxy: Lo usan las páginas y los clientes para hablar con las sesiones; se diseña aparte.
   mod: Cada sesión se conecta a sf_proxy por su mod y se desconecta al cerrarse.

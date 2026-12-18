@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Una píldora arriba en el centro de la pantalla; // por ella hablas con Claude desde lo que genera la SF y sigues cada cambio.
 subtitulo: La primera versión de la isla de escritorio de la SF.
-version: Versión 2.4 · 18/12/2026
+version: Versión 2.5 · 18/12/2026
 estado: Propuesta · Tarea 551
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
@@ -13,19 +13,19 @@ pie: Informe de la tarea «Diseñar la isla dinámica de la SF» (551). Parte de
 # La isla dinámica de la SF
 
 > **Alcance**
-> Solo la primera versión de la isla. **No queda ninguna pregunta abierta**: las de [Choques con lo decidido](#choques) están decididas o pasan a la interfaz (553). El caso, las condiciones y lo decidido, en el anexo [Lo decidido](#decidido).
+> Solo la primera versión de la isla, sin bandeja (575) ni atajo de teclado (576). **No queda ninguna pregunta abierta**: las de [Choques con lo decidido](#choques) están decididas o pasan a la interfaz (553). El caso, las condiciones y lo decidido, en el anexo [Lo decidido](#decidido).
 
-## La idea | Hablar con Claude desde lo que genera la SF | La idea {#idea}
+## La idea | El pulso de tus proyectos, a un vistazo | La idea {#idea}
 
-**La isla es la aplicación de escritorio de la SF que convierte cada artefacto que genera la SF en un sitio desde el que hablar con su sesión de Claude**: un documento, un informe, una página de decisión o una aplicación en marcha. Desde él comentas un punto, contestas sus preguntas o pides un cambio, y ves la respuesta y el estado sin volver al terminal. Es además una píldora siempre encima, arriba en el centro de la pantalla, que te da el pulso de todos tus proyectos con Claude en marcha: lo que hace cada sesión, lo que te espera y cómo va cada cambio.
+**La isla es la aplicación de escritorio de la SF que te da el pulso de todos tus proyectos con Claude en marcha**: una píldora siempre encima, arriba en el centro de la pantalla, que enseña lo que hace cada sesión y lo que te espera, deja activar un proyecto y abre SF desktop, donde se gestiona. No lleva bandeja ni atajo de teclado, de momento (575 y 576).
 
-**Lo que añade a lo de hoy.** Hoy un documento habla con su sesión desde su columna de herramientas, y para saber si Claude ya lo hizo hay que mirar el chat; una aplicación en marcha no se puede comentar. Con la isla, **lo que envías desde cualquier artefacto pasa por un solo sitio**, que lo lleva al chat y te enseña su estado hasta «Resuelto».
+**Lo que añade a lo de hoy.** Hoy, para saber qué sesión te espera, hay que mirar el terminal de cada proyecto. Con la isla, **el estado de todas está en un solo sitio**, y desde él llegas al proyecto que lo necesita o a SF desktop.
 
-**El problema que resuelve es la dispersión.** Hoy cada proyecto vive en su terminal, con su sesión de Claude, su panel y sus páginas en el navegador. Con varios a la vez, saber cuál te está esperando, qué pediste y si ya está hecho obliga a ir de ventana en ventana, y un comentario puede quedarse sin respuesta sin que lo notes. La isla lo junta en **un sitio que no se mueve y no estorba**: pequeña mientras no pasa nada, y abierta solo cuando la necesitas.
+**El problema que resuelve es la dispersión.** Hoy cada proyecto vive en su terminal, con su sesión de Claude, su panel y sus páginas en el navegador. Con varios a la vez, saber cuál te está esperando obliga a ir de ventana en ventana. La isla lo junta en **un sitio que no se mueve y no estorba**: pequeña mientras no pasa nada, y abierta solo cuando la necesitas.
 
-**Se distingue del panel** en que el panel vive dentro de Claude Code y lleva la cola, mientras que la isla vive fuera, en el escritorio, encima de lo que estás mirando, ve el pulso de todos los proyectos a la vez y habla desde los artefactos. Conviven. La gestión completa, fuera de las sesiones, será de SF desktop, otra aplicación que la isla lanza.
+**Se distingue del panel** en que el panel vive dentro de Claude Code y lleva la cola, mientras que la isla vive fuera, en el escritorio, encima de lo que estás mirando, ve el pulso de todos los proyectos a la vez. Conviven. La gestión completa, fuera de las sesiones, será de SF desktop, otra aplicación que la isla lanza.
 
-<p class="idea-clave" style="margin:1.2em 0;text-align:center"><span style="display:inline-block;background:#ede4fb;color:#4b1d8f;border:1px solid #7b2cbf;border-radius:999px;padding:.45em 1.1em;font-weight:600;line-height:1.4">La idea clave · Hablar con Claude desde todo lo que genera la SF, y ver su pulso, sin volver al terminal</span></p>
+<p class="idea-clave" style="margin:1.2em 0;text-align:center"><span style="display:inline-block;background:#ede4fb;color:#4b1d8f;border:1px solid #7b2cbf;border-radius:999px;padding:.45em 1.1em;font-weight:600;line-height:1.4">La idea clave · Ver el pulso de todos tus proyectos con Claude y abrir el que necesites, sin ir de terminal en terminal</span></p>
 
 <p style="font-size:.9em;color:var(--texto-suave)">El chip se escribe en HTML: el kit de los documentos aún no tiene un chip con color libre; se propone en las tareas («Un chip de color libre en el kit de los documentos»).</p>
 
@@ -57,7 +57,7 @@ pie: Informe de la tarea «Diseñar la isla dinámica de la SF» (551). Parte de
 <figcaption>En reposo: arriba en el centro, con el led de Claude, su proyecto, lo que te espera y la energía de la suscripción. No tapa nada ni toma el foco.</figcaption>
 </figure>
 |||
-<figure class="maqueta vertical" role="img" aria-label="El mismo escritorio con la isla crecida a una franja de 440 × 86 px con un aviso: ReHuse, el cambio «más pequeño» resuelto, con Ver; debajo, la franja a tamaño real" style="margin:0">
+<figure class="maqueta vertical" role="img" aria-label="El mismo escritorio con la isla crecida a una franja de 440 × 86 px con un aviso: ReHuse, ReHuse te espera, con Ir; debajo, la franja a tamaño real" style="margin:0">
 <div style="container-type:inline-size;border:4px solid #2a2f35;border-radius:8px">
 <div aria-hidden="true" data-escala="pantalla" style="--u:calc(100cqw / 1920);position:relative;aspect-ratio:16/9;overflow:hidden;background:linear-gradient(160deg,#1c2b3a,#0e1720)">
 <div style="position:absolute;left:calc(var(--u)*260);top:calc(var(--u)*90);width:calc(var(--u)*1400);height:calc(var(--u)*860);background:#fff;border-radius:calc(var(--u)*8);overflow:hidden;box-shadow:0 calc(var(--u)*8) calc(var(--u)*30) rgba(0,0,0,.5);font-family:Assistant,system-ui,sans-serif;color:rgb(31,41,55)">
@@ -72,11 +72,11 @@ pie: Informe de la tarea «Diseñar la isla dinámica de la SF» (551). Parte de
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:calc(var(--u)*24);font-size:calc(var(--u)*14);color:rgb(75,85,99)"><span style="display:flex;align-items:center;gap:calc(var(--u)*8)">Columnas <span style="display:inline-flex;align-items:center;justify-content:center;width:calc(var(--u)*44);height:calc(var(--u)*44);border:calc(var(--u)*1) solid rgb(0,114,107);border-radius:calc(var(--u)*6);font-weight:700;color:rgb(0,97,91)">1</span><span style="display:inline-flex;align-items:center;justify-content:center;width:calc(var(--u)*44);height:calc(var(--u)*44);border:calc(var(--u)*1) solid rgb(0,114,107);border-radius:calc(var(--u)*6);font-weight:700;color:rgb(0,97,91)">2</span><span style="display:inline-flex;align-items:center;justify-content:center;width:calc(var(--u)*44);height:calc(var(--u)*44);border:calc(var(--u)*1) solid rgb(0,114,107);border-radius:calc(var(--u)*6);font-weight:700;background:rgb(215,238,235);color:rgb(0,97,91)">3</span></span><span style="color:rgb(0,97,91)">128 ejercicios</span></div>
 <div style="display:flex;gap:calc(var(--u)*24)"><div style="flex:1;min-width:0;border:calc(var(--u)*1) solid rgb(0,114,107);border-radius:calc(var(--u)*12);background:#fff;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:center;min-height:calc(var(--u)*56);padding:0 calc(var(--u)*12);font-size:calc(var(--u)*16);font-weight:700;text-transform:uppercase;color:rgb(31,41,55)"><span>Abducción de hombros</span><span style="color:rgb(75,85,99)">⋮</span></div><div style="height:calc(var(--u)*170);background:linear-gradient(135deg,#e6f3f1,#c9e4e0)"></div></div><div style="flex:1;min-width:0;border:calc(var(--u)*1) solid rgb(0,114,107);border-radius:calc(var(--u)*12);background:#fff;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:center;min-height:calc(var(--u)*56);padding:0 calc(var(--u)*12);font-size:calc(var(--u)*16);font-weight:700;text-transform:uppercase;color:rgb(31,41,55)"><span>Abrazo del oso con goma elástica</span><span style="color:rgb(75,85,99)">⋮</span></div><div style="height:calc(var(--u)*170);background:linear-gradient(135deg,#e6f3f1,#c9e4e0)"></div></div><div style="flex:1;min-width:0;border:calc(var(--u)*1) solid rgb(0,114,107);border-radius:calc(var(--u)*12);background:#fff;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:center;min-height:calc(var(--u)*56);padding:0 calc(var(--u)*12);font-size:calc(var(--u)*16);font-weight:700;text-transform:uppercase;color:rgb(31,41,55)"><span>Activación aductores</span><span style="color:rgb(75,85,99)">⋮</span></div><div style="height:calc(var(--u)*170);background:linear-gradient(135deg,#e6f3f1,#c9e4e0)"></div></div></div>
 </div></div></div></div>
-<div data-escala="isla" style="position:absolute;top:calc(var(--u)*8);left:50%;transform:translateX(-50%);width:calc(var(--u)*440);height:calc(var(--u)*86);box-sizing:border-box;background:#000;border:calc(var(--u)*1) solid #7ee787;border-radius:calc(var(--u)*18);padding:calc(var(--u)*6) calc(var(--u)*14)"><div style="display:flex;justify-content:space-between;align-items:center;height:calc(var(--u)*22);font-family:ui-monospace,Consolas,monospace;font-size:calc(var(--u)*12);color:#e6edf3"><span style="color:#2bd4c8">● ReHuse</span><span style="color:#f5b041">1 ▲</span><span style="letter-spacing:calc(var(--u)*1);color:#7ee787">▮▮▮▮▯</span></div><div style="border-top:1px solid #30404d;margin-top:calc(var(--u)*6);padding-top:calc(var(--u)*8);display:flex;justify-content:space-between;align-items:center;gap:calc(var(--u)*8);font-family:ui-monospace,Consolas,monospace;font-size:calc(var(--u)*12);color:#e6edf3;white-space:nowrap"><span><span style="color:#7ee787">▌</span>ReHuse · «más pequeño» resuelto</span><span style="border:1px solid #7ee787;color:#7ee787;padding:calc(var(--u)*2) calc(var(--u)*8)">VER</span></div></div>
+<div data-escala="isla" style="position:absolute;top:calc(var(--u)*8);left:50%;transform:translateX(-50%);width:calc(var(--u)*440);height:calc(var(--u)*86);box-sizing:border-box;background:#000;border:calc(var(--u)*1) solid #f5b041;border-radius:calc(var(--u)*18);padding:calc(var(--u)*6) calc(var(--u)*14)"><div style="display:flex;justify-content:space-between;align-items:center;height:calc(var(--u)*22);font-family:ui-monospace,Consolas,monospace;font-size:calc(var(--u)*12);color:#e6edf3"><span style="color:#2bd4c8">● ReHuse</span><span style="color:#f5b041">1 ▲</span><span style="letter-spacing:calc(var(--u)*1);color:#7ee787">▮▮▮▮▯</span></div><div style="border-top:1px solid #30404d;margin-top:calc(var(--u)*6);padding-top:calc(var(--u)*8);display:flex;justify-content:space-between;align-items:center;gap:calc(var(--u)*8);font-family:ui-monospace,Consolas,monospace;font-size:calc(var(--u)*12);color:#e6edf3;white-space:nowrap"><span><span style="color:#7ee787">▌</span>ReHuse · te espera</span><span style="border:1px solid #f5b041;color:#f5b041;padding:calc(var(--u)*2) calc(var(--u)*8)">IR</span></div></div>
 <div style="position:absolute;left:0;right:0;bottom:0;height:calc(var(--u)*48);background:#202020;display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*10)"><span style="width:calc(var(--u)*24);height:calc(var(--u)*24);background:#3c8dde;border-radius:calc(var(--u)*3)"></span><span style="width:calc(var(--u)*24);height:calc(var(--u)*24);background:#666;border-radius:calc(var(--u)*3)"></span><span style="width:calc(var(--u)*24);height:calc(var(--u)*24);background:rgb(0,114,107);border-radius:calc(var(--u)*3)"></span></div>
 </div></div>
 <p style="margin:.6em 0 .2em;font-size:.85em;color:var(--texto-suave)">Ampliación, a tamaño real (440 × 86 px):</p>
-<div style="width:440px;max-width:100%;height:86px;box-sizing:border-box;background:#000;border:1px solid #7ee787;border-radius:18px;padding:6px 14px;box-shadow:0 0 8px rgba(126,231,135,.5)"><div style="display:flex;justify-content:space-between;align-items:center;height:22px;font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#e6edf3"><span style="color:#2bd4c8">● ReHuse</span><span style="color:#f5b041">1 ▲</span><span style="letter-spacing:1px;color:#7ee787">▮▮▮▮▯</span></div><div style="border-top:1px solid #30404d;margin-top:6px;padding-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#e6edf3;white-space:nowrap"><span><span style="color:#7ee787">▌</span>ReHuse · «más pequeño» resuelto</span><span style="border:1px solid #7ee787;color:#7ee787;padding:2px 8px">VER</span></div></div>
+<div style="width:440px;max-width:100%;height:86px;box-sizing:border-box;background:#000;border:1px solid #f5b041;border-radius:18px;padding:6px 14px;box-shadow:0 0 8px rgba(245,176,65,.5)"><div style="display:flex;justify-content:space-between;align-items:center;height:22px;font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#e6edf3"><span style="color:#2bd4c8">● ReHuse</span><span style="color:#f5b041">1 ▲</span><span style="letter-spacing:1px;color:#7ee787">▮▮▮▮▯</span></div><div style="border-top:1px solid #30404d;margin-top:6px;padding-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#e6edf3;white-space:nowrap"><span><span style="color:#7ee787">▌</span>ReHuse · te espera</span><span style="border:1px solid #f5b041;color:#f5b041;padding:2px 8px">IR</span></div></div>
 <figcaption>Con un aviso: crece hacia abajo con un muelle, enseña lo que llega y vuelve sola a los pocos segundos, sin robar el foco.</figcaption>
 </figure>
 :::
@@ -92,21 +92,21 @@ No es lo que la isla hace, sino cómo se comporta. El detalle es de la interfaz,
 | --- | --- |
 | Píldora arriba en el centro | Siempre encima, sin tomar el foco |
 | Avisos en franja | Crece hacia abajo con un muelle para enseñar lo que llega y vuelve sola |
-| Abrir y cerrar | Se abre con un clic; `Esc` la vuelve a la píldora, nunca mientras escribes |
+| Abrir y cerrar | Se abre con un clic; `Esc` la vuelve a la píldora |
 | Luz de «Claude ha acabado» | Un brillo del color del estado durante unos segundos |
 | Estética HUD táctico | Neón del proyecto, brillo de estado y muelle |
 | Accesibilidad | Teclado, contraste, lector de pantalla y movimiento reducido |
 
 ## Qué hace la primera versión | Lo que verás, una funcionalidad por línea | Funcionalidades {#funcionalidades}
 
-**La primera versión de la isla hace lo de esta lista, y nada más.** La gestión (la cola, el panel y las acciones sobre las tareas) no está en la isla: es de SF desktop, que se diseña en la tarea «Diseñar SF desktop: la aplicación de escritorio que lleva la SF multiproyecto fuera de las sesiones» (556), con su informe «SF desktop». Hablar con Claude desde cada artefacto no va en ella: es el pilar de [La idea](#idea). Lo que es transparente para ti, como servir los documentos y las aplicaciones, está en [la arquitectura](#arquitectura).
+**La primera versión de la isla hace lo de esta lista, y nada más.** La gestión (la cola, el panel y las acciones sobre las tareas) no está en la isla: es de SF desktop, que se diseña en la tarea «Diseñar SF desktop: la aplicación de escritorio que lleva la SF multiproyecto fuera de las sesiones» (556), con su informe «SF desktop». Ni la bandeja ni el atajo de teclado van en ella (575 y 576). Lo que es transparente para ti, como servir los documentos y las aplicaciones, está en [la arquitectura](#arquitectura).
 
 | Funcionalidad | Qué hace |
 | --- | --- |
 | [El monitor de los proyectos activos](#vista-rapida) | Lo que la isla enseña por defecto: el pulso y una línea por proyecto con Claude en marcha, con su turno y su estado resumido |
 | [Activar un proyecto](#activar) | Elegirlo en el monitor para que sea el actual y abrir una sesión de Claude Code en su carpeta (574) |
-| [El pulso](#pulso) | Unas pocas cifras de un vistazo: tareas en curso, subagentes trabajando, lo que te espera, cambios sin resolver y el uso de la suscripción en 5 horas y en 7 días |
-| [Lanzar SF desktop](#arquitectura) | Abrir con un clic SF desktop, la aplicación de SF desktop, donde se gestionan los proyectos fuera de las sesiones |
+| [El pulso](#pulso) | Unas pocas cifras de un vistazo: tareas en curso, subagentes trabajando, lo que te espera y el uso de la suscripción en 5 horas y en 7 días |
+| [Lanzar SF desktop](#arquitectura) | Abrir con un clic SF desktop, donde se gestionan los proyectos fuera de las sesiones |
 | [El foco](#foco) | En la línea de cada proyecto, la tarea en la que está el propietario, con su número y título corto, o nada si no hay |
 
 > **La interfaz**
@@ -116,7 +116,7 @@ No es lo que la isla hace, sino cómo se comporta. El detalle es de la interfaz,
 
 **Tres capas** (decisión 541): **Claude Code**, con las sesiones y el mod de la SF en cada una; **sf_proxy**, en medio; y los dos **clientes de escritorio**, la isla dinámica y SF desktop. Los clientes hablan con las sesiones solo a través de sf_proxy.
 
-**La isla es un solo programa del escritorio para todas las sesiones**, que arranca con Windows y vive aparte de ellas. Tiene dos piezas propias: la **ventana**, que enseña las funcionalidades (su diseño es de la tarea 553), y el **monitor**, que guarda el registro de lo que va y viene, con su estado, y los datos de cada sesión, y de ahí saca el pulso.
+**La isla es un solo programa del escritorio para todas las sesiones**, que arranca con Windows y vive aparte de ellas. Tiene dos piezas propias: la **ventana**, que enseña las funcionalidades (su diseño es de la tarea 553), y el **monitor**, que guarda los datos de cada sesión y de ahí saca el pulso.
 
 **Depende del proxy único.** La isla usa sf_proxy para los documentos, las aplicaciones y las sesiones; se diseña en la tarea 555, «Diseñar el proxy único de la SF», en su propio informe, «El proxy único de la SF», y la isla no se construye hasta su primera versión (decisión 539).
 
@@ -124,9 +124,7 @@ No es lo que la isla hace, sino cómo se comporta. El detalle es de la interfaz,
 
 **Cada sesión de Claude Code se conecta a sf_proxy por su mod**, y se desconecta al cerrarse; así sf_proxy sabe qué sesiones viven y de qué proyecto es cada una, y la isla lo sabe por él. Cómo se conectan es del diseño del proxy (555).
 
-**Cómo se hablan.** Lo que se envía desde una página llega a sf_proxy, que lo lleva al mod de su sesión, y el mod lo pone en el chat como mensaje del propietario; la isla lo apunta en su monitor. De vuelta, el mod manda a sf_proxy los acuses, los estados que da Claude y los datos de la sesión (turno, tareas en curso, subagentes, foco), y sf_proxy los pasa a la isla y a la página. Activar un proyecto también va por sf_proxy: el mod trae su terminal al frente. Para la suscripción, un envoltorio de la línea de estado de Claude Code deja el último uso en un archivo que la isla lee.
-
-**El flujo principal.** Comentas un elemento de una página. sf_proxy lo lleva al mod de su sesión, que lo pone en el chat, y la isla lo apunta como «enviado». Claude lo toma («en curso») y lo hace. Al cambiar la página, o cuando Claude lo da por hecho, la isla lo marca «resuelto» en la página y en la ventana, y tú lo confirmas o lo reabres. Si su sesión ya no está, se queda como no entregado, con «Reintentar».
+**Cómo se hablan.** Lo que se envía desde una página llega a sf_proxy, que lo lleva al mod de su sesión, y el mod lo pone en el chat como mensaje del propietario. De vuelta, el mod manda a sf_proxy los datos de la sesión (turno, tareas en curso, subagentes, foco), y sf_proxy los pasa a la isla. Activar un proyecto también va por sf_proxy: el mod trae su terminal al frente. Para la suscripción, un envoltorio de la línea de estado de Claude Code deja el último uso en un archivo que la isla lee.
 
 ![](diagramas/isla-sf-piezas.diagrama)
 
@@ -139,7 +137,7 @@ No es lo que la isla hace, sino cómo se comporta. El detalle es de la interfaz,
 | Kit de los documentos | Comentarios y respuestas en la columna de herramientas, con su estado | Sigue igual |
 | Panel `/sf` | La cola de la sesión dentro de Claude Code | Sigue igual |
 
-## El monitor y el canal | Lo que la isla sigue y enseña de cada sesión | Monitor {#canal}
+## El monitor | Lo que la isla sigue y enseña de cada sesión | Monitor {#monitor}
 
 ### El monitor de los proyectos activos {: #vista-rapida}
 
@@ -147,7 +145,7 @@ Lo que la isla enseña por defecto: el pulso y una línea por proyecto con Claud
 
 ### El pulso {: #pulso}
 
-Unas pocas cifras, sin listas: tareas en curso, subagentes trabajando, cosas que te esperan (preguntas, sesiones esperándote, listas para probar) y cambios sin resolver o sin confirmar; y el uso de la suscripción en 5 horas y en 7 días.
+Unas pocas cifras, sin listas: tareas en curso, subagentes trabajando, cosas que te esperan (preguntas, sesiones esperándote, listas para probar) ; y el uso de la suscripción en 5 horas y en 7 días.
 
 ### El foco {: #foco}
 
@@ -156,29 +154,6 @@ La tarea en la que está el propietario en cada sesión: su número y un título
 ### Activar un proyecto {: #activar}
 
 Elegir un proyecto en el monitor lo hace el actual: lo que escribes en la isla va a él, sus avisos se destacan y su terminal de Claude Code viene al frente. Solo los proyectos con sesión viva.
-
-### El canal
-
-Todo lo que va del propietario a Claude, y de Claude al propietario, pasa por el monitor, que le da un número y su estado y lo guarda. Cada cambio se ve junto a su artefacto, en «Cambios» y, mientras está abierto, cuenta en el pulso.
-
-::: tarjetas 3
-
-### De ida {color=turquesa icono=dialogo}
-
-Comentarios de un documento o de una aplicación (con su sitio), respuestas a las preguntas de un informe y respuestas a lo que pregunta Claude.
-
-### De vuelta {color=naranja icono=aviso}
-
-Acuses (en el chat, en el prompt, no entregado), «Claude está con ello», «En curso» con lo que va a hacer, «Resuelto», preguntas y avisos de Claude, y «listo para probar».
-
-### El estado {color=verde icono=check}
-
-Enviado → en el chat → en curso → resuelto → confirmado por el propietario; o reabierto, que vuelve al chat. Uno no entregado se queda a la vista con «Reintentar».
-
-:::
-
-
-Claude habla a la isla con la herramienta del mod que ya conoce: `mcp__sf__abrir_pagina` se amplía con el estado de un cambio («en-curso» o «resuelto») y con una pregunta para la Bandeja. El registro se guarda en la carpeta de datos de la isla, una línea por evento, y olvida lo confirmado a los 30 días. No escribe en el proyecto ni en su cola.
 
 ## Los datos de cada sesión | De dónde sale cada dato | Datos {#proyectos}
 
@@ -190,7 +165,6 @@ Claude habla a la isla con la herramienta del mod que ya conoce: `mcp__sf__abrir
 | Tareas en curso, su paso, listas para probar | La cola del proyecto, `.sf/peticiones.json`, que lee el mod | En cada cambio de la cola |
 | Subagentes trabajando o terminados sin recoger | La lista de subagentes del motor, que ya usa el mod | Al lanzar o volver un subagente |
 | Foco | La cola (`cola.py foco`), que lee el mod | Al cambiar o quitarse |
-| Comentarios y respuestas de las páginas | sf_proxy | En el momento |
 | Uso de la suscripción | La línea de estado de Claude Code | En cada refresco de la línea de estado |
 
 ### La suscripción {: #suscripcion}
@@ -199,7 +173,7 @@ Entra en la primera versión (decisión 542). Sale de la línea de estado, la ú
 
 ## Choques con lo decidido | Decisiones que piden más que la primera versión | Choques {#choques}
 
-**Algunas decisiones ya tomadas pedían más que la primera versión.** La de la isla del equipo ya está decidida (538). Las de pantallas (525) y atajo (527) son de interfaz y pasan a la tarea 553. La del frontal de la cola la resuelve SF desktop (540). La suscripción entra (542). No queda ninguna abierta.
+**Algunas decisiones ya tomadas pedían más que la primera versión.** La de la isla del equipo ya está decidida (538). La de pantallas (525) es de interfaz y pasa a la tarea 553; el atajo (527) queda fuera (576). La del frontal de la cola la resuelve SF desktop (540). La suscripción entra (542). No queda ninguna abierta.
 
 ::: preguntas 5 plegables
 
@@ -264,19 +238,6 @@ Recomendación
 Decisión
 :   **A**: la cola y el panel no van en la isla, sino en SF desktop, que la isla lanza (decisión 540); se diseña en la tarea 556.
 
-### 17 · Si la primera versión tiene el atajo global {recomendada=A estado=separada destino=tarea_553} {: #p17}
-
-«La isla tiene un atajo de teclado global configurable» (527), `Ctrl+Alt+Espacio`. La decisión ya lo dejaba para cuando llegara la vista de proyectos.
-
-Opción A
-:   Fuera: la isla se abre con un clic, y en la página se señala con `Ctrl+Mayús+clic`, como hoy.
-
-Opción B
-:   Dentro: el atajo, configurable.
-
-Recomendación
-:   **A.** Con una sola sesión basta el ratón, y el atajo necesita un paquete más y su configuración.
-
 :::
 
 ## Construcción | Por pasos, hasta la prueba piloto con ReHuse | Construcción {#construccion}
@@ -301,11 +262,11 @@ Cinco pasos. El primero despeja lo que no se sabe; el último es la prueba pilot
 
 ### A la interfaz {: #a-tarea-553}
 
-«Diseñar la interfaz de la isla dinámica de la SF» (553) define la interfaz a partir de las funcionalidades de este informe, en su propio documento. Se le pasan las preguntas de seguir al propietario entre pantallas y del atajo global. Parte de la versión 1.9 de este informe, en su respaldo.
+«Diseñar la interfaz de la isla dinámica de la SF» (553) define la interfaz a partir de las funcionalidades de este informe, en su propio documento. Se le pasa la pregunta de seguir al propietario entre pantallas; el atajo global queda fuera (576). Parte de la versión 1.9 de este informe, en su respaldo.
 
 ### El estado de los comentarios, ya en cola {: #a-tareas-529-530}
 
-«Que cada cambio de una página diga a qué comentario responde» (529) y «Que sf_proxy lleve el estado de cada comentario» (530) son la base del monitor. Dónde se hacen lo decide el diseño del proxy (555).
+«Que cada cambio de una página diga a qué comentario responde» (529) y «Que sf_proxy lleve el estado de cada comentario» (530) son de los comentarios de las páginas; la isla ya no los sigue (575). Dónde se hacen lo decide el diseño del proxy (555).
 
 :::
 
@@ -324,7 +285,7 @@ Se aplican al construirse la isla, no antes: hasta entonces describen algo que n
 
 #### «Cómo funciona la Software Factory», en «Abrir, contestar y comentar»
 
-> Todo documento que crea la SF se abre por **`sf_proxy`** y se sigue desde la **isla**, la aplicación de escritorio de la SF: una píldora arriba en el centro de la pantalla, por la que comentas, contestas y sigues el estado de lo que pides. Lo que contestas o comentas va al chat de la sesión que abrió la página. La isla vive aparte de las sesiones y arranca con Windows; habla con cada sesión a través de sf_proxy.
+> Todo documento que crea la SF se abre por **`sf_proxy`** y se sigue desde la **isla**, la aplicación de escritorio de la SF: una píldora arriba en el centro de la pantalla, que te da el pulso de tus proyectos y abre SF desktop. Lo que contestas o comentas en la página va al chat de la sesión que la abrió. La isla vive aparte de las sesiones y arranca con Windows; habla con cada sesión a través de sf_proxy.
 
 #### «Cómo funciona el panel», en la lista de piezas
 
@@ -332,7 +293,7 @@ Se aplican al construirse la isla, no antes: hasta entonces describen algo que n
 
 #### «Arranque de Claude en la SF», en la tabla de piezas
 
-> | `tools/isla/` | La isla de escritorio: la píldora, sf_proxy y el monitor de las sesiones. |
+> | `tools/isla/` | La isla de escritorio: la píldora y el monitor de las sesiones. |
 
 #### Skill `sf:informe_deliberativa`, en «Estructura»
 
@@ -357,7 +318,8 @@ Se aplican al construirse la isla, no antes: hasta entonces describen algo que n
 - La isla no se construye hasta la primera versión del proxy único (decisión 539).
 - La isla ve el pulso de los proyectos y lanza SF desktop, que lleva la gestión (decisión 540, tarea 556).
 - La suscripción entra en la primera versión (decisión 542).
-- **No queda ninguna pregunta abierta**; dos pasan a la tarea 553. Salen **cuatro tareas**.
+- La isla no lleva bandeja (decisión 575) ni atajo de teclado (decisión 576); activar un proyecto abre una sesión de Claude Code (decisión 574).
+- **No queda ninguna pregunta abierta**; una pasa a la tarea 553. Salen **cuatro tareas**.
 
 #### Las decisiones
 
@@ -366,7 +328,7 @@ Se aplican al construirse la isla, no antes: hasta entonces describen algo que n
 | 515 | Cada sesión guarda y borra solo sus páginas de sf_proxy | Las páginas y los cambios cuelgan de su sesión |
 | 516 | La isla dinámica del kit de comentarios en caliente es una aplicación de escritorio | La isla es una ventana propia del escritorio |
 | 517 | sf_proxy mete el kit de comentarios como proxy inverso de la aplicación, con un solo puerto y enrutamiento | El proxy, en la tarea 555 |
-| 518 | La isla de escritorio es el canal entre el propietario y Claude, y el monitor de los cambios | El monitor y el canal |
+| 518 | La isla de escritorio es el canal entre el propietario y Claude, y el monitor de los cambios | El monitor (el canal queda fuera de momento, 575) |
 | 519 | sf_proxy pasará a ser parte de la isla de escritorio | El proxy, en la tarea 555 |
 | 520 | La isla muestra los proyectos con Claude en marcha y la suscripción, con estética gamer, arriba en el centro | Entra entera, con la suscripción (542) |
 | 521 | La isla de la SF se construye con Python y pywebview | La tecnología, comparada abajo |
@@ -375,13 +337,16 @@ Se aplican al construirse la isla, no antes: hasta entonces describen algo que n
 | 524 | La isla arranca siempre al iniciar Windows | Arranca con Windows: es la isla del equipo (538) |
 | 525 | La isla vive en la pantalla donde está el ratón o la ventana activa | Choca; su pregunta pasa a la interfaz (553) |
 | 526 | La isla es el frontal de la cola y del panel, y convive con el panel | La cola y el panel, en SF desktop (540, tarea 556) |
-| 527 | La isla tiene un atajo de teclado global configurable | Choca; su pregunta pasa a la interfaz (553) |
+| 527 | La isla tiene un atajo de teclado global configurable | Fuera de la primera versión (576) |
 | 528 | Sin ventana, la isla sigue funcionando con sf_proxy | Sin ventana, la isla sigue sirviendo con sf_proxy; es funcionamiento, no una función de la lista |
 | 538 | La primera versión de la isla es la isla del equipo | Un solo proceso para todas las sesiones |
 | 539 | La isla se construye cuando el proxy único tenga su primera versión | La construcción espera a la tarea 555 |
 | 540 | La isla ve el pulso de los proyectos y lanza SF desktop, funcional fuera de las sesiones | La gestión sale de la isla, a la tarea 556 |
 | 541 | Las piezas son tres capas: Claude Code, sf_proxy y la isla dinámica o SF desktop | Los clientes hablan con las sesiones solo por sf_proxy |
 | 542 | La suscripción, en la isla desde la primera versión | En el pulso y en la píldora |
+| 574 | Activar un proyecto desde la isla abre una sesión de Claude Code en él | Qué hace activar |
+| 575 | La isla no lleva bandeja de momento | Sin bandeja ni «Cambios» |
+| 576 | La isla no lleva atajo de teclado | Sin atajo |
 
 #### La tecnología, comparada
 
@@ -393,5 +358,5 @@ La decisión 521 eligió Python con pywebview: en Windows usa el WebView2 de Win
 | Interfaz | HTML, CSS y JS, como los documentos de la SF | QML: animaciones con muelle de serie, pero otro lenguaje y nada del kit | HTML | HTML |
 | Actualizar con el plugin | Viene con el plugin | Viene con el plugin | Descargar el binario de una versión publicada | Igual que Tauri |
 | Firma y avisos del sistema | Sin avisos: corre con el Python del equipo | Sin avisos | Sin firmar, Windows y macOS avisan | Igual que Tauri |
-| Ventana, bandeja, atajo | Ventana; bandeja y atajo con paquetes aparte | Ventana y bandeja de serie; atajo aparte | Todo incluido | Todo incluido |
+| Ventana, bandeja del sistema | Ventana; bandeja con paquete aparte | Ventana y bandeja de serie | Todo incluido | Todo incluido |
 | Memoria en marcha | Baja (WebView2) | Media | La más baja | Alta |
