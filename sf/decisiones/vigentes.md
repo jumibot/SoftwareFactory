@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 553 | 2026-12-18 | [Lo que llega para un proyecto va a su sesión viva, porque un proyecto solo admite una sesión bajo la SF](553-2026-12-18-lo-que-llega-para-un-proyecto-va-a-su-sesion-viva-porque-un-proyecto-solo-admite-una-sesion-bajo-la-sf.md) |
 | 552 | 2026-12-18 | [El mod recibe lo de su sesión con una espera larga numerada](552-2026-12-18-el-mod-recibe-lo-de-su-sesion-con-una-espera-larga-numerada.md) |
 | 551 | 2026-12-18 | [Un comentario hecho en una aplicación va a la sesión de su proyecto](551-2026-12-18-un-comentario-hecho-en-una-aplicacion-va-a-la-sesion-de-su-proyecto.md) |
 | 550 | 2026-12-18 | [El proxy lo arranca quien lo necesita y solo se para con una orden](550-2026-12-18-el-proxy-lo-arranca-quien-lo-necesita-y-solo-se-para-con-una-orden.md) |
