@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Un solo sf_proxy para todo el equipo, // en un solo puerto.
 subtitulo: Cómo será el sf_proxy del futuro: un proceso para todas las sesiones y proyectos, que sirve los documentos, reenvía las aplicaciones y atiende a la isla y a SF desktop.
-version: Versión 1.3 · 18/12/2026
+version: Versión 1.4 · 18/12/2026
 estado: Decidido · Tarea 555
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
@@ -51,7 +51,105 @@ Ni la isla ni SF desktop se construyen hasta que exista la **versión 1** de est
 
 :::
 
-**Lo mínimo para que la isla arranque** son cinco cosas: el estado de todo al abrirse, los eventos con cada cambio, enviar lo que escribe el propietario a un proyecto, que cada mod mande sus datos y que llegue el uso de la suscripción. **SF desktop pide además** llevar una acción a una sesión y traer su resultado, y que la sesión avise cuando cambia su cola. Lanzar SF desktop lo hace la isla en el propio equipo, sin pasar por el proxy.
+**Lo mínimo para que la isla arranque son cinco cosas**; sin cualquiera de ellas, una de sus funcionalidades se queda sin datos o sin salida.
+
+::: tarjetas 3 plegables
+
+### El estado al abrirse {color=turquesa icono=lupa}
+
+Qué es
+:   Una sola petición que devuelve todo: proyectos con sesión, su pulso, su foco, los cambios abiertos, la bandeja y la suscripción.
+
+Para qué
+:   El monitor de los proyectos activos y el pulso, nada más abrirse o tras reconectar.
+
+Por qué no basta con menos
+:   Los eventos solo traen lo que cambia: sin el estado entero, la isla no sabe qué había antes de conectarse.
+
+### Los eventos {color=turquesa icono=aviso}
+
+Qué es
+:   Un canal abierto por el que el proxy avisa de cada cambio en el momento.
+
+Para qué
+:   Que el pulso, el foco, «Cambios» y la bandeja se muevan solos, sin recargar.
+
+Por qué no basta con menos
+:   Preguntar el estado cada pocos segundos daría retraso y trabajo de más; la isla es un monitor y tiene que ir al día.
+
+### Enviar a un proyecto {color=naranja icono=dialogo}
+
+Qué es
+:   Lo que el propietario escribe en la isla, o su respuesta a la bandeja, llevado a la sesión de un proyecto.
+
+Para qué
+:   La bandeja de ida y vuelta, activar un proyecto y confirmar o reabrir un cambio.
+
+Por qué no basta con menos
+:   Sin ello la isla solo mira: no hay canal entre el propietario y Claude fuera del chat (518).
+
+### Los datos de cada sesión {color=verde icono=codigo}
+
+Qué es
+:   Lo que cada mod manda en cada cambio: turno, tareas en curso, subagentes, listas para probar y foco.
+
+Para qué
+:   El monitor, el pulso y el foco de cada proyecto.
+
+Por qué no basta con menos
+:   Solo la sesión sabe sus turnos y sus subagentes; el proxy no los puede leer del disco.
+
+### El uso de la suscripción {color=verde icono=check}
+
+Qué es
+:   El último uso de 5 horas y 7 días, que deja el envoltorio de la línea de estado (523).
+
+Para qué
+:   Las cifras de la suscripción en el pulso (542).
+
+Por qué no basta con menos
+:   Es la única fuente documentada de esos datos, y la isla no tiene otra forma de verlos.
+
+:::
+
+**SF desktop pide además tres cosas**, porque lleva la gestión y no solo mira. Lanzar SF desktop lo hace la isla en el propio equipo, sin pasar por el proxy.
+
+::: tarjetas 3
+
+### Qué proyectos tienen sesión {color=turquesa icono=carpeta}
+
+Qué es
+:   El mismo estado y los mismos eventos de la isla.
+
+Para qué
+:   Saber en qué proyectos se pueden pulsar acciones; en los demás, solo mira (543).
+
+Por qué no basta con menos
+:   Sin sesión viva la acción se rechaza: hay que saberlo antes de ofrecerla.
+
+### Una acción y su resultado {color=naranja icono=rama}
+
+Qué es
+:   Llevar una acción a la sesión de un proyecto, que la ejecuta como su panel, y traer su resultado.
+
+Para qué
+:   Toda la gestión de la cola y del panel desde fuera de las sesiones.
+
+Por qué no basta con menos
+:   Solo la sesión escribe su cola; sin el resultado, SF desktop no sabe si la acción salió bien.
+
+### El aviso de cambio de la cola {color=verde icono=aviso}
+
+Qué es
+:   La sesión avisa por el proxy cuando cambia la cola de su proyecto.
+
+Para qué
+:   Que SF desktop vuelva a leerla del disco y se vea al día.
+
+Por qué no basta con menos
+:   Leer las colas de todos los proyectos sin parar costaría mucho; el aviso dice cuándo hace falta.
+
+:::
 
 ## Un proceso para el equipo | Quién lo arranca, cuándo muere y dónde vive | Proceso {#proceso}
 
