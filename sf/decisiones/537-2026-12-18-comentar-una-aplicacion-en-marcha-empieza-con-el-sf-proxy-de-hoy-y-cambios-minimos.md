@@ -1,0 +1,3 @@
+# Comentar una aplicación en marcha empieza con el sf_proxy de hoy y cambios mínimos
+
+La primera versión para comentar una aplicación web en marcha usa el sf_proxy de hoy, uno por sesión y con el puerto de su proyecto, con los cambios mínimos para reenviar a la aplicación y añadirle el kit. Un solo proxy con un solo puerto para todas las aplicaciones y proyectos queda para el futuro, con la isla del equipo. Porque el propietario quiere una versión mínima pronto. Corrige en parte la decisión 530 (de sf_proxy directamente a la isla del equipo) y aplaza la 517 (puerto único) y la 534 (subdominio por aplicación). Tarea 549.

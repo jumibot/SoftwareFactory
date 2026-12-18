@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 537 | 2026-12-18 | [Comentar una aplicación en marcha empieza con el sf_proxy de hoy y cambios mínimos](537-2026-12-18-comentar-una-aplicacion-en-marcha-empieza-con-el-sf-proxy-de-hoy-y-cambios-minimos.md) |
 | 536 | 2026-12-18 | [Los retoques desde una aplicación en marcha pasan por el principal](536-2026-12-18-los-retoques-desde-una-aplicacion-en-marcha-pasan-por-el-principal.md) |
 | 535 | 2026-12-18 | [Con la aplicación en VirtualBox, Vite corre en la máquina virtual](535-2026-12-18-con-la-aplicacion-en-virtualbox-vite-corre-en-la-maquina-virtual.md) |
 | 534 | 2026-12-18 | [Cada aplicación tiene su subdominio de localhost en el puerto único](534-2026-12-18-cada-aplicacion-tiene-su-subdominio-de-localhost-en-el-puerto-unico.md) |
