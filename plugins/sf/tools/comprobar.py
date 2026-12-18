@@ -92,6 +92,7 @@ from __future__ import annotations
 import argparse
 import ast
 import concurrent.futures
+import contextlib
 import datetime
 import hashlib
 import json
@@ -124,7 +125,24 @@ ANSI = re.compile(r'\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07')
 DECLARACION = '.sf/comprobar.json'  # lo que el proyecto declara; se versiona
 VISTAS = 'sf/comprobaciones-vistas.json'  # lo que la orden ha visto lanzar, en develop (decisión 457)
 VISTAS_ANTES = '.sf/comprobaciones-vistas.json'  # donde iba antes, fuera de git: se pasa a VISTAS
-PLUGIN = Path(__file__).resolve().parents[1]
+# La primera línea de la copia que deja el panel en ~/.claude/sf/comprobar.py: «# sf-plugin: <raíz del plugin>».
+MARCA_PLUGIN = '# sf-plugin: '
+
+
+def raiz_plugin() -> Path:
+    """La raíz del plugin: la que lleva la primera línea de la copia del panel o, sin ella, la de este archivo, que está
+    en su tools/. Todo lo del plugin (cola.py, las skills, {plugin}) se busca desde aquí: junto a la copia no está, y
+    el cola.py que hay a su lado es solo el lanzador."""
+    aqui = Path(__file__).resolve()
+    try:
+        with open(aqui, encoding='utf-8') as f:
+            primera = f.readline().rstrip('\r\n')
+    except OSError:
+        primera = ''
+    return Path(primera[len(MARCA_PLUGIN):].strip()) if primera.startswith(MARCA_PLUGIN) else aqui.parents[1]
+
+
+PLUGIN = raiz_plugin()
 
 
 # ── El repositorio: sus archivos, su estado y lo cambiado ──
@@ -507,7 +525,9 @@ def _ajustar(c: Comprobacion, ajuste: dict) -> None:
 # worktrees sin ensuciar ninguna copia de trabajo, y viajan con el siguiente commit. Lo que se guarda describe
 # develop: un cambio de una comprobación que viene de lo que esta copia tiene distinto de develop (la rama la cambia,
 # o aún no tiene lo último de develop) no se anota hasta que llega a develop; así dos ramas no se lo cambian una a otra
-# en cada vuelta. Lo de antes (.sf/comprobaciones-vistas.json de cada worktree y de la carpeta principal, o la carpeta
+# en cada vuelta. Si el commit no se puede hacer, lo que falta por guardar se queda también en la carpeta común («sin
+# guardar»), la orden ya lo usa y se vuelve a intentar en la vuelta siguiente, aunque la caché salte los tests. Lo de
+# antes (.sf/comprobaciones-vistas.json de cada worktree y de la carpeta principal, o la carpeta
 # temporal) se pasa al nuevo sitio y se borra. Sin la SF (sin .sf/ o sin develop), todo va en la carpeta temporal.
 
 VOLATILES = ('segundos', 'media', 'veces', 'lanzada', 'pasada', 'resultado')
@@ -565,20 +585,39 @@ def _rutas_antiguas(raiz: Path, tmp: Path) -> list[Path]:
     return vistas_
 
 
+def _con_volatiles(antes: dict | None, e: dict) -> dict:
+    """Lo anotado de una comprobación, con las duraciones y el resultado que ya tenía."""
+    return {**{k: x for k, x in (antes or {}).items() if k in VOLATILES}, **e}
+
+
 @dataclass
 class Visto:
     """Lo visto de un proyecto con la SF: lo de develop (base), lo pendiente de viajar (duraciones y resultados, por
-    nombre) y lo de antes (antiguas), aún sin pasar."""
+    nombre), lo de antes (antiguas), aún sin pasar, y lo que una vuelta anterior no pudo guardar en develop
+    (sin_guardar: lo anotado de cada una, o None si había que quitarla)."""
     base: dict
     pendiente: dict
     antiguas: dict
     rutas_antiguas: list[Path]
     ruta_pendiente: Path
+    sin_guardar: dict = field(default_factory=dict)
+
+    def al_guardar(self) -> dict:
+        """Lo de develop, con lo que no se pudo guardar."""
+        cs = {n: dict(e) for n, e in self.base.items()}
+        for n, e in self.sin_guardar.items():
+            if e is None:
+                cs.pop(n, None)
+            else:
+                cs[n] = _con_volatiles(cs.get(n), e)
+        return cs
 
     def todo(self) -> dict:
-        """Lo que la orden usa: lo de develop, con las propias de antes y las duraciones al día."""
-        cs = {n: dict(e) for n, e in self.base.items()}
+        """Lo que la orden usa: lo de develop, con lo sin guardar, las propias de antes y las duraciones al día."""
+        cs = self.al_guardar()
         for n, e in self.antiguas.items():
+            if n in self.sin_guardar and self.sin_guardar[n] is None:
+                continue
             destino = cs.get(n)
             if destino is None:
                 destino = cs[n] = dict(e) if e.get('origen') == 'visto' else {}
@@ -593,7 +632,11 @@ class Visto:
 def cargar_visto(raiz: Path, tmp: Path) -> Visto:
     comun = carpeta_comun(raiz)
     ruta_p = comun / 'sf-comprobaciones-vistas.json'
-    p = leer_cache(ruta_p).get('comprobaciones')
+    guardado = leer_cache(ruta_p)
+    p = guardado.get('comprobaciones')
+    sin_guardar = guardado.get('sin_guardar')
+    sin_guardar = {n: e for n, e in sin_guardar.items() if e is None or isinstance(e, dict)} \
+        if isinstance(sin_guardar, dict) else {}
     pendiente = {n: {k: v[k] for k in VOLATILES if k in v} for n, v in (p or {}).items() if isinstance(v, dict)}
     antiguas: dict = {}
     rutas = _rutas_antiguas(raiz, tmp)
@@ -601,7 +644,7 @@ def cargar_visto(raiz: Path, tmp: Path) -> Visto:
         for n, e in (leer_cache(r).get('comprobaciones') or {}).items():
             if isinstance(e, dict) and n not in antiguas:
                 antiguas[n] = e
-    return Visto(_de_develop(raiz), pendiente, antiguas, rutas, ruta_p)
+    return Visto(_de_develop(raiz), pendiente, antiguas, rutas, ruta_p, sin_guardar)
 
 
 def leer_vistas(raiz: Path, tmp: Path) -> dict:
@@ -704,7 +747,11 @@ def afectada(difiere: list[str], *entradas: dict | None) -> bool:
 
 def _cola():
     import importlib.util
-    spec = importlib.util.spec_from_file_location('cola_sf', Path(__file__).resolve().parent / 'cola.py')
+    ruta = PLUGIN / 'tools' / 'cola.py'
+    if not ruta.is_file():
+        raise FileNotFoundError(f'no está {ruta_visible(ruta)}; con el plugin sf activo, /reload-plugins rehace la '
+                                'copia de comprobar.py')
+    spec = importlib.util.spec_from_file_location('cola_sf', ruta)
     modulo = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(modulo)
     return modulo
@@ -744,25 +791,48 @@ def commit_vistas(raiz: Path, contenido: dict, titulo: str) -> str:
     return hash_
 
 
-def _guardar_pendiente(ruta: Path, pendiente: dict) -> None:
-    if pendiente:
-        guardar_cache(ruta, {'version': 1, 'comprobaciones': dict(sorted(pendiente.items()))})
+def _guardar_pendiente(ruta: Path, pendiente: dict, sin_guardar: dict | None = None) -> None:
+    if pendiente or sin_guardar:
+        datos = {'version': 1, 'comprobaciones': dict(sorted(pendiente.items()))}
+        if sin_guardar:
+            datos['sin_guardar'] = dict(sorted(sin_guardar.items()))
+        guardar_cache(ruta, datos)
     else:
         ruta.unlink(missing_ok=True)
 
 
+def _falta_guardar(base: dict, nuevo: dict) -> dict:
+    """Lo que cambia entre lo de develop y lo que se quería guardar, sin duraciones: None, lo que se quita."""
+    return {n: {k: x for k, x in nuevo[n].items() if k not in VOLATILES} if n in nuevo else None
+            for n in {*base, *nuevo}
+            if estructura({n: base.get(n, {})}) != estructura({n: nuevo.get(n, {})})}
+
+
+def _motivo(e: Exception) -> str:
+    """Por qué falló algo, en una línea."""
+    if isinstance(e, OSError):
+        return _corta(str(e.strerror or e), 300)
+    return _corta(str(e) if type(e).__name__ == 'Rechazo' else f'{type(e).__name__}: {e}', 300)
+
+
 def anotar_compartido(ctx: Contexto, resultados: list, olvidar_: str | None = None) -> bool:
     """Anota lo lanzado (o olvida una propia) en lo visto de develop. Lee develop otra vez si otra vuelta hizo su
-    commit mientras tanto. Devuelve si había algo que olvidar."""
+    commit mientras tanto. Si no se puede guardar, lo avisa y lo deja para la vuelta siguiente. Devuelve si había algo
+    que olvidar; OSError si ni siquiera se pudo dejar para después."""
     difiere = ctx.proyecto.distinto_de_develop()
     ahora = datetime.datetime.now().isoformat(timespec='seconds')
     actuales = None if ctx.comprobaciones is None else {c.nombre for c in ctx.comprobaciones}
     error = ''
     for _ in range(3):
         v = cargar_visto(ctx.raiz, ctx.carpeta_tmp)
-        nuevo = {n: dict(e) for n, e in v.base.items()}
+        nuevo = v.al_guardar()
+        for c in ctx.comprobaciones or []:  # lo que no se pudo guardar, como lo da hoy su fuente
+            if c.nombre in v.sin_guardar and not afectada(difiere, registro(c)):
+                nuevo[c.nombre] = _con_volatiles(v.base.get(c.nombre), registro(c))
         pendiente = {n: dict(x) for n, x in v.pendiente.items()}
         for n, e in v.antiguas.items():  # lo de antes: las propias, enteras; de las demás, sus duraciones
+            if n in v.sin_guardar and v.sin_guardar[n] is None:
+                continue
             if e.get('origen') == 'visto' and n not in nuevo:
                 nuevo[n] = {k: e[k] for k in ('origen', *DEFINICION) if k in e}
             if n not in pendiente and not any(k in v.base.get(n, {}) for k in VOLATILES):
@@ -780,11 +850,10 @@ def anotar_compartido(ctx: Contexto, resultados: list, olvidar_: str | None = No
                 pendiente.pop(c.nombre, None)
                 continue
             antes = nuevo.get(c.nombre)
-            vol = {k: x for k, x in (antes or {}).items() if k in VOLATILES}
-            pendiente[c.nombre] = _al_dia({**vol, **pendiente.get(c.nombre, {})}, r, ahora)
+            pendiente[c.nombre] = _al_dia({**_con_volatiles(antes, {}), **pendiente.get(c.nombre, {})}, r, ahora)
             reg = registro(c)
             if visto or not afectada(difiere, antes, reg):
-                nuevo[c.nombre] = {**vol, **reg}
+                nuevo[c.nombre] = _con_volatiles(antes, reg)
         if actuales is not None:  # las que su fuente ya no da, fuera (las propias se quedan)
             for n in [n for n, e in nuevo.items() if n not in actuales and e.get('origen') != 'visto'
                       and not afectada(difiere, e)]:
@@ -798,25 +867,25 @@ def anotar_compartido(ctx: Contexto, resultados: list, olvidar_: str | None = No
                 ctx.en_develop = commit_vistas(ctx.raiz, contenido, titulo_vistas(v.base, nuevo))
                 pendiente = {n: x for n, x in pendiente.items() if n not in nuevo}
             _guardar_pendiente(v.ruta_pendiente, pendiente)
-        except OSError as e:
-            ctx.avisos.append(f'no se pudo anotar lo visto: {e.strerror or e}')
-            return habia
-        except Exception as e:  # Rechazo de cola.py: develop cambió mientras tanto, o git no pudo
-            if type(e).__name__ != 'Rechazo':
-                raise
-            error = str(e)
-            continue
+        except Exception as e:  # nada de esto cambia el resultado de las pruebas: se avisa y queda para después
+            error = _motivo(e)
+            if type(e).__name__ == 'Rechazo':  # de cola.py: develop cambió mientras tanto, o git no pudo
+                continue
+            break
         for r in v.rutas_antiguas:
             r.unlink(missing_ok=True)
         ctx._vistas = {'comprobaciones': Visto(nuevo if ctx.en_develop else v.base, pendiente, {}, [],
                                                v.ruta_pendiente).todo()}
         return habia
-    try:  # las duraciones, al menos, se quedan
-        _guardar_pendiente(v.ruta_pendiente, pendiente)
-    except OSError:
-        pass
+    sin_guardar = {} if ctx.en_develop else _falta_guardar(v.base, nuevo)
+    try:
+        _guardar_pendiente(v.ruta_pendiente, pendiente, sin_guardar)
+    except OSError as e:
+        raise OSError(f'{error}; tampoco se pudo dejar para la próxima vuelta: {_motivo(e)}') from e
     ctx.avisos.append(f'no se pudo anotar lo visto en develop ({error}): se intentará en la próxima vuelta')
-    return False
+    v.pendiente, v.sin_guardar = pendiente, sin_guardar
+    ctx._vistas = {'comprobaciones': v.todo()}
+    return habia
 
 
 def anotar_vistas(ctx: Contexto, resultados: list) -> None:
@@ -1289,8 +1358,6 @@ def detectar_compilados(ctx: Contexto) -> list[Comprobacion]:
 
 # Documentos y diagramas de la SF (skills crear_documentos y diagramas): solo los que cambiaron, también con --todo
 
-# La primera línea de la copia que deja el panel en ~/.claude/sf/comprobar.py: «# sf-plugin: <raíz del plugin>».
-MARCA_PLUGIN = '# sf-plugin: '
 COMPROBAR_DOCUMENTO = 'crear_documentos/scripts/comprobar_documento.py'
 COMPROBAR_DIAGRAMAS = 'diagramas/scripts/comprobar_diagramas.py'
 ES_DOCUMENTO = re.compile(r'<style data-kit=')  # la hoja del kit, que pone documento_a_html.py
@@ -1299,18 +1366,9 @@ SIN_DOCUMENTOS = {'_respaldo', 'copias'}  # versiones anteriores y copias repart
 
 
 def carpeta_skills() -> Path | None:
-    """Las skills del plugin: junto a este archivo (tools/ del plugin) o, en la copia del panel, las de la raíz que
-    lleva su primera línea."""
-    aqui = Path(__file__).resolve()
-    candidatas = [aqui.parents[1] / 'skills']
-    try:
-        with open(aqui, encoding='utf-8') as f:
-            primera = f.readline().rstrip('\r\n')
-        if primera.startswith(MARCA_PLUGIN):
-            candidatas.insert(0, Path(primera[len(MARCA_PLUGIN):].strip()) / 'skills')
-    except OSError:
-        pass
-    return next((c for c in candidatas if (c / COMPROBAR_DOCUMENTO).is_file()), None)
+    """Las skills del plugin, si están."""
+    skills = PLUGIN / 'skills'
+    return skills if (skills / COMPROBAR_DOCUMENTO).is_file() else None
 
 
 def detectar_documentos(ctx: Contexto) -> list[Comprobacion]:
@@ -2257,7 +2315,15 @@ def comprobar(raiz: Path, base: str = 'develop', todo: bool = False, sin_cache: 
     guardar_cache(ruta_cache, cache)
     log = escribir_log(tmp, ctx, elecciones, salidas, sin_cubrir)
     for funcion in AL_TERMINAR:
-        funcion(ctx, resultados)
+        try:
+            funcion(ctx, resultados)
+        except Exception as e:  # el resumen sale siempre; sin la caché de esta vez, la próxima vuelta lo repite
+            ctx.avisos.append(f'no se pudo terminar {funcion.__name__} ({_motivo(e)}): se intentará en la próxima '
+                              'vuelta, que repite estas comprobaciones')
+            for r in resultados:
+                pasadas.pop(r.comprobacion.nombre, None)
+            with contextlib.suppress(OSError):
+                guardar_cache(ruta_cache, cache)
     visible = ruta_visible(log)
     lineas = lineas_resumen(ctx, elecciones, resultados, sin_cubrir, paredes, visible)
     linea_captura, captura = captura_de_lo_cambiado(ctx, resultados) if lanzar is None else ('', None)
@@ -2306,7 +2372,11 @@ def olvidar(raiz: Path, nombre: str) -> dict:
     tmp = carpeta_tmp()
     if compartido(raiz):
         ctx = Contexto(raiz, Proyecto(raiz, todo=True), 'develop', True, True, 1, tmp)
-        if not anotar_compartido(ctx, [], nombre):
+        try:
+            habia = anotar_compartido(ctx, [], nombre)
+        except OSError as e:
+            return {'lineas': [f'No se pudo olvidar «{nombre}»: {_motivo(e)}'], 'codigo': 1}
+        if not habia:
             return {'lineas': [f'Aviso: {a}' for a in ctx.avisos] + [f'Sin anotar: «{nombre}» no está en lo visto'],
                     'codigo': 1}
         lineas = [f'Aviso: {a}' for a in ctx.avisos] + [f'Olvidada: «{nombre}»']

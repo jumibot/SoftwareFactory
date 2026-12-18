@@ -372,8 +372,8 @@ class Declarar(Repo):
         self.assertEqual(len(r['seleccion']), 3)  # se sigue con lo detectado
 
 
-class Vistas(Repo):
-    """Lo visto lanzar, en sf/comprobaciones-vistas.json de develop: la segunda fuente y las duraciones (457)."""
+class RepoSF(Repo):
+    """El proyecto, con la SF, y lo visto que hay en develop y pendiente."""
 
     def setUp(self):
         super().setUp()
@@ -392,6 +392,10 @@ class Vistas(Repo):
 
     def commits(self):
         return int(git(self.repo, 'rev-list', '--count', 'develop'))
+
+
+class Vistas(RepoSF):
+    """Lo visto lanzar, en sf/comprobaciones-vistas.json de develop: la segunda fuente y las duraciones (457)."""
 
     def test_anota_en_develop_sin_cambiar_de_rama(self):
         r = self.correr(todo=True, sin_cache=True)
@@ -547,6 +551,122 @@ class Vistas(Repo):
         self.assertEqual(comprobar.a_mano('python -m pytest -q x').lector, 'pytest')
         self.assertEqual(comprobar.a_mano('cargo test --all').lector, 'cargo')
         self.assertEqual(comprobar.a_mano('make check').lector, 'generico')
+
+
+class SinGuardar(RepoSF):
+    """Si lo visto no se puede guardar en develop: el resumen y el resultado, igual, y otra vez en la vuelta siguiente
+    aunque la caché salte los tests (tarea 561)."""
+
+    def sin_cola(self, error=None):
+        return mock.patch.object(comprobar, '_cola', side_effect=error or AttributeError('sin\nconfiguracion'))
+
+    def avisos(self, r):
+        return [x for x in r['lineas'] if x.startswith('Aviso: no se pudo')]
+
+    def test_el_resumen_sale_y_la_vuelta_siguiente_lo_guarda(self):
+        n = self.commits()
+        with self.sin_cola():
+            r = self.correr(todo=True)
+        self.assertEqual(r['codigo'], 0, r['lineas'])
+        self.assertEqual(self.avisos(r), ['Aviso: no se pudo anotar lo visto en develop (AttributeError: sin '
+                                          'configuracion): se intentará en la próxima vuelta'])
+        self.assertTrue(any(x.startswith('Comprobado: ') for x in r['lineas']), r['lineas'])
+        self.assertEqual((self.commits(), self.leer()), (n, {}))
+        self.assertEqual(self.pendiente()['pytest tests/test_modulo.py']['veces'], 1)  # las duraciones se quedan
+        r = self.correr(todo=True)  # todo en la caché
+        self.assertEqual((r['codigo'], r['resultados'], self.avisos(r)), (0, [], []))
+        self.assertEqual(self.commits(), n + 1)
+        v = self.leer()['pytest tests/test_modulo.py']
+        self.assertEqual((v['origen'], v['veces'], v['resultado']), ('detectado', 1, 'pasa'))
+        self.correr(todo=True)
+        self.assertEqual(self.commits(), n + 1)  # ya no queda nada
+        self.assertFalse((comprobar.carpeta_comun(self.repo) / 'sf-comprobaciones-vistas.json').exists())
+
+    def test_un_test_que_falla_sigue_fallando(self):
+        self.escribir('tests/test_solo.py', TEST_SOLO.replace('1 + 1, 2', '1 + 1, 3'))
+        with self.sin_cola():
+            r = self.correr(todo=True)
+        self.assertEqual((r['codigo'], len(self.avisos(r))), (1, 1))
+        self.assertTrue(any(x.startswith('Falla: ') for x in r['lineas']), r['lineas'])
+
+    def test_un_rechazo_de_git_tambien_se_reintenta(self):
+        Rechazo = type('Rechazo', (Exception,), {})
+        with self.sin_cola(Rechazo('develop cambió')):
+            r = self.correr(todo=True)
+        self.assertEqual(self.avisos(r), ['Aviso: no se pudo anotar lo visto en develop (develop cambió): se intentará '
+                                          'en la próxima vuelta'])
+        self.correr(todo=True)
+        self.assertEqual(len(self.leer()), 3)
+
+    def test_la_lanzada_a_mano_y_la_olvidada(self):
+        propia = comprobar.a_mano(f'"{sys.executable}" -c "print(1)"', 'propia', ['datos/**'])
+        with self.sin_cola():
+            r = comprobar.comprobar(self.repo, trabajos=2, lanzar=propia)
+        self.assertEqual(r['codigo'], 0, r['lineas'])
+        self.assertIn('Anotada: «propia», que desde ahora corre en cada vuelta (--olvidar para quitarla)', r['lineas'])
+        self.assertEqual(self.seleccion(todo=True)[0]['propia']['origen'], 'visto')  # ya cuenta, aún sin guardar
+        self.assertEqual(self.leer(), {})
+        self.correr(todo=True)
+        self.assertEqual(self.leer()['propia']['cubre'], ['datos/**'])
+        with self.sin_cola():
+            r = comprobar.olvidar(self.repo, 'propia')
+        self.assertEqual((r['codigo'], r['lineas'][-1]), (0, 'Olvidada: «propia»'))
+        self.assertNotIn('propia', self.seleccion(todo=True)[0])
+        self.assertIn('propia', self.leer())
+        self.correr(todo=True)
+        self.assertNotIn('propia', self.leer())
+
+    def test_si_tampoco_se_puede_dejar_para_despues_se_repiten(self):
+        with self.sin_cola(), mock.patch.object(comprobar, '_guardar_pendiente', side_effect=OSError('disco lleno')):
+            r = self.correr(todo=True)
+        self.assertEqual((r['codigo'], len(self.avisos(r))), (0, 1), r['lineas'])
+        self.assertIn('disco lleno', self.avisos(r)[0])
+        self.assertTrue(any(x.startswith('Comprobado: ') for x in r['lineas']), r['lineas'])
+        r = self.correr(todo=True)
+        self.assertEqual(len(r['resultados']), 3)
+        self.assertEqual(len(self.leer()), 3)
+
+
+class CopiaInstalada(RepoSF):
+    """La orden como la deja el mod en ~/.claude/sf (copiarCola, hooks/cola.ts): comprobar.py con la raíz del plugin en
+    su primera línea y, a su lado, un cola.py que es solo el lanzador (tarea 561)."""
+
+    def instalar(self, raiz):
+        sf = self.base / 'claude' / 'sf'
+        sf.mkdir(parents=True, exist_ok=True)
+        texto = HERRAMIENTA.read_text(encoding='utf-8')
+        (sf / 'comprobar.py').write_text(f'# sf-plugin: {raiz}\n{texto}', encoding='utf-8')
+        shutil.copyfile(HERRAMIENTA.parent / 'cola_sesion.py', sf / 'cola.py')
+        return sf / 'comprobar.py'
+
+    def lanzar(self, copia):
+        return subprocess.run([sys.executable, '-I', '-X', 'utf8', str(copia), '--repo', str(self.repo), '--todo'],
+                              capture_output=True, text=True, encoding='utf-8')
+
+    def test_guarda_lo_visto_con_el_cola_del_plugin(self):
+        r = self.lanzar(self.instalar(HERRAMIENTA.parents[1]))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('Comprobado: ', r.stdout)
+        self.assertIn('Lo visto lanzar, al día en develop (', r.stdout)
+        self.assertNotIn('Aviso: no se pudo', r.stdout)
+        self.assertEqual(len(self.leer()), 3)
+        self.assertIn('Co-Authored-By: Prueba <p@example.com>', git(self.repo, 'log', '-1', '--format=%B', 'develop'))
+
+    def test_sin_el_plugin_lo_dice_y_lo_guarda_al_volver(self):
+        r = self.lanzar(self.instalar(self.base / 'no-esta'))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('Comprobado: ', r.stdout)
+        self.assertIn('/reload-plugins', r.stdout)
+        self.assertEqual(self.leer(), {})
+        r = self.lanzar(self.instalar(HERRAMIENTA.parents[1]))
+        self.assertEqual((r.returncode, len(self.leer())), (0, 3), r.stdout + r.stderr)
+
+    def test_la_marca_plugin_de_lo_declarado(self):
+        self.escribir('.sf/comprobar.json', json.dumps({'comprobaciones': [
+            {'nombre': 'version', 'orden': ['{python}', '-c', 'import sys; open(sys.argv[1]).close()',
+                                            '{plugin}/tools/cola_sesion.py']}]}))
+        r = self.lanzar(self.instalar(HERRAMIENTA.parents[1]))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
 
 class Proponer(Repo):
