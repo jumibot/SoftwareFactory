@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 532 | 2026-12-18 | [Cada retoque de interfaz lo aplica un subagente](532-2026-12-18-cada-retoque-de-interfaz-lo-aplica-un-subagente.md) |
 | 531 | 2026-12-18 | [Los retoques de interfaz van en una tarea por sesión, con su rama activa](531-2026-12-18-los-retoques-de-interfaz-van-en-una-tarea-por-sesion-con-su-rama-activa.md) |
 | 530 | 2026-12-18 | [De sf_proxy de hoy se pasa directamente a la isla del equipo](530-2026-12-18-de-sf-proxy-de-hoy-se-pasa-directamente-a-la-isla-del-equipo.md) |
 | 529 | 2026-12-18 | [El componente y su archivo se sacan del árbol de React en desarrollo](529-2026-12-18-el-componente-y-su-archivo-se-sacan-del-arbol-de-react-en-desarrollo.md) |
