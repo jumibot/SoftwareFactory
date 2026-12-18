@@ -2,13 +2,13 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Todos tus proyectos en una ventana; // cada acción, en la sesión de su proyecto.
 subtitulo: El planteamiento de SF desktop, la gestión multiproyecto de la SF fuera de las sesiones.
-version: Versión 1.0 · 18/12/2026
-estado: Propuesta · Tarea 556
+version: Versión 1.1 · 18/12/2026
+estado: Decidido · Tarea 556
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
 menu: secciones
 tipo: Informe de diseño
-pie: Informe de la tarea «Diseñar SF desktop: la aplicación de escritorio que lleva la SF multiproyecto fuera de las sesiones» (556). Parte de las decisiones sobre la isla, el proxy único y las capas de la SF, del informe «La isla dinámica de la SF» y del panel de hoy (hooks del mod y «Cómo funciona el panel»). Espera la decisión del propietario de la Software Factory.
+pie: Informe de la tarea «Diseñar SF desktop: la aplicación de escritorio que lleva la SF multiproyecto fuera de las sesiones» (556). Parte de las decisiones sobre la isla, el proxy único y las capas de la SF, del informe «La isla dinámica de la SF» y del panel de hoy (hooks del mod y «Cómo funciona el panel»). Recoge las respuestas del propietario de la Software Factory.
 ---
 # SF desktop
 
@@ -17,11 +17,13 @@ pie: Informe de la tarea «Diseñar SF desktop: la aplicación de escritorio que
 
 ## La idea | La SF de todos los proyectos, en una ventana | La idea {#idea}
 
-SF desktop es la aplicación de escritorio desde la que **gestionas todos tus proyectos de la SF a la vez**, tengan o no una sesión de Claude Code abierta: sus colas, sus tareas, sus propuestas y sus documentos, con las mismas acciones que el panel. La abres desde la isla, que te da el pulso; en SF desktop decides y actúas.
+SF desktop es la aplicación de escritorio desde la que **gestionas todos tus proyectos de la SF a la vez**, tengan o no una sesión de Claude Code abierta: sus colas, sus tareas, sus propuestas y sus documentos, con las mismas acciones que el panel en los que tienen su sesión abierta. La abres desde la isla, que te da el pulso; en SF desktop decides y actúas.
 
 El problema que resuelve es que hoy **la gestión vive dentro de cada sesión**. Para ver o mover una tarea hay que estar en el terminal de su proyecto, con su sesión abierta. Con varios proyectos, repasarlos todos obliga a ir de sesión en sesión, y un proyecto sin sesión no se ve.
 
 Lo que no cambia: **cada acción se ejecuta en la sesión de su proyecto**, como hoy desde el panel. SF desktop es un frontal: no escribe ninguna cola ni habla con Claude directamente.
+
+El objetivo final es **no usar directamente las sesiones de Claude Code** en los proyectos bajo la SF: se gestionan desde SF desktop, y las sesiones trabajan detrás.
 
 ## Qué hace la primera versión | Lo que verás, una funcionalidad por línea | Primera versión {#funcionalidades}
 
@@ -29,56 +31,18 @@ La primera versión hace **lo de esta lista, y nada más**. Cada funcionalidad e
 
 | Funcionalidad | Qué hace |
 | --- | --- |
-| Los proyectos | Una línea por proyecto de la SF: su nombre, si su sesión está abierta y unas cifras (en curso, listas para probar, lo que te espera) |
+| Los proyectos | Una línea por proyecto de su lista: su nombre, si su sesión está abierta y unas cifras (en curso, listas para probar, lo que te espera); se añaden o quitan a mano |
 | Las tareas de un proyecto | En curso, Pendientes, En observación y Cerradas, con sus pasos, su prueba y su subagente, como en el panel |
 | Las acciones de una tarea | Las del menú de una tarea del panel (Activar rama, Cerrar, A observación, Descartar, «?», Paso +…), con los mismos dos clics en las que cierran o destruyen |
 | Las propuestas | Verlas y pasarlas a tarea |
 | Los documentos | El árbol de documentos de cada proyecto, para abrirlos conectados |
-| Lo pendiente | Las acciones enviadas a un proyecto sin sesión, a la espera, con su estado |
-
-### Lo que se queda fuera
-
-Las órdenes que no son de una tarea siguen solo en el panel: publicar una versión, actualizar el plugin, el modo prueba y el modo rápido de Claude. Son de la sesión o de la instalación, y pueden llegar después.
-
-::: preguntas 1
-
-### 4 · Si la primera versión lleva las órdenes que no son de una tarea {recomendada=A} {: #p4}
-
-El panel tiene, además de las órdenes de cada tarea, botones en su cabecera: publicar una versión del proyecto, actualizar el plugin de la SF, el modo prueba y el modo rápido de Claude. Funcionan hoy, y solo desde la sesión de su proyecto.
-
-Opción A
-:   Fuera de la primera versión: siguen en el panel, y SF desktop se centra en las tareas.
-
-Opción B
-:   Dentro: SF desktop las lleva también, ejecutadas en la sesión de cada proyecto.
-
-Recomendación
-:   **A.** Son pocas, se usan desde la sesión en la que se trabaja y no hacen falta para repasar todos los proyectos.
-
-:::
+| Las órdenes del proyecto | Las de la cabecera del panel: publicar una versión, actualizar el plugin, el modo prueba y TURBO |
 
 ## El panel de cada sesión | Lo que se queda en Claude Code | Panel {#panel}
 
-El panel sigue en cada sesión y **convive con SF desktop**. Lo que hagas en uno se ve en el otro, porque los dos leen la misma cola y las acciones acaban en la misma sesión.
+Con SF desktop, **el panel deja la gestión**: las tareas, las propuestas y los documentos pasan a SF desktop. Se queda con lo que es de la sesión y solo puede estar en ella: la caja sobre el prompt, lo que el mod dice a Claude (las reglas, lo cambiado, los avisos de subagentes), una sola sesión con la SF por proyecto y el control de un proyecto por sesión.
 
-Hay cosas que son de la sesión y no de la gestión, y solo pueden estar en ella: la caja sobre el prompt, lo que el mod dice a Claude (las reglas, lo cambiado, los avisos de subagentes), una sola sesión con la SF por proyecto, el control de un proyecto por sesión y la incorporación de una carpeta nueva.
-
-::: preguntas 1
-
-### 5 · Qué hace el panel cuando exista SF desktop {recomendada=A} {: #p5}
-
-Hoy el panel, dentro de Claude Code, enseña la cola del proyecto y lanza sus acciones. SF desktop hará lo mismo para todos los proyectos a la vez, desde fuera.
-
-Opción A
-:   El panel sigue entero en la primera versión; se revisa qué deja cuando SF desktop haya madurado.
-
-Opción B
-:   El panel deja la gestión (el bloque de tareas, las propuestas y los documentos) y se queda con lo de la sesión: la cabecera, las tareas en curso y la caja.
-
-Recomendación
-:   **A.** Mientras SF desktop madura, el panel es la vía que ya funciona; quitarle cosas antes es arriesgar el trabajo de cada día.
-
-:::
+El panel no muestra ningún proyecto que no esté bajo la SF.
 
 ## La arquitectura | Un frontal, cliente de sf_proxy | Arquitectura {#arquitectura}
 
@@ -90,32 +54,72 @@ SF desktop es **un cliente de escritorio de sf_proxy**, como la isla. La SF qued
 
 Una acción sale de SF desktop, va por sf_proxy a la sesión de su proyecto, y su mod **la ejecuta como si la hubieras pulsado en su panel**: las que son órdenes de la cola, con la cola; las que piden criterio, como encargo a Claude. El resultado vuelve por el mismo camino y SF desktop lo enseña.
 
-SF desktop lee el estado de cada proyecto de su cola, **sin escribirla**; la sesión avisa por sf_proxy cuando cambia, y SF desktop la vuelve a leer.
-
-::: preguntas 1
-
-### 2 · De dónde lee SF desktop el estado de cada proyecto {recomendada=A} {: #p2}
-
-Cada proyecto guarda su cola en su carpeta, y la orden de la cola ya la da en JSON. El panel la lee hoy del disco. SF desktop tiene que verla también con la sesión cerrada.
-
-Opción A
-:   Del disco, con la orden de la cola de cada proyecto, solo para leer; la sesión avisa de los cambios por sf_proxy.
-
-Opción B
-:   Todo por sf_proxy, que la lee por él y se la da, haya sesión o no.
-
-Recomendación
-:   **A.** Funciona sin sesión y sin cargar a sf_proxy con más trabajo; la cola es la fuente y escribirla sigue siendo solo de su sesión.
-
-:::
+SF desktop lee el estado de cada proyecto del disco, con la orden de la cola y **sin escribirla**; la sesión avisa por sf_proxy cuando cambia, y SF desktop la vuelve a leer.
 
 ### Sin sesión abierta {: #sin-sesion}
 
-Un proyecto sin sesión **se ve igual**, porque su cola se lee del disco. Lo que cambia es actuar: no hay quien ejecute la acción.
+Un proyecto sin sesión **solo se mira**: su cola se lee del disco y se consulta, y sus botones se apagan. No se guarda ninguna acción para después.
 
-::: preguntas 1
+### Qué proyectos enseña {: #proyectos}
 
-### 1 · Qué pasa con una acción en un proyecto sin sesión abierta {recomendada=A} {: #p1}
+SF desktop **guarda su lista de proyectos**: entra solo cada proyecto que abre una sesión con la SF, sigue en la lista aunque la sesión se cierre, y se añaden o quitan a mano.
+
+## La tecnología | Python y pywebview, como la isla | Tecnología {#tecnologia}
+
+SF desktop se hace **con la misma tecnología que la isla**: Python con pywebview, una ventana con su interfaz en HTML, con el estilo de los documentos de la SF, que viaja en el plugin como código. Es una ventana normal, no transparente ni siempre encima, así que no pide las comprobaciones de la isla.
+
+Una sola instancia: abrirla otra vez, desde la isla o desde su acceso, trae al frente la que ya está. No arranca con Windows: se abre cuando hace falta. Comparte con la isla el paquete de Python y el camino a sf_proxy.
+
+## Cuándo se construye | Detrás del proxy único | Construcción {#construccion}
+
+SF desktop **se construye en cuanto el proxy único tenga su primera versión**, sin esperar a la isla: sin el proxy no llega a las sesiones, y la isla no le hace falta. La isla añade su botón para lanzarlo cuando exista. Esa primera versión del proxy tiene que cubrir lo que pide SF desktop ([Separar](#separar)).
+
+## Separar | Lo que es de otras tareas | Separar {#separar}
+
+::: tarjetas 2
+
+### Al proxy único {: #a-tarea-555}
+
+Lo que SF desktop necesita del proxy único, para que su primera versión lo cubra: saber qué sesiones hay abiertas y de qué proyecto; llevar una acción a una sesión y traer su resultado; y avisar cuando cambia la cola de un proyecto. Cómo lo hace es de «Diseñar el proxy único de la SF» (555).
+
+### A la interfaz {: #a-interfaz}
+
+Las pantallas, los estados y los textos de SF desktop, a partir de las funcionalidades de este informe, en su propia tarea y su propio documento.
+
+:::
+
+## Tareas | Las que salen de este informe | Tareas {#tareas}
+
+| Tarea | Tipo | Qué hace |
+| --- | --- | --- |
+| Diseñar la interfaz de SF desktop | diseñar | Las pantallas, los estados y los textos, a partir de la lista de funcionalidades, con la skill `sf:diseno_interfaz`. |
+| Que el mod ejecute las acciones que llegan por sf_proxy | implementar | En una rama, tras el proxy único: el mod recibe cada acción de SF desktop, la ejecuta como el panel y devuelve el resultado. |
+| Construir SF desktop | implementar | En una rama, tras el proxy único y la interfaz: la primera versión de este informe. |
+| Que el panel deje la gestión | implementar | En una rama, al construirse SF desktop: el panel se queda con lo de la sesión y no muestra ningún proyecto que no esté bajo la SF. |
+| SF desktop en los documentos de la SF | documentar | Al construirse: en «Cómo funciona la Software Factory», «Cómo funciona el panel» y el arranque. |
+
+## Anexo | Decisiones tomadas | Decidido {#decidido}
+
+| Nº | Decisión | Qué fija aquí |
+| --- | --- | --- |
+| 521 | La isla de la SF se construye con Python y pywebview | La misma tecnología para SF desktop |
+| 526 | La isla es el frontal de la cola y del panel, y convive con el panel | Las acciones se ejecutan en la sesión de cada proyecto, y el panel convive |
+| 538 | La primera versión de la isla es la isla del equipo | Un solo cliente para todas las sesiones, como SF desktop |
+| 539 | La isla se construye cuando el proxy único tenga su primera versión | SF desktop espera también al proxy único |
+| 540 | La isla da el pulso y lanza la SF multiproyecto, una aplicación de escritorio aparte | Crea SF desktop y le pasa el frontal de la cola y del panel |
+| 541 | Las piezas de la SF: Claude Code, sf_proxy, la isla y SF desktop | Las tres capas y que SF desktop habla con las sesiones solo por sf_proxy |
+| 543 | SF desktop solo mira los proyectos sin sesión abierta | [Sin sesión abierta](#sin-sesion) |
+| 544 | SF desktop lee el estado del disco y la sesión le avisa de los cambios | [Cómo se hablan](#hablan) |
+| 545 | SF desktop lleva su propia lista de proyectos | [Qué proyectos enseña](#proyectos) |
+| 546 | SF desktop lleva también las órdenes que no son de una tarea | Las órdenes del proyecto, en la [primera versión](#funcionalidades), y el objetivo de [La idea](#idea) |
+| 547 | Con SF desktop, el panel deja la gestión | [El panel de cada sesión](#panel) |
+| 548 | SF desktop se construye tras el proxy único, sin esperar a la isla | [Cuándo se construye](#construccion) |
+
+No queda **ninguna pregunta abierta**; salen **cinco tareas** y dos separaciones.
+
+::: preguntas 2 plegables
+
+### 1 · Qué pasa con una acción en un proyecto sin sesión abierta {recomendada=A estado=decidida elegida=C} {: #p1}
 
 Las acciones del panel las ejecuta hoy la sesión de su proyecto, y solo ella escribe su cola. SF desktop ve también los proyectos sin sesión. Hay que decidir qué hace un botón de una tarea de un proyecto cuyo Claude Code no está abierto.
 
@@ -131,15 +135,26 @@ Opción C
 Recomendación
 :   **A.** Mantiene que cada acción se ejecute en la sesión de su proyecto y que la cola tenga un solo escritor, y no deja al propietario sin respuesta.
 
-:::
+Decisión
+:   **C**: sin sesión, solo se mira y los botones se apagan (decisión 543).
 
-### Qué proyectos enseña {: #proyectos}
+### 2 · De dónde lee SF desktop el estado de cada proyecto {recomendada=A estado=decidida elegida=A} {: #p2}
 
-SF desktop **guarda su lista de proyectos**: los que ve con una sesión abierta entran solos, y los demás siguen en la lista aunque se cierre su sesión.
+Cada proyecto guarda su cola en su carpeta, y la orden de la cola ya la da en JSON. El panel la lee hoy del disco. SF desktop tiene que verla también con la sesión cerrada.
 
-::: preguntas 1
+Opción A
+:   Del disco, con la orden de la cola de cada proyecto, solo para leer; la sesión avisa de los cambios por sf_proxy.
 
-### 3 · Cómo sabe SF desktop qué proyectos hay {recomendada=A} {: #p3}
+Opción B
+:   Todo por sf_proxy, que la lee por él y se la da, haya sesión o no.
+
+Recomendación
+:   **A.** Funciona sin sesión y sin cargar a sf_proxy con más trabajo; la cola es la fuente y escribirla sigue siendo solo de su sesión.
+
+Decisión
+:   **A**: sin sesión, la cola solo se puede consultar (decisión 544).
+
+### 3 · Cómo sabe SF desktop qué proyectos hay {recomendada=A estado=decidida elegida=A} {: #p3}
 
 Un proyecto de la SF es una carpeta con su configuración de la SF. No hay hoy una lista de todos los proyectos del equipo: cada sesión solo conoce el suyo.
 
@@ -152,21 +167,42 @@ Opción B
 Recomendación
 :   **A.** No recorre el disco y se llena sola con el uso; añadir a mano cubre el proyecto que aún no ha tenido sesión.
 
-:::
+Decisión
+:   **A** (decisión 545).
 
-## La tecnología | Python y pywebview, como la isla | Tecnología {#tecnologia}
+### 4 · Si la primera versión lleva las órdenes que no son de una tarea {recomendada=A estado=decidida elegida=B} {: #p4}
 
-SF desktop se hace **con la misma tecnología que la isla**: Python con pywebview, una ventana con su interfaz en HTML, con el estilo de los documentos de la SF, que viaja en el plugin como código. Es una ventana normal, no transparente ni siempre encima, así que no pide las comprobaciones de la isla.
+El panel tiene, además de las órdenes de cada tarea, botones en su cabecera: publicar una versión del proyecto, actualizar el plugin de la SF, el modo prueba y el modo rápido de Claude. Funcionan hoy, y solo desde la sesión de su proyecto.
 
-Una sola instancia: abrirla otra vez, desde la isla o desde su acceso, trae al frente la que ya está. No arranca con Windows: se abre cuando hace falta. Comparte con la isla el paquete de Python y el camino a sf_proxy.
+Opción A
+:   Fuera de la primera versión: siguen en el panel, y SF desktop se centra en las tareas.
 
-## Cuándo se construye | Detrás del proxy único | Construcción {#construccion}
+Opción B
+:   Dentro: SF desktop las lleva también, ejecutadas en la sesión de cada proyecto.
 
-SF desktop **no se construye hasta la primera versión del proxy único**, igual que la isla: sin él no llega a las sesiones. Esa primera versión tiene que cubrir lo que pide SF desktop ([Separar](#separar)).
+Recomendación
+:   **A.** Son pocas, se usan desde la sesión en la que se trabaja y no hacen falta para repasar todos los proyectos.
 
-::: preguntas 1
+Decisión
+:   **B**: el objetivo final es no usar directamente las sesiones de Claude Code en los proyectos bajo la SF (decisión 546).
 
-### 6 · Si SF desktop espera a la isla {recomendada=A} {: #p6}
+### 5 · Qué hace el panel cuando exista SF desktop {recomendada=A estado=decidida elegida=B} {: #p5}
+
+Hoy el panel, dentro de Claude Code, enseña la cola del proyecto y lanza sus acciones. SF desktop hará lo mismo para todos los proyectos a la vez, desde fuera.
+
+Opción A
+:   El panel sigue entero en la primera versión; se revisa qué deja cuando SF desktop haya madurado.
+
+Opción B
+:   El panel deja la gestión (el bloque de tareas, las propuestas y los documentos) y se queda con lo de la sesión: la cabecera, las tareas en curso y la caja.
+
+Recomendación
+:   **A.** Mientras SF desktop madura, el panel es la vía que ya funciona; quitarle cosas antes es arriesgar el trabajo de cada día.
+
+Decisión
+:   **B**: el panel no muestra ningún proyecto que no esté bajo la SF (decisión 547).
+
+### 6 · Si SF desktop espera a la isla {recomendada=A estado=decidida elegida=A} {: #p6}
 
 La isla y SF desktop esperan los dos a la primera versión del proxy único. La isla lanza SF desktop, pero SF desktop no necesita la isla para funcionar.
 
@@ -179,40 +215,7 @@ Opción B
 Recomendación
 :   **A.** No depende de la isla, y así la gestión de todos los proyectos llega antes.
 
-:::
-
-## Separar | Lo que es de otras tareas | Separar {#separar}
-
-::: tarjetas 2
-
-### Al proxy único {: #a-tarea-555}
-
-Lo que SF desktop necesita del proxy único, para que su primera versión lo cubra: saber qué sesiones hay abiertas y de qué proyecto; llevar una acción a una sesión y traer su resultado; guardar la de un proyecto sin sesión hasta que se abra ([pregunta 1](#p1)); y avisar cuando cambia la cola de un proyecto ([pregunta 2](#p2)). Cómo lo hace es de «Diseñar el proxy único de la SF» (555).
-
-### A la interfaz {: #a-interfaz}
-
-Las pantallas, los estados y los textos de SF desktop, a partir de las funcionalidades de este informe, en su propia tarea y su propio documento.
+Decisión
+:   **A** (decisión 548).
 
 :::
-
-## Tareas | Las que salen de este informe | Tareas {#tareas}
-
-| Tarea | Tipo | Qué hace |
-| --- | --- | --- |
-| Diseñar la interfaz de SF desktop | diseñar | Las pantallas, los estados y los textos, a partir de la lista de funcionalidades, con la skill `sf:diseno_interfaz`. |
-| Que el mod ejecute las acciones que llegan por sf_proxy | implementar | En una rama, tras el proxy único: el mod recibe cada acción de SF desktop, la ejecuta como el panel y devuelve el resultado. |
-| Construir SF desktop | implementar | En una rama, tras el proxy único y la interfaz: la primera versión de este informe. |
-| SF desktop en los documentos de la SF | documentar | Al construirse: en «Cómo funciona la Software Factory», «Cómo funciona el panel» y el arranque. |
-
-## Anexo | Decisiones tomadas | Decidido {#decidido}
-
-| Nº | Decisión | Qué fija aquí |
-| --- | --- | --- |
-| 521 | La isla de la SF se construye con Python y pywebview | La misma tecnología para SF desktop |
-| 526 | La isla es el frontal de la cola y del panel, y convive con el panel | Las acciones se ejecutan en la sesión de cada proyecto, y el panel convive |
-| 538 | La primera versión de la isla es la isla del equipo | Un solo cliente para todas las sesiones, como SF desktop |
-| 539 | La isla se construye cuando el proxy único tenga su primera versión | SF desktop espera también al proxy único |
-| 540 | La isla da el pulso y lanza la SF multiproyecto, una aplicación de escritorio aparte | Crea SF desktop y le pasa el frontal de la cola y del panel |
-| 541 | Las piezas de la SF: Claude Code, sf_proxy, la isla y SF desktop | Las tres capas y que SF desktop habla con las sesiones solo por sf_proxy |
-
-Quedan **seis preguntas abiertas**, cada una junto a lo que pregunta, y salen **cuatro tareas** y dos separaciones.

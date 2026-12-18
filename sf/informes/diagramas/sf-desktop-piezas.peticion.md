@@ -1,7 +1,7 @@
 # Petición del diagrama «Las piezas de SF desktop»
 
 ## Objetivo
-Que el propietario vea, en la arquitectura del informe «SF desktop», las tres capas de la SF (Claude Code, sf_proxy y los dos clientes de escritorio), que SF desktop habla con las sesiones solo a través de sf_proxy, y qué pasa con un proyecto sin sesión abierta.
+Que el propietario vea, en la arquitectura del informe «SF desktop», las tres capas de la SF (Claude Code, sf_proxy y los dos clientes de escritorio), que SF desktop habla con las sesiones solo a través de sf_proxy, y que un proyecto sin sesión abierta solo se mira.
 
 ## Concepto
 La SF tiene tres capas: las sesiones de Claude Code, una por proyecto con el mod de la SF; sf_proxy, el proxy único que las une; y dos clientes de escritorio, la isla, que da el pulso y lanza SF desktop, y SF desktop, que lleva la gestión de todos los proyectos. Una acción de SF desktop va por sf_proxy a la sesión de su proyecto, cuyo mod la ejecuta en la cola. Sin sesión abierta, SF desktop lee la cola del disco y la acción espera en sf_proxy hasta que la sesión se abra.
@@ -11,7 +11,7 @@ La SF tiene tres capas: las sesiones de Claude Code, una por proyecto con el mod
 - La isla lanza SF desktop.
 - SF desktop habla con las sesiones solo a través de sf_proxy.
 - La acción la ejecuta el mod de la sesión, en la cola del proyecto.
-- Sin sesión, SF desktop lee la cola del disco y la acción espera.
+- Sin sesión, SF desktop solo lee la cola del disco.
 
 ## Actores
 Propietario, isla, SF desktop, sf_proxy, sesiones de Claude Code.
