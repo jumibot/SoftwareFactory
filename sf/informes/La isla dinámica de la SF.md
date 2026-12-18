@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Una píldora arriba en el centro de la pantalla; // por ella hablas con Claude desde lo que genera la SF y sigues cada cambio.
 subtitulo: La primera versión de la isla de escritorio de la SF.
-version: Versión 2.6 · 18/12/2026
+version: Versión 2.7 · 18/12/2026
 estado: Propuesta · Tarea 551
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
@@ -17,7 +17,7 @@ pie: Informe de la tarea «Diseñar la isla dinámica de la SF» (551). Parte de
 
 ## La idea | El pulso de tus proyectos, a un vistazo | La idea {#idea}
 
-**La isla da una visión general del avance del trabajo y de que todo funciona bien, y lanza otras herramientas** (decisión 578): monitoriza, y no es un sitio donde se trabaja. Es una píldora siempre encima, arriba en el centro de la pantalla, que enseña tres cosas: **el avance** (lo que hace cada sesión, sus tareas y subagentes, lo que te espera), **que todo funciona** (las sesiones que responden, sf_proxy, los subagentes y los errores) y **lo que lanza**: SF desktop, donde se gestiona, y una sesión de Claude Code en un proyecto. No lleva canal para comentar o contestar (577), ni bandeja (575), ni atajo de teclado (576).
+**La isla da una visión general del avance del trabajo y de que todo funciona bien, y lanza otras herramientas** (decisión 578): monitoriza, y no es un sitio donde se trabaja. Es una píldora siempre encima, arriba en el centro de la pantalla, que enseña tres cosas: **el avance** (lo que hace cada sesión, sus tareas y subagentes, lo que te espera), **que todo funciona** (las sesiones que responden, sf_proxy, los subagentes y los errores, con un semáforo por elemento: 581) y **lo que lanza**: SF desktop, donde se gestiona, y una sesión de Claude Code en un proyecto. No lleva canal para comentar o contestar (577), ni bandeja (575), ni atajo de teclado (576).
 
 **Lo que añade a lo de hoy.** Hoy, para saber qué sesión te espera o si algo ha dejado de funcionar, hay que mirar el terminal de cada proyecto. Con la isla, **el estado de todas está en un solo sitio**, y desde él llegas a SF desktop o abres una sesión en el proyecto que no la tiene.
 
@@ -105,8 +105,9 @@ No es lo que la isla hace, sino cómo se comporta. El detalle es de la interfaz,
 | --- | --- |
 | [El monitor de los proyectos activos](#vista-rapida) | Lo que la isla enseña por defecto: el pulso y una línea por proyecto con Claude en marcha, con su turno y su estado resumido |
 | [Activar un proyecto](#activar) | En un proyecto sin sesión, abrir una sesión de Claude Code en su carpeta (574); con sesión, ya está activo (579) |
-| [El pulso](#pulso) | Unas pocas cifras de un vistazo: tareas en curso, subagentes trabajando, lo que te espera, los fallos (a decidir en la interfaz, 553) y el uso de la suscripción en 5 horas y en 7 días |
+| [El pulso](#pulso) | Unas pocas cifras de un vistazo: tareas en curso, subagentes trabajando, lo que te espera y el uso de la suscripción en 5 horas y en 7 días |
 | [Lanzar SF desktop](#arquitectura) | Abrir con un clic SF desktop, donde se gestionan los proyectos fuera de las sesiones |
+| [Los semáforos](#semaforos) | Un indicador verde, ámbar o rojo, con forma y palabra, en cada elemento que se monitoriza: cada proyecto con sus subagentes y sf_proxy |
 | [El foco](#foco) | En la línea de cada proyecto, la tarea en la que está el propietario, con su número y título corto, o nada si no hay |
 
 > **La interfaz**
@@ -147,6 +148,10 @@ Lo que la isla enseña por defecto: el pulso y una línea por proyecto con Claud
 
 Unas pocas cifras, sin listas: tareas en curso, subagentes trabajando, cosas que te esperan (preguntas, sesiones esperándote, listas para probar) ; y el uso de la suscripción en 5 horas y en 7 días.
 
+### Los semáforos {: #semaforos}
+
+Cada elemento cuyo pulso monitoriza la isla lleva su semáforo (decisión 581), sin cifra «Fallos»: la sesión de cada proyecto (responde, te espera, no responde), sus subagentes (en orden, terminados sin recoger, con error) y sf_proxy (responde, reconectando, sin respuesta). Los tres estados llevan forma y palabra, además del color. Su detalle, en «La interfaz de la isla dinámica de la SF». **Pendiente de construcción**: una señal periódica del mod para saber si su sesión responde, el error de un subagente, la medida de «reconectando» de sf_proxy y que sf_proxy sepa qué clientes de escritorio tiene conectados.
+
 ### El foco {: #foco}
 
 La tarea en la que está el propietario en cada sesión: su número y un título corto («551 · Isla dinámica»), o nada. Lo guarda la cola (`cola.py foco`) y el mod ya lo lee. Si se quita, o se cierra su tarea, la isla deja de enseñarlo.
@@ -166,6 +171,7 @@ Un proyecto con sesión abierta ya está activo (579). «Activar» solo se ofrec
 | Subagentes trabajando o terminados sin recoger | La lista de subagentes del motor, que ya usa el mod | Al lanzar o volver un subagente |
 | Foco | La cola (`cola.py foco`), que lee el mod | Al cambiar o quitarse |
 | Uso de la suscripción | La línea de estado de Claude Code | En cada refresco de la línea de estado |
+| Si la sesión responde, y el error de un subagente | El mod, por sf_proxy (pendiente de construcción) | Con una señal periódica y al acabar un subagente |
 
 ### La suscripción {: #suscripcion}
 
@@ -350,6 +356,7 @@ Se aplican al construirse la isla, no antes: hasta entonces describen algo que n
 | 577 | La isla no lleva el canal de comentarios | Sin contestar ni comentar desde la isla |
 | 578 | La isla monitoriza el trabajo y lanza otras herramientas | La definición de la isla: avance, buen funcionamiento y lanzar |
 | 579 | Un proyecto con sesión abierta ya está activo | «Activar» solo en los proyectos sin sesión |
+| 581 | La isla enseña el funcionamiento con semáforos por elemento | Sin cifra «Fallos»; un semáforo por elemento monitorizado |
 
 #### La tecnología, comparada
 

@@ -52,7 +52,7 @@ flechas:
 fichas:
   doc: Un informe o una página de decisión, como hoy.
   app: El frontal en marcha, servido por sf_proxy.
-  isl: La píldora arriba en el centro y su monitor: el pulso de los proyectos. Arranca con Windows.
+  isl: La píldora arriba en el centro y su monitor: el pulso y un semáforo por elemento monitorizado. Arranca con Windows.
   desk: SF desktop: la gestión fuera de las sesiones. La isla la lanza. Se diseña aparte.
   proxy: Lo usan las páginas y los clientes para hablar con las sesiones; se diseña aparte.
   mod: Cada sesión se conecta a sf_proxy por su mod y se desconecta al cerrarse.
