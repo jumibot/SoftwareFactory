@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Un solo sf_proxy para todo el equipo, // en un solo puerto.
 subtitulo: Cómo será el sf_proxy del futuro: un proceso para todas las sesiones y proyectos, que sirve los documentos, reenvía las aplicaciones y atiende a la isla y a SF desktop.
-version: Versión 1.2 · 18/12/2026
+version: Versión 1.3 · 18/12/2026
 estado: Decidido · Tarea 555
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
@@ -47,6 +47,7 @@ Ni la isla ni SF desktop se construyen hasta que exista la **versión 1** de est
 
 - Hablar directamente con un subagente de retoques (tarea 554).
 - Abrir el proxy a otros equipos de la LAN: `*.localhost` solo funciona en el propio equipo y pediría otros nombres.
+- Protecciones y mejores medidas de seguridad al abrirlo a otros equipos: quién puede conectarse, cifrado y límites. La versión 1 no lleva ninguna, porque es solo para desarrollo en el propio equipo.
 
 :::
 
