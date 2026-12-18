@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 587 | 2026-12-18 | [Prohibido crear un subagente sin especificar el modelo](587-2026-12-18-prohibido-crear-un-subagente-sin-especificar-el-modelo.md) |
 | 586 | 2026-12-18 | [El piloto de los retoques en caliente empieza con Vite en Windows](586-2026-12-18-el-piloto-de-los-retoques-en-caliente-empieza-con-vite-en-windows.md) |
 | 585 | 2026-12-18 | [El proxy de aplicaciones es solo para anotar](585-2026-12-18-el-proxy-de-aplicaciones-es-solo-para-anotar.md) |
 | 584 | 2026-12-18 | [La validación de los diagramas se queda en Python, como paso previo](584-2026-12-18-la-validacion-de-los-diagramas-se-queda-en-python-como-paso-previo.md) |
