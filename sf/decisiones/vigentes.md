@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 596 | 2026-12-19 | [Al crear un subagente, el chat muestra siempre su modelo](596-2026-12-19-al-crear-un-subagente-el-chat-muestra-siempre-su-modelo.md) |
 | 595 | 2026-12-19 | [Los diagramas pillan la idea al vuelo: Claude saca el objetivo del contexto del proyecto y de la tarea](595-2026-12-19-los-diagramas-pillan-la-idea-al-vuelo-claude-saca-el-objetivo-del-contexto-del-proyecto-y-de-la-tarea.md) |
 | 594 | 2026-12-19 | [Los objetivos de un diagrama se definen con detalle antes de dibujarlo, y de ellos sale lo que se destaca](594-2026-12-19-los-objetivos-de-un-diagrama-se-definen-con-detalle-antes-de-dibujarlo-y-de-ellos-sale-lo-que-se-destaca.md) |
 | 593 | 2026-12-19 | [Lo que se pide comentando un documento es específico de ese documento](593-2026-12-19-lo-que-se-pide-comentando-un-documento-es-especifico-de-ese-documento.md) |
