@@ -427,6 +427,8 @@ Un documento generado se abre con la herramienta del mod `mcp__sf__abrir_pagina`
 
 ## Comprobación
 
+**Orden según el origen** (506): en un cambio pedido desde la página de un documento abierto, se regenera el HTML y se lleva a `develop` primero, para que el propietario lo vea, y esta comprobación va después; si pide un arreglo, llega en otra puesta al día. En un documento nuevo o una vuelta grande, se comprueba antes de enseñarlo.
+
 Antes de entregar, con Playwright y el navegador instalado (sin el Chromium de Playwright, usa el Chrome o el Edge del equipo). **Primero, la orden de comprobar del plugin**, una sola llamada al acabar cada vuelta, con plazo de 10 minutos, que tiene que salir sin errores:
 
 ```bash

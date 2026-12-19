@@ -102,6 +102,8 @@ Cada respuesta del propietario, o cada avance del análisis que cambie el inform
 
 ## Comprobación
 
+En un cambio pedido desde la página del informe, la comprobación va después de regenerar y llevar a `develop` (506): el propietario lo ve antes y el arreglo, si hace falta, llega en otra vuelta. En la primera versión o una vuelta grande, antes de enseñarlo.
+
 La de `crear_documentos` («Comprobación») y, además:
 
 - cada pregunta abierta tiene al menos dos opciones y una recomendada; ninguna decidida sin `elegida` ni separada sin `destino`;

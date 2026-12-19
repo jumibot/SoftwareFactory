@@ -116,6 +116,8 @@ El porqué, los datos y la decisión de cada regla de la skill, en el orden de s
 
 - **Sin menú para lo que ya está en el panel** («Sin menú para lo que el propietario ya tiene en el panel», 367; tarea «Que Claude siga el foco del propietario y no le interrumpa», 372): el menú en la línea del prompt corta lo que escribe, y el panel ya tiene el botón. «¿Cómo va la N?» sigue siendo menú (327).
 
+- **Un cambio pedido desde un documento se ve primero y se comprueba después** («Un cambio pedido desde una página se regenera en cuanto está en el documento, y se comprueba después», 506; 393, 504, 505; «Lo que se pide comentando un documento es específico de ese documento», 593): el propietario comenta con la página delante y quiere ver el cambio tan rápido como en una aplicación; comprobar todo antes de enseñarlo lo retrasaba, y un cambio metido en otra tarea larga esperaba a que acabara. El arreglo que pida la comprobación llega en otra puesta al día.
+
 ## Escribir
 
 - **FOCUS al empezar cada respuesta** («La línea del foco abre cada respuesta y lo de otras tareas va al final», 380): el propietario escribía en la vista de un subagente sin darse cuenta; que el principal le dijera en qué tarea estaba le devolvió el foco. La propuso Claude y el propietario la hizo regla, con este formato. Las letras de fondo negro, sin dos puntos, se ven en la terminal como etiqueta y no forman banderas. Sin foco se omite: una línea que no dice nada es ruido. Tampoco va en la respuesta a una pregunta sin tarea, que no es del foco (357).
