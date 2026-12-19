@@ -340,6 +340,75 @@ Lo que hace el subagente, en su rama `sub-NN`, lo trae Claude a la rama de la ta
 
 **Lo que es de la SF.** En un proyecto solo se anotan propuestas de ese proyecto («Un proyecto solo anota propuestas suyas»). Si algo de la SF falla, sobra o falta, Claude lo dice en una línea y no lo anota en el proyecto: la mejora se lleva a la SF aparte, como se cuenta en [Cómo se desarrolla la Software Factory](como-se-desarrolla-la-software-factory.html).
 
+## Retocar una aplicación web en marcha
+
+Con la aplicación funcionando en tu equipo, la abres desde Claude, señalas lo que quieres cambiar, escribes qué, y Claude lo cambia en el código: la pantalla se pone al día sola. Sirve para una aplicación web con **Vite**, su servidor de desarrollo, y React. Lo de esta sección lo hace `sf_proxy` con el kit de comentarios (el mismo servidor local de los documentos) y la orquestación.
+
+::: tarjetas 2 plegables
+#### Abrirla y comentar {color=turquesa icono=lupa}
+
+Con Vite en marcha, pídele a Claude que abra la aplicación por su dirección (`http://localhost:5173`, por ejemplo). Claude la abre por una dirección de `sf_proxy`, `http://127.0.0.1:<puerto>/`, que es la tuya con el kit puesto; la dirección de siempre sigue funcionando, sin él. Entras con tu usuario como siempre. Solo hay una aplicación abierta por sesión: abrir otra deja sin valor la anterior.
+
+Abajo a la derecha sale el botón **Comentar**. Para señalar, pulsa «Señalar» o haz **Ctrl+Mayús+clic** (Cmd en Mac) sobre un elemento: se resalta el que tienes debajo; **Alt+↑** sube al contenedor, **Alt+↓** vuelve y **Esc** cancela. Escribe el comentario y «Enviar» (o Ctrl+Intro).
+
+#### Qué pasa después {color=turquesa icono=dialogo}
+
+El comentario llega al chat como un mensaje tuyo: «Desde la aplicación «proyecto» (`http://localhost:5173`)», con la pantalla, el elemento, su texto y, en React, el componente y el archivo con su línea. En la lista del kit, cada comentario pasa de **Enviado** a **En curso** y a **Resuelto**, con la respuesta de Claude.
+
+El cambio lo aplica **siempre un subagente**, por pequeño que sea; el principal solo lleva la tarea. Cuando acaba, Vite cambia el componente **sin recargar la página ni perder la sesión**. A veces recarga entera (si cambia un archivo que no es un componente): se pierde el estado de la pantalla, no la ruta ni la sesión, y los comentarios y lo que escribías siguen en el navegador.
+
+#### Mover y cambiar de tamaño {color=turquesa icono=documento}
+
+El panel se mueve arrastrando su cabecera y cambia de tamaño con su esquina; el botón Comentar también se arrastra. Los dos recuerdan su sitio. Con el teclado: flechas cambian el tamaño, Mayús+flechas lo mueven e Inicio lo devuelve a su sitio (también un doble clic en la cabecera).
+
+Un comentario de la lista, al pulsarlo, te lleva a su elemento. Si era de **otra pantalla**, el kit avisa («Ese comentario es de otra pantalla…») y no salta: ábrela y vuelve a pulsarlo. Si ya no encuentra el elemento, lo dice.
+
+#### Todos los retoques, en una tarea {color=turquesa icono=rama}
+
+Los retoques se acumulan en **una sola tarea**: cada comentario es un paso suyo, con su referencia (c3). Claude no la cierra ni la parte: la cierras tú cuando quieras, y el siguiente retoque crea otra. Pasa igual con los cambios que pides comentando un documento abierto.
+
+La pantalla sale de la carpeta donde se arrancó Vite: si corre en el worktree donde trabaja el subagente, cada retoque se ve al guardar, sin commit; solo si corre en otra carpeta (la del proyecto) hace falta que el trabajo llegue a ella.
+:::
+
+### De dónde sale cada cosa
+
+::: tarjetas 2
+#### La pantalla {color=naranja icono=carpeta}
+
+La sirve Vite en tu equipo, desde la carpeta donde lo arrancaste (la de la tarea), y cambia al momento.
+
+#### La API y los datos {color=naranja icono=codigo}
+
+Salen de donde apunte la configuración de Vite (su `server.proxy`), por ejemplo una instalación de prueba. Lo que guardas desde la aplicación va a los datos de esa API, no a los de tu producción.
+:::
+
+**Si el retoque toca también la API**, la rama de la tarea se publica en la instalación de prueba antes de probarlo: Vite solo sirve la pantalla.
+
+### Preparar Vite
+
+- **Las llamadas a la API pasan por Vite.** La aplicación llama a `/api` en su propio origen y Vite las reenvía con `server.proxy`:
+
+```js
+// vite.config.js
+export default {
+  server: {
+    proxy: { '/api': { target: 'https://prueba.example.com', changeOrigin: true } },
+  },
+}
+```
+
+- **Se registra con `localhost`, no con `127.0.0.1`**: es el nombre con el que Vite escucha por defecto y el que espera su configuración. Vale `localhost`, `127.0.0.1` o `::1`, http o https (un certificado propio se acepta sin verificarlo); nada de otra máquina.
+- **Las cookies con `Domain=localhost` se pierden**: tú entras por `127.0.0.1` y el navegador las rechaza. Sin `Domain`, valen.
+- **La API recibe el `Origin` de `sf_proxy`** (`http://127.0.0.1:<puerto>`), no el de Vite. Si comprueba orígenes (CORS, CSRF), tiene que admitirlo.
+- **La aplicación comparte `localStorage` con los documentos** que sirve `sf_proxy`: mismo origen. No pises sus claves.
+
+### El detalle técnico
+
+- Con una aplicación registrada, `sf_proxy` le reenvía todo, salvo lo suyo: `/p/`, `/sf/`, `/_mod/`, `/__sf/` y `/api/` con la cabecera `X-SF-Token`. A su HTML le añade `<script src="/__sf/kit.js">`; el websocket de Vite pasa por un túnel.
+- Es para anotar, no para usar la aplicación entera: los envíos de más de 64 KB y los eventos en directo (SSE) no pasan; para eso, su dirección de siempre.
+- `abrir_pagina` abre la aplicación con `url` en vez de `ruta`, y contesta con el nombre y la dirección. Su `aviso` (con `para` = comentario, `ref` y `estado`) sale junto al comentario.
+- El kit va en un shadow DOM, para no chocar con los estilos de la aplicación, y recoge del elemento varias pistas: pantalla, papel, atributos estables, selector, texto cercano y, en React en desarrollo, la cadena de componentes y su archivo.
+
 ## Documentos del proyecto
 
 Todos los documentos de un proyecto bajo la SF salen de un **generador único** y determinista, con el **estilo del proyecto** («Un solo generador determinista con el estilo del proyecto»). Cada tipo de documento pone solo lo suyo en su skill: un `perfil.json` con los recursos que usa y un envoltorio de pocas líneas. También el índice de las decisiones sale de él.
@@ -401,6 +470,7 @@ Al acabar, un subagente que solo ve el dibujo en texto lo explica en dos frases:
 <dt>¿Cómo se hace un documento?</dt><dd>La skill <code>sf:crear_documentos</code> y la de su tipo; su aspecto, en <code>docs/identidad/estilo.json</code>, con <code>sf:fijar_estilo</code></dd>
 <dt>¿Cómo se comprueba un cambio?</dt><dd>La orden <code>tools/comprobar.py</code> del plugin, en «Respaldar y comprobar»</dd>
 <dt>¿Cómo se contesta un informe?</dt><dd>Desde su página, abierta por <code>sf_proxy</code>, en «Abrir, contestar y comentar»</dd>
+<dt>¿Cómo se retoca una aplicación web en marcha?</dt><dd>«Retocar una aplicación web en marcha», en este documento, y el informe «Comentar una aplicación web en marcha»</dd>
 <dt>¿Cómo se dibuja un diagrama?</dt><dd>La skill <code>sf:diagramas</code>; nunca ASCII ni mermaid</dd>
 <dt>¿Cómo se desarrolla la propia SF?</dt><dd><a href="como-se-desarrolla-la-software-factory.html">Cómo se desarrolla la Software Factory</a></dd>
 </dl>
