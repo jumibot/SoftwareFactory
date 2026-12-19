@@ -1460,6 +1460,20 @@ flechas:
         self.assertEqual(L.cajas['a'].y, L.cajas['b'].y)
         self.assertEqual(''.join(L.nodos_svg).count('class="d-nn"'), 3)
 
+    def test_el_hueco_entre_filas_de_arquitectura_crece_con_la_etiqueta_de_una_flecha_vertical(self):
+        """Decisión 470 (tarea 526): entre filas, el hueco crece lo justo donde lo pide una etiqueta."""
+        base = 'tipo: arquitectura\nnodos:\n  a: Origen | uno\n  b: Servicio | dos\n  c: Almacén | tres\nzonas:\n  z1: A | a\n  z2: B | b\n  z3: C | c\nflechas:\n'
+        def huecos(flechas):
+            m = gd.modelo(gd.leer(base + flechas))
+            m['id'] = 'p'
+            L = mo.dibujar(m, 'v')
+            f = sorted(L.cajas.values(), key=lambda c: c.y)
+            return [b.y - a.b for a, b in zip(f, f[1:])]
+        sin = huecos('  a > b\n  b > c\n')
+        con = huecos('  a > b: PUBLICAR LA VERSIÓN COMPLETA\n  b > c: ESCRIBE LOS PEDIDOS NUEVOS\n')
+        self.assertEqual(len(sin), 2)
+        self.assertTrue(all(c > s for c, s in zip(con, sin)), (sin, con))
+
     def test_sin_tema_toma_el_del_documento(self):
         with tempfile.TemporaryDirectory() as d:
             frag = Path(d) / 'f.html'
