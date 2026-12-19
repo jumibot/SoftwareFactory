@@ -130,14 +130,30 @@ def perfil_de(md: Path) -> tuple[Path | None, str]:
     return None, "ni su HTML anterior ni la cabecera (tipo:) dicen de qué tipo es"
 
 
+def motivo(salida: str, codigo: int) -> str:
+    """El motivo de un fallo del generador, en una línea. Con traza (excepción), su última línea; si no, el mensaje
+    de sys.exit: la primera línea que no sea un aviso («Aviso: …» y lo que lo continúa, con sangría)."""
+    lineas = [x.rstrip() for x in salida.strip().splitlines() if x.strip()]
+    if any(x.startswith("Traceback (most recent call last)") for x in lineas):
+        return lineas[-1]
+    aviso = False
+    for x in lineas:
+        if x.startswith("Aviso:"):
+            aviso = True
+        elif aviso and x[0].isspace():
+            continue
+        else:
+            return x.strip()
+    return f"el generador sale con {codigo}"
+
+
 def generar(md: Path, perfil: Path) -> str | None:
     """Genera el HTML de `md` con el perfil de su tipo. Devuelve por qué no ha salido, o None."""
     r = subprocess.run([sys.executable, "-I", "-X", "utf8", str(GENERADOR), str(md), "--perfil", str(perfil)],
                        capture_output=True, text=True, encoding="utf-8")
     if not r.returncode:
         return None
-    salida = (r.stderr or r.stdout).strip()
-    return salida.splitlines()[-1] if salida else f"el generador sale con {r.returncode}"
+    return motivo(r.stderr or r.stdout, r.returncode)
 
 
 def regenerar(rutas: list[Path]) -> int:

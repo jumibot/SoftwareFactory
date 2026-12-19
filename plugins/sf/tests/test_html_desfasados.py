@@ -9,6 +9,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'skills' / 'crear_documentos' / 'scripts'))
+from html_desfasados import motivo  # noqa: E402
+
 GENERADOR = Path(__file__).resolve().parents[1] / 'skills' / 'crear_documentos' / 'scripts' / 'documento_a_html.py'
 CABECERA = '---\ndestino: proyecto\nherramientas: ninguna\n---\n# Doc\n\n'
 
@@ -141,6 +144,34 @@ class Comprobar(unittest.TestCase):
         antes = sorted((p.name, p.read_bytes()) for p in self.raiz.iterdir())
         self.correr()
         self.assertEqual(antes, sorted((p.name, p.read_bytes()) for p in self.raiz.iterdir()))
+
+
+class Motivo(unittest.TestCase):
+    """El motivo de un fallo del generador es el mensaje, no la última línea de su salida (585)."""
+
+    def test_sys_exit_con_mensaje_largo(self):
+        self.assertEqual(motivo('Falta elegir destino del documento.\nCatálogo:\n  a\n  b\n', 1),
+                         'Falta elegir destino del documento.')
+
+    def test_avisos_previos_no_son_el_motivo(self):
+        salida = 'Aviso: contraste insuficiente:\n  detalle uno\n  detalle dos\nAviso: otro.\nNo encuentro el logo: x\n  más\n'
+        self.assertEqual(motivo(salida, 1), 'No encuentro el logo: x')
+
+    def test_excepcion_con_traza(self):
+        salida = 'Aviso: algo\nTraceback (most recent call last):\n  File "x.py", line 1\nValueError: roto\n'
+        self.assertEqual(motivo(salida, 1), 'ValueError: roto')
+
+    def test_sin_salida(self):
+        self.assertEqual(motivo('', 3), 'el generador sale con 3')
+
+    def test_generador_real_sin_destino(self):
+        with tempfile.TemporaryDirectory() as d:
+            md = Path(d) / 'a.md'
+            md.write_text('---\nherramientas: ninguna\n---\n# Doc\n\nUno.\n', encoding='utf-8')
+            r = subprocess.run([sys.executable, '-I', '-X', 'utf8', str(GENERADOR), str(md)],
+                               capture_output=True, text=True, encoding='utf-8')
+            self.assertNotEqual(r.returncode, 0)
+            self.assertTrue(motivo(r.stderr or r.stdout, r.returncode).startswith('Falta elegir destino del documento.'))
 
 
 if __name__ == '__main__':
