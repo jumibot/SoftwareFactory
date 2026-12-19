@@ -18,7 +18,7 @@
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
   const APP = !!SF.aplicacion;   // una aplicación en marcha, no un documento
-  const VERSION = '1.9.0', REINTENTO = 5000, CADA_NOTA = 10000, MAX = 4000;
+  const VERSION = '1.10.0', REINTENTO = 5000, CADA_NOTA = 10000, MAX = 4000;
   const limpio = s => String(s || '').replace(/\s+/g, ' ').trim();
   const corto = (s, n) => { s = limpio(s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
   let meta = {};
@@ -73,7 +73,7 @@
   document.addEventListener('sf-comentarios', ev => ponerAlDia(ev.detail));
   ponerAlDia(SF.comentarios);
   // Por qué sigue en curso, en su tarjeta: que nunca se quede así sin explicación.
-  // Sin cuenta atrás: cuándo lo dijo Claude y cuánto calculaba; si se pasa, se dice y ya. La tarea 535 añadirá aquí el paso.
+  // Sin cuenta atrás: cuándo lo dijo Claude y cuánto calculaba; si se pasa, se dice y ya.
   function hace(t) {
     const m = Math.max(0, Math.floor((Date.now() - t) / 60000));
     return m < 1 ? 'hace un momento' : m < 60 ? 'hace ' + m + ' min' : m < 1440 ? 'hace ' + Math.floor(m / 60) + ' h' : 'hace más de un día';
@@ -84,6 +84,12 @@
     const [a, b] = c.estimacion, rango = a === b ? (a === 1 ? '1 min' : 'unos ' + a + ' min') : 'de ' + a + ' a ' + b + ' min';
     return Math.floor((Date.now() - c.desde) / 60000) > b ? 'Tarda más de lo previsto: Claude calculó ' + rango + ', ' + hace(c.desde) + '. Sigue en curso.'
       : 'Claude calcula ' + rango + ' (lo dijo ' + hace(c.desde) + ').';
+  }
+  // En qué anda el subagente que lo atiende (tarea 535): lo deduce el mod y sf_proxy da solo la clave.
+  const PASOS = { leyendo: 'leyendo lo que necesita', cambiando: 'haciendo el cambio', regenerando: 'regenerando la página', comprobando: 'comprobando el resultado' };
+  function paso(c) {
+    const p = (suyo(c) || {}).paso;
+    return typeof p === 'string' && Object.prototype.hasOwnProperty.call(PASOS, p) ? 'Ahora está ' + PASOS[p] + '.' : '';
   }
   const SIN_SABER = 'Sin conexión con la sesión de Claude: no se sabe cómo va.';
   function anotado(c) {
@@ -99,7 +105,7 @@
     if (c.perdida) return 'Es de una sesión anterior de Claude, que ya no lo sigue: si el cambio no está, vuelve a comentarlo.';
     if (c.cita) return 'El cambio ya está en el documento: se resuelve cuando esta página enseñe la versión nueva.';
     if (sinConexion) return SIN_SABER;
-    return [reloj(c), c.otra ? 'La página se ha puesto al día, pero Claude no ha dicho (todavía) que sea por este comentario.' : ''].filter(Boolean).join(' ');
+    return [paso(c), reloj(c), c.otra ? 'La página se ha puesto al día, pero Claude no ha dicho (todavía) que sea por este comentario.' : ''].filter(Boolean).join(' ');
   }
   const enQueVa = c => pendientes.includes(c) ? 'Sin enviar' : c.estado === 'en-curso' ? 'En curso' : c.respuesta ? 'Resuelto' : 'Anotado';
   const CLASES = { 'Sin enviar': 'sin-enviar', Anotado: 'enviado', 'En curso': 'en-curso', Resuelto: 'resuelto' };
@@ -129,6 +135,8 @@
     const abiertos = enviados.filter(c => suyo(c) && (!c.respuesta || c.estado === 'en-curso'));
     return { abiertos: abiertos.length, enCurso: abiertos.some(c => c.estado === 'en-curso'), citados: abiertos.filter(c => c.estado === 'en-curso' && c.cita).map(c => corto(c.texto, 60)) };
   }
+  // Si Claude sigue con alguno: en curso en esta sesión y sin versión que le responda. La cabecera no dice entonces que ha terminado.
+  const sigue = () => enviados.some(c => c.estado === 'en-curso' && !c.cita && !c.perdida);
   let numero = SF.ultimo || 0, abierta = null, enviando = false, temporizador = null;
 
   // ── Dónde se ha comentado ──
@@ -238,7 +246,7 @@
     try {
       r = await fetch(SF.api + 'comentarios', { method: 'POST', cache: 'no-store',
         headers: { 'Content-Type': 'application/json', 'X-SF-Token': SF.token, 'X-SF-N': String(numero + 1) },
-        body: JSON.stringify({ texto: mensaje(c), documento: titulo, ruta: RUTA, sitio: c.sitio, comentario: c.texto, ref: c.ref }) });
+        body: JSON.stringify({ texto: mensaje(c), documento: titulo, ruta: RUTA, sitio: c.sitio, comentario: c.texto, ref: c.ref, tarea: meta.tarea || undefined }) });
       try { datos = await r.json(); } catch (_) {}
     } catch (_) { return 'sin-conexion'; }
     if (r.status === 202) { numero = datos.n || numero + 1; c.id = datos.id; if (c.ref) nuevos.add(c.ref); try { sessionStorage.setItem('sf-comentario-enviado:' + RUTA, String(Date.now())); } catch (_) {} if (window.sfTrabajo) window.sfTrabajo.empezar('comentarios'); return 'ok'; }
@@ -527,5 +535,5 @@
 
   pintarPendientes();
   if (pendientes.length) temporizador = setTimeout(vaciar, 1500);
-  window.comentariosDocumento = { VERSION, abrir, enviar: vaciar, mensaje, espera, get pendientes() { return pendientes; } };
+  window.comentariosDocumento = { VERSION, abrir, enviar: vaciar, mensaje, espera, sigue, get pendientes() { return pendientes; } };
 })();

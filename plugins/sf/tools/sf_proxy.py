@@ -49,6 +49,8 @@ Rutas:
                                todas), que la página enseña al consultar su estado (decisión 419). → {"paginas": cuántas
                                lo reciben, "sinCitar": las referencias que siguen en curso sin citar, tras un aviso que cita}.
                                409 si va a un comentario sin «ref» y no se sabe a cuál.
+  POST /_mod/paso       (mod)  {"pagina": su nombre, "ref", "paso": uno de PASOS o null, que lo quita}: en qué anda el subagente que
+                               atiende ese comentario (tarea 535). → {"puesto"}: false si no está en curso o ya lo cita una versión.
   POST /_mod/parar      (mod)  para el servidor.
   GET  /p/<token>/<ruta>       la página registrada, con window.SF dentro (el archivo no cambia) y, si es un
                                documento antiguo sin comentarios, con lo que le falta del kit (con_kit), y los recursos
@@ -96,7 +98,8 @@ comentario; «estado», uno de ESTADOS_COMENTARIO; «t», cuándo cambió por ú
 entre un sf_proxy y el siguiente: la página solo hace caso de lo más nuevo que lo suyo); «id», el de su petición; «enviado»,
 cuándo llegó; «respuesta», el último aviso de Claude; mientras está anotado, «acuse», dónde ha quedado su petición; y en curso,
 «estimacion», los minutos que calcula Claude ([desde, hasta]), si los ha dicho, y «desde», cuándo lo tomó o cuándo dio esa
-estimación (tarea 528: la tarjeta cuenta desde ahí). Lo anota el envío (POST /api/comentarios con «ref»); un aviso a ese
+estimación (tarea 528: la tarjeta cuenta desde ahí), y «paso», en qué anda el subagente que lo atiende (PASOS, tarea 535), que no va
+en la instantánea: otro sf_proxy no sabe si sigue en ello. Lo anota el envío (POST /api/comentarios con «ref»); un aviso a ese
 comentario lo pone en curso o resuelto (sin estado, resuelto, salvo que ya esté en curso).
 
 A qué comentario responde cada versión (tarea 529): lo dice el aviso que Claude manda al regenerar, con «ref» y sin
@@ -156,7 +159,8 @@ MAX_REF = 40
 ESTIMACION = re.compile(r'(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?(?:\s*min\.?)?')  # los minutos de un aviso en-curso: «2» o «5-10»
 MAX_ESTIMACION = 600
 ESTADOS_COMENTARIO = ('anotado', 'en-curso', 'resuelto')
-SIN_CURSO = {'cita': None, 'otra': None, 'desde': None, 'estimacion': None}  # lo que se quita de un comentario al resolverse
+PASOS = ('leyendo', 'cambiando', 'regenerando', 'comprobando')  # una clave, nunca lo que hace; la frase la pone el kit
+SIN_CURSO = {'cita': None, 'otra': None, 'desde': None, 'estimacion': None, 'paso': None}  # lo que se quita de un comentario al resolverse
 MAX_COMENTARIOS = 50  # los últimos comentarios de cada página cuyo estado se guarda (el navegador guarda 30)
 CAMINO_COMENTARIOS = '/api/comentarios'
 MAX_ACUSES = 200  # los últimos acuses que viajan en la instantánea
@@ -557,7 +561,7 @@ class Estado:
                        {'aplicacion': p.destino, 'titulo': p.titulo, 'nombre': p.nombre, 'token': p.token,
                         'ultimo': p.ultimo, 'avisos': list(p.avisos)} for p in self.paginas.values()]
             acuses = {str(i): [a, e] for i, (a, e) in list(self.acuses.items())[-MAX_ACUSES:]}
-            comentarios = {p: {r: dict(c) for r, c in suyos.items()} for p, suyos in self.comentarios.items()}
+            comentarios = {p: {r: {k: v for k, v in c.items() if k != 'paso'} for r, c in suyos.items()} for p, suyos in self.comentarios.items()}
             return {'paginas': paginas, 'acuses': acuses, 'comentarios': comentarios, 'siguiente': self.siguiente, 'siguiente_aviso': self.siguiente_aviso}
 
     def restaurar(self, datos: object) -> int:
@@ -710,7 +714,7 @@ class Estado:
         if not estado and previo.get('estado') == 'en-curso':
             cita = {}  # una aplicación no tiene versiones
             if pagina.archivo is not None:  # sin versión que citar, la próxima
-                cita = {'cita': (not es_copia(pagina) and version_de(pagina.archivo)) or '0-0', 'otra': None}
+                cita = {'cita': (not es_copia(pagina) and version_de(pagina.archivo)) or '0-0', 'otra': None, 'paso': None}
             self._cambiar(pagina, ref, previo, respuesta=texto, **cita)
         elif estado == 'en-curso':
             reloj = {}
@@ -719,6 +723,17 @@ class Estado:
             self._cambiar(pagina, ref, previo, respuesta=texto, estado=estado, cita=None, otra=None, **reloj)
         else:
             self._cambiar(pagina, ref, previo, respuesta=texto, estado='resuelto', **SIN_CURSO)
+
+    def poner_paso(self, nombre: str, ref: str, paso: str | None) -> bool:
+        """En qué anda el subagente que atiende ese comentario (None lo quita). Solo en curso y sin versión que lo cite."""
+        with self.cerrojo:
+            pagina = next((p for p in self.paginas.values() if p.nombre == nombre), None)
+            previo = self.comentarios.get(nombre, {}).get(ref)
+            if not pagina or not previo or previo['estado'] != 'en-curso' or previo.get('cita'):
+                return False
+            if previo.get('paso') != paso:
+                self._cambiar(pagina, ref, previo, paso=paso)
+            return True
 
     def sin_citar(self, archivo: Path) -> list[str]:
         """Los comentarios en curso de la página de ese archivo que ninguna versión cita, por orden de llegada."""
@@ -1260,6 +1275,11 @@ class Atender(Reenvio):
                 s.salida({'tipo': 'paginas', **s.estado.instantanea()})
             sin_citar = s.estado.sin_citar(ruta) if paginas and para == 'comentario' and not estado and ruta and not destino else []
             return self.enviar_json(200, {'paginas': paginas, **({'sinCitar': sin_citar} if sin_citar else {})})
+        if orden == 'paso':
+            nombre, ref, paso = datos.get('pagina'), datos.get('ref'), datos.get('paso')
+            if not isinstance(nombre, str) or not isinstance(ref, str) or (paso is not None and paso not in PASOS):
+                return self.error(400, f'Hace falta la página, la referencia y un paso de {", ".join(PASOS)} (o null).')
+            return self.enviar_json(200, {'puesto': s.estado.poner_paso(nombre, ref, paso)})
         if orden == 'parar':
             self.enviar_json(200, {'parado': True})
             s.salida({'tipo': 'parado'})

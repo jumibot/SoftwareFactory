@@ -681,6 +681,29 @@ class TarjetasPlegables(ConHerramientas):
         p.wait_for_function(f"{self.CHIPS} === 'Resuelto'", timeout=10000)
         self.assertEqual(p.evaluate(self.NOTAS), [''])
 
+    def test_la_tarjeta_dice_en_que_anda_el_subagente_y_la_cabecera_no_dice_que_ha_terminado(self):
+        """Tarea 535."""
+        p, _ = self.abrir()
+        p.wait_for_selector('.herr-comentarios')
+        self.comentar(p, 'Un cambio.')
+        self.assertTrue(self.esperar(lambda: self.peticiones()))
+        id_ = self.peticiones()[-1]['id']
+        estado = self.srv.estado
+        estado.avisar('Lo cambio.', para='comentario', ref='c1', estado='en-curso', estimacion=[5, 10])
+        estado.poner_paso('informe.html', 'c1', 'cambiando')
+        self.nota(p, 'Ahora está haciendo el cambio. Claude calcula de 5 a 10 min')
+        estado.avisar('Claude ha acabado con lo que enviaste: si lo ha registrado…', id_=id_)   # acaba el turno del principal
+        cabecera = lambda t: p.wait_for_function("t => document.querySelector('.herr-comentarios .sf-trabajo-texto').textContent === t", arg=t, timeout=10000)
+        cabecera('Claude sigue con ello: mira su tarjeta.')
+        estado.poner_paso('informe.html', 'c1', 'comprobando')
+        self.nota(p, 'Ahora está comprobando el resultado.')
+        self.assertEqual(p.evaluate(self.CHIPS), 'En curso')
+        estado.poner_paso('informe.html', 'c1', None)   # acaba el subagente
+        p.wait_for_function(f"{self.NOTAS}[0].startsWith('Claude calcula')", timeout=10000)
+        estado.avisar('Hecho.', para='comentario', ref='c1', estado='resuelto')
+        cabecera('Claude ha respondido.')
+        self.assertEqual(p.evaluate(self.NOTAS), [''])
+
     def test_en_curso_sin_estimacion_y_sin_conexion(self):
         p, _ = self.abrir()
         p.wait_for_selector('.herr-comentarios')

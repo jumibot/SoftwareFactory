@@ -652,6 +652,35 @@ class EstadoDeCadaComentario(Base):
         c = self.consultar(r['token'])['c1']
         self.assertEqual(('desde' in c, 'estimacion' in c), (True, False))
 
+    def test_el_paso_del_subagente_va_con_el_comentario_en_curso(self):
+        """Tarea 535: solo una clave conocida, solo en curso; lo quitan null, la cita y resolverlo, y no pasa a otro sf_proxy."""
+        r = self.registrar()
+        nombre = 'sf/informes/Un informe.html'
+        poner = lambda paso, ref='c1', pagina=nombre: self.mod('paso', {'pagina': pagina, 'ref': ref, 'paso': paso})
+        self.comentar(r['token'], 1, 'c1')
+        self.assertEqual(poner('leyendo')[1], {'puesto': False})   # anotado: nadie lo ha tomado
+        self.avisar('Lo cambio.', ref='c1', estado='en-curso', estimacion='5')
+        antes = self.consultar(r['token'])['c1']
+        self.assertEqual(poner('cambiando')[1], {'puesto': True})
+        c = self.consultar(r['token'])['c1']
+        self.assertEqual((c['paso'], c['desde'], c['respuesta']), ('cambiando', antes['desde'], 'Lo cambio.'))
+        self.assertGreater(c['t'], antes['t'])
+        self.assertNotIn('paso', self.srv.estado.instantanea()['comentarios'][nombre]['c1'])
+        for mala in ('editando C:/x.md', '', 3, ['leyendo']):
+            self.assertEqual(poner(mala)[0], 400, mala)
+        self.assertEqual(poner('leyendo', ref='c9')[1], {'puesto': False})
+        self.assertEqual(poner('leyendo', pagina='otra.html')[1], {'puesto': False})
+        poner(None)
+        self.assertNotIn('paso', self.consultar(r['token'])['c1'])
+        poner('comprobando')
+        self.avisar('Hecho.', ref='c1')   # la cita
+        self.assertNotIn('paso', self.consultar(r['token'])['c1'])
+        self.assertEqual(poner('comprobando')[1], {'puesto': False})
+        self.avisar('Otro arreglo.', ref='c1', estado='en-curso')
+        poner('leyendo')
+        self.avisar('Hecho.', ref='c1', estado='resuelto')
+        self.assertNotIn('paso', self.consultar(r['token'])['c1'])
+
     def test_una_estimacion_que_no_se_entiende_o_sin_en_curso_se_rechaza(self):
         r = self.registrar()
         self.comentar(r['token'], 1, 'c1')

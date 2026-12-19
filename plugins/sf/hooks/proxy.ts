@@ -93,6 +93,43 @@ const atendiendo = new Map<string, number[]>()
 export const AVISO_EMPIEZA = 'Claude está con lo que enviaste.'
 export const AVISO_ACABA = 'Claude ha acabado con lo que enviaste: si lo ha registrado en el documento, aquí te ofrecerá la versión nueva.'
 
+// Los comentarios de las páginas abiertas, de la última instantánea de sf_proxy, para saber cuál atiende cada subagente
+// (pasos.ts, tarea 535). `tarea`, la del documento, que manda la página con cada comentario; `citado`, si una versión ya le responde.
+export type ComentarioVisto = { pagina: string; ref: string; estado: string; enviado: number; citado: boolean; aplicacion: string | null; tarea: number | null }
+let instantaneaViva: Record<string, unknown> | null = null
+const tareasDePagina = new Map<string, number>()
+let avisarDeComentarios: () => void = () => undefined
+export const alVerComentarios = (f: () => void): void => { avisarDeComentarios = f }
+function ponerInstantanea(i: Record<string, unknown> | null): void {
+  instantaneaViva = i
+  avisarDeComentarios()
+}
+export function comentariosAbiertos(): ComentarioVisto[] {
+  const { paginas, comentarios } = (instantaneaViva ?? {}) as { paginas?: unknown; comentarios?: Record<string, Record<string, Record<string, unknown>>> }
+  if (!Array.isArray(paginas) || !comentarios) return []
+  const vistas = new Map<string, string | null>()
+  for (const p of paginas as { nombre?: unknown; aplicacion?: unknown }[]) if (typeof p?.nombre === 'string') vistas.set(p.nombre, typeof p.aplicacion === 'string' ? p.aplicacion : null)
+  return [...vistas].flatMap(([pagina, aplicacion]) =>
+    Object.entries(comentarios[pagina] ?? {}).map(([ref, c]) => ({
+      pagina, ref, aplicacion, estado: String(c.estado), enviado: typeof c.enviado === 'number' ? c.enviado : 0, citado: !!c.cita, tarea: tareasDePagina.get(pagina) ?? null,
+    })),
+  )
+}
+function apuntarTarea(p: { camino: string; ruta: string; cuerpo: string }): void {
+  if (p.camino !== '/api/comentarios') return
+  try {
+    const n = Number((JSON.parse(p.cuerpo) as { tarea?: unknown }).tarea)
+    if (Number.isInteger(n) && n > 0) tareasDePagina.set(p.ruta, n)
+  } catch {
+    // Sin datos del documento: no se sabe su tarea.
+  }
+}
+// El paso de un comentario en curso (null lo quita). Si sf_proxy no contesta, false, sin más.
+export async function mandarPaso($: $, pagina: string, ref: string, paso: string | null): Promise<boolean> {
+  if (!vivo) return false
+  return (await alMod($, vivo, 'paso', { pagina, ref, paso }, 3000).catch(() => null))?.ok === true
+}
+
 export const proxyEncendido = () => (vivo ? { puerto: vivo.puerto } : null)
 
 // Una línea de sf_proxy, o null si no se entiende.
@@ -126,11 +163,12 @@ export function mensajePeticion(p: Extract<LineaProxy, { tipo: 'peticion' }>): s
   return `${cabecera}\n\n${cuerpo || '(sin contenido)'}`
 }
 
-async function alMod($: $, v: Vivo, orden: string, datos: unknown): Promise<{ ok: boolean; status: number; datos: Record<string, unknown> }> {
+async function alMod($: $, v: Vivo, orden: string, datos: unknown, timeoutMs?: number): Promise<{ ok: boolean; status: number; datos: Record<string, unknown> }> {
   const r = await $.http.fetch(`http://127.0.0.1:${String(v.puerto)}/_mod/${orden}`, {
     method: 'POST',
     headers: { 'X-SF-Clave': v.clave, 'Content-Type': 'application/json' },
     body: JSON.stringify(datos),
+    ...(timeoutMs ? { timeoutMs } : {}),
   })
   let leido: Record<string, unknown> = {}
   try {
@@ -143,6 +181,7 @@ async function alMod($: $, v: Vivo, orden: string, datos: unknown): Promise<{ ok
 
 // Pasa al chat una petición de una página y acusa a sf_proxy dónde ha quedado, para que la página lo enseñe.
 export async function entregarPeticion($: $, p: Extract<LineaProxy, { tipo: 'peticion' }>): Promise<Entrega> {
+  apuntarTarea(p)
   const entrega = await encargarAClaude($, mensajePeticion(p)).catch((err: unknown) => {
     $.ui.log(`sf_proxy: no se pudo pasar al chat la petición ${String(p.id)}: ${String(err)}`, { to: 'debug' })
     return 'no-entregada' as const
@@ -243,12 +282,14 @@ async function lanzar($: $): Promise<Vivo | null> {
               else if (puerto) $.ui.log(`sf_proxy: escucha en el puerto de antes, ${String(puerto)}${previas ? ' (con las páginas guardadas)' : ''}`, { to: 'debug' })
               listo = { puerto: linea.puerto, clave: linea.clave, cerrar }
               vivo = listo
+              ponerInstantanea(previas)
               plazo.cancel()
               await $.store.set(CLAVE_PUERTOS, { ...puertos, [clave]: linea.puerto }).catch(() => undefined)
               resolver(listo)
             } else if (linea?.tipo === 'peticion' && listo) void entregarPeticion($, linea)
             else if (linea?.tipo === 'paginas' && listo) {
               const { tipo: _tipo, ...instantanea } = linea
+              if (vivo === listo) ponerInstantanea(instantanea)
               const puertoVivo = listo.puerto
               void $.session.id().then(sesion => guardarPaginas($, sesion, clave, { sesion, clave, puerto: puertoVivo, instantanea })).catch(() => undefined)
             }
@@ -258,7 +299,10 @@ async function lanzar($: $): Promise<Vivo | null> {
         $.ui.log(`sf_proxy: ${String(err)}`, { to: 'debug' })
       } finally {
         acabado = true
-        if (vivo && vivo === listo) vivo = null
+        if (vivo && vivo === listo) {
+          vivo = null
+          ponerInstantanea(null)
+        }
         if (!listo) resolver(null)
       }
     })()
@@ -282,6 +326,7 @@ export async function pararProxy($: $, olvidar = true, sesion?: string): Promise
   }
   if (!v) return
   vivo = null
+  ponerInstantanea(null)
   await alMod($, v, 'parar', {}).catch(() => undefined)
   await v.cerrar()
 }

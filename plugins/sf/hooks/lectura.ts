@@ -538,7 +538,7 @@ export async function ramaActiva($: $, git: Git): Promise<Estado['rama']> {
 const TRABAJANDO = new Set(['pending', 'running', 'waiting'])
 const ESPERANDO = new Set(['idle', 'completed'])
 const vistos = atom({ plugin: 'sf', key: 'subagentesVistos' } as const, {} as Record<string, SubagenteVisto>)
-const tareaDe = (descripcion: string): number | null => {
+export const tareaDe = (descripcion: string): number | null => {
   const m = /^tarea\s+(\d+)(?!\d)/i.exec(descripcion.trim())
   return m ? Number(m[1]) : null
 }

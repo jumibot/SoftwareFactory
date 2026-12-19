@@ -3,6 +3,8 @@ import type { TestBody } from 'claude-code/testing'
 import { asegurarHerramienta, avisoKitAnadido, CADUCAN_PAGINAS, CLAVE_PAGINAS, entradaPaginas, leerGuardadas, SOLO_PRINCIPAL, AVISO_ACABA, AVISO_EMPIEZA, CLAVE_PUERTOS, ESPEC_PAGINA, ESPERA_PROXY, leerLinea, mensajePeticion, TOOL_PAGINA } from '../hooks/proxy'
 import { PRUEBA_PYTHON } from '../hooks/python'
 import { claveIncorporacion } from '../hooks/lectura'
+import { ENTRE_PASOS, anotarEncargo, comentarioDe, pasoDe, refsDe } from '../hooks/pasos'
+import type { ComentarioVisto } from '../hooks/proxy'
 
 // ── sf_proxy desde el mod (tarea 475, decisiones 416, 417 y 434): encenderlo al abrir la primera página interactiva,
 // registrarla y abrir su dirección, pasar cada petición al chat como mensaje del propietario con el nombre de la
@@ -22,11 +24,11 @@ type Peticion = { tipo: 'peticion'; id: number; pagina: string; ruta: string; me
 // python: si responde a la prueba del intérprete; listo: si el hijo dice que escucha; drop: el motor no admite el
 // encargo (tras Esc); guardado: lo que hay en $.store; navegador: si abre lo que se le da; avisadas: cuántas páginas
 // reciben un aviso.
-type Opciones = { python?: boolean; listo?: boolean; drop?: boolean; guardado?: Record<string, unknown>; navegador?: boolean; avisadas?: number; reutilizada?: boolean; kitAnadido?: string[]; sinCitar?: string[]; registro?: Record<string, unknown>; proyecto?: string; git?: Record<string, string>; ensena?: string }
+type Opciones = { python?: boolean; listo?: boolean; drop?: boolean; guardado?: Record<string, unknown>; navegador?: boolean; avisadas?: number; reutilizada?: boolean; kitAnadido?: string[]; sinCitar?: string[]; registro?: Record<string, unknown>; proyecto?: string; git?: Record<string, string>; ensena?: string; colgado?: boolean }
 
 // Un sf_proxy de mentira: cada $.process.spawn es un hijo cuyas líneas manda el caso (escribir), que dice que escucha
 // si listo, y que sabe si el mod lo ha cerrado. $.http.fetch responde como sus rutas /_mod/.
-function preparar([, on]: Motor, { python = true, listo = true, drop = false, guardado = {}, navegador = true, avisadas = 1, reutilizada = false, kitAnadido = [], sinCitar, registro, proyecto, git = {}, ensena }: Opciones = {}) {
+function preparar([, on]: Motor, { python = true, listo = true, drop = false, guardado = {}, navegador = true, avisadas = 1, reutilizada = false, kitAnadido = [], sinCitar, registro, proyecto, git = {}, ensena, colgado = false }: Opciones = {}) {
   const reloj = mock.clock(on, { now: Date.parse('2026-11-27T12:00:00Z') })
   mock.env(on, { OS: 'Windows_NT', USERPROFILE: 'C:/home' })
   on('store.get', (_, e) => ({ value: guardado[e.key] as never }))
@@ -100,6 +102,7 @@ function preparar([, on]: Motor, { python = true, listo = true, drop = false, gu
   on('http.fetch', (_, e) => {
     const cuerpo = JSON.parse(typeof e.init?.body === 'string' ? e.init.body : '{}') as Record<string, unknown>
     pedidos.push({ url: e.url, cabeceras: { ...(e.init?.headers as Record<string, string>) }, cuerpo })
+    if (colgado && e.url.endsWith('/_mod/paso')) return new Promise<never>(() => undefined)
     if (e.url.endsWith('/_mod/parar')) for (const h of hijos) h.acabar()
     const datos = e.url.endsWith('/_mod/registrar') ? (registro ?? { url: URL_PAGINA, token: 'tok', reutilizada, kitAnadido, ...(ensena ? { ensena } : {}) }) : e.url.endsWith('/_mod/aviso') ? { paginas: avisadas, ...(sinCitar ? { sinCitar } : {}) } : { ok: true }
     return { value: { status: 200, ok: true, headers: {}, text: JSON.stringify(datos) } as never }
@@ -676,4 +679,146 @@ test('sf_proxy: el comentario de una aplicación llega con el nombre del proyect
   const p = { ...peticion('{"texto": "Más pequeño."}'), pagina: 'ReHuse', ruta: VITE, camino: '/api/comentarios', aplicacion: VITE }
   expect(mensajePeticion(p)).toBe(`Desde la aplicación «ReHuse» (${VITE}), enviado por sf_proxy (petición 1, POST /api/comentarios):\n\nMás pequeño.`)
   expect(leerLinea(JSON.stringify({ ...p, id: 3 }))).toEqual({ ...p, id: 3 })
+})
+
+// ── Lo que hace el subagente que atiende un comentario (tarea 535, decisión 510) ──
+const visto = (ref: string, mas: Partial<ComentarioVisto> = {}): ComentarioVisto => ({ pagina: INFORME, ref, estado: 'en-curso', enviado: 10, citado: false, aplicacion: null, tarea: null, ...mas })
+
+test('pasos: cada herramienta dice su paso, o ninguno', () => {
+  const orden = (command: string) => pasoDe({ tool: 'Bash', command })
+  expect(['Read', 'Grep', 'Edit', 'Write', 'Agent', 'SubagentHandback'].map(tool => pasoDe({ tool }))).toEqual(['leyendo', 'leyendo', 'cambiando', 'cambiando', null, null])
+  expect(orden('cd x && python -I "s/scripts/informe_to_html.py" a.md')).toBe('regenerando')
+  expect(orden('python s/documento_a_html.py a.md && python s/comprobar_documento.py a.html')).toBe('regenerando')
+  expect(orden('python -I -X utf8 "$HOME/.claude/sf/comprobar.py"')).toBe('comprobando')
+  expect(pasoDe({ tool: 'PowerShell', command: 'npm run test' })).toBe('comprobando')
+  expect(orden('cat s/documento_a_html.py | grep comprobar.py')).toBe('leyendo')
+  expect(orden('cat a > b')).toBe(null)
+  expect(orden('git commit -m "pasa pytest"')).toBe(null)
+  expect(orden('sleep 1')).toBe(null)
+})
+
+test('pasos: las referencias que nombra un encargo', () => {
+  expect(refsDe('Comentario c3: cambia c3 y (c12), no abc4 ni #c5 ni c6.py. Al final, c7.')).toEqual(['c3', 'c12', 'c7'])
+  expect(refsDe('De c3 a c5, c8-c9 y C4')).toEqual(['c3', 'c5', 'c8', 'c9'])
+})
+
+test('pasos: de qué comentario es un subagente, y con duda, de ninguno', () => {
+  const de = (texto: string, cs: ComentarioVisto[], tarea: number | null = null, luego = cs) => comentarioDe(anotarEncargo(null, texto, cs, 20), luego, tarea)?.ref ?? null
+  const otra = (ref: string, mas: Partial<ComentarioVisto> = {}) => visto(ref, { pagina: 'docs/Otro.html', ...mas })
+  expect(de('Aplica el comentario c1', [visto('c1'), visto('c2')])).toBe('c1')
+  expect(de('Aplica c1; no toques lo de c2', [visto('c1'), visto('c2')])).toBe(null)
+  expect(de('Aplica c1 y c2', [visto('c1'), visto('c2')], null, [visto('c1', { estado: 'resuelto' }), visto('c2')])).toBe('c2')
+  // Aún sin tomar, resuelto o ya citado por una versión: nada.
+  expect(de('Aplica c1', [visto('c1', { estado: 'anotado' })])).toBe(null)
+  expect(de('Aplica c1', [visto('c1', { estado: 'anotado' })], null, [visto('c1')])).toBe('c1')
+  expect(de('Aplica c1', [visto('c1', { citado: true })])).toBe(null)
+  // La misma referencia en dos páginas: solo si el encargo dice en cuál, también cuando la otra ya se resolvió.
+  expect(de('Aplica c1', [visto('c1'), otra('c1')])).toBe(null)
+  expect(de('Aplica c1', [visto('c1'), otra('c1')], null, [visto('c1'), otra('c1', { estado: 'resuelto' })])).toBe(null)
+  expect(de('Aplica c1 en docs\\Otro.md', [visto('c1'), otra('c1')])).toBe('c1')
+  expect(de('Aplica c1 en docs/Otro.md', [visto('c1'), otra('c2')])).toBe(null)
+  // Sin referencia: la tarea del documento, con un solo comentario abierto y anterior al encargo.
+  const suyo = visto('c1', { tarea: 516 })
+  expect(de('Sigue', [suyo], 516)).toBe('c1')
+  expect(de('Sigue', [suyo], 12)).toBe(null)
+  expect(de('Sigue', [suyo], null)).toBe(null)
+  expect(de('Sigue', [suyo, visto('c2', { tarea: 516, estado: 'anotado' })], 516)).toBe(null)
+  expect(de('Sigue', [visto('c1', { tarea: 516, enviado: 30 })], 516)).toBe(null)
+  expect(de('Aplica c9', [suyo], 516)).toBe(null)
+})
+
+// Un subagente trabajando en la sesión, con la página abierta y c1 en curso. `colgado`: sf_proxy no contesta a los pasos.
+async function conSubagente(m: Motor, { agentes = [{ id: 's1', description: 'Tarea 516: informe', status: 'running', name: 'ayu' }], colgado = false } = {}) {
+  const a = preparar(m, { colgado })
+  const [$, on] = m
+  on('agent.list', () => ({ value: agentes }) as never)
+  for (const tool of ['Read', 'Edit', 'Bash', 'SendMessage'] as const) on('tool.call', { tool }, () => ({ result: 'ok' }) as never)
+  await abrir(m)
+  // reloj.settle() espera un segundo de verdad si hay algo pendiente, y con un hijo vivo siempre lo hay: un instante basta.
+  const vueltas = () => new Promise<void>(res => void setTimeout(res, 60))
+  const comentarios = async (c: Record<string, unknown>) => {
+    a.hijos[0]!.escribir(`${JSON.stringify({ tipo: 'paginas', paginas: [{ nombre: INFORME }], comentarios: { [INFORME]: c } })}\n`)
+    await vueltas()
+  }
+  await comentarios({ c1: { estado: 'en-curso', enviado: 1 } })
+  const usa = async (tool: string, mas: object = {}, agentId: string | null = 's1') => {
+    const r = await $.tool.call({ tool, ...(agentId ? { agentId } : {}), ...mas } as never)
+    await vueltas()
+    return r as Llamada
+  }
+  const empieza = (text: string, agentId = 's1') => $.turn.start({ text, turnId: `t-${agentId}`, agentId } as never)
+  const acaba = async (agentId = 's1') => {
+    await $.turn.complete({ turnId: `t-${agentId}`, agentId, answer: '', durationMs: 1, isAborted: false, reason: 'answer' } as never)
+    await vueltas()
+  }
+  const pasos = () => a.pedidos.filter(p => p.url.endsWith('/_mod/paso')).map(p => p.cuerpo)
+  return { ...a, vueltas, comentarios, usa, empieza, acaba, pasos }
+}
+const paso = (p: string | null, ref = 'c1') => ({ pagina: INFORME, ref, paso: p })
+
+test('pasos: lo que hace el subagente llega a la página solo si cambia, espaciado, y se quita al acabar', async (...m) => {
+  const a = await conSubagente(m)
+  await a.empieza('Aplica el comentario c1: secreto')
+  await a.usa('Read', { file_path: 'C:/proj/privado.md' })
+  await a.usa('Read', { file_path: 'C:/proj/otro.md' })
+  expect(a.pasos()).toEqual([paso('leyendo')])
+  await a.usa('Edit', { file_path: 'C:/proj/privado.md', old_string: 'a', new_string: 'b' })
+  await a.usa('Bash', { command: 'python comprobar.py' })
+  expect(a.pasos()).toHaveLength(1)   // aún no ha pasado el mínimo
+  await a.reloj.advance(ENTRE_PASOS)
+  expect(a.pasos()).toEqual([paso('leyendo'), paso('comprobando')])
+  expect(JSON.stringify(a.pasos())).not.toContain('priva')
+  // El principal, u otro subagente sin encargo de un comentario, no cuentan.
+  await a.usa('Read', { file_path: 'C:/proj/x.md' }, null)
+  await a.empieza('Otra cosa', 's2')
+  await a.usa('Read', { file_path: 'C:/proj/x.md' }, 's2')
+  await a.acaba('s2')
+  expect(a.pasos()).toHaveLength(2)
+  await a.acaba()
+  expect(a.pasos().at(-1)).toEqual(paso(null))
+  await a.reloj.advance(ENTRE_PASOS * 3)
+  expect(a.pasos()).toHaveLength(3)
+  await cerrarSesion(m)
+})
+
+test('pasos: si un mensaje le da otro comentario, hay duda y el paso se quita', async (...m) => {
+  const a = await conSubagente(m)
+  await a.empieza('Aplica c1')
+  await a.usa('Read', { file_path: 'C:/proj/x.md' })
+  await a.comentarios({ c1: { estado: 'en-curso', enviado: 1 }, c2: { estado: 'en-curso', enviado: 2 } })
+  await m[0].tool.call({ tool: 'SendMessage', to: 'ayu', message: 'Y también c2' } as never)
+  await a.vueltas()
+  await a.usa('Read', { file_path: 'C:/proj/x.md' })
+  expect(a.pasos()).toEqual([paso('leyendo'), paso(null)])
+  // Resuelto el primero, ya se sabe.
+  await a.comentarios({ c1: { estado: 'resuelto', enviado: 1 }, c2: { estado: 'en-curso', enviado: 2 } })
+  await a.usa('Read', { file_path: 'C:/proj/x.md' })
+  expect(a.pasos().at(-1)).toEqual(paso('leyendo', 'c2'))
+  await cerrarSesion(m)
+})
+
+test('pasos: sin referencia, por la tarea del documento, si es su único subagente', async (...m) => {
+  const agentes = [{ id: 's1', description: 'Tarea 516 (Opus): informe', status: 'running', name: 'ayu' }]
+  const a = await conSubagente(m, { agentes })
+  a.hijos[0]!.escribir(`${JSON.stringify({ ...peticion(JSON.stringify({ texto: 'x', ref: 'c1', tarea: '516' })), camino: '/api/comentarios' })}\n`)
+  await a.vueltas()
+  await a.empieza('Sigue con el informe')
+  await a.usa('Edit', { file_path: 'C:/proj/x.md', old_string: 'a', new_string: 'b' })
+  expect(a.pasos()).toEqual([paso('cambiando')])
+  agentes.push({ id: 's3', description: 'Tarea 516: otro', status: 'running', name: 'b' })
+  await a.usa('Read', { file_path: 'C:/proj/x.md' })
+  expect(a.pasos().at(-1)).toEqual(paso(null))
+  await cerrarSesion(m)
+})
+
+test('pasos: sf_proxy sin contestar no retiene la herramienta ni acumula peticiones', async (...m) => {
+  const a = await conSubagente(m, { colgado: true })
+  await a.empieza('Aplica c1')
+  for (const tool of ['Read', 'Bash', 'Read']) {
+    const r = await a.usa(tool, { file_path: 'C:/proj/x.md', command: 'pytest' })
+    expect(r.deny).toBe(undefined)
+    await a.reloj.advance(ENTRE_PASOS)
+  }
+  await a.acaba()
+  expect(a.pasos()).toEqual([paso('leyendo')])   // una sola, la que no contesta
 })

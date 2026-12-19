@@ -9,6 +9,7 @@ import { cargarAvisosPanel, encargarAClaude, tomarAvisoPanel } from './avisos'
 import { alCargarIncorporacion, anadirRegla, anotarRespuestaIncorporar, cerrarIncorporacionTerminada, contextoInicial, contextoPython, menuEnIncorporacion, pausarIncorporacion, ofrecerIncorporar, recargarSiPedido, reanudarIncorporacion, reglasAlActualizar, reglasAlIncorporar, reiniciarIncorporar, sugerirIncorporar } from './contexto'
 import { detectarPython } from './python'
 import { abrirDesde, alAcabarTurno, alEmpezarTurno, asegurarHerramienta, pararProxy, recuperarProxy, SOLO_PRINCIPAL, TOOL_PAGINA, usarHerramientaPagina } from './proxy'
+import { alAcabarSubagente, alEncargar, alEscribirle, alUsar, repasarPasos } from './pasos'
 import { marcarSubagente } from './lectura'
 import type { $ } from './lectura'
 import { emergente, emergenteError } from './emergentes'
@@ -270,6 +271,7 @@ export const register: Register = on => {
             // Si el estado sigue sin leer (se perdió con un /clear o falló la lectura), se lee ahora (tarea 239).
             if ((await read($, estado)) === null) await refrescar($).catch(() => undefined)
             await refrescarSubagentes($).catch(() => undefined)
+            await repasarPasos($).catch(() => undefined)
             const red = t - ((await read($, comprobadaEn)) ?? ahora) >= CADA_COMPROBACION
             if (conSf) await comprobarActualizacion($, { red }).catch(() => undefined)
           } finally {
@@ -356,6 +358,18 @@ export const register: Register = on => {
     (await sfApagada($).catch(() => false)) ? next(e) : escribir($, e.notebook_path, e, next),
   ).catch(($, e, next) => next(e))
 
+  // Lo que hace un subagente que atiende un comentario de una página, para su tarjeta (tarea 535, decisión 510). Sin esperar
+  // a nada: ni sf_proxy parado ni un fallo retrasan su herramienta.
+  on('tool.call', async ($, e, next) => {
+    if (e.agentId) void alUsar($, e.agentId, e as { tool: string; command?: unknown }).catch(() => undefined)
+    return next(e)
+  }).catch(($, e, next) => next(e))
+  on('tool.call', { tool: 'SendMessage' }, async ($, e, next) => {
+    const r = await next(e)
+    if (r.deny === undefined && r.isError !== true && typeof e.to === 'string' && typeof e.message === 'string') void alEscribirle($, e.to, e.message).catch(() => undefined)
+    return r
+  }).catch(($, e, next) => next(e))
+
   // La cola cambia a mitad de turno (Claude marca una petición en curso y trabaja en ella): tras cada herramienta
   // que puede escribir, se relee sin esperar, para que el panel muestre al momento la tarea en curso.
   // También tras el Agent: el de un subagente en primer plano acaba con él, y su ● se va al momento.
@@ -432,7 +446,7 @@ export const register: Register = on => {
       // Una incorporación terminada, con el panel operativo ya pintado, se quita al empezar el turno siguiente (tarea 333).
       const est = await read($, estado)
       if (est && (await cerrarIncorporacionTerminada($, est.tipo !== 'sin-sf').catch(() => false))) await refrescar($).catch(() => undefined)
-    }
+    } else await alEncargar($, e.agentId, e.text).catch(() => undefined)
     return next(e)
   }).catch(($, e, next) => next(e))
 
@@ -449,7 +463,7 @@ export const register: Register = on => {
       lanzarPendientes($)
       // A los 10 minutos sin prompt, la sugerencia con lo pendiente (decisión 332).
       armarSugerencia($)
-    }
+    } else alAcabarSubagente($, e.agentId)
     await refrescar($)
     return next(e)
   })

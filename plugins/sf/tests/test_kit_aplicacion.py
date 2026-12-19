@@ -409,6 +409,11 @@ class Envio(Aplicacion):
         va('Claude calcula unos 2 min')
         foco = "document.getElementById('sf-kit-aplicacion').shadowRoot.activeElement?.className"
         self.assertEqual(p.evaluate(foco), 'ir')
+        nombre = self.srv.estado.aplicacion().nombre
+        self.assertTrue(self.srv.estado.poner_paso(nombre, 'c1', 'cambiando'))   # el subagente (tarea 535)
+        va('Ahora está haciendo el cambio. Claude calcula unos 2 min')
+        self.assertEqual(p.evaluate(foco), 'ir')
+        self.srv.estado.poner_paso(nombre, 'c1', None)
         p.evaluate("() => { const r = Date.now; Date.now = () => r() + 5 * 60000; document.dispatchEvent(new Event('visibilitychange')); }")
         va('Tarda más de lo previsto: Claude calculó unos 2 min, hace 5 min. Sigue en curso.')
         self.assertTrue(p.locator('.va').evaluate("e => e.scrollWidth <= e.clientWidth && e.getBoundingClientRect().right <= innerWidth"))
