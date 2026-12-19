@@ -1596,6 +1596,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 #ciclo-retoque :is(.cr-plegado:focus-visible, .cr-rotulo:focus-visible, .cr-plegado.d-on) .cr-ico { color: var(--primario-linea, var(--primario)); }
 #ciclo-retoque :is(.cr-plegado, .cr-rotulo):focus-visible text { fill: var(--primario-texto, var(--primario)); text-decoration: underline; }
 #ciclo-retoque .cr-abre:focus-visible .cr-mas { stroke: var(--primario-linea, var(--primario)); stroke-width: 2.4; }
+#ciclo-retoque .cr-tec { margin-top: .6rem; padding-top: .5rem; border-top: 1px solid var(--borde); font-size: .875rem; color: var(--texto-suave); }
 @media print { #ciclo-retoque svg.ancho { display: block !important; } #ciclo-retoque svg.vertical, #ciclo-retoque .cr-plega, #ciclo-retoque :is(.cr-mas, .cr-mas-s), #ciclo-retoque .cr-rotulo :is(.cr-menos, .cr-menos-s) { display: none !important; } }
 </style>
 <svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0"><defs><symbol id="cr-navegador" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M6 6.5h.01M8.6 6.5h.01" stroke-width="2"/></g></symbol><symbol id="cr-terminal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9.5l3 2.5-3 2.5M12.5 15h4.5"/></g></symbol><symbol id="cr-proxy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="4.5" width="8" height="15" rx="1.5"/><path d="M2 8.5h8.5a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 0 1.5 1.5H21.5M19 13l2.5 2.5L19 18"/></g></symbol><symbol id="cr-equipo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></g></symbol><symbol id="cr-servidor" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="8" rx="1.5"/><rect x="4" y="13" width="16" height="8" rx="1.5"/><path d="M7.5 7h.01M7.5 17h.01" stroke-width="2"/><path d="M11 7h6M11 17h6"/></g></symbol><symbol id="cr-almacen" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2.5" width="16" height="19" rx="2"/><circle cx="12" cy="10" r="5"/><circle cx="12" cy="10" r="1"/><path d="M16.5 17.5l-3.6-6.6"/><path d="M7.2 18.5h.01" stroke-width="2"/></g></symbol><symbol id="cr-api" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4H6a2 2 0 0 0-2 2v3.6c0 1.1-.7 2-1.6 2.4.9.4 1.6 1.3 1.6 2.4V18a2 2 0 0 0 2 2h1"/><path d="M17 4h1a2 2 0 0 1 2 2v3.6c0 1.1.7 2 1.6 2.4-.9.4-1.6 1.3-1.6 2.4V18a2 2 0 0 1-2 2h-1"/><path d="M10.3 8V6M13.7 8V6"/><rect x="9" y="8" width="6" height="5" rx="1.2"/><path d="M12 13v4.5"/></g></symbol><symbol id="cr-servicio" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9.5 10l-2 2 2 2M14.5 10l2 2-2 2M12.8 9.3l-1.6 5.4"/></g></symbol><symbol id="cr-correo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6 8.5-6"/></g></symbol></defs></svg>
@@ -1608,21 +1609,30 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </div>
 <div data-ficha="kit" data-nombre="Kit de comentarios">
 <p>El programa que sf_proxy mete en la página. Solo lee la página y solo habla con sf_proxy: le envía el comentario y le pregunta por los avisos cada 3 s (10 s con la pestaña oculta).</p>
+<p class="cr-tec"><strong>Tecnología:</strong> JavaScript, sin librerías. Corre en el navegador, dentro de la página de tu aplicación.</p>
+</div>
+<div data-ficha="proxy" data-nombre="sf_proxy">
+<p>Proceso propio, delante del servidor de desarrollo. Todo lo que sale del navegador entra por él y sale por uno de tres caminos, según la petición. Nunca empieza una comunicación hacia el kit.</p>
+<p class="cr-tec"><strong>Tecnología:</strong> Python (3.9 o posterior), solo con lo que trae de serie. Corre en tu equipo, como un programa aparte.</p>
 </div>
 <div data-ficha="resto" data-nombre="Lo demás">
 <p>Páginas, código, imágenes, llamadas a <code>/api</code> sin la cabecera del kit y el websocket de la recarga. sf_proxy lo pasa a Vite; el websocket lo copia en los dos sentidos, sin leerlo.</p>
+<p class="cr-tec"><strong>Tecnología:</strong> la de sf_proxy, del que forma parte: Python, solo con lo que trae de serie.</p>
 </div>
 <div data-ficha="coment" data-nombre="Comentarios">
 <p>Las peticiones <code>POST /api/comentarios</code> con la cabecera <code>X-SF-Token</code>, que es lo que las distingue de las de la aplicación. sf_proxy las pasa al mod con una línea JSON por su salida.</p>
+<p class="cr-tec"><strong>Tecnología:</strong> la de sf_proxy, del que forma parte: Python, solo con lo que trae de serie.</p>
 </div>
 <div data-ficha="avisos" data-nombre="Avisos">
 <p>Lo que contesta Claude. El mod lo deja en sf_proxy (<code>/_mod/</code>) y sf_proxy lo guarda hasta que el kit lo pregunta con <code>GET /sf/estado</code>.</p>
+<p class="cr-tec"><strong>Tecnología:</strong> la de sf_proxy, del que forma parte: Python, solo con lo que trae de serie.</p>
 </div>
 <div data-ficha="vite" data-nombre="Vite">
 <p>El servidor de desarrollo del frontal. Sirve lo que pide la aplicación, lleva <code>/api</code> a la API y vigila el código: cuando cambia, manda la recarga en caliente por el websocket.</p>
 </div>
 <div data-ficha="mod" data-nombre="Mod de la SF">
 <p>La parte de la SF dentro de Claude Code. Arranca sf_proxy, lee sus líneas JSON, pone el comentario en el chat y le deja los avisos.</p>
+<p class="cr-tec"><strong>Tecnología:</strong> TypeScript, sin librerías: solo lo que Claude Code ofrece a sus extensiones. Corre dentro de Claude Code.</p>
 </div>
 <div data-ficha="claude" data-nombre="Claude">
 <p>Recibe el comentario en el chat, cambia el código y contesta con la herramienta <code>abrir_pagina</code>.</p>
@@ -1692,8 +1702,8 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       var cx = k.eje[id], x0 = cx - IC / 2, ny = y + IC + 17, bot = ny + 4, nw = wN(NOMBRE[id]) / 2;
       var r = function (a, b, c, d) { return "M" + a + "," + b + "H" + c + "V" + d + "H" + a + "Z"; };
       g[id] = { chip: 1, cx: cx, top: y, bot: bot, nw: nw, lados: { i: [], d: [] } };
-      // una caja plegada abre su ficha, como abierta, y se despliega con su «+»; una carpeta, que no tiene ficha, se despliega entera
-      var mx = cx + IC / 2 + 8, my = y + IC - 6, mas = boton(id, mx, my, true), suya = DENTRO[id] || id === "vite";
+      // una caja plegada abre su ficha, como abierta, y se despliega con su «+»; sf_proxy, que es una carpeta, también tiene ficha; las demás se despliegan enteras
+      var mx = cx + IC / 2 + 8, my = y + IC - 6, mas = boton(id, mx, my, true), suya = DENTRO[id] || id === "vite" || id === "proxy";
       o.c.push('<g data-nodo="' + id + '" class="cr-plegado" ' + (suya ? "" : control(id, true)) + '><path class="d-caja d-toque" d="' + r(x0 - 3, y, x0 + IC + 3, y + IC + 4) + r(cx - nw, y + IC + 4, cx + nw, bot) + '"/>' +
         usa(ICONO[id], x0, y, IC) + (suya ? "" : mas) + '<text class="cr-nom" x="' + cx + '" y="' + ny + '" text-anchor="middle">' + NOMBRE[id] + "</text></g>" +
         (suya ? '<g class="cr-plega cr-abre" ' + control(id, true) + '><rect class="cr-toque" x="' + (mx - 14) + '" y="' + (my - 14) + '" width="28" height="28"/>' + mas + "</g>" : ""));
@@ -2212,7 +2222,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </tr>
 </tbody>
 </table></div></details></main>
-  <footer class="pie"><p>SoftwareFactory · Informe de diseño · Versión 2.9 · 19/12/2026 · Propuesta · Tarea 549</p><p>Informe de la tarea «Comentar la interfaz de una aplicación web en marcha con sf_proxy» (549). Parte del código de sf_proxy (tools/sf_proxy.py), del mod (hooks/proxy.ts) y del kit de comentarios (kit_documentos/comentarios.js) de la SF, del frontal, el nginx y los scripts de la máquina virtual de ReHuse, y de Vite 5.4 y React 18 instalados en otro proyecto del equipo. Espera la decisión del propietario de la Software Factory.</p><p class="procedencia">Generado el 19/12/2026 11:48 · fuente Comentar una aplicación web en marcha.md · huella 0afae9ff4a1f · commit f839eb7 (con cambios sin commit) · estilo v8</p></footer>
+  <footer class="pie"><p>SoftwareFactory · Informe de diseño · Versión 2.9 · 19/12/2026 · Propuesta · Tarea 549</p><p>Informe de la tarea «Comentar la interfaz de una aplicación web en marcha con sf_proxy» (549). Parte del código de sf_proxy (tools/sf_proxy.py), del mod (hooks/proxy.ts) y del kit de comentarios (kit_documentos/comentarios.js) de la SF, del frontal, el nginx y los scripts de la máquina virtual de ReHuse, y de Vite 5.4 y React 18 instalados en otro proyecto del equipo. Espera la decisión del propietario de la Software Factory.</p><p class="procedencia">Generado el 19/12/2026 11:50 · fuente Comentar una aplicación web en marcha.md · huella c858463bc31e · commit d434d6d (con cambios sin commit) · estilo v8</p></footer>
 </div>
 <script data-kit="skills/crear_documentos/assets/plegado.js">
 /* Secciones y tarjetas plegables de los documentos del generador común (skill crear_documentos).
@@ -4519,7 +4529,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   window.sfActualizar = { VERSION, trabajo, piezas, planear, cambios, aplicar: ejecutar, ofrecer, aviso, irA, get porVer() { return porVer.length; }, get conectada() { return conectada; }, get pendiente() { return pendiente; } };
 })();
 </script>
-<script type="application/json" id="sf-documento">{"titulo": "Comentar una aplicación web en marcha", "tipo": "Informe de diseño", "version": "2.9", "tarea": "549", "fuente": "Comentar una aplicación web en marcha.md", "huella": "0afae9ff4a1f", "skill": "informe_deliberativa", "alResponder": ""}</script>
+<script type="application/json" id="sf-documento">{"titulo": "Comentar una aplicación web en marcha", "tipo": "Informe de diseño", "version": "2.9", "tarea": "549", "fuente": "Comentar una aplicación web en marcha.md", "huella": "c858463bc31e", "skill": "informe_deliberativa", "alResponder": ""}</script>
 <script data-kit="tools/kit_documentos/comentarios.js">
 /* Comentarios en la página (kit de la SF, tarea 475): en una página conectada, Ctrl+Mayús+clic (o Cmd+Mayús+clic) sobre cualquier punto
  * abre una ventana para escribir un comentario; al enviarlo, llega a Claude por sf_proxy como un mensaje del propietario
