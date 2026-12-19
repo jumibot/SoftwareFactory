@@ -1,29 +1,28 @@
-# Petición del diagrama «El ciclo de un retoque en caliente»
+# Petición del diagrama «Cómo se comunican las piezas de un retoque en caliente»
 
 ## Objetivo
-Que el propietario vea, en el resumen del informe de la tarea 549, cómo un comentario sobre una pantalla de su aplicación React llega a Claude y cómo el cambio vuelve a la pantalla abierta sin recargarla, todo en la misma máquina.
+Que el propietario vea de un vistazo cómo se comunican las piezas de un retoque en caliente: cómo sale el comentario del kit, cómo le llegan al kit las respuestas de Claude y qué hace la recarga en caliente (comentario del propietario sobre la figura: «convierte esto en un diagrama de comunicaciones lógico»).
 
 ## Concepto
-sf_proxy se pone delante del servidor de desarrollo de la aplicación (Vite, en local o en un contenedor Docker de la misma máquina), en un puerto suyo: reenvía la aplicación, sus llamadas a /api y el websocket de la recarga en caliente, y mete en el HTML el kit de comentarios. El comentario va del kit a sf_proxy, al mod y al chat; Claude cambia el código del frontal, el servidor de desarrollo lo ve y manda la actualización en caliente por el mismo websocket, y el kit marca el comentario como resuelto cuando la ve llegar.
+En la misma pestaña hay dos piezas separadas, la aplicación React y el kit de comentarios (script que mete sf_proxy, en su shadow DOM); no se hablan por red y el kit solo lee la página. La aplicación pasa por sf_proxy hasta Vite (HTTP y el websocket de la recarga, que sf_proxy copia en los dos sentidos); Vite habla con la API por /api. El kit manda el comentario a sf_proxy (POST con token) y pregunta por los avisos (GET /sf/estado cada 3 s, 10 s con la pestaña oculta): sf_proxy nunca empieza una comunicación hacia el kit. sf_proxy pasa el comentario a su proceso padre, el mod, con una línea JSON por la salida estándar; el mod lo pone en el chat; Claude contesta con la herramienta abrir_pagina y el mod avisa a sf_proxy por HTTP a /_mod/. Claude edita el código y Vite lo vigila.
 
 ## Puntos clave
-- Todo pasa por sf_proxy: la aplicación, /api y el websocket de la recarga en caliente.
-- El comentario llega a Claude por el mismo camino que los de un documento: kit, sf_proxy, mod y chat.
-- Claude cambia el código; el servidor de desarrollo lo ve y la pantalla se pone al día sin recargar.
-- sf_proxy ve pasar la actualización y el kit marca el comentario «Resuelto».
+- El kit solo habla con sf_proxy y la aplicación no habla con el kit.
+- El comentario va kit, sf_proxy, mod, chat.
+- Las respuestas llegan al kit porque este las pregunta; sf_proxy no empuja nada.
+- La recarga en caliente es un websocket aplicación, sf_proxy, Vite, sin pasar por el kit.
 
 ## Actores
-Propietario (en el navegador), Claude (principal o subagente), servidor de desarrollo.
+Aplicación, kit, sf_proxy, mod, Claude, Vite, API, código del frontal.
 
 ## Glosario
-- sf_proxy | el servidor local de la sesión; aquí, delante de la aplicación en un puerto propio
-- kit | el kit de comentarios de la SF, metido en la página por sf_proxy
-- servidor de desarrollo | Vite (npm run dev), en la máquina o en un contenedor con el código montado
-- recarga en caliente | HMR de Vite y React Fast Refresh: cambia el componente sin recargar ni perder el estado
-- mod | la parte de la SF dentro de Claude Code que pone lo recibido en el chat
+- sf_proxy | el servidor local de la sesión, proceso hijo del mod
+- kit | el kit de comentarios, metido en la página por sf_proxy
+- mod | la parte de la SF dentro de Claude Code
+- WS | websocket de la recarga en caliente de Vite
 
 ## Exterior
 Ninguno: todo ocurre en la misma máquina.
 
 ## Dudas
-Ninguna para el dibujo; las decisiones del diseño van como preguntas en el informe.
+El motor de esquemas de red no distingue por color varios caminos ni dibuja dos flechas del mismo sentido entre las mismas piezas: los tres caminos se distinguen por el rojo (comentario) y las etiquetas.
