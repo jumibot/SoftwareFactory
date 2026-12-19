@@ -8,3 +8,9 @@ C:\Users\…\Temp\sf-comprobar\
 
 # Token inventado de un test de sf_proxy (548), no es un secreto (OK del propietario, 17/12/2026)
 tok-de-otra-sesion
+
+# Datos inventados de las pruebas de la procedencia y del control (OK del propietario, 19/12/2026)
+clave@datos.example
+D:/Projectes/Proyecto
+D:/Projectes/Ajeno
+D:/Projectes/Proyecto-wt-1
