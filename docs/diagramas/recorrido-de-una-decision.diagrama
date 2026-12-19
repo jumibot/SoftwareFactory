@@ -2,6 +2,12 @@ tipo: arquitectura
 titulo: Recorrido de una decisión
 descripcion: Se registra en develop al tomarse y se aplica en su tarea; solo lo del plugin sale de la SF.
 foco: reg
+objetivo: Que se entienda, en «Dónde se aplica», por dónde pasa una decisión y qué parte de ella llega a los proyectos.
+concepto: El propietario decide en el chat, cola.py la registra en develop y su tarea la aplica en los componentes que la recogen. Solo lo que va en el plugin llega a los proyectos, al publicar.
+puntos-clave:
+  La decisión se registra en cuanto se toma. | prop > reg
+  Su tarea la aplica donde toca: el plugin, el repositorio o la memoria. | tarea > plug, tarea > repo, tarea > mem
+  Solo lo del plugin llega a los proyectos. | plug > proy
 nodos:
   prop: El propietario decide | en el chat, al definir una tarea
   reg: cola.py decision | sf/decisiones/, índice y commit en develop
@@ -11,9 +17,9 @@ nodos:
   mem: Memoria de Claude | un recordatorio; no se versiona | externo
   proy: Proyectos | con el plugin instalado
 zonas:
-  dec: DECIDIR Y APLICAR | prop, reg, tarea
-  dest: DÓNDE QUEDA | plug, repo, mem
-  pro: FUERA DE LA SF | proy
+  dec: DECIDIR Y APLICAR | prop, reg, tarea | Se toma, se registra y se aplica en su tarea
+  dest: DÓNDE QUEDA | plug, repo, mem | Los componentes que la recogen
+  pro: FUERA DE LA SF | proy | Los que la reciben al publicar
 flechas:
   prop > reg: REGISTRA | principal
   reg > tarea: SE APLICA

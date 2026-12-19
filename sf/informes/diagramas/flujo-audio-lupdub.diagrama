@@ -4,6 +4,13 @@ descripcion: 4 kHz, bloques de 128 muestras, Python = web. La tarjeta marca el t
 pie: LUPDUB · FLUJO DE AUDIO | V2 · PROPUESTA
 foco: va
 opciones: cajas=plegadas
+objetivo: Que el propietario juzgue, en el resumen del informe, si el generador dibuja un flujo real con todas sus cajas y se puede seguir el audio de principio a fin.
+concepto: El audio nace en las voces, entra en la cadena por cuatro mezcladores, que lo filtran como el fonendo, y sale por la tarjeta. El reloj de la tarjeta pide cada bloque, y el control programa los eventos de las voces.
+puntos-clave:
+  Cada grupo de voces entra en la cadena por su mezclador. | vc > mxc, vp > mxp, va > mxa, ve > mxe
+  La cadena lleva el audio del primer mezclador al altavoz. | mxc > pared > mxp > fon > tubo > mxa > mxe > grab > conv > gan > up > lim > vol > alt
+  La tarjeta marca el tiempo: pide cada bloque. | reloj > prog
+  El control programa los eventos de las voces. | prog > cola
 nodos:
   acB: Cambiar paciente | motor nuevo | chip=ACCIÓN
   acA: Cambiar fonendo | fondo o artefactos | chip=ACCIÓN

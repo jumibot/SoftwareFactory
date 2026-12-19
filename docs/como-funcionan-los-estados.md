@@ -1,5 +1,6 @@
 ---
 version: 25/11/2026 · v4
+tipo: Documento explicativo
 destino: proyecto
 herramientas: -notas -nota-texto -nota-seccion -nota-global
 ---

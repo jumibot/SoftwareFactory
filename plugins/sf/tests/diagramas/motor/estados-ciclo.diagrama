@@ -3,12 +3,19 @@ titulo: Ciclo de vida de una tarea
 descripcion: Cada flecha es un botón del panel, en su color, o lo que hace Claude, en cursiva; la ficha de cada estado dice cuándo usar cada botón.
 pie: SF · PANEL | LA COLA, CON COLA.PY
 foco: curso
+objetivo: Que quien usa el panel sepa, en la «Guía rápida», en qué estados puede estar una tarea y qué botón la lleva de uno a otro.
+concepto: Una tarea nace en Pendientes, pasa a En curso con su rama y acaba en develop, cerrada o en observación. Descartarla o eliminarla la saca del camino.
+puntos-clave:
+  Activar rama la pone en curso. | pend > curso
+  Cerrar o pasar a observación la llevan a develop. | curso > cerr, curso > obs
+  De observación se cierra, y de cerrada vuelve a observación. | obs > cerr > obs
+  Descartar y Eliminar la sacan del camino. | curso > desc, pend > fuera
 nodos:
   pend: Pendientes | sin rama
   curso: En curso | rama · subagente
   obs: En observación | en develop
   cerr: Cerradas | en develop | fin
-  desc: Descartada | sin botones | salida
+  desc: Descartada | sin botones
   fuera: fuera de la cola | final
 flechas:
   inicio > pend

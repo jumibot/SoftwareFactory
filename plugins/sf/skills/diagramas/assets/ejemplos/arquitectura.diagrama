@@ -2,6 +2,12 @@ tipo: arquitectura
 titulo: Arquitectura de la tienda
 descripcion: Del catálogo al cliente: PUBLICAR fija los precios, ACTUALIZAR los instala, el lector escribe los pedidos y el panel los lee.
 foco: plug
+objetivo: Que quien lleva la tienda entienda qué pasa entre el catálogo de la oficina y la lista de pedidos.
+concepto: La oficina publica el catálogo, el servidor instala la tienda con su lector, y el almacén guarda los pedidos, que el panel lee.
+puntos-clave:
+  Lo que se vende es lo publicado. | cat > pub > plug
+  Solo el lector escribe los pedidos. | lect > pet
+  El panel lee los pedidos. | panel > pet
 nodos:
   cat: borrador | catálogo de trabajo
   pub: publicado · v12 | lo que se vende
@@ -10,9 +16,9 @@ nodos:
   pet: pedidos.json | la lista
   panel: Panel | el encargado, /panel
 zonas:
-  oficina: OFICINA | cat, pub
-  servidor: SERVIDOR · /SRV | lect, plug
-  almacen: ALMACÉN · /DATOS | pet, panel
+  oficina: OFICINA | cat, pub | Prepara y publica el catálogo
+  servidor: SERVIDOR · /SRV | lect, plug | Sirve la tienda y su lector
+  almacen: ALMACÉN · /DATOS | pet, panel | Guarda los pedidos y los enseña
 flechas:
   cat > pub: PUBLICAR
   pub > plug: ACTUALIZAR | rojo

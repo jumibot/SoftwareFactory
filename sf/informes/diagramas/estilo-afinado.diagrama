@@ -3,13 +3,20 @@ titulo: Una vuelta de afinado y un parámetro nuevo
 descripcion: Lo que el generador sabe hacer se prueba con muestras y se acepta subiendo la versión del estilo; lo que no sabe, sale como parámetro nuevo, con sus pruebas, y nunca como excepción.
 pie: SF · ESTILO | TAREA 387
 foco: acepta
+objetivo: Que el propietario vea, en «Afinado», cómo cambia el estilo de un proyecto y cuándo una petición acaba en un parámetro nuevo.
+concepto: Si el generador sabe hacer lo que se pide, se prueba con muestras, en las vueltas que hagan falta, y se acepta subiendo la versión del estilo. Si no sabe, sale como parámetro nuevo, nunca como excepción.
+puntos-clave:
+  Lo que el generador sabe hacer se prueba con muestras. | dec > prueba > muestras
+  Se puede dar otra vuelta antes de aceptar. | muestras > prueba
+  Aceptar sube la versión del estilo. | muestras > acepta
+  Lo que no sabe hacer sale como parámetro nuevo. | dec > nuevo
 nodos:
   pide: Petición | el desarrollador
   dec: ¿Lo sabe hacer? | dec
   prueba: Valores en prueba | sin tocar estilo.json
   muestras: Muestras | mismo contenido
-  acepta: Aceptar | versión +1 · historial
-  nuevo: Parámetro | nuevo, con pruebas | salida
+  acepta: Aceptar | versión +1 · historial | fin
+  nuevo: Parámetro | nuevo, con pruebas | fin
 flechas:
   inicio > pide
   pide > dec

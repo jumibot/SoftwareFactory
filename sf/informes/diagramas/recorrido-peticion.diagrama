@@ -36,9 +36,9 @@ nodos:
   claude: Claude | registra o cambia el documento
   doc: Documento | regenerado en disco
 zonas:
-  nav: NAVEGADOR | pagina
-  equipo: SF | proxy, mod, doc
-  sesion: SESIÓN DE CLAUDE | chat, claude
+  nav: NAVEGADOR | pagina | Donde respondes y comentas
+  equipo: SF | proxy, mod, doc | Recibe lo enviado y vigila el documento
+  sesion: SESIÓN DE CLAUDE | chat, claude | Lo registra o cambia el documento
 flechas:
   proxy > pagina: ACTUALIZA | discontinua
   pagina > proxy: ENVÍA | principal

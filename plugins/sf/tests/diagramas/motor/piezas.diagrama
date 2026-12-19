@@ -2,6 +2,12 @@ tipo: piezas
 titulo: Las piezas de la tienda web
 descripcion: Qué lleva la aplicación, cómo se usan entre sí y de qué depende.
 foco: hooks
+objetivo: Que quien mantiene la tienda vea qué piezas lleva y de qué depende.
+concepto: La aplicación lleva páginas, servidor web, herramientas, pruebas, plantillas y módulos. El servidor atiende las páginas, lanza las herramientas y entrega las plantillas; los módulos dependen de servicios externos.
+puntos-clave:
+  El servidor atiende las páginas y lanza las herramientas. | cmd > hooks > tools
+  Las plantillas las entrega el servidor. | hooks > tpl
+  Solo los módulos dependen de fuera. | skills > deps
 nodos:
   cmd: Páginas | /tienda y /cesta
   hooks: Servidor web | rutas · sesión
@@ -11,8 +17,8 @@ nodos:
   skills: Módulos | pagos y envíos
   deps: Dependencias | pasarela · mapas | externo
 zonas:
-  plugin: APLICACIÓN · APP/ | web, tools, tests, tpl, skills
-  web: WEB · RUTAS/ | cmd, hooks
+  plugin: APLICACIÓN · APP/ | web, tools, tests, tpl, skills | Lo que hace la tienda por dentro
+  web: WEB · RUTAS/ | cmd, hooks | Lo que ve y pide el cliente
 flechas:
   cmd > hooks: ABRE
   hooks > tools: LANZA

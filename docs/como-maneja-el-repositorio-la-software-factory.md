@@ -4,6 +4,7 @@ lema: Una rama por tarea, un commit por tarea // y nada se cierra ni se publica 
 subtitulo: Ramas, commits y versiones en un proyecto que se lleva con la SF.
 version: Versión 1 · 29/11/2026
 estado: Borrador · Documento explicativo
+tipo: Documento explicativo
 destino: proyecto
 herramientas: recomendadas
 pie: Explica cómo lleva git la SF, para su propietario y para quien desarrolla un proyecto con ella.

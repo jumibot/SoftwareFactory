@@ -3,6 +3,13 @@ titulo: Quién mueve una tarea
 descripcion: Tú, con un botón; Claude, el principal; y cola.py, el CLI que ejecutan los dos.
 pie: SF · LA COLA | COLA.PY
 foco: cola
+objetivo: Que se entienda, en «Para saber más», quién da cada paso de una tarea y qué orden cambia su estado.
+concepto: Tú pides, pruebas y das el OK con los botones; el principal habla contigo, lleva la cola y encarga el trabajo al subagente. Todo cambio de estado pasa por cola.py, que ejecutan el panel y Claude.
+puntos-clave:
+  Pides al principal, y él crea la tarea y la pone en curso. | prop, prin
+  El trabajo se encarga a un subagente, que devuelve su informe. | prin, sub
+  Los botones que activan la rama y cierran son tuyos. | prop, cola
+  Solo cola.py cambia el estado. | cola
 actores:
   prop: Tú
   prin: Principal

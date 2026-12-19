@@ -3,6 +3,12 @@ titulo: Los parámetros del estilo de un proyecto
 descripcion: Nueve grupos en docs/identidad/estilo.json. Cada parámetro tiene nombre, valores, un valor por defecto que es lo que el generador hace hoy, y un efecto en la salida. Pulsa cada grupo para ver sus parámetros.
 pie: SF · ESTILO | TAREA 387
 foco: color
+objetivo: Que el propietario vea, en el resumen del informe, qué grupos de parámetros lleva el estilo de un proyecto.
+concepto: El estilo de un proyecto va en docs/identidad/estilo.json: nueve grupos de parámetros con todos los valores resueltos. El valor por defecto de cada uno es lo que el generador hace hoy.
+puntos-clave:
+  El estilo es un solo archivo con nueve grupos. | estilo
+  El logo y el producto van en el mismo archivo. | ident
+  Los colores llevan su contraste comprobado. | color
 nodos:
   ident: Identidad | producto · logo · enlace
   color: Colores | roles · oscuro · serie
@@ -14,7 +20,7 @@ nodos:
   diag: Diagramas | ajustes por defecto
   aparte: Infografía y web | escenario · HUD | externo
 zonas:
-  estilo: ESTILO.JSON · DOCS/IDENTIDAD/ | ident, color, letra, portada, secc, pagina, lectura, diag, aparte
+  estilo: ESTILO.JSON · DOCS/IDENTIDAD/ | ident, color, letra, portada, secc, pagina, lectura, diag, aparte | Los nueve grupos de parámetros
 flechas:
 notas:
   POR DEFECTO, LO DE HOY: un parámetro que falta deja la salida como hoy; uno desconocido detiene el generador y enseña los posibles

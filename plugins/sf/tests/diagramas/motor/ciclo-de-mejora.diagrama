@@ -2,6 +2,13 @@ tipo: proceso
 titulo: El ciclo de mejora
 descripcion: Cada vuelta empieza en el uso y termina en una versión publicada, que se vuelve a usar.
 foco: dec
+objetivo: Que se entienda, en «El ciclo de mejora», cómo una mejora va del uso a una versión publicada y por qué el ciclo vuelve a empezar.
+concepto: La SF mejora usándola. Lo que falta, falla o estorba se anota sin parar el trabajo; el propietario de la Software Factory lo decide; se aplica y se prueba en su tarea, y llega a los proyectos al publicar una versión, que se vuelve a usar.
+puntos-clave:
+  Todo empieza al usar la SF. | usar > anot
+  Lo anotado no cambia nada hasta que el propietario lo decide. | anot > dec
+  Se aplica y se prueba en la rama de su tarea. | apl > pro
+  Lo publicado se vuelve a usar: otra vuelta. | pub > usar
 nodos:
   usar: Usar la SF | en la SF o en otro proyecto
   anot: Anotar sin parar | bug a la cola; lo que hay que pensar, a propuestas

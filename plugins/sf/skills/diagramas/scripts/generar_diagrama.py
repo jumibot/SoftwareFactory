@@ -84,6 +84,9 @@ def leer(texto):
             if not m:
                 raise Error(f'línea {n}: se esperaba «clave: valor» ({s})')
             clave, valor = m.groups()
+            # una sección repetida taparía la de antes sin decirlo («actores: a, b» y la sección «actores:» sí van juntas)
+            if clave in d and isinstance(d[clave], str) == bool(valor):
+                raise Error(f'línea {n}: «{clave}:» ya está más arriba: solo una vez')
             if valor:
                 d[clave] = valor
                 seccion = None
@@ -605,7 +608,7 @@ def rotulos(m, base=Path('.')):
             fin_flujo = any('flujo' in f['clases'] for f in entra) or (x == pasos[-1] and not any('flujo' in f['clases'] for f in m['flechas']))
             if any(len(sale.get(o, [])) > 1 for o in origenes) and not fin_flujo \
                     and not re.search(r'\b(acaba|termina|hasta|vuelve|fin|queda)\w*', n.get('sub') or '', re.I):
-                avisos.append(f'«{n["nombre"]}» no vuelve al camino: ¿en qué acaba? (en su detalle)')
+                avisos.append(f'«{n["nombre"]}» no vuelve al camino: ¿en qué acaba? (en su detalle, o con la clase «fin» si es un final)')
     # la idea, no todo el detalle (decisión 387, criterio): el número de cajas lo decide el objetivo, no el concepto
     # entero; los códigos y las cifras, a las fichas
     if m['semantica']['objetivo'] and m['tipo'] in ('proceso', 'estados') and len(m['nodos']) > 8:

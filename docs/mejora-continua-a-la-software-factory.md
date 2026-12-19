@@ -1,5 +1,7 @@
-<!-- destino: proyecto -->
-<!-- herramientas: -notas -nota-texto -nota-seccion -nota-global -->
+---
+destino: proyecto
+herramientas: -notas -nota-texto -nota-seccion -nota-global
+---
 # Mejora continua a la Software Factory
 
 Este documento describe el ciclo de mejora continua de la SF.

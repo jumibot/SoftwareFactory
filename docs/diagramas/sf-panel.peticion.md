@@ -32,3 +32,5 @@ Nada.
 ## Dudas
 
 El dibujo no marca por dónde se empieza ni en qué acaba cada camino, y los rótulos de las cajas no llevan verbo y objeto; el generador lo avisa. No se cambia: cuenta lo mismo que el texto.
+
+Cambiado en la 492: rótulos con verbo y objeto, con inicio y final.

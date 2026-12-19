@@ -9,13 +9,13 @@ puntos-clave:
   Al arrancar, toma un turno propio para lanzar o recoger subagentes. | empezar > arrancar
   Con cada mensaje recibe las tareas en curso y los avisos. | arrancar > mensaje
 nodos:
-  empezar: Al empezar | reglas y foco
-  arrancar: Al arrancar | subagentes
-  mensaje: Cada mensaje | tareas y avisos
+  empezar: Recibir las reglas | y el foco
+  arrancar: Lanzar los subagentes | o recogerlos
+  mensaje: Recibir los avisos | y las tareas en curso | fin
 flechas:
-  inicio > empezar
-  empezar > arrancar
-  arrancar > mensaje
+  inicio > empezar: AL EMPEZAR
+  empezar > arrancar: AL ARRANCAR
+  arrancar > mensaje: CADA MENSAJE
 fichas:
   empezar: Las reglas comunes y las del método, las convenciones del proyecto (idioma, commits, remoto y rama de publicación), las reglas del agente principal y, si lo hay, el foco guardado. También tras /clear y tras compactar.
   arrancar: Con tareas en curso sin subagente o subagentes terminados sin recoger, Claude toma un turno propio para lanzarlos o recogerlos, sin esperar a tu primer mensaje.

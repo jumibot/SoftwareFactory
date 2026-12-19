@@ -699,7 +699,7 @@ class PrimarioLinea(Base):
     def test_la_figura_vertical_alta_se_escala_al_imprimir(self):
         css = (SKILLS / 'diagramas' / 'assets' / 'diagramas.css').read_text(encoding='utf-8')
         impresion = css[css.index('@media print'):]
-        self.assertIn('.d-gen svg { max-height: 680px; width: auto;', impresion)
+        self.assertIn('.d-gen svg { max-height: 730px; width: auto;', impresion)
 
 
 class EsquemasEnOscuro(Base):

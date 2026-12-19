@@ -3,6 +3,12 @@ titulo: Dónde vive el estilo y quién lo lee
 descripcion: El estilo es un archivo del proyecto que escribe solo la skill de estilo y leen el generador, la infografía, la web y la sesión. Los componentes propios quedan al lado, en identidad.json.
 pie: SF · ESTILO | TAREA 387
 foco: estilo
+objetivo: Que el propietario vea, en «Dónde vive», quién escribe el estilo de un proyecto y quién lo lee.
+concepto: El estilo es un archivo del proyecto. Lo escribe solo la skill de estilo, que respalda la versión anterior, y lo leen el generador, la infografía, la web y la sesión.
+puntos-clave:
+  Solo la skill de estilo escribe el archivo. | skill > estilo
+  El generador lo lee para hacer los documentos. | estilo > gen > docs
+  También lo leen la infografía, la web y la sesión. | estilo > aparte
 nodos:
   skill: Skill de estilo | escribe y afina
   estilo: estilo.json | parámetros · versión
@@ -12,9 +18,9 @@ nodos:
   docs: Documentos | un solo estilo
   aparte: Fuera del documento | infografía · web · sesión
 zonas:
-  proyecto: PROYECTO · DOCS/IDENTIDAD/ | skill, estilo, resp, ident
-  plugin: GENERADOR | gen
-  salida: LO QUE SALE | docs, aparte
+  proyecto: PROYECTO · DOCS/IDENTIDAD/ | skill, estilo, resp, ident | El estilo, su respaldo y lo propio
+  plugin: GENERADOR | gen | Lee el estilo y lo valida
+  salida: LO QUE SALE | docs, aparte | Lo que toma el estilo
 flechas:
   skill > estilo: ESCRIBE
   estilo > resp: | discontinua

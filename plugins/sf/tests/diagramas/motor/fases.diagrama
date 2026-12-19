@@ -2,6 +2,12 @@ tipo: fases
 titulo: Las fases de la metodología
 descripcion: De la visión al cierre, con lo que deja cada fase.
 foco: des
+objetivo: Que quien empieza un proyecto vea en qué orden van las fases y qué deja cada una.
+concepto: Un proyecto va de la visión al cierre, y cada fase deja algo hecho: un documento, un plan, una devslice o el código con sus pruebas.
+puntos-clave:
+  La visión es lo primero. | vis
+  El desarrollo deja código y pruebas. | des
+  El cierre deja evidencias. | cie
 nodos:
   vis: Visión | documento de visión
   esp: Especificación | spec y bocetos

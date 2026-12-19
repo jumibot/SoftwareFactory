@@ -2,6 +2,13 @@ tipo: arquitectura
 titulo: Cómo llega una mejora a los proyectos
 descripcion: La tarea entra en develop por squash; al publicar, develop pasa a main con su tag; el plugin actualizado lo lleva a cada sesión de cada proyecto.
 foco: main
+objetivo: Que se entienda, en «Cómo llega a los proyectos», qué pasos separan una mejora probada de las sesiones de cada proyecto.
+concepto: La tarea probada entra en develop por squash. Al publicar, develop pasa a main con su tag. Cada equipo actualiza su plugin y, desde él, lo nuevo llega a las sesiones; las reglas las entrega el mod y nada se copia al proyecto.
+puntos-clave:
+  La tarea probada entra en develop por squash. | feat > dev
+  Solo lo publicado llega a los proyectos. | dev > main > plug
+  El plugin carga las skills y el mod entrega las reglas. | plug > ses, plug > reg
+  Lo que no está en el plugin no viaja. | solo
 nodos:
   feat: feature/NN-nombre | la tarea, probada
   dev: develop | probado, sin publicar
@@ -11,9 +18,9 @@ nodos:
   ses: Metodología, skills, mod | al momento
   reg: Reglas y orquestación | al empezar, /clear, compactar
 zonas:
-  repo: REPOSITORIO DE LA SF | feat, dev, main, solo
-  equipo: EQUIPO | plug
-  sesion: SESIONES | ses, reg
+  repo: REPOSITORIO DE LA SF | feat, dev, main, solo | De la tarea probada a la versión publicada
+  equipo: EQUIPO | plug | La copia instalada del plugin
+  sesion: SESIONES | ses, reg | Lo que recibe cada sesión
 flechas:
   feat > dev: SQUASH | principal
   dev > main: PUBLICAR | principal

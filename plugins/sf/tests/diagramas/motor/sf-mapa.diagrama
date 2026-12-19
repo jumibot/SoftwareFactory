@@ -2,6 +2,12 @@ tipo: proceso
 titulo: De la fuente a los proyectos
 descripcion: Lo que se edita está arriba; lo que se usa, abajo. Las mejoras vuelven a la fuente por un solo camino.
 foco: fuente
+objetivo: Que quien desarrolla la SF entienda, en «Dónde se escribe la SF», dónde se edita, qué usan los proyectos y por dónde vuelven las mejoras.
+concepto: La SF se escribe en un solo sitio, la fuente. Los proyectos usan la copia instalada, que es la versión publicada y no se edita. Lo que falla o falta en ella vuelve a la fuente por una sesión de la SF.
+puntos-clave:
+  Se edita en un solo sitio, la fuente. | fuente
+  Los proyectos usan la versión publicada e instalada, no la fuente. | fuente > pub > inst > proy
+  Las mejoras vuelven a la fuente. | proy > fuente
 nodos:
   fuente: Fuente | repositorio de la SF · develop
   pub: Versión publicada | main, con su tag vX.Y.Z

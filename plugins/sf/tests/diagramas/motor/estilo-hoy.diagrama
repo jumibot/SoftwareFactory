@@ -3,6 +3,12 @@ titulo: Hoy: dos generadores, dos maquetas
 descripcion: Cada skill de tipo usa uno de los dos generadores; los dos comparten temas, identidad y kit, pero solo el común carga los diagramas.
 pie: SF · DOCUMENTOS | HOY, EN DEVELOP
 foco: dtoh
+objetivo: Que el propietario vea, en el resumen del informe, por qué un proyecto tiene hoy dos estilos de documento.
+concepto: La SF tiene dos generadores con dos maquetas, y cada skill de tipo usa uno. Comparten temas, identidad y kit, pero cada uno tiene lo que al otro le falta: solo el común carga los diagramas.
+puntos-clave:
+  La visión usa un generador; el fundacional y el informe, el otro. | vis > dtoh, env > dah
+  Los dos comparten temas y kit. | dtoh > tema, dah > kit
+  Solo el común carga los diagramas. | diag > dah
 nodos:
   vis: documento_vision | visión y Cómo funciona…
   env: fundacional · informe | envoltorios con perfil
@@ -13,9 +19,9 @@ nodos:
   kit: kit_documentos | lectura y notas
   diag: diagramas | fragmento en tinta
 zonas:
-  tipos: SKILLS DE TIPO | vis, env, tec
-  gen: GENERADORES | dtoh, dah
-  comun: LO COMPARTIDO | tema, kit, diag
+  tipos: SKILLS DE TIPO | vis, env, tec | Cada una usa un generador
+  gen: GENERADORES | dtoh, dah | Dos, con dos maquetas
+  comun: LO COMPARTIDO | tema, kit, diag | Temas, identidad, kit y diagramas
 flechas:
   vis > dtoh: GENERA
   env > dah: GENERA

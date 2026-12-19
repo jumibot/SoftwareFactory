@@ -32,3 +32,5 @@ Nada.
 ## Dudas
 
 Los rótulos de los tres pasos («Al empezar», «Al arrancar», «Cada mensaje») son momentos y no llevan verbo y objeto; el generador lo avisa. No se cambian: cuentan lo mismo que el texto.
+
+Cambiado en la 492: rótulos con verbo y objeto, con inicio y final.

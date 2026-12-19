@@ -8,10 +8,11 @@ puntos-clave:
   Activar rama, Cerrar, Descartar y similares los hace el panel solo. | panel > solo
   El «?» de un paso, Redescribir, Paso +, TURBO y Poner en curso se los pide a Claude. | panel > claude
 nodos:
-  panel: Panel · /sf | tus clics
-  solo: Lo hace el panel solo | Activar rama, Cerrar, Descartar
-  claude: Se lo pide a Claude | «?», Redescribir, Paso +, TURBO
+  panel: Pulsar un botón | tú, en el panel · /sf
+  solo: Resolver sin Claude | Activar rama, Cerrar… | fin
+  claude: Pedirlo a Claude | «?», Redescribir, Paso +, TURBO | fin
 flechas:
+  inicio > panel
   panel > solo: ÓRDENES
   panel > claude: PIDE | discontinua
 fichas:

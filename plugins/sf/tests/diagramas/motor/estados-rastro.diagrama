@@ -3,6 +3,12 @@ titulo: Qué queda de cada cambio
 descripcion: Cada cambio de estado deja rastro en git y en .sf/. Solo el CLI escribe la cola.
 pie: SF · .SF/ | COLA.PY
 foco: pet
+objetivo: Que se entienda, en «Para saber más», dónde queda guardado cada cambio de una tarea.
+concepto: Cada cambio de estado deja rastro en git y en .sf/: la rama entra en develop con un squash; la cola guarda las tareas vivas; las que salen van al historial, y antes de cada escritura se guarda una copia.
+puntos-clave:
+  El trabajo entra en develop con un squash. | rama > dev
+  La cola lleva las tareas vivas; las que salen van al historial. | pet > hist
+  Antes de cada escritura se guarda una copia. | pet > cop
 nodos:
   rama: Rama | feature/NN-nombre
   dev: develop | squash y revert
@@ -10,8 +16,8 @@ nodos:
   hist: historial.jsonl | las que salen
   cop: copias/ | las 50 últimas
 zonas:
-  git: GIT | rama, dev
-  sf: PROYECTO · .SF/ | hist, pet, cop
+  git: GIT | rama, dev | El trabajo de cada tarea
+  sf: PROYECTO · .SF/ | hist, pet, cop | La cola y lo que sale de ella
 flechas:
   rama > dev: SQUASH
   pet > hist: SALE

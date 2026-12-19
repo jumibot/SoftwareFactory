@@ -2,13 +2,19 @@ tipo: proceso
 titulo: Elegir el tema de partida
 descripcion: Del catálogo al estilo aceptado, con la herramienta estilo.py de fijar_estilo.
 foco: partir
+objetivo: Que quien fija el estilo de un proyecto vea los pasos, del catálogo de temas al estilo aceptado.
+concepto: Se parte de un tema del catálogo, se afina y se miran las muestras sobre un documento real; si no gusta, se afina otra vez, y si gusta, se acepta.
+puntos-clave:
+  Se parte de un tema del catálogo. | cat > partir
+  Se afina hasta que gusta. | cambiar > muestras > dec > cambiar
+  Aceptar cierra el estilo. | dec > acep
 nodos:
   cat: Catálogo | estilo.py catalogo
   partir: Partir | estilo.py partir
   cambiar: Afinar | estilo.py cambiar
   muestras: Muestras | sobre un documento real
   dec: ¿Le gusta? | dec
-  acep: Aceptar | estilo.py aceptar
+  acep: Aceptar | estilo.py aceptar | fin
 flechas:
   inicio > cat
   cat > partir
@@ -16,4 +22,4 @@ flechas:
   cambiar > muestras
   muestras > dec
   dec > acep: SÍ
-  dec > cambiar
+  dec > cambiar: NO | vuelta

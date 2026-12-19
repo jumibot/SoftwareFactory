@@ -59,7 +59,7 @@
   function montar(fig) {
     const k = ++n;
     const fichas = new Map([...fig.querySelectorAll('[data-ficha]')].map(d => [d.dataset.ficha, d]));
-    const nodos = [], flechas = [];
+    const nodos = [], flechas = [], pulsables = [];    // pulsables: [lo que se pulsa, su ficha]
     const marcaOn = fig.dataset.marcaOn;  // id de un <marker> para las flechas resaltadas, o «auto»; opcional
     let fijo = null, desde = null, resaltado = null;
 
@@ -79,9 +79,9 @@
     function resalta(id) {
       resaltado = id;
       fig.classList.toggle('d-resaltando', !!id);
-      const vecinos = new Set();
+      const vecinos = new Set(), carril = id && id.includes('>');
       flechas.forEach(f => {
-        const on = !!id && (f.dataset.de === id || f.dataset.a === id);
+        const on = !!id && (carril ? `${f.dataset.de}>${f.dataset.a}` === id : f.dataset.de === id || f.dataset.a === id);
         f.classList.toggle('d-on', on);
         if (on) { vecinos.add(f.dataset.de); vecinos.add(f.dataset.a); }
         marca(f, on);
@@ -116,7 +116,7 @@
     function abre(id, nodo) {
       if (id && no('fichas')) return;  // fichas apagadas: el nodo solo resalta
       fijo = id; resalta(id);
-      nodos.forEach(g => g.hasAttribute('tabindex') && g.setAttribute('aria-expanded', String(g.dataset.nodo === id)));
+      pulsables.forEach(([g, suya]) => g.setAttribute('aria-expanded', String(suya === id)));
       const cuerpo = hud.querySelector('.d-cuerpo');
       if (!id) {
         hud.hidden = true; cuerpo.textContent = '';
@@ -132,9 +132,9 @@
       hud.hidden = false; coloca(desde || fig);
     }
 
-    function conecta(g) {
-      const id = g.dataset.nodo;
+    function conecta(g, id = g.dataset.nodo) {
       if (!fichas.has(id)) return;  // un nodo sin ficha no se pulsa
+      pulsables.push([g, id]);
       g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button');
       g.setAttribute('aria-expanded', String(fijo === id)); g.setAttribute('aria-controls', hud.id);
       g.setAttribute('aria-label', nombre(id) + ': ver su ficha');
@@ -156,7 +156,18 @@
       flechas.push(...raiz.querySelectorAll('[data-de]'));
       const suyos = [...raiz.querySelectorAll('[data-nodo]')];
       nodos.push(...suyos);
-      suyos.forEach(conecta);
+      suyos.forEach(g => conecta(g));
+      // la etiqueta de un carril con varios flujos se pulsa: su ficha dice cuáles son (437)
+      raiz.querySelectorAll('g.d-et[data-de]').forEach(g => {
+        const id = `${g.dataset.de}>${g.dataset.a}`, t = g.querySelector('.d-mascara');
+        if (!t || !fichas.has(id)) return;
+        const [x, y, w, h] = ['x', 'y', 'width', 'height'].map(k => +t.getAttribute(k)), dx = Math.max(0, 30 - w) / 2, dy = Math.max(0, 30 - h) / 2;
+        const toque = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        for (const [k, v] of Object.entries({ class: 'd-toque-et', x: x - dx, y: y - dy, width: w + 2 * dx, height: h + 2 * dy, rx: 4 })) toque.setAttribute(k, v);
+        g.appendChild(toque);
+        g.classList.add('d-et-carril');
+        conecta(g, id);
+      });
     }
     ponNodos(fig);
 
@@ -476,6 +487,72 @@
       return;
     }
   };
+  // Al imprimir en A4: una figura que, entera en una página, dejaría la letra por debajo del mínimo se parte en varias, a su
+  // tamaño; el corte, donde no pase por ninguna caja ni texto (solo lo cruzan flechas y marcos). Si no hay por dónde, se
+  // encoge, como las demás (diagramas.css). Medidas en px: la caja de la página, 680 × 1001, menos el título, el pie y, si las hay,
+  // las notas.
+  const PAGINA = { ancho: 680, alto: 730, conNotas: 620, letra: 6.5 };
+  function cortes(svg, alto) {
+    const vb = svg.viewBox.baseVal, ocupado = [];
+    const a = (e, v) => parseFloat(e.getAttribute(v)) || 0;
+    svg.querySelectorAll('rect:not(.d-zona), text, circle, polygon').forEach(e => {
+      if (e.closest('defs, marker, .d-tapa') || (e.matches('rect') && e.parentElement.matches('.d-zona-g'))) return;
+      let y, b;
+      if (e.matches('rect')) { y = a(e, 'y'); b = y + a(e, 'height'); }
+      else if (e.matches('circle')) { y = a(e, 'cy') - a(e, 'r'); b = y + 2 * a(e, 'r'); }
+      else if (e.matches('text')) { b = a(e, 'y') + 3; y = b - a(e, 'font-size') - 3; }
+      else { const ys = e.getAttribute('points').trim().split(/[\s,]+/).filter((_, i) => i % 2).map(Number); y = Math.min(...ys); b = Math.max(...ys); }
+      ocupado.push([y - 6, b + 6]);
+    });
+    const libre = y => !ocupado.some(([p, q]) => y > p && y < q), fin = vb.y + vb.height, trozos = [];
+    for (let y = vb.y; y < fin;) {
+      const faltan = Math.ceil((fin - y) / alto - .001);
+      if (faltan <= 1) { trozos.push([y, fin]); break; }
+      const ideal = y + (fin - y) / faltan;           // trozos parecidos: el corte libre más cercano al reparto
+      let c = null;
+      for (let d = 0; c === null && d < alto; d += 2) c = [ideal + d, ideal - d].find(v => v <= y + alto && v > y + alto / 3 && libre(v)) ?? null;
+      if (c === null) return null;
+      trozos.push([y, c]);
+      y = c;
+    }
+    return trozos;
+  }
+  function partir() {
+    juntar();
+    document.querySelectorAll('figure.d-gen svg:not(.d-notas-svg)').forEach(svg => {
+      const vista = svg.closest('.d-vista'), vb = svg.viewBox.baseVal;
+      if ((vista && vista.dataset.vista !== 'todo') || !vb || !vb.height) return;
+      const letra = Math.min(...[...svg.querySelectorAll('text:not(.d-plegado)')].map(t => parseFloat(t.getAttribute('font-size')) || Infinity));
+      const escala = Math.min(1, PAGINA.ancho / vb.width), alto = svg.closest('figure').querySelector('.d-notas-svg') ? PAGINA.conNotas : PAGINA.alto;
+      if (letra * Math.min(escala, alto / vb.height) >= PAGINA.letra) return;
+      const trozos = cortes(svg, alto / escala);
+      if (!trozos || trozos.length < 2) return;
+      const ids = [...svg.querySelectorAll('[id]')].map(e => e.id);
+      const caja = document.createElement('div');
+      caja.className = ['d-partes', ...[...svg.classList].filter(c => /^(solo-|d-vn|d-vw|d-[hv]-scroll|ancho|vertical)/.test(c))].join(' ');
+      for (const k of ['cajas', 'forma', 'chips']) if (svg.dataset[k]) caja.dataset[k] = svg.dataset[k];
+      caja.innerHTML = trozos.map(([y, b], k) => {
+        const c = svg.cloneNode(true);
+        c.removeAttribute('id'); c.setAttribute('class', 'd-parte');
+        c.setAttribute('viewBox', `${vb.x} ${y} ${vb.width} ${b - y}`);
+        c.setAttribute('width', vb.width * escala); c.setAttribute('height', (b - y) * escala);
+        c.style.width = vb.width * escala + 'px';
+        let t = c.outerHTML;
+        for (const id of ids) t = t.split(`"${id}"`).join(`"${id}-p${k}"`).split(`#${id})`).join(`#${id}-p${k})`);
+        return `<div class="d-trozo">${t}<p class="d-sigue">Parte ${k + 1} de ${trozos.length}${k + 1 < trozos.length ? ' · sigue en la página siguiente' : ''}</p></div>`;
+      }).join('');
+      svg.classList.add('d-partida');
+      svg.after(caja);
+      svg.closest('figure').classList.add('d-en-partes');
+    });
+  }
+  function juntar() {
+    document.querySelectorAll('.d-partes').forEach(x => x.remove());
+    document.querySelectorAll('.d-partida').forEach(x => x.classList.remove('d-partida'));
+    document.querySelectorAll('.d-en-partes').forEach(x => x.classList.remove('d-en-partes'));
+  }
+  addEventListener('beforeprint', partir);             // motor.js, cargado antes, ya ha dibujado lo que faltaba
+  addEventListener('afterprint', juntar);
   // «raiz»: el documento al cargar, o la sección que se sustituye al ponerse al día la página (actualizar.js, decisión 471).
   const iniciar = (raiz = document) => { raiz.querySelectorAll('[data-diagrama]').forEach(montar); raiz.querySelectorAll('figure.d-gen').forEach(f => { esquinas(f); plegado(f); rotulos(f); zonas(f); bloques(f); }); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => iniciar()); else iniciar();

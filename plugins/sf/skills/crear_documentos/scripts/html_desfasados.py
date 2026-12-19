@@ -100,7 +100,8 @@ def informar(raiz: Path) -> int:
 SKILLS = Path(__file__).resolve().parents[2]
 GENERADOR = Path(__file__).resolve().with_name("documento_a_html.py")
 TIPOS_DE_CABECERA = (("informe", "informe_deliberativa"), ("documento fundacional", "documento_fundacional"),
-                     ("documento de visión", "documento_vision"), ("cómo funciona", "documento_vision"))
+                     ("documento de visión", "documento_vision"), ("cómo funciona", "documento_vision"),
+                     ("documento explicativo", "documento_vision"))
 
 
 def perfil_de(md: Path) -> tuple[Path | None, str]:

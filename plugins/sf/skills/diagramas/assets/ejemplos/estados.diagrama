@@ -4,12 +4,18 @@ descripcion: Las fases van por el centro; la vuelta que hace la tienda sola, a u
 # Los botones del panel, en el color de su botón (verde, rojo); lo que hace la tienda sola, con la marca claude.
 pie: TIENDA · PANEL | LOS PEDIDOS, AL DÍA
 foco: curso
+objetivo: Que quien usa el panel de la tienda sepa en qué fase está un pedido y qué botón lo mueve.
+concepto: Un pedido pasa por cuatro fases: Recibidos, En preparación, En reparto y Entregados. La tienda lo devuelve a Recibidos si no hay existencias; Cancelar y Borrar lo sacan del camino.
+puntos-clave:
+  El pedido pasa por cuatro fases. | pend > curso > obs > cerr
+  Sin existencias, vuelve a Recibidos. | curso > pend
+  Cancelar y Borrar lo sacan del camino. | curso > desc, pend > fuera
 nodos:
   pend: Recibidos | sin pagar | chip=FASE
   curso: En preparación | almacén · mozo | chip=FASE
   obs: En reparto | en la furgoneta | chip=FASE
   cerr: Entregados | en casa | fin | chip=FASE
-  desc: Cancelado | sin botones | salida | chip=SALIDA
+  desc: Cancelado | sin botones | chip=SALIDA
   fuera: fuera de la tienda | final
 flechas:
   inicio > pend

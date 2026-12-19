@@ -1,4 +1,5 @@
 ---
+tipo: Documento explicativo
 destino: proyecto
 herramientas: recomendadas
 version: 29-11-2026 · sf 2.0.1

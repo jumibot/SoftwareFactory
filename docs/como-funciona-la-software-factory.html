@@ -1073,14 +1073,28 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 .d-hud .d-paso-n { margin: 0 3rem .1rem 0; font: .72rem ui-monospace, Consolas, monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--texto-suave, #555); }
 .diagrama.d-resaltando .d-visto { opacity: .6; }
 @media print {
-  .d-hud, .diagrama .d-barra { display: none !important; }
+  .d-hud, .diagrama .d-barra, .d-gen .d-ayuda { display: none !important; }
   .d-gen > .d-vista[data-vista="todo"] { display: block !important; }      /* los bloques, abiertos al imprimir */
   .d-gen > .d-vista:not([data-vista="todo"]) { display: none !important; }
   .diagrama.d-resaltando [data-nodo], .diagrama.d-resaltando [data-de] { opacity: 1; }
   .diagrama { break-inside: avoid; }
   /* Una figura vertical alta se escala para caber con su título y su pie en una página A4 */
-  .d-gen svg { max-height: 680px; width: auto; max-width: 100%; display: block; margin-inline: auto; }
+  .d-gen svg { max-height: 730px; width: auto; max-width: 100%; display: block; margin-inline: auto; }
+  .d-gen:has(.d-notas-svg) svg { max-height: 620px; }
+  /* y la que así quedaría ilegible va en varias páginas, a su tamaño (diagramas.js, «Al imprimir en A4») */
+  .d-gen .d-partida { display: none !important; }
+  .diagrama.d-en-partes { break-inside: auto; }
+  .d-en-partes > .d-cabecera { break-after: avoid; }
+  .d-trozo { break-inside: avoid; }
+  .d-trozo + .d-trozo { break-before: page; }
+  .d-sigue { margin: .4rem 0 0; text-align: center; font: .72rem ui-monospace, Consolas, monospace; color: var(--texto-suave, #555); }
 }
+@media screen { .d-partes { display: none !important; } }
+/* El carril con varios flujos, que se pulsa por su etiqueta */
+.diagrama .d-et-carril { cursor: pointer; outline: none; }
+.diagrama .d-et-carril text { text-decoration: underline dotted; text-underline-offset: 3px; }
+.diagrama .d-toque-et { fill: transparent; pointer-events: all; }
+.diagrama .d-et-carril:focus-visible .d-toque-et { stroke: var(--primario-linea, var(--primario, #00726b)); stroke-width: 2; }
 
 /* Piezas del generador (scripts/generar_diagrama.py). Mismos grosores y letra que el ejemplo, a la espera del análisis. */
 .d-gen .d-cabecera { margin: 0 0 .5rem; }
@@ -1239,16 +1253,16 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 .d-gen:not(.d-no-letra) svg :is(.d-nn, .d-sb, .d-chip-g, .d-et, .d-final > .d-cl) { transform-box: fill-box; transform-origin: center; transform: scale(1.09); }
 .d-gen:not(.d-no-letra) svg :is(.d-nota-t, .d-nota-x, text.d-carril, g.d-paso > text) { transform-box: fill-box; transform-origin: left center; transform: scale(1.09); }
 /* Cajas. Plegadas y forma de croqueta: el generador dibuja las cuatro variantes; se ve la de los ajustes. */
-.d-gen:not([data-d-cajas="plegadas"]):not([data-d-cajas="acordeon"]) svg[data-cajas="plegadas"],
-.d-gen:is([data-d-cajas="plegadas"], [data-d-cajas="acordeon"]) svg[data-cajas="desplegadas"],
-.d-gen:not([data-d-forma="croqueta"]) svg[data-forma="croqueta"], .d-gen[data-d-forma="croqueta"] svg[data-forma="redondeada"] { display: none !important; }
+.d-gen:not([data-d-cajas="plegadas"]):not([data-d-cajas="acordeon"]) :is(svg, .d-partes)[data-cajas="plegadas"],
+.d-gen:is([data-d-cajas="plegadas"], [data-d-cajas="acordeon"]) :is(svg, .d-partes)[data-cajas="desplegadas"],
+.d-gen:not([data-d-forma="croqueta"]) :is(svg, .d-partes)[data-forma="croqueta"], .d-gen[data-d-forma="croqueta"] :is(svg, .d-partes)[data-forma="redondeada"] { display: none !important; }
 .diagrama[data-d-orientacion="vertical"] .solo-ancho, .diagrama[data-d-orientacion="horizontal"] .solo-estrecho { display: none; }
 .diagrama[data-d-orientacion="vertical"] .solo-estrecho, .diagrama[data-d-orientacion="horizontal"] .solo-ancho { display: block; }
 /* La vertical ancha (decisión 454): del ancho de la página, para el ordenador; la de 400, para el móvil. La figura
    enseña una u otra según su ancho; las dos siguen las demás reglas (orientación, variantes). */
 .diagrama svg.vertical.d-vw, .d-gen:not(.d-no-letra) svg.vertical.d-vw { max-width: 640px; }
-@container (max-width: 599px) { .diagrama svg.d-vw { display: none !important; } }
-@container (min-width: 600px) { .diagrama svg.d-vn { display: none !important; } }
+@container (max-width: 599px) { .diagrama :is(svg, .d-partes).d-vw { display: none !important; } }
+@container (min-width: 600px) { .diagrama :is(svg, .d-partes).d-vn { display: none !important; } }
 /* Sin horizontal en la variante que se ve (data-sin-h: las variantes sin ella): sus notas, las de la vertical; y, si se
    elige «Horizontal», el aviso de que no cabe. Nunca se queda sin dibujo: su vertical no es solo-estrecho. */
 .d-gen .d-aviso-h { display: none; margin: 0 0 .6rem; font-size: .875rem; color: var(--texto-suave, #555); }
@@ -1429,7 +1443,8 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 .sf-cm-item-estado.resuelto { background: var(--fondo); color: var(--texto-suave); border: 1px solid var(--borde); }
 .sf-cm-item-estado.sin-enviar { background: var(--superficie); color: var(--error, #b3261e); border: 1.5px dashed var(--error, #b3261e); }
 .sf-cm-item-resp { font-size: .75rem; line-height: 1.35; font-weight: 700; color: var(--primario-texto, var(--primario)); overflow-wrap: anywhere; border-left: 3px solid var(--primario); padding-left: .45rem; }
-.sf-cm-item-resp[hidden] { display: none; }
+.sf-cm-item-nota { font-size: .75rem; line-height: 1.35; overflow-wrap: anywhere; }
+.sf-cm-item-resp[hidden], .sf-cm-item-nota[hidden] { display: none; }
 .sf-cm-fila .sf-cm-quitar { position: absolute; top: .3rem; right: .3rem; width: 1.5rem; height: 1.5rem; padding: 0; display: grid; place-items: center; font-size: 1rem; line-height: 1;
   background: transparent; color: var(--texto-suave); border: 0; border-radius: 50%; }
 .sf-cm-fila .sf-cm-quitar:hover { background: var(--fondo); color: var(--error, #b3261e); }
@@ -1458,7 +1473,8 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 .sf-toast-pregunta { width: min(760px, 92vw); max-width: 92vw; }
 .sf-toast-pregunta p:first-child { text-align: center; text-wrap: balance; }
 .sf-toast-pregunta .sf-toast-cambios { max-height: 55vh; }
-.sf-toast-cambios[hidden] { display: none; }
+.sf-toast-cita { margin: 0 0 .4rem !important; font-size: .9375rem !important; font-weight: 400 !important; line-height: 1.4; }
+.sf-toast-cambios[hidden], .sf-toast-cita[hidden] { display: none; }
 .sf-toast-cambios li + li { margin-top: .3rem; }
 .sf-toast-cambios strong { font-weight: 700; }
 .sf-toast-cambios .sf-cambios-mas { list-style: none; margin-left: -1.1rem; opacity: .85; }
@@ -1861,7 +1877,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </tbody>
 </table>
 <p>Los documentos del proyecto se quedan donde ya están: la SF no los mueve ni los mapea («Sin mapa de documentos: o se sigue la estructura de la SF, o no se mapea»). Lo que no es del repositorio, además de en esa tabla, va al <code>.gitignore</code>.</p></div></details><details class="seccion" id="lo-que-recibe-la-sesion"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">07</span> Lo que recibe la sesión</h2></summary><div class="seccion-cuerpo"><p class="entradilla">En un proyecto incorporado, el mod da a Claude lo que necesita para trabajar según la SF, siempre de la versión instalada del plugin, sin depender de que Claude se acuerde de cargarlo ni de una copia en el proyecto («El panel entrega las reglas y la orquestación en los proyectos»).</p>
-<figure class="diagrama d-gen d-motor d-no-carriles d-no-chips d-no-recuento d-no-letra d-no-tarjeta" id="sf-sesion"><script type="application/json" class="d-modelo">{"id": "sf-sesion", "tipo": "proceso", "titulo": "Lo que el mod da a Claude en tu sesión", "descripcion": "Tres momentos; nada de esto vive en tu proyecto, sino en el plugin.", "antetitulo": "PROCESO", "pie": [], "flechas": [{"de": "inicio", "a": "empezar", "etiqueta": "", "clases": [], "estado": "", "cauce": "", "color": ""}, {"de": "empezar", "a": "arrancar", "etiqueta": "", "clases": [], "estado": "", "cauce": "", "color": ""}, {"de": "arrancar", "a": "mensaje", "etiqueta": "", "clases": [], "estado": "", "cauce": "", "color": ""}], "notas": [], "fichas": {"empezar": ["Las reglas comunes y las del método, las convenciones del proyecto (idioma, commits, remoto y rama de publicación), las reglas del agente principal y, si lo hay, el foco guardado. También tras /clear y tras compactar.", []], "arrancar": ["Con tareas en curso sin subagente o subagentes terminados sin recoger, Claude toma un turno propio para lanzarlos o recogerlos, sin esperar a tu primer mensaje.", []], "mensaje": ["La lista de tareas en curso, o «sin cambios» si no varió; lo que cambiaste desde el panel y lo que falta por hacer; y, con foco, el recordatorio de que lo de otras tareas va como off-topic.", []]}, "recorrido": [], "puntos_clave": [{"texto": "Al empezar, Claude recibe las reglas y el foco.", "donde": [["empezar"]]}, {"texto": "Al arrancar, toma un turno propio para lanzar o recoger subagentes.", "donde": [["empezar", "arrancar"]]}, {"texto": "Con cada mensaje recibe las tareas en curso y los avisos.", "donde": [["arrancar", "mensaje"]]}], "opciones": {"tarjeta": true, "color": true, "notas": true, "foco": true, "resaltado": true, "fichas": true, "carriles": false, "chips": false, "recuento": false, "regla": true, "letra": false, "estilos": true, "cajas": "plegadas", "forma": "redondeada", "borde": "fino", "fondo": "papel", "orientacion": "auto", "antetitulo": "oculto", "titulo": "sans", "desc": "linea", "pie": "dos", "ayuda": "encima", "recorrido": "segundo", "lienzo": "papel", "grosor": "fino", "punta": "llena", "esquinas": "redondeadas", "recuadro": "sin", "fondo-nota": "tintado", "tamano-nota": "normal", "lugar-nota": "hueco", "cabecera-nota": "mono", "detalle": "sans"}, "abiertas": [], "exterior": [], "zonas": [], "carriles": [], "nodos": [{"id": "empezar", "nombre": "Al empezar", "sub": "reglas y foco", "clases": ["foco"], "chip": ""}, {"id": "arrancar", "nombre": "Al arrancar", "sub": "subagentes", "clases": [], "chip": ""}, {"id": "mensaje", "nombre": "Cada mensaje", "sub": "tareas y avisos", "clases": [], "chip": ""}]}</script></figure>
+<figure class="diagrama d-gen d-motor d-no-carriles d-no-chips d-no-recuento d-no-letra d-no-tarjeta" id="sf-sesion"><script type="application/json" class="d-modelo">{"id": "sf-sesion", "tipo": "proceso", "titulo": "Lo que el mod da a Claude en tu sesión", "descripcion": "Tres momentos; nada de esto vive en tu proyecto, sino en el plugin.", "antetitulo": "PROCESO", "pie": [], "flechas": [{"de": "inicio", "a": "empezar", "etiqueta": "AL EMPEZAR", "clases": [], "estado": "", "cauce": "", "color": ""}, {"de": "empezar", "a": "arrancar", "etiqueta": "AL ARRANCAR", "clases": [], "estado": "", "cauce": "", "color": ""}, {"de": "arrancar", "a": "mensaje", "etiqueta": "CADA MENSAJE", "clases": [], "estado": "", "cauce": "", "color": ""}], "notas": [], "fichas": {"empezar": ["Las reglas comunes y las del método, las convenciones del proyecto (idioma, commits, remoto y rama de publicación), las reglas del agente principal y, si lo hay, el foco guardado. También tras /clear y tras compactar.", []], "arrancar": ["Con tareas en curso sin subagente o subagentes terminados sin recoger, Claude toma un turno propio para lanzarlos o recogerlos, sin esperar a tu primer mensaje.", []], "mensaje": ["La lista de tareas en curso, o «sin cambios» si no varió; lo que cambiaste desde el panel y lo que falta por hacer; y, con foco, el recordatorio de que lo de otras tareas va como off-topic.", []]}, "recorrido": [], "puntos_clave": [{"texto": "Al empezar, Claude recibe las reglas y el foco.", "donde": [["empezar"]]}, {"texto": "Al arrancar, toma un turno propio para lanzar o recoger subagentes.", "donde": [["empezar", "arrancar"]]}, {"texto": "Con cada mensaje recibe las tareas en curso y los avisos.", "donde": [["arrancar", "mensaje"]]}], "opciones": {"tarjeta": true, "color": true, "notas": true, "foco": true, "resaltado": true, "fichas": true, "carriles": false, "chips": false, "recuento": false, "regla": true, "letra": false, "estilos": true, "cajas": "plegadas", "forma": "redondeada", "borde": "fino", "fondo": "papel", "orientacion": "auto", "antetitulo": "oculto", "titulo": "sans", "desc": "linea", "pie": "dos", "ayuda": "encima", "recorrido": "segundo", "lienzo": "papel", "grosor": "fino", "punta": "llena", "esquinas": "redondeadas", "recuadro": "sin", "fondo-nota": "tintado", "tamano-nota": "normal", "lugar-nota": "hueco", "cabecera-nota": "mono", "detalle": "sans"}, "abiertas": [], "exterior": [], "zonas": [], "carriles": [], "nodos": [{"id": "empezar", "nombre": "Recibir las reglas", "sub": "y el foco", "clases": ["foco"], "chip": ""}, {"id": "arrancar", "nombre": "Lanzar los subagentes", "sub": "o recogerlos", "clases": [], "chip": ""}, {"id": "mensaje", "nombre": "Recibir los avisos", "sub": "y las tareas en curso", "clases": ["fin"], "chip": ""}]}</script></figure>
 
 <p><strong>Las reglas y la orquestación.</strong> Al empezar la sesión, tras <code>/clear</code> y tras compactar, Claude recibe las reglas comunes, las del método si el proyecto lo sigue, las convenciones del proyecto (idioma, commits, remoto y rama de publicación) y las reglas del agente principal (<code>sf:orquestacion</code>). Se apaga esto último con <code>"automatizaciones": {"orquestacion": false}</code>; entonces las carga el propio Claude. Los subagentes no las reciben. Si actualizas o recargas el plugin y han cambiado, tu siguiente mensaje las lleva otra vez, con una línea que dice a qué versión se ha actualizado la SF.</p>
 <p><strong>El arranque.</strong> Al abrir o reanudar la sesión, tras <code>/clear</code> y tras compactar, si hay tareas en curso sin subagente o subagentes terminados sin recoger, Claude no espera a tu primer mensaje: toma un turno propio para lanzarlos o recogerlos. Solo con alguien delante y con los avisos de subagentes encendidos.</p>
@@ -1871,7 +1887,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <p><strong>Las esperas.</strong> Si una tarea no puede seguir hasta que otra se cierre, la cola lo guarda como dato (<code>cola.py espera M N</code>), no como un paso de texto. Mientras la otra siga abierta, Claude no lanza el subagente de la que espera y el panel pone tras su título, atenuado, « · espera a la N». Cuando la otra se cierra o pasa a observación, la espera se libera sola, y Claude lanza el subagente. Al fusionar tareas, quien esperaba a una absorbida espera a la que queda.</p>
 <p><strong>El foco.</strong> El foco es la tarea en la que estás: lo fijas con tus palabras o con Activar rama, lo guarda la cola (<code>cola.py foco N</code>; sin número lo dice, con <code>--quitar</code> lo quita) y se va solo cuando esa tarea se cierra, se elimina o se descarta; en observación sigue. Si la cierras o la descartas desde el panel, el siguiente aviso se lo dice a Claude: «Te has quedado sin foco: era la N «título»». Si propones otra tarea, Claude fija el foco en ella antes de nada. Con foco, cada respuesta de Claude empieza con la línea 🅵🅾🅲🆄🆂 y el título corto de la tarea, y lo de otras tareas va al final, como off-topic («Reglas del foco y del off-topic»). Para respetarlo, el mod da a Claude el foco guardado al empezar la sesión, tras <code>/clear</code> y tras compactar; cuando sus avisos traen algo de otras tareas, le recuerda que eso va como off-topic y sin menús de otras tareas; y mientras pruebas, no le pide lanzar subagentes de otras. Sin foco guardado no recuerda nada. Y pone dos ayudas para no interrumpirte: tras 10 minutos sin escribir, deja en la caja del prompt, sin enviarla, la pregunta «¿Seguimos con …?»; y con texto a medio escribir, no deja que Claude abra un menú.</p>
 <p><strong>Una sola sesión con la SF por proyecto.</strong> Solo una sesión de cada proyecto lleva la SF: el panel, la cola, los subagentes, sus avisos y las órdenes <code>/sf_*</code> («Una sola sesión con la SF por proyecto»). La que la tiene deja un latido cada minuto en <code>~/.claude/sf/latido-&lt;carpeta&gt;.json</code>; las demás arrancan con la SF apagada y lo dicen antes del primer mensaje, en un aviso y en una línea del historial: son Claude Code sin más, sin panel, sin reglas de la SF y sin <code>/color</code> ni <code>/rename</code>. <code>/sf_forzar_activa</code> trae la SF a una sesión aunque otra la tenga, y <code>/sf_forzar_inactiva</code> la apaga en la suya.</p></div></details><details class="seccion" id="el-panel-de-la-sf"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">08</span> El panel de la SF</h2></summary><div class="seccion-cuerpo"><p class="entradilla">El <strong>panel</strong> es el mod de estado del plugin <code>sf</code>: una columna a la derecha de la conversación que enseña en qué se trabaja, qué espera y qué se ha cerrado. Es el centro de control de la SF dentro de Claude Code, el mismo en todos los proyectos. En la pantalla completa se abre solo al empezar la sesión; <code>/sf</code> lo vuelve a abrir, y en la app de escritorio <code>/sf:panel</code> sale en el menú desde antes del primer mensaje. Sin sitio para el panel, el mod se enseña en una caja pequeña sobre el prompt. Fuera de la pantalla completa del terminal los clics no llegan: el panel lo dice y Claude ofrece activarla.</p>
-<figure class="diagrama d-gen d-motor d-no-carriles d-no-chips d-no-recuento d-no-letra d-no-tarjeta" id="sf-panel"><script type="application/json" class="d-modelo">{"id": "sf-panel", "tipo": "proceso", "titulo": "Qué hace el panel solo y qué le pide a Claude", "descripcion": "Lo que se resuelve con una orden lo hace el panel; lo que pide criterio, se lo pide a Claude.", "antetitulo": "PROCESO", "pie": [], "flechas": [{"de": "panel", "a": "solo", "etiqueta": "ÓRDENES", "clases": [], "estado": "", "cauce": "", "color": ""}, {"de": "panel", "a": "claude", "etiqueta": "PIDE", "clases": ["discontinua"], "estado": "", "cauce": "", "color": ""}], "notas": [], "fichas": {"panel": ["La cabecera, las tareas en curso y las secciones de tareas, con sus botones.", []], "solo": ["Activar rama, Cerrar, A observación, Descartar, Revertir o Eliminar: órdenes que se resuelven sin criterio, con cola.py y git.", []], "claude": ["El «?» de un paso, Redescribir, Paso +, TURBO, Poner en curso (que lanza el subagente) y los cierres que fallan: piden criterio.", []]}, "recorrido": [], "puntos_clave": [{"texto": "Activar rama, Cerrar, Descartar y similares los hace el panel solo.", "donde": [["panel", "solo"]]}, {"texto": "El «?» de un paso, Redescribir, Paso +, TURBO y Poner en curso se los pide a Claude.", "donde": [["panel", "claude"]]}], "opciones": {"tarjeta": true, "color": true, "notas": true, "foco": true, "resaltado": true, "fichas": true, "carriles": false, "chips": false, "recuento": false, "regla": true, "letra": false, "estilos": true, "cajas": "plegadas", "forma": "redondeada", "borde": "fino", "fondo": "papel", "orientacion": "auto", "antetitulo": "oculto", "titulo": "sans", "desc": "linea", "pie": "dos", "ayuda": "encima", "recorrido": "segundo", "lienzo": "papel", "grosor": "fino", "punta": "llena", "esquinas": "redondeadas", "recuadro": "sin", "fondo-nota": "tintado", "tamano-nota": "normal", "lugar-nota": "hueco", "cabecera-nota": "mono", "detalle": "sans"}, "abiertas": [], "exterior": [], "zonas": [], "carriles": [], "nodos": [{"id": "panel", "nombre": "Panel · /sf", "sub": "tus clics", "clases": ["foco"], "chip": ""}, {"id": "solo", "nombre": "Lo hace el panel solo", "sub": "Activar rama, Cerrar, Descartar", "clases": [], "chip": ""}, {"id": "claude", "nombre": "Se lo pide a Claude", "sub": "«?», Redescribir, Paso +, TURBO", "clases": [], "chip": ""}]}</script></figure>
+<figure class="diagrama d-gen d-motor d-no-carriles d-no-chips d-no-recuento d-no-letra d-no-tarjeta" id="sf-panel"><script type="application/json" class="d-modelo">{"id": "sf-panel", "tipo": "proceso", "titulo": "Qué hace el panel solo y qué le pide a Claude", "descripcion": "Lo que se resuelve con una orden lo hace el panel; lo que pide criterio, se lo pide a Claude.", "antetitulo": "PROCESO", "pie": [], "flechas": [{"de": "inicio", "a": "panel", "etiqueta": "", "clases": [], "estado": "", "cauce": "", "color": ""}, {"de": "panel", "a": "solo", "etiqueta": "ÓRDENES", "clases": [], "estado": "", "cauce": "", "color": ""}, {"de": "panel", "a": "claude", "etiqueta": "PIDE", "clases": ["discontinua"], "estado": "", "cauce": "", "color": ""}], "notas": [], "fichas": {"panel": ["La cabecera, las tareas en curso y las secciones de tareas, con sus botones.", []], "solo": ["Activar rama, Cerrar, A observación, Descartar, Revertir o Eliminar: órdenes que se resuelven sin criterio, con cola.py y git.", []], "claude": ["El «?» de un paso, Redescribir, Paso +, TURBO, Poner en curso (que lanza el subagente) y los cierres que fallan: piden criterio.", []]}, "recorrido": [], "puntos_clave": [{"texto": "Activar rama, Cerrar, Descartar y similares los hace el panel solo.", "donde": [["panel", "solo"]]}, {"texto": "El «?» de un paso, Redescribir, Paso +, TURBO y Poner en curso se los pide a Claude.", "donde": [["panel", "claude"]]}], "opciones": {"tarjeta": true, "color": true, "notas": true, "foco": true, "resaltado": true, "fichas": true, "carriles": false, "chips": false, "recuento": false, "regla": true, "letra": false, "estilos": true, "cajas": "plegadas", "forma": "redondeada", "borde": "fino", "fondo": "papel", "orientacion": "auto", "antetitulo": "oculto", "titulo": "sans", "desc": "linea", "pie": "dos", "ayuda": "encima", "recorrido": "segundo", "lienzo": "papel", "grosor": "fino", "punta": "llena", "esquinas": "redondeadas", "recuadro": "sin", "fondo-nota": "tintado", "tamano-nota": "normal", "lugar-nota": "hueco", "cabecera-nota": "mono", "detalle": "sans"}, "abiertas": [], "exterior": [], "zonas": [], "carriles": [], "nodos": [{"id": "panel", "nombre": "Pulsar un botón", "sub": "tú, en el panel · /sf", "clases": ["foco"], "chip": ""}, {"id": "solo", "nombre": "Resolver sin Claude", "sub": "Activar rama, Cerrar…", "clases": ["fin"], "chip": ""}, {"id": "claude", "nombre": "Pedirlo a Claude", "sub": "«?», Redescribir, Paso +, TURBO", "clases": ["fin"], "chip": ""}]}</script></figure>
 
 <p><strong>La cabecera.</strong> Arriba van RELEASE, que publica una versión del proyecto; TURBO, que pide a Claude poner en curso las tareas que no necesitan al propietario y lanzar sus subagentes. A la derecha, <code>SF</code> con la versión que corre, en el color de las sesiones del proyecto. ACTUALIZAR o REFRESCAR salen a la izquierda cuando hacen falta. Debajo, la duración de la sesión, los prompts y la rama activa.</p>
 <p><strong>En curso y Tareas.</strong> En amarillo, las tareas en curso con sus pasos; un ● verde dice que su subagente trabaja. Debajo, un solo bloque de secciones plegables, en el orden del ciclo: <strong>Pendientes</strong>, <strong>En observación</strong>, <strong>Cerradas</strong>, <strong>Documentos</strong>, el árbol por temas de los <code>.html</code> del proyecto que hay en <code>develop</code>, y <strong>Propuestas</strong>, que son las de <code>sf/propuestas.md</code>.</p>
@@ -2025,7 +2041,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <dt>¿Cómo se dibuja un diagrama?</dt><dd>La skill <code>sf:diagramas</code>; nunca ASCII ni mermaid</dd>
 <dt>¿Cómo se desarrolla la propia SF?</dt><dd><a href="como-se-desarrolla-la-software-factory.html">Cómo se desarrolla la Software Factory</a></dd>
 </dl></div></details></main>
-  <footer class="pie"><p>SoftwareFactory · Documento explicativo · 29-11-2026 · sf 2.0.3</p><p class="procedencia">Generado el 19/12/2026 14:15 · fuente como-funciona-la-software-factory.md · huella 51bbf8219916 · dibujos b0ce37ea1ab9 · commit 8a95cc4 · estilo v8</p></footer>
+  <footer class="pie"><p>SoftwareFactory · Documento explicativo · 29-11-2026 · sf 2.0.3</p><p class="procedencia">Generado el 19/12/2026 15:24 · fuente como-funciona-la-software-factory.md · huella 51bbf8219916 · dibujos 45e15234cfff · commit 8a95cc4 · estilo v8</p></footer>
 </div>
 <script data-kit="skills/crear_documentos/assets/plegado.js">
 /* Secciones y tarjetas plegables de los documentos del generador común (skill crear_documentos).
@@ -3992,6 +4008,8 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
  * mientras haya una ventana de comentario o un campo a medio escribir. Las secciones cambiadas llevan un aura dorada en ondas unos 9 s (esperan a verse).
  * Antes de actualizar, el aviso lista lo que trae la versión nueva: las secciones que se añaden, se quitan o cambian, por su
  * título, y en las cambiadas, qué partes (un título, un párrafo, una tabla, una tarjeta…), con un máximo y «y N más».
+ * Con comentarios tuyos pendientes, dice a cuál responde la versión nueva o que es «otra puesta al día» (tarea 529): lo sabe sf_proxy
+ * por el aviso de Claude que los cita, y una versión que no cita ninguno tampoco cierra «Claude está con ello…».
  * También avisa del estado de la conexión (evento «sf-conexion» en document, con detail.conectada) y guarda el
  * «Página actualizada» que se enseña tras recargar.
  * Cada pieza del kit se registra en window.sfAlActualizar con {nombre, bloquea?, antes?(viva), reiniciar(nueva, ctx)}:
@@ -4026,7 +4044,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   window.addEventListener('beforeprint', () => document.querySelectorAll('.sf-aura').forEach(e => e.remove()));
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
-  const VERSION = '1.6.0', CADA = 1500, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
+  const VERSION = '1.7.0', CADA = 1500, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
   const CLAVE_POS = 'sf-posicion:' + SF.ruta, CLAVE_REC = 'sf-recargada:' + SF.ruta, CLAVE_COM = 'sf-comentario-enviado:' + SF.ruta;
   // Lo que no se puede reinicializar sin más (scripts propios, lector de libros, escenas, lienzos): recarga entera.
   // Los datos de una figura (el modelo que dibujan motor.js y esquemas.js) no son un script: esas piezas la reinicializan.
@@ -4198,6 +4216,25 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     marca.onclick = () => ejecutar();
     return marca;
   }
+  // ── A qué comentario responde la versión nueva (tarea 529): null si no hay ninguno pendiente, o si lo último enviado son
+  // respuestas (la regeneración es por ellas); si no, el texto, y «otra» si no cita ninguno. ──
+  function queEs() {
+    const c = window.comentariosDocumento && window.comentariosDocumento.espera ? window.comentariosDocumento.espera() : null;
+    if (!c || !c.abiertos || (trab && trab.origen === 'respuestas')) return null;
+    if (!c.citados.length) return { otra: true, texto: 'Claude no ha dicho (todavía) que responda a ninguno de tus comentarios: siguen pendientes.' };
+    return { otra: false, texto: (c.citados.length === 1 ? 'Responde a tu comentario ' : 'Responde a tus comentarios ') + c.citados.map(t => '«' + t + '»').join(', ') + '.' };
+  }
+  function pintarCita(el, que) {
+    const t = que ? (el === hechos || !que.otra ? '' : 'Otra puesta al día. ') + que.texto : '', p = el.querySelector('.sf-toast-cita');
+    if (p.textContent !== t) p.textContent = t;
+    p.hidden = !t;
+    if (el === hechos) { el.dataset.otra = que && que.otra ? '1' : ''; el.querySelector('.sf-cambios-hechos-titulo').textContent = que && que.otra ? 'Otra puesta al día' : 'Lo que ha cambiado'; }
+  }
+  // En cada consulta: la cita puede llegar después que la versión.
+  function repintarCitas() {
+    if (dialogo) pintarCita(dialogo.el, queEs());
+    if (hechos && hechos.dataset.otra) { const q = queEs(); if (!q || !q.otra) pintarCita(hechos, q); }
+  }
   function cerrarDialogo() { if (!dialogo) return; dialogo.el.remove(); document.removeEventListener('keydown', dialogo.tecla); dialogo = null; }
   // «lista»: los cambios que trae la versión nueva (cambios(doc)); sin ella, el aviso no enseña ninguno.
   function ofrecer(modo, lista) {
@@ -4211,9 +4248,10 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     el.className = 'sf-toast sf-toast-grande sf-toast-pregunta sf-resp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Hay una versión nueva de esta página');
     const l = logo(); if (l) el.appendChild(l);
     const nota = modo === 'secciones' ? 'Se cambian solo las secciones que han cambiado; lo que has elegido se conserva.' : 'Se recarga la página; lo que has elegido se conserva.';
-    el.insertAdjacentHTML('beforeend', '<p>Hay una versión nueva de esta página.</p><ul class="sf-toast-cambios" aria-label="Qué cambia"></ul><p class="sf-toast-nota"></p><div class="sf-toast-botones"><button type="button" class="sf-toast-si"></button><button type="button" class="sf-toast-luego">Más tarde</button></div>');
+    el.insertAdjacentHTML('beforeend', '<p>Hay una versión nueva de esta página.</p><p class="sf-toast-cita" hidden></p><ul class="sf-toast-cambios" aria-label="Qué cambia"></ul><p class="sf-toast-nota"></p><div class="sf-toast-botones"><button type="button" class="sf-toast-si"></button><button type="button" class="sf-toast-luego">Más tarde</button></div>');
     el.querySelector('.sf-toast-nota').textContent = nota;
     pintarCambios(el.querySelector('.sf-toast-cambios'), lista, ir);
+    pintarCita(el, queEs());
     el.querySelector('.sf-toast-si').textContent = modo === 'recargar' ? 'Recargar' : 'Actualizar';
     const luego = () => { cerrarDialogo(); m.hidden = false; };
     const tecla = ev => { if (ev.key === 'Escape') luego(); };
@@ -4257,17 +4295,16 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     const a = ancla();
     try {
       sessionStorage.setItem(CLAVE_POS, JSON.stringify({ ancla: a, abiertas: [...document.querySelectorAll('details[id]')].filter(d => d.open).map(d => d.id), t: Date.now() }));
-      sessionStorage.setItem(CLAVE_REC, '1');
-      if (vistaNueva) sessionStorage.setItem(CLAVE_VISTA, String(vistaNueva));
+      sessionStorage.setItem(CLAVE_REC, versionPuesta || '1');
     } catch (_) {}
     if (url) location.replace(url); else location.reload();
   }
   // Tras recargar: las secciones que estaban abiertas, el sitio donde se leía y «Página actualizada».
   (function alCargar() {
-    let pos = null, recargada = false;
+    let pos = null, recargada = '';
     try {
       pos = JSON.parse(sessionStorage.getItem(CLAVE_POS)); sessionStorage.removeItem(CLAVE_POS);
-      recargada = !!sessionStorage.getItem(CLAVE_REC); sessionStorage.removeItem(CLAVE_REC);
+      recargada = sessionStorage.getItem(CLAVE_REC) || ''; sessionStorage.removeItem(CLAVE_REC);
     } catch (_) {}
     const hacer = () => {
       if (pos && Date.now() - pos.t < 60000) {
@@ -4275,11 +4312,13 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
         if (pos.ancla) requestAnimationFrame(() => volverAlAncla(pos.ancla));
       }
       if (recargada) {
-        let t = 0; try { t = Number(sessionStorage.getItem(CLAVE_VISTA)) || 0; sessionStorage.removeItem(CLAVE_VISTA); } catch (_) {}
-        actualizada(t);
-        aviso('Página actualizada', 3500); if (window.sfTrabajo) window.sfTrabajo.terminar('listo', 'Claude ha terminado: página actualizada.'); }
+        const que = queEs(), otra = !!que && que.otra;
+        // Recargada con la misma versión (Claude volvió a abrirla): no es otra puesta al día, pero tampoco responde a nada.
+        if (otra && recargada !== SF.version) aviso('Página actualizada: otra puesta al día. ' + que.texto, 8000); else aviso('Página actualizada', 3500);
+        if (!otra) trabajo.terminar('listo', 'Claude ha terminado: página actualizada.');
+      }
     };
-    if (pos || recargada) { if (document.readyState === 'complete') hacer(); else addEventListener('load', hacer, { once: true }); }
+    if (pos || recargada) { if (document.readyState === 'complete') setTimeout(hacer, 0); else addEventListener('load', hacer, { once: true }); }
   })();
 
 
@@ -4357,11 +4396,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   }
 
   // ── Aplicar la versión nueva ──
-  // vistaNueva: cuándo se vio la versión que espera a aplicarse. Al aplicarla (por secciones o recargando), «sf-actualizada»
-  // lo dice con esa hora: comentarios.js resuelve lo que estaba «En curso» desde antes (tarea 517).
-  let vistaNueva = 0;
-  const CLAVE_VISTA = 'sf-version-vista:' + SF.ruta;
-  function actualizada(t) { document.dispatchEvent(new CustomEvent('sf-actualizada', { detail: { vista: t || Date.now() } })); }
+  // La versión puesta se le dice a sf_proxy en cada consulta (X-SF-Version), y él resuelve los comentarios que cita (tarea 529).
   const reciente = () => { try { return Date.now() - Number(sessionStorage.getItem(CLAVE_COM) || 0) < RECIENTE; } catch (_) { return false; } };
   const ocupado = () => {
     if (document.querySelector('.sf-cm-ventana')) return true;
@@ -4441,13 +4476,14 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   }
   addEventListener('scroll', () => { if (porVer.length) pintarPastilla(); }, { passive: true });
   // La lista de lo que ha cambiado, tras aplicar: discreta, abajo a la derecha, con un enlace a cada sección; se cierra con ×.
-  function ensenarHechos(lista) {
+  function ensenarHechos(lista, que) {
     if (hechos) { hechos.remove(); hechos = null; }
-    if (!lista || !lista.length) return;
+    if (!lista || !lista.length) { if (que && que.otra) aviso('Otra puesta al día. ' + que.texto, 8000); return; }
     hechos = document.createElement('div');
     hechos.className = 'sf-cambios-hechos sf-resp'; hechos.setAttribute('role', 'region'); hechos.setAttribute('aria-label', 'Lo que ha cambiado');
-    hechos.innerHTML = '<p class="sf-cambios-hechos-titulo">Lo que ha cambiado</p><button type="button" class="sf-cambios-cerrar" aria-label="Cerrar">×</button><ul class="sf-toast-cambios"></ul>';
+    hechos.innerHTML = '<p class="sf-cambios-hechos-titulo">Lo que ha cambiado</p><button type="button" class="sf-cambios-cerrar" aria-label="Cerrar">×</button><p class="sf-toast-cita" hidden></p><ul class="sf-toast-cambios"></ul>';
     pintarCambios(hechos.querySelector('ul'), lista, irA);
+    pintarCita(hechos, que);
     hechos.querySelector('.sf-cambios-cerrar').addEventListener('click', () => { hechos.remove(); hechos = null; });
     document.body.appendChild(hechos);
   }
@@ -4477,9 +4513,9 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     firmas = firmasDe(plan.doc); versionPuesta = versionDe(plan.doc) || versionPuesta;
     volverAlAncla(a);
     vigilar(nuevas);
-    ensenarHechos(lista);
-    actualizada(vistaNueva); vistaNueva = 0;
-    trabajo.terminar('listo', 'Claude ha terminado: página actualizada.');
+    const que = queEs();
+    ensenarHechos(lista, que);
+    if (!que || !que.otra) trabajo.terminar('listo', 'Claude ha terminado: página actualizada.');
   }
   // Lo que hace el botón «Actualizar» (o el aviso solo): baja lo que hay ahora y lo aplica por secciones o entero.
   async function ejecutar(porAviso) {
@@ -4489,7 +4525,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       if (pendiente === 'recargar') { await recargarEntera(); return; }
       const doc = await bajar();
       const plan = planear(doc);
-      if (plan.modo === 'nada') { firmas = firmasDe(doc); if (marca) marca.hidden = true; pendiente = null; return; }
+      if (plan.modo === 'nada') { firmas = firmasDe(doc); versionPuesta = versionDe(doc) || versionPuesta; if (marca) marca.hidden = true; pendiente = null; return; }
       if (plan.modo === 'entera') { await recargarEntera(); return; }
       aplicarSecciones(plan, cambios(doc));
       if (marca) marca.hidden = true;
@@ -4502,13 +4538,12 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   // escribir, espera: ni se aplica (una recarga entera lo borraría) ni se ofrece (el aviso se llevaría el foco).
   let tOcupado = null;
   async function hayVersionNueva() {
-    vistaNueva = vistaNueva || Date.now();
     clearTimeout(tOcupado);
     if (ocupado()) { tOcupado = setTimeout(hayVersionNueva, 1000); return; }
     try {
       const doc = await bajar();
       const plan = planear(doc);
-      if (plan.modo === 'nada') { firmas = firmasDe(doc); return; }
+      if (plan.modo === 'nada') { firmas = firmasDe(doc); versionPuesta = versionDe(doc) || versionPuesta; return; }   // ya se ve igual
       if (reciente()) { pendiente = plan.modo; await ejecutar(true); return; }
       ofrecer(plan.modo, cambios(doc));
     } catch (_) { ofrecer('entera'); }
@@ -4521,7 +4556,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     conectada = c;
     document.dispatchEvent(new CustomEvent('sf-conexion', { detail: { conectada: c, motivo: motivo || '' } }));
   }
-  // Con la versión que se enseña (no la última vista): sf_proxy resuelve con ella lo que estaba en curso (tarea 530).
+  // Con la versión que se enseña (no la última vista): sf_proxy resuelve con ella los comentarios que cita (tareas 530 y 529).
   const preguntar = () => fetch(SF.estado || '/sf/estado', { headers: { 'X-SF-Token': SF.token, 'X-SF-Version': versionPuesta }, cache: 'no-store' });
   async function consultar() {
     clearTimeout(temporizador);
@@ -4532,11 +4567,12 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       const e = r.ok ? await r.json() : {};
       emitir(true);
       avisosNuevos(e.avisos);
-      document.dispatchEvent(new CustomEvent('sf-comentarios', { detail: e.comentarios }));
+      if (r.ok) document.dispatchEvent(new CustomEvent('sf-comentarios', { detail: e.comentarios }));
+      repintarCitas();
       // Sin documento en dos preguntas seguidas (no por un hueco de un instante: se reescribe o git cambia de rama): se avisa una vez.
       if (e.sinDocumento) { sinDocumento++; if (sinDocumento === 2) aviso('Este documento ya no existe en el proyecto (se descartó su tarea o se borró). Lo que ves es lo último cargado; comentar sigue conectado.', 10000); }
       else sinDocumento = 0;
-      if (e.recargar) { const nuevo = e.recargar !== urlRecarga; urlRecarga = e.recargar; if (nuevo) { vistaNueva = vistaNueva || Date.now(); if (dialogo) pendiente = 'recargar'; else ofrecer('recargar'); } }
+      if (e.recargar) { const nuevo = e.recargar !== urlRecarga; urlRecarga = e.recargar; if (nuevo) { if (dialogo) pendiente = 'recargar'; else ofrecer('recargar'); } }
       else if (e.version && versionVista && e.version !== versionVista) { versionVista = e.version; await hayVersionNueva(); }
     } catch (_) { emitir(false); espera = REINTENTO; }
     temporizador = setTimeout(consultar, espera);
@@ -4561,7 +4597,8 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
  * Usa los datos del documento de #sf-documento si están (título, tipo, versión) y la numeración de peticiones de sf_proxy
  * (X-SF-N): si coincide con la de las respuestas, reintenta con el número que le dice el servidor.
  * El estado de cada comentario lo lleva sf_proxy (tarea 530): lo da en SF.comentarios al cargar la página y, después, en el evento
- * «sf-comentarios» de quien consulta SF.estado; aquí solo se aplica lo más nuevo que lo que ya se tiene.
+ * «sf-comentarios» de quien consulta SF.estado; aquí solo se aplica lo más nuevo que lo que ya se tiene. También decide él cuándo
+ * una versión nueva resuelve un comentario en curso: solo si lo cita (tarea 529); si no, la tarjeta dice por qué sigue en curso.
  * En una aplicación en marcha (tarea 558: window.SF.aplicacion, la dirección de la aplicación) no pinta nada de documento: solo
  * deja en window.sfComentariosNucleo el envío con numeración, el borrador en el navegador y el reintento al reconectar,
  * que usa aplicacion.js con su ventanita propia. */
@@ -4569,7 +4606,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
   const APP = !!SF.aplicacion;   // una aplicación en marcha, no un documento
-  const VERSION = '1.7.0', REINTENTO = 5000, MAX = 4000;
+  const VERSION = '1.8.0', REINTENTO = 5000, MAX = 4000;
   const limpio = s => String(s || '').replace(/\s+/g, ' ').trim();
   const corto = (s, n) => { s = limpio(s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
   let meta = {};
@@ -4587,18 +4624,27 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(pendientes)); } catch (_) {} };
   const plegado = new Map();   // ref (o ts) → plegada, si el lector la ha tocado
   const claveDe = c => c.ref || String(c.ts);
-  // Lo que dice sf_proxy de cada comentario, por su referencia: su estado, «t», «id» y la respuesta. Sin cambios desde su «t», manda lo de aquí (una versión
-  // nueva aplicada se sabe antes en la página). Otro «id» es el comentario de otro navegador con la misma referencia.
+  // Lo que dice sf_proxy de cada comentario, por su referencia: su estado, «t», «id», la respuesta y, en curso, «cita» (una versión le
+  // responde y aún no se enseña) u «otra» (se ha enseñado una que no lo cita). Sin cambios desde su «t», manda lo de aquí. Otro
+  // «id» es el comentario de otro navegador con la misma referencia. Uno en curso que sf_proxy no conoce es de otra sesión:
+  // nadie lo va a resolver («perdida»).
+  let conocidos = {};
+  function suyo(c) {
+    const s = c.ref && Object.prototype.hasOwnProperty.call(conocidos, c.ref) ? conocidos[c.ref] : null;
+    return s && !(s.id && c.id && s.id !== c.id) ? s : null;
+  }
   function ponerAlDia(mapa) {
     let cambia = false, resuelto = false;
+    conocidos = mapa || {};
     for (const c of enviados) {
-      const s = mapa && c.ref && Object.prototype.hasOwnProperty.call(mapa, c.ref) ? mapa[c.ref] : null;
-      if (!s || !(s.t > (c.t || 0)) || (s.id && c.id && s.id !== c.id)) continue;
+      const s = suyo(c), perdida = !s && c.estado === 'en-curso';
+      if (perdida !== !!c.perdida) { if (perdida) c.perdida = true; else delete c.perdida; cambia = true; }
+      if (!s || !(s.t > (c.t || 0))) continue;
       c.t = s.t; cambia = true;
       if (s.estado === 'anotado') continue;   // así empieza: no borra una respuesta que ya esté aquí
       const antes = c.respuesta ? c.estado || 'resuelto' : '';
       if (s.respuesta) c.respuesta = s.respuesta;
-      if (s.estado === 'en-curso') { c.estado = 'en-curso'; c.tCurso = s.t; } else delete c.estado;
+      if (s.estado === 'en-curso') { c.estado = 'en-curso'; c.cita = !!s.cita; c.otra = !!s.otra; } else delete c.estado;
       if (antes !== s.estado) { plegado.delete(claveDe(c)); if (s.estado === 'resuelto') resuelto = true; }
     }
     if (!cambia) return;
@@ -4608,6 +4654,16 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   }
   document.addEventListener('sf-comentarios', ev => ponerAlDia(ev.detail));
   ponerAlDia(SF.comentarios);
+  // Por qué sigue en curso, en su tarjeta: que nunca se quede así sin explicación.
+  const porQue = c => c.estado !== 'en-curso' ? ''
+    : c.perdida ? 'Es de una sesión anterior de Claude, que ya no lo sigue: si el cambio no está, vuelve a comentarlo.'
+    : c.cita ? 'El cambio ya está en el documento: se resuelve cuando esta página enseñe la versión nueva.'
+    : c.otra ? 'La página se ha puesto al día, pero Claude no ha dicho (todavía) que sea por este comentario.' : '';
+  // Para actualizar.js: cuántos comentarios tuyos esperan algo de esta sesión, y el texto de los que cita una versión por enseñar.
+  function espera() {
+    const abiertos = enviados.filter(c => suyo(c) && (!c.respuesta || c.estado === 'en-curso'));
+    return { abiertos: abiertos.length, citados: abiertos.filter(c => c.estado === 'en-curso' && c.cita).map(c => corto(c.texto, 60)) };
+  }
   let numero = SF.ultimo || 0, abierta = null, enviando = false, temporizador = null;
 
   // ── Dónde se ha comentado ──
@@ -4707,7 +4763,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       c.texto, ''];
     if (s.cerca) lineas.push('Texto cercano: «' + s.cerca + '»');
     lineas.push('Es un comentario del propietario sobre ese punto de la página (referencia ' + (c.ref || '?') + '): respóndele o, si pide un cambio, aplícalo (los cambios van como pasos de una sola tarea, según la orquestación).');
-    if (c.ref) lineas.push('Para contestarle en la página, usa mcp__sf__abrir_pagina con la ruta «' + SF.ruta + '», un «aviso» corto, «para» = comentario y «ref» = ' + c.ref + '.');
+    if (c.ref) lineas.push('Para contestarle en la página, usa mcp__sf__abrir_pagina con la ruta «' + SF.ruta + '», un «aviso» corto, «para» = comentario y «ref» = ' + c.ref + '. Si pide un cambio, mándalo ya con «estado» = en-curso y, en cuanto se regenere el documento, manda otro sin «estado» con lo cambiado: es lo que dice a la página que esa versión responde a este comentario.');
     return lineas.join('\n');
   }
 
@@ -4909,17 +4965,9 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       if (!c) return;
       c.respuesta = d.texto; plegado.delete(claveDe(c));   // resuelto: sale plegado; en curso, abierto
       // en-curso: viene un cambio; resuelto, o sin estado, resuelto, salvo que ya esté en curso (el aviso con la lista de
-      // cambios no lo resuelve: lo resuelve aplicar la versión nueva).
-      if (d.estado === 'en-curso') { c.estado = 'en-curso'; c.tCurso = Date.now(); } else if (d.estado === 'resuelto' || c.estado !== 'en-curso') delete c.estado;
+      // cambios cita la versión nueva: lo resuelve enseñarla, y lo dice sf_proxy).
+      if (d.estado === 'en-curso') c.estado = 'en-curso'; else if (d.estado === 'resuelto' || c.estado !== 'en-curso') delete c.estado;
       guardar(); guardarEnviados(); pintarLista();
-    });
-    // Una versión nueva aplicada (actualizar.js, «sf-actualizada»): lo que estaba «En curso» desde antes de verse esa
-    // versión pasa a «Resuelto». Si llegó y aún no se ha aplicado, sigue «En curso» (tarea 517).
-    document.addEventListener('sf-actualizada', ev => {
-      const vista = (ev.detail && ev.detail.vista) || Date.now();
-      let cambia = false;
-      for (const c of [...enviados, ...pendientes]) if (c.estado === 'en-curso' && (c.tCurso || 0) <= vista) { delete c.estado; plegado.delete(claveDe(c)); cambia = true; }
-      if (cambia) { guardar(); guardarEnviados(); pintarLista(); }
     });
     const donde = c => (c.sitio.seccion.titulo ? c.sitio.seccion.titulo + ' › ' : '') + c.sitio.elemento.tipo + (c.sitio.elemento.texto ? ': ' + corto(c.sitio.elemento.texto, 40) : '');
     // Cada comentario es una tarjeta plegable por su cabecera (estado y texto), como las de las notas: plegada, deja el texto en
@@ -4945,12 +4993,13 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
           const v = li.classList.toggle('plegada'); plegado.set(clave, v); cab.setAttribute('aria-expanded', String(!v));
         });
         cuerpo.className = 'sf-cm-item-cuerpo';
-        cuerpo.innerHTML = '<button type="button" class="sf-cm-item-donde"></button><span class="sf-cm-item-resp"></span>';
-        const ir = cuerpo.children[0], resp = cuerpo.children[1];
+        cuerpo.innerHTML = '<button type="button" class="sf-cm-item-donde"></button><span class="sf-cm-item-resp"></span><span class="sf-cm-item-nota"></span>';
+        const ir = cuerpo.children[0], resp = cuerpo.children[1], nota = cuerpo.children[2];
         ir.textContent = donde(c); ir.title = 'Ir a este punto de la página';
         ir.setAttribute('aria-label', 'Ir a ' + donde(c));
         ir.addEventListener('click', () => irA(c));
         resp.textContent = c.respuesta ? 'Claude: ' + c.respuesta : ''; resp.hidden = !c.respuesta;
+        nota.textContent = porQue(c); nota.hidden = !nota.textContent;
         const x = document.createElement('button');
         x.type = 'button'; x.className = 'sf-cm-quitar'; x.textContent = '×';
         x.title = 'Quitar este comentario de la lista (no deshace nada en Claude)';
@@ -5014,7 +5063,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 
   pintarPendientes();
   if (pendientes.length) temporizador = setTimeout(vaciar, 1500);
-  window.comentariosDocumento = { VERSION, abrir, enviar: vaciar, mensaje, get pendientes() { return pendientes; } };
+  window.comentariosDocumento = { VERSION, abrir, enviar: vaciar, mensaje, espera, get pendientes() { return pendientes; } };
 })();
 </script>
 <script type="application/json" id="diagramas-temas">[["colorido", "Colorido"], ["morado", "Morado"], ["pool", "Pool"], ["rojo", "Rojo"], ["teal", "Teal"], ["tinta", "Tinta"]]</script>
@@ -5434,7 +5483,9 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       const margen = 16 + (this.croqueta ? 12 : 0);
       const ech = this.m._carriles ? this.W / ANCHO.v : 1, fch = pyRound(7 * this.escala * ech * 2) / 2, mch = 6 * ech;
       const chip = n.chip ? [rc.x + 8 + (this.radioDe(nid, 6) - 6) * .45, rc.y + 8, anchoTexto(n.chip, fch, K_MONO + .1) + 2 * mch, fch + 8 * ech] : null;
-      let nombres = anchoTexto(n.nombre, this.fn, K_NEGRITA) <= rc.w - margen ? [n.nombre] : null;
+      // con la marca de final y alto para dos líneas, el nombre se parte antes que pisarla
+      const marca = n.clases.has('fin') && rc.h >= this.alto + this.pnn - .5 ? 28 : 0;
+      let nombres = anchoTexto(n.nombre, this.fn, K_NEGRITA) <= rc.w - margen - marca ? [n.nombre] : null;
       if (nombres === null) {
         try {
           if (!this.partir_nombres) throw new Error_('');
@@ -5687,7 +5738,11 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       const w = this.anchoEtq(fl), h = this.fe + 8;
       // junto a su flecha y, si puede ser, sin tapar el borde de una zona (decisión 591)
       // (si no hay otro sitio, más cerca de un borde: los de las flechas ya son obstáculos)
-      const todos = sitiosEtiqueta(puntos, w, h), holgados = todos.filter(c => this.libre(c));
+      let todos = sitiosEtiqueta(puntos, w, h);
+      // la de una salida larga de una decisión, lo más cerca de la decisión: en medio de una vuelta no se sabe de quién es (446)
+      const origen = this.m.nodos[fl.de];
+      if (origen && origen.clases.has('dec') && largoCamino(puntos) > 240) todos = sortedKey(todos, c => Math.floor(aLoLargo(puntos, c) / 40));
+      const holgados = todos.filter(c => this.libre(c));
       const junto = holgados.length ? holgados : todos.filter(c => this.libre(c, 2)), sitio_ = junto.find(c => !this.tapaBorde(c)) || junto[0];
       if (sitio_) { this.tapados = (this.tapados || 0) + (this.tapaBorde(sitio_) ? 1 : 0); this.ponEtiqueta(fl, t, sitio_, claude); return; }
       const cerca = [];
@@ -5935,11 +5990,73 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   }
 
   // ───────────────────────── maquetaciones: arquitectura y piezas ─────────────────────────
+  // Una caja suelta (sin zona) va al lado de la caja con la que se une, a su altura y fuera del marco de su carpeta (tarea
+  // 491). Aquí, las colocaciones que se prueban: cada una, m._junto, dice de cada suelta su ancla (la caja con la que se une,
+  // antes la de más flechas; con varias, cada una es una colocación; si solo se une con otra suelta, esa) y, en la horizontal,
+  // su lado. La que no se une con nada se queda donde iba, y en la vertical también la que abre el diagrama, encima de todo.
+  const MAX_JUNTOS = 24;
+  function juntos(m, o) {
+    const zona = zonaDeCada(m), sueltas = m.orden.filter(n => !zona.has(n));
+    if (!zona.size || !sueltas.length) return [];
+    const primera = minL([...zona.keys()].map(n => m.orden.indexOf(n))), abre = n => m.orden.indexOf(n) < primera;
+    const real = x => (m.corchetes && Object.prototype.hasOwnProperty.call(m.corchetes, x) ? m.corchetes[x][1][Math.floor(m.corchetes[x][1].length / 2)] : x);
+    const uniones = new Map(sueltas.map(n => [n, new Map()]));
+    for (const f of m.flechas) {
+      const a = f.de, b = real(f.a);
+      if (a === b || !(a in m.nodos) || !(b in m.nodos)) continue;
+      for (const [x, y] of [[a, b], [b, a]]) if (uniones.has(x)) uniones.get(x).set(y, (uniones.get(x).get(y) || 0) + 1);
+    }
+    const opciones = new Map();              // suelta → [ancla, lado]…, de mejor a peor
+    const lados = n => (o === 'v' ? ['d'] : abre(n) ? ['i', 'd'] : ['d', 'i']);
+    const mover = sueltas.filter(n => !(o === 'v' && abre(n)));
+    for (const n of mover) {
+      const anclas = sortedKey([...uniones.get(n)].filter(([x]) => zona.has(x)), ([x, k]) => [-k, m.orden.indexOf(x)]).map(([x]) => x);
+      if (anclas.length) opciones.set(n, anclas.flatMap(a => lados(n).map(l => [a, l])));
+    }
+    for (let hay = true; hay;) {             // la que solo se une con otra suelta, con ella
+      hay = false;
+      for (const n of mover) {
+        const otra = opciones.has(n) ? null : [...uniones.get(n).keys()].find(x => opciones.has(x));
+        if (otra) { opciones.set(n, [[otra, null]]); hay = true; }
+      }
+    }
+    if (!opciones.size) return [];
+    const ids = [...opciones.keys()], total = ids.reduce((t, n) => t * opciones.get(n).length, 1);
+    const listas = ids.map(n => (total <= MAX_JUNTOS ? opciones.get(n) : opciones.get(n).slice(0, 1)));
+    return producto(listas).map(ops => new Map(ids.map((n, i) => [n, ops[i]])));
+  }
+
+  // Las columnas de sueltas de una colocación: [{ zona, lado, ids }], con la zona de su ancla y, en ids, cada ancla antes que lo suyo.
+  function columnasJuntas(m) {
+    const zona = zonaDeCada(m), raiz = n => { const [a, l] = m._junto.get(n); return m._junto.has(a) ? raiz(a) : [a, l]; };
+    const cols = new Map(), hondo = n => (m._junto.has(n) ? 1 + hondo(m._junto.get(n)[0]) : 0);
+    for (const n of sortedKey([...m._junto.keys()], x => [hondo(x), m.orden.indexOf(x)])) {
+      const [a, lado] = raiz(n), z = zona.get(a), k = `${z}|${lado}`;
+      if (!cols.has(k)) cols.set(k, { zona: m.zonas[z][0], lado, ids: [] });
+      cols.get(k).ids.push(n);
+    }
+    return [...cols.values()];
+  }
+
+  // A qué altura va cada suelta de una columna: la de su ancla o, si está cogida, la libre más cerca (antes, debajo).
+  function alturasJuntas(m, ids, filas, yDe) {
+    const libres = filas.slice(), out = new Map();
+    for (const n of ids) {
+      const a = m._junto.get(n)[0], y = out.has(a) ? out.get(a) : yDe(a);
+      const mejor = minKey(libres, v => [Math.abs(v - y), -v]);
+      out.set(n, mejor);
+      libres.splice(libres.indexOf(mejor), 1);
+    }
+    return out;
+  }
+  // Lo que pide la etiqueta más larga de las flechas entre unas cajas y otras.
+  const etqEntre = (m, L, as, bs) => maxL(m.flechas.filter(f => (as.includes(f.de) && bs.includes(f.a)) || (as.includes(f.a) && bs.includes(f.de))).map(f => L.anchoEtq(f)).concat([0]));
+
   function gruposZonas(m) {
     const zonaDe = new Map();
     m.zonas.forEach(([, ids], z) => ids.forEach(n => zonaDe.set(n, z)));
     let grupos = m.zonas.map(([nombre, ids], z) => [nombre, ids.filter(n => zonaDe.get(n) === z)]);
-    const sueltos = m.orden.filter(n => !zonaDe.has(n));
+    const sueltos = m.orden.filter(n => !zonaDe.has(n) && !(m._junto && m._junto.has(n)));
     if (sueltos.length) {
       const idx = [...zonaDe.keys()].map(n => m.orden.indexOf(n));
       const delante = m.orden.indexOf(sueltos[0]) < (idx.length ? minL(idx) : 0);
@@ -6207,13 +6324,29 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     const carriles = m._carriles || { i: 0, d: 0 }, margenDe = n => (n ? FUERA + CARRIL * (n - 1) + 6 : 8);
     const bx = zonas ? margenDe(carriles.i) : 0, br = zonas ? L.W - margenDe(carriles.d) : L.W;
     const xi = bx + 16, calleD = m._calle_dcha || 0, reserva = m._reserva || {};      // calleD: a la derecha, un carril junto a las cajas, si una flecha no tiene otro
-    const ancho_ = br - bx - 32, dentro = ancho_ - calleD;
+    const ancho_ = br - bx - 32;
+    // (491) la columna de sueltas junto a una zona: lo que miden, el sitio de sus etiquetas y, a su izquierda, la zona más estrecha
+    const juntas_ = new Map((m._junto ? columnasJuntas(m) : []).map(c => {
+      const ids = m.zonas.find(z => z[0] === c.zona)[1], margen = 16 + (L.croqueta ? 12 : 0), tope = Math.min(150, maxL(c.ids.map(n => L.medidaNodo(n, 100))));
+      const lineasDe = w => {
+        try {
+          return [maxL(c.ids.map(n => (L.medidaNodo(n, 0, false) <= w ? 1 : L.partir(m.nodos[n].nombre, w - margen, L.fn, K_NEGRITA).length))), maxL(c.ids.map(n => L.lineasSub(n, w)))];
+        } catch (e) { if (!(e instanceof Error_)) throw e; return [9, 9]; }
+      };
+      let w = m._junto_ancha ? tope : Math.min(tope, maxL(c.ids.map(n => L.medidaNodo(n, 88, false))) + 12);      // la más estrecha con el nombre en una línea y el detalle en dos, si cabe
+      while (w < tope && lineasDe(w)[1] > 2) w = Math.min(tope, w + 4);
+      const [nombres, lineas] = lineasDe(w);
+      if (nombres > 3 || lineas > 3) throw new Error_(`no cabe «${m.nodos[c.ids[0]].nombre}» junto a su carpeta`);
+      const sitio = Math.max(36, etqEntre(m, L, c.ids, ids) + 20);
+      return [c.zona, { ids: c.ids, w, h: L.alto + L.pnn * (nombres - 1) + (L.plegadas ? 0 : L.ps * (lineas - 1)), quita: w + sitio, filas: [] }];
+    }));
 
-    const reparto = (ids, k, partir) => {
+    const reparto = (ids, k, partir, quita = 0) => {
+      const dentro = ancho_ - calleD - quita;
       let gx = 24;
       if (k > 1) gx = maxL([gx].concat(flechas.filter(f => f.etiqueta && ids.includes(f.de) && ids.includes(f.a)).map(f => L.anchoEtq(f) + 24)));
       let w = (dentro - gx * (k - 1)) / k;
-      if (k === 1) w = Math.min(dentro, maxL(ids.map(n => L.medidaNodo(n)).concat([160])));
+      if (k === 1) w = Math.min(dentro, maxL(ids.map(n => L.medidaNodo(n)).concat([quita ? 100 : 160])));
       let nombres, lineas;
       try {
         const margen = 16 + (L.croqueta ? 12 : 0);
@@ -6223,38 +6356,43 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
         if (err instanceof Error_) return null;
         throw err;
       }
-      return lineas <= 2 && nombres <= 2 ? [gx, w, nombres, lineas] : null;
+      return lineas <= (quita ? 3 : 2) && nombres <= 2 ? [gx, w, nombres, lineas] : null;
     };
 
     const gruposZ = gruposZonas(m);
     let y = 16;
     const huecoFila = m._hueco_fila || 40, bandas = [], huecos = [], cadenas = [], grupos = [], subs = [];
     gruposZ.forEach(([nombre, idsZ], gi) => {
-      const y0 = y;
+      const y0 = y, col = juntas_.get(nombre), quita = col ? col.quita : 0;
       y += nombre ? (reserva[nombre] ? 66 : 32) : gi ? 24 : 0;
       const partes = nombre ? trozos(m, idsZ) : [['', idsZ]];
       partes.forEach(([sub, ids], pi) => {
         if (pi) y += huecoFila;
         if (sub) y += T_SUB + 6;
-        const intentos = [[3, false], [3, L.plegadas], [2, false], [2, true], [1, false]].filter(([k]) => k <= Math.min(ids.length, m._columnas || 3));
+        const intentos = [[3, false], [3, L.plegadas], [2, false], [2, true], [1, false]].filter(([k]) => k <= Math.min(ids.length, m._columnas || 3, quita ? m._columnas_junto || 3 : 3));
         let k = 0, r = null;
-        for (const [kk, p] of intentos) { const x = reparto(ids, kk, p); if (x) { k = kk; r = x; break; } }
+        for (const [kk, p] of intentos) { const x = reparto(ids, kk, p, quita); if (x) { k = kk; r = x; break; } }
         if (r === null) throw new Error_(`fallo de la skill: los nodos de «${sub || nombre || 'fuera de las zonas'}» no caben en la vertical`);
         const [gx, w, nombres, lineas] = r;
         const h = L.alto + L.pnn * (nombres - 1) + (L.plegadas ? 0 : L.ps * (lineas - 1));
         const cadena = k > 1 && pares(ids).every(([a, b]) => flechas.some(f => f.de === a && f.a === b));
-        const col = i => (cadena && Math.floor(i / k) % 2 ? k - 1 - i % k : i % k);
-        huecos.push(ids.map((_, i) => new R(xi + col(i) * (w + gx), y + Math.floor(i / k) * (h + huecoFila), w, h)));
+        const colDe = i => (cadena && Math.floor(i / k) % 2 ? k - 1 - i % k : i % k);
+        huecos.push(ids.map((_, i) => new R(xi + colDe(i) * (w + gx), y + Math.floor(i / k) * (h + huecoFila), w, h)));
         cadenas.push(cadena);
         grupos.push([sub || nombre, ids]);
         const y1 = y;
+        if (col) for (let i = 0; i < ids.length; i += k) col.filas.push(y + Math.floor(i / k) * (h + huecoFila) + h / 2);
         y += Math.floor((ids.length + k - 1) / k) * (h + huecoFila) - huecoFila;
         if (sub) {
-          subs.push([sub, new R(xi - 8, y1 - T_SUB - 6, ancho_ + 16, y + 8 - (y1 - T_SUB - 6))]);
+          subs.push([sub, new R(xi - 8, y1 - T_SUB - 6, ancho_ - quita + 16, y + 8 - (y1 - T_SUB - 6))]);
           y += 8;
         }
       });
-      if (nombre) bandas.push([nombre, new R(bx, y0, br - bx, y + 16 - y0)]);
+      if (nombre) bandas.push([nombre, new R(bx, y0, br - quita - bx, y + 16 - y0)]);
+      if (col) {
+        while (col.filas.length < col.ids.length) col.filas.push(col.filas[col.filas.length - 1] + col.h + huecoFila);
+        y = Math.max(y, col.filas[col.filas.length - 1] + col.h / 2 - 16);
+      }
       y += (nombre ? 16 : 8) + (gi < gruposZ.length - 1 ? (m._hueco_bandas || 24) : 0);
     });
     const yFin = y - 8;
@@ -6315,6 +6453,11 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     const colocar = (base, gs, perms) => {
       const out = new Map(base);
       zip(gs, perms).forEach(([[[, ids], sitios], perm]) => ids.forEach((n, i) => out.set(n, sitios[perm[i]])));
+      for (const c of juntas_.values()) {
+        const puestas = c.ids.filter(function lista(n) { const a = m._junto.get(n)[0]; return out.has(a) || (c.ids.includes(a) && lista(a)); });
+        for (const n of c.ids) if (!base.has(n)) out.delete(n);
+        for (const [n, yy] of alturasJuntas(m, puestas, c.filas, a => out.get(a).cy)) out.set(n, new R(br - c.w, yy - c.h / 2, c.w, c.h));
+      }
       return out;
     };
     const ordenDe = (pu, ids) => sortedKey(rango(0, ids.length), i => pu.get(ids[i]).y * 1000 + pu.get(ids[i]).x);
@@ -6356,8 +6499,89 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     L.acabar();
   }
 
+  // La horizontal con sueltas junto a su carpeta (491): una columna por carpeta y, a su lado, la de sus sueltas, cada una a la
+  // altura de su ancla; entre dos columnas, el hueco que piden las flechas que lo cruzan. Con una sola carpeta de más de tres
+  // cajas, en filas de tres. Si así no cabe ni creciendo, con el detalle de las cajas en dos líneas.
+  function rejillaJunta(m, L, estrecha = false) {
+    const cols = columnasJuntas(m), zonaDe = zonaDeCada(m), alto = L.alto + (estrecha && !L.plegadas ? L.ps : 0), paso = alto + 60;
+    const medida = (n, minimo) => {
+      const entera = L.medidaNodo(n, minimo);
+      if (!estrecha) return entera;
+      for (let w = L.medidaNodo(n, minimo, false); w < entera; w += 4) {
+        try { if (L.lineasSub(n, w) <= 2) return w; } catch (e) { if (!(e instanceof Error_)) throw e; }
+      }
+      return entera;
+    };
+    const bloques = m.zonas.map(([nombre, ids]) => {
+      const n = m.zonas.length === 1 && ids.length > 3 ? 3 : 1, de = lado => cols.find(c => c.zona === nombre && c.lado === lado);
+      const w = maxL(ids.map(x => medida(x, 160))), entre = n > 1 ? Math.max(80, etqEntre(m, L, ids, ids) + 32) : 0;
+      const lado = c => c && { ids: c.ids, w: maxL(c.ids.map(x => medida(x, 120))), sitio: Math.max(40, etqEntre(m, L, c.ids, ids) + 24) };
+      return { nombre, ids, n, w, entre, marco: w * n + entre * (n - 1) + 48, i: lado(de('i')), d: lado(de('d')) };
+    });
+    const resto = m.orden.filter(n => !zonaDe.has(n) && !m._junto.has(n));
+    if (resto.length) bloques.push({ nombre: '', ids: resto, n: 1, w: maxL(resto.map(x => medida(x, 160))), entre: 0 });
+    for (const b of bloques) {
+      if (!b.nombre) b.marco = b.w;
+      b.todos = b.ids.concat(b.i ? b.i.ids : [], b.d ? b.d.ids : []);
+      b.ancho = b.marco + suma([b.i, b.d].map(c => (c ? c.w + c.sitio : 0)));
+    }
+    const huecos = bloques.slice(1).map((_, k) => {
+      const antes = bloques.slice(0, k + 1).flatMap(b => b.todos), despues = bloques.slice(k + 1).flatMap(b => b.todos);
+      return Math.max(80, etqEntre(m, L, antes, despues) + 32);
+    });
+    const total = 32 + suma(bloques.map(b => b.ancho)) + suma(huecos);
+    if (total > ANCHO_H_SIN_SCROLL && !estrecha) { rejillaJunta(m, L, true); return; }
+    if (total > L.W) throw new Error_(`no cabe en horizontal (${f0(total)} > ${L.W})`);
+    let x = 16, fondo = 0, pie = 0;
+    const marcos = [], puestos = [];
+    bloques.forEach((b, k) => {
+      const xz = x + (b.i ? b.i.w + b.i.sitio : 0), filas = [], ys = new Map(), subs = [];
+      let yy = 56;
+      const partes = b.nombre ? trozos(m, b.ids) : [['', b.ids]];
+      if (b.n > 1) {                         // en filas, la zona de dentro que cabe en una, con su carpeta
+        const fila = n => Math.floor(b.ids.indexOf(n) / b.n);
+        subs.push(...partes.filter(([sub, tr]) => sub && tr.every(n => fila(n) === fila(tr[0]))));
+        if (subs.some(([, tr]) => !fila(tr[0]))) yy += T_SUB + 4;
+        b.ids.forEach((n, i) => ys.set(n, [yy + fila(n) * paso, i % b.n]));
+        for (let i = 0; i < b.ids.length; i += b.n, yy += paso) filas.push(yy);
+      } else {
+        for (const [sub, tr] of partes) {
+          if (sub && yy === 56) yy += T_SUB + 4;
+          for (const n of tr) { ys.set(n, [yy, 0]); filas.push(yy); yy += paso; }
+          if (sub) { subs.push([sub, tr]); yy += 8; }
+        }
+      }
+      fondo = Math.max(fondo, yy - paso + alto);
+      puestos.push(() => {
+        if (b.nombre) {
+          marcos.push([b.nombre, new R(xz, 16, b.marco, fondo + 24 - 16)]);
+          L.zona(marcos[marcos.length - 1][1], b.nombre);
+        }
+        for (const n of b.ids) L.nodo(n, new R(xz + (b.nombre ? 24 : 0) + ys.get(n)[1] * (b.w + b.entre), ys.get(n)[0], b.w, alto));
+        for (const [sub, tr] of subs) {
+          const cs = tr.map(n => L.cajas.get(n)), y1 = cs[0].y - T_SUB - 6, x1 = minL(cs.map(c => c.x)) - 8;
+          L.carpetaDentro(new R(x1, y1, maxL(cs.map(c => c.r)) + 8 - x1, maxL(cs.map(c => c.b)) + 8 - y1), sub, T_SUB, cs[0]);
+        }
+      });
+      for (const [c, xc] of [[b.i, x], [b.d, xz + b.marco + (b.d ? b.d.sitio : 0)]]) {
+        if (!c) continue;
+        const sitios = filas.slice();
+        while (sitios.length < c.ids.length) sitios.push(sitios[sitios.length - 1] + paso);
+        const alturas = alturasJuntas(m, c.ids, sitios, a => ys.get(a)[0]);
+        pie = Math.max(pie, maxL([...alturas.values()]) + alto);
+        puestos.push(() => { for (const [n, y] of alturas) L.nodo(n, new R(xc, y, c.w, alto)); });
+      }
+      x += b.ancho + (huecos[k] || 0);
+    });
+    for (const poner of puestos) poner();
+    L.H = L.notas(Math.max(fondo + 32, pie + 16) + 16) + 8;
+    enrutar(Object.assign({}, m, { flechas: aCarpeta(m, L, m.flechas, marcos) }), L);
+    L.acabar();
+  }
+
   function rejilla(m, L) {
     L.pendientes = [];
+    if (m._junto) { rejillaJunta(m, L); return; }
     const grupos = m.zonas.map(([nombre, ids]) => [nombre, ids]);
     const sueltos = m.orden.filter(n => !grupos.some(([, ids]) => ids.includes(n)));
     if (sueltos.length) grupos.push(['', sueltos]);
@@ -6673,12 +6897,13 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     }
     const bus = [...grupos.values()].filter(fs => fs.length >= 3).map(fs => [fs[0].de, colDe.get(fs[0].a), fs]);
     const ladoBus = new Set(bus.map(([, cd]) => cd));
-    const margenTxt = 16 + (L.croqueta ? 12 : 0);
+    // la marca de final va en la esquina: su sitio, a los dos lados del nombre, que va centrado
+    const margenTxt = nd => 16 + (L.croqueta ? 12 : 0) + (nd.clases.has('fin') ? 28 : 0);
     const cabe = (n, w) => {
       const nd = nod[n];
       if (nd.clases.has('final')) return w >= 100;
       try {
-        L.partir(nd.nombre, w - margenTxt, L.fn, K_NEGRITA);
+        L.partir(nd.nombre, w - margenTxt(nd), L.fn, K_NEGRITA);
         if (nd.sub) L.partir(nd.sub, w - L.pad + 8, L.fs, K_MONO);
         return true;
       } catch (e) {
@@ -6724,7 +6949,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       const nd = nod[n];
       if (nd.clases.has('final')) return 72;
       const w = ws[colDe.get(n)];
-      const lineas = L.partir(nd.nombre, w - margenTxt, L.fn, K_NEGRITA).length;
+      const lineas = L.partir(nd.nombre, w - margenTxt(nd), L.fn, K_NEGRITA).length;
       const subs = nd.sub ? L.partir(nd.sub, w - L.pad + 8, L.fs, K_MONO).length : 1;
       return L.alto + L.pnn * (lineas - 1) + (L.plegadas ? 0 : L.ps * (subs - 1));
     };
@@ -8715,6 +8940,41 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 
   // ───────────────────────── dibujar, medir y verificar ─────────────────────────
   function dibujar(m, o, cajas = 'desplegadas', forma = 'redondeada', hueco = true) {
+    const ops = EN_REJILLA.has(m.tipo) ? juntos(m, o) : [];
+    if (!ops.length) return dibujarEn(m, o, cajas, forma, hueco);
+    // (491) las sueltas, al lado de su ancla: la colocación que mejor se lee; si ninguna cabe o todas se leen peor que con
+    // ellas al final, al final
+    const prueba = extra => {
+      try { return dibujarEn(Object.assign({}, m, extra), o, cajas, forma, hueco); } catch (e) { if (!(e instanceof Error_)) throw e; return e; }
+    };
+    const al_final = prueba({});
+    // en la vertical, también con las cajas de su carpeta en una columna y con las sueltas más anchas; si así no sale o algo estorba, con más sitio para las etiquetas entre carpetas
+    const hechas = ops.flatMap(j => (o === 'v' ? [{}, { _columnas_junto: 1 }, { _junto_ancha: 1 }, { _columnas_junto: 1, _junto_ancha: 1 }].map(x => Object.assign({ _junto: j }, x)) : [{ _junto: j }])).flatMap(x => {
+      const L = prueba(x);
+      return o === 'v' && (L instanceof Error_ || estorbos(L)) ? [L, prueba(Object.assign({ _hueco_bandas: 40 }, x))] : [L];
+    }).filter(L => !(L instanceof Error_));
+    const mejor = hechas.length ? minKey(hechas, L => [estorbos(L), suma(trazadas(L).map(([, p]) => p.length - 2))]) : null;
+    if (mejor && (al_final instanceof Error_ || estorbos(mejor) <= estorbos(al_final))) return mejor;
+    if (al_final instanceof Error_) throw al_final;
+    return al_final;
+  }
+
+  // Lo que se lee mal en un dibujo de arquitectura o de piezas: una flecha por una caja o por el nombre de una zona, dos que
+  // comparten punto o tramo, una etiqueta lejos de su flecha o sobre un borde, y los cruces.
+  function estorbos(L) {
+    const hechas = [];
+    let comparte = 0;
+    for (const [f, p] of trazadas(L)) {
+      comparte += juntas(f, p, hechas);
+      for (const [c, v] of anclasDe(f, p)) hechas.push([f, c, v]);
+    }
+    const c = cruces(L), tramos = trazadas(L).flatMap(([, p]) => pares(p));
+    const pegadas = L.rotulos.filter(([, e]) => tramos.some(([a, b]) => e.corta(segRect(a, b, 5.5)))).length;      // una etiqueta, a menos de 6 de una línea
+    return 10 * pegadas + 60 * porCaja(L).length + 60 * (L.pestanasCruzadas || []).length + 12 * (L.porDentro || 0) + 10 * (L.lejos ? 1 : 0) + 4 * (L.tapados || 0)
+      + 8 * comparte + (c.compartido > 8 ? 20 : 0) + 3 * c.cruces;
+  }
+
+  function dibujarEn(m, o, cajas, forma, hueco) {
     const uno = mm => dibujarUno(mm, o, cajas, forma, hueco);
     let L;
     if (o === 'h' && CON_CAMINO.has(m.tipo)) L = hastaQueQuepa(uno, m);
@@ -9316,6 +9576,13 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     if (conVistas) {        // la ficha de cada bloque cerrado (lo que lleva dentro), para el foco y el lector de pantalla
       const f = m.zonas.map(([nombre, ids], z) => `<div data-ficha="_b${z}" data-nombre="${esc(nombre)}"><p>`
         + `${esc(ids.filter(i => !m.nodos[i].clases.has('accion')).map(i => m.nodos[i].nombre).join(', '))}.</p></div>`);
+      // y la de cada carril que agrega varios flujos: cuáles son, al pulsar su etiqueta (437)
+      const [nodosC, , carriles] = grafoCarpetas(m), tit = k => (nodosC.get(k).bloque !== undefined ? m.zonas[nodosC.get(k).bloque][0] : nodosC.get(k).nombre);
+      for (const [[a, b], fs] of carriles) {
+        if (fs.length < 2) continue;
+        f.push(`<div data-ficha="${a}&gt;${b}" data-nombre="${esc(`${tit(a)} → ${tit(b)}`)}"><ul>`
+          + fs.map(x => `<li>${esc(`${nombreDe(m, x.de)} → ${nombreDe(m, x.a)}${x.etiqueta ? ': ' + x.etiqueta : ''}`)}</li>`).join('') + '</ul></div>');
+      }
       fichas = (fichas ? fichas.slice(0, -'</div>'.length) : '<div class="d-fichas" hidden>') + f.join('') + '</div>';
     }
     const [izq, der] = m.pie.length ? m.pie.concat(['', '']).slice(0, 2) : ['', ''];
@@ -9646,7 +9913,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   function montar(fig) {
     const k = ++n;
     const fichas = new Map([...fig.querySelectorAll('[data-ficha]')].map(d => [d.dataset.ficha, d]));
-    const nodos = [], flechas = [];
+    const nodos = [], flechas = [], pulsables = [];    // pulsables: [lo que se pulsa, su ficha]
     const marcaOn = fig.dataset.marcaOn;  // id de un <marker> para las flechas resaltadas, o «auto»; opcional
     let fijo = null, desde = null, resaltado = null;
 
@@ -9666,9 +9933,9 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     function resalta(id) {
       resaltado = id;
       fig.classList.toggle('d-resaltando', !!id);
-      const vecinos = new Set();
+      const vecinos = new Set(), carril = id && id.includes('>');
       flechas.forEach(f => {
-        const on = !!id && (f.dataset.de === id || f.dataset.a === id);
+        const on = !!id && (carril ? `${f.dataset.de}>${f.dataset.a}` === id : f.dataset.de === id || f.dataset.a === id);
         f.classList.toggle('d-on', on);
         if (on) { vecinos.add(f.dataset.de); vecinos.add(f.dataset.a); }
         marca(f, on);
@@ -9703,7 +9970,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     function abre(id, nodo) {
       if (id && no('fichas')) return;  // fichas apagadas: el nodo solo resalta
       fijo = id; resalta(id);
-      nodos.forEach(g => g.hasAttribute('tabindex') && g.setAttribute('aria-expanded', String(g.dataset.nodo === id)));
+      pulsables.forEach(([g, suya]) => g.setAttribute('aria-expanded', String(suya === id)));
       const cuerpo = hud.querySelector('.d-cuerpo');
       if (!id) {
         hud.hidden = true; cuerpo.textContent = '';
@@ -9719,9 +9986,9 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       hud.hidden = false; coloca(desde || fig);
     }
 
-    function conecta(g) {
-      const id = g.dataset.nodo;
+    function conecta(g, id = g.dataset.nodo) {
       if (!fichas.has(id)) return;  // un nodo sin ficha no se pulsa
+      pulsables.push([g, id]);
       g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button');
       g.setAttribute('aria-expanded', String(fijo === id)); g.setAttribute('aria-controls', hud.id);
       g.setAttribute('aria-label', nombre(id) + ': ver su ficha');
@@ -9743,7 +10010,18 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       flechas.push(...raiz.querySelectorAll('[data-de]'));
       const suyos = [...raiz.querySelectorAll('[data-nodo]')];
       nodos.push(...suyos);
-      suyos.forEach(conecta);
+      suyos.forEach(g => conecta(g));
+      // la etiqueta de un carril con varios flujos se pulsa: su ficha dice cuáles son (437)
+      raiz.querySelectorAll('g.d-et[data-de]').forEach(g => {
+        const id = `${g.dataset.de}>${g.dataset.a}`, t = g.querySelector('.d-mascara');
+        if (!t || !fichas.has(id)) return;
+        const [x, y, w, h] = ['x', 'y', 'width', 'height'].map(k => +t.getAttribute(k)), dx = Math.max(0, 30 - w) / 2, dy = Math.max(0, 30 - h) / 2;
+        const toque = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        for (const [k, v] of Object.entries({ class: 'd-toque-et', x: x - dx, y: y - dy, width: w + 2 * dx, height: h + 2 * dy, rx: 4 })) toque.setAttribute(k, v);
+        g.appendChild(toque);
+        g.classList.add('d-et-carril');
+        conecta(g, id);
+      });
     }
     ponNodos(fig);
 
@@ -10063,6 +10341,72 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       return;
     }
   };
+  // Al imprimir en A4: una figura que, entera en una página, dejaría la letra por debajo del mínimo se parte en varias, a su
+  // tamaño; el corte, donde no pase por ninguna caja ni texto (solo lo cruzan flechas y marcos). Si no hay por dónde, se
+  // encoge, como las demás (diagramas.css). Medidas en px: la caja de la página, 680 × 1001, menos el título, el pie y, si las hay,
+  // las notas.
+  const PAGINA = { ancho: 680, alto: 730, conNotas: 620, letra: 6.5 };
+  function cortes(svg, alto) {
+    const vb = svg.viewBox.baseVal, ocupado = [];
+    const a = (e, v) => parseFloat(e.getAttribute(v)) || 0;
+    svg.querySelectorAll('rect:not(.d-zona), text, circle, polygon').forEach(e => {
+      if (e.closest('defs, marker, .d-tapa') || (e.matches('rect') && e.parentElement.matches('.d-zona-g'))) return;
+      let y, b;
+      if (e.matches('rect')) { y = a(e, 'y'); b = y + a(e, 'height'); }
+      else if (e.matches('circle')) { y = a(e, 'cy') - a(e, 'r'); b = y + 2 * a(e, 'r'); }
+      else if (e.matches('text')) { b = a(e, 'y') + 3; y = b - a(e, 'font-size') - 3; }
+      else { const ys = e.getAttribute('points').trim().split(/[\s,]+/).filter((_, i) => i % 2).map(Number); y = Math.min(...ys); b = Math.max(...ys); }
+      ocupado.push([y - 6, b + 6]);
+    });
+    const libre = y => !ocupado.some(([p, q]) => y > p && y < q), fin = vb.y + vb.height, trozos = [];
+    for (let y = vb.y; y < fin;) {
+      const faltan = Math.ceil((fin - y) / alto - .001);
+      if (faltan <= 1) { trozos.push([y, fin]); break; }
+      const ideal = y + (fin - y) / faltan;           // trozos parecidos: el corte libre más cercano al reparto
+      let c = null;
+      for (let d = 0; c === null && d < alto; d += 2) c = [ideal + d, ideal - d].find(v => v <= y + alto && v > y + alto / 3 && libre(v)) ?? null;
+      if (c === null) return null;
+      trozos.push([y, c]);
+      y = c;
+    }
+    return trozos;
+  }
+  function partir() {
+    juntar();
+    document.querySelectorAll('figure.d-gen svg:not(.d-notas-svg)').forEach(svg => {
+      const vista = svg.closest('.d-vista'), vb = svg.viewBox.baseVal;
+      if ((vista && vista.dataset.vista !== 'todo') || !vb || !vb.height) return;
+      const letra = Math.min(...[...svg.querySelectorAll('text:not(.d-plegado)')].map(t => parseFloat(t.getAttribute('font-size')) || Infinity));
+      const escala = Math.min(1, PAGINA.ancho / vb.width), alto = svg.closest('figure').querySelector('.d-notas-svg') ? PAGINA.conNotas : PAGINA.alto;
+      if (letra * Math.min(escala, alto / vb.height) >= PAGINA.letra) return;
+      const trozos = cortes(svg, alto / escala);
+      if (!trozos || trozos.length < 2) return;
+      const ids = [...svg.querySelectorAll('[id]')].map(e => e.id);
+      const caja = document.createElement('div');
+      caja.className = ['d-partes', ...[...svg.classList].filter(c => /^(solo-|d-vn|d-vw|d-[hv]-scroll|ancho|vertical)/.test(c))].join(' ');
+      for (const k of ['cajas', 'forma', 'chips']) if (svg.dataset[k]) caja.dataset[k] = svg.dataset[k];
+      caja.innerHTML = trozos.map(([y, b], k) => {
+        const c = svg.cloneNode(true);
+        c.removeAttribute('id'); c.setAttribute('class', 'd-parte');
+        c.setAttribute('viewBox', `${vb.x} ${y} ${vb.width} ${b - y}`);
+        c.setAttribute('width', vb.width * escala); c.setAttribute('height', (b - y) * escala);
+        c.style.width = vb.width * escala + 'px';
+        let t = c.outerHTML;
+        for (const id of ids) t = t.split(`"${id}"`).join(`"${id}-p${k}"`).split(`#${id})`).join(`#${id}-p${k})`);
+        return `<div class="d-trozo">${t}<p class="d-sigue">Parte ${k + 1} de ${trozos.length}${k + 1 < trozos.length ? ' · sigue en la página siguiente' : ''}</p></div>`;
+      }).join('');
+      svg.classList.add('d-partida');
+      svg.after(caja);
+      svg.closest('figure').classList.add('d-en-partes');
+    });
+  }
+  function juntar() {
+    document.querySelectorAll('.d-partes').forEach(x => x.remove());
+    document.querySelectorAll('.d-partida').forEach(x => x.classList.remove('d-partida'));
+    document.querySelectorAll('.d-en-partes').forEach(x => x.classList.remove('d-en-partes'));
+  }
+  addEventListener('beforeprint', partir);             // motor.js, cargado antes, ya ha dibujado lo que faltaba
+  addEventListener('afterprint', juntar);
   // «raiz»: el documento al cargar, o la sección que se sustituye al ponerse al día la página (actualizar.js, decisión 471).
   const iniciar = (raiz = document) => { raiz.querySelectorAll('[data-diagrama]').forEach(montar); raiz.querySelectorAll('figure.d-gen').forEach(f => { esquinas(f); plegado(f); rotulos(f); zonas(f); bloques(f); }); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => iniciar()); else iniciar();

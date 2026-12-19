@@ -3,12 +3,18 @@ titulo: Una sola orden por vuelta
 descripcion: Una vez por vuelta, en cualquier proyecto: una ronda selecciona, otra ejecuta y devuelve pocas líneas.
 pie: SF · TESTEAR | CON LA ORDEN
 foco: resumen
+objetivo: Que el propietario vea, junto al esquema de hoy, cómo una sola orden por vuelta selecciona, ejecuta y devuelve pocas líneas.
+concepto: Una orden del plugin sabe qué tests hay, selecciona los que toca lo cambiado, se salta los que ya pasaron igual, ejecuta el resto a la vez y cuenta lo que pasó en unas líneas; la salida entera va a un log.
+puntos-clave:
+  Una ronda selecciona y otra ejecuta. | elegir > marca > lanzar
+  Lo que ya pasó igual no se repite. | marca > resumen
+  El subagente lee unas pocas líneas; la salida entera va a un log. | lanzar > resumen, lanzar > registro
 nodos:
   detectar: Saber qué tests hay | declarados, vistos, detectados
   elegir: Ronda 1: seleccionar | cada test dice qué cubre
   marca: ¿Ya pasó igual? | si sí, caché | dec
   lanzar: Ronda 2: ejecutar | los seleccionados, a la vez
-  resumen: Contar lo que pasó | 4 o 5 líneas
+  resumen: Contar lo que pasó | 4 o 5 líneas | fin
   registro: Guardar la salida | en un log | externo
 flechas:
   inicio > detectar

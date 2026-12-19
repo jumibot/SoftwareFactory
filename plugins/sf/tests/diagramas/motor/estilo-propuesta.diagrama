@@ -3,6 +3,12 @@ titulo: Lo decidido: un generador único y el estilo como parámetros
 descripcion: Las skills de tipo eligen recursos del catálogo, también el diagrama; el generador único y determinista maqueta todo documento con los parámetros del estilo del proyecto, que una skill ayuda a fijar con muestras y afinado.
 pie: SF · DOCUMENTOS | DECISIONES 305 A 315
 foco: gen
+objetivo: Que el propietario vea, en el resumen del informe, cómo un solo generador maqueta todos los documentos con el estilo del proyecto.
+concepto: Un solo generador, determinista, maqueta todos los documentos con los parámetros del estilo del proyecto. Las skills de tipo eligen recursos del catálogo y la skill de estilo ayuda a fijar los parámetros, sin maquetar.
+puntos-clave:
+  Las skills de tipo eligen recursos del catálogo. | perf > cat > gen
+  La skill de estilo fija los parámetros que lee el generador. | skill > param > gen
+  Un solo generador hace todos los documentos. | gen > html
 nodos:
   perf: Skills de tipo | contenido y estructura
   info: Infografía técnica | toma el estilo | externo
@@ -13,9 +19,9 @@ nodos:
   param: Estilo e identidad | parámetros, logo
   comp: Componentes propios | al lado del estilo
 zonas:
-  skills: SKILLS | perf, info
-  genz: GENERADOR ÚNICO | cat, gen, html
-  proyecto: PROYECTO | skill, param, comp
+  skills: SKILLS | perf, info | Ponen el contenido
+  genz: GENERADOR ÚNICO | cat, gen, html | Maqueta todos los documentos
+  proyecto: PROYECTO | skill, param, comp | Pone su estilo y sus componentes
 flechas:
   perf > cat: ELIGE
   cat > gen: RECURSOS

@@ -2,12 +2,17 @@ tipo: proceso
 titulo: Del borrador al documento
 descripcion: Un proceso corto con una decisión y una salida.
 foco: gen
+objetivo: Que quien elige un tema vea cómo queda un diagrama con él, en un proceso corto con una decisión.
+concepto: Un documento se escribe, se genera y se mira: si se lee bien, se publica; si no, se revisa.
+puntos-clave:
+  Se genera y se mira. | esc > gen > dec
+  Si se lee bien, se publica; si no, se revisa. | dec > pub, dec > rev
 nodos:
   esc: Escribir | el .md
   gen: Generar | el HTML
   dec: ¿Se lee bien? | dec
-  pub: Publicar | en docs/
-  rev: Revisar | vuelve a escribir | salida
+  pub: Publicar | en docs/ | fin
+  rev: Revisar | vuelve a escribir
 flechas:
   inicio > esc
   esc > gen

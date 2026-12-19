@@ -2,6 +2,13 @@ tipo: proceso
 titulo: Cómo mejora la SF
 descripcion: La decisión del propietario es la única puerta entre proponer y cambiar.
 foco: dec
+objetivo: Que se entienda, en «Flujo de mejora de la SF», que ninguna mejora salta de la idea al código sin una propuesta y una decisión del propietario.
+concepto: Lo que se detecta se convierte en propuesta y se detiene hasta que el propietario la aprueba, la ajusta o la descarta. Aprobada, se registra como decisión, se aplica en su tarea y, si toca el plugin, sale en una versión nueva.
+puntos-clave:
+  Lo detectado se escribe como propuesta. | det > prop
+  La decisión del propietario es la única puerta. | prop > dec
+  Lo aprobado se registra, se aplica y se publica. | dec > decis > tarea > ver
+  Lo descartado queda con su motivo. | dec > desc
 nodos:
   det: Se detecta | en la SF o en otro proyecto
   prop: sf/propuestas.md | aún sin decidir
@@ -9,7 +16,7 @@ nodos:
   decis: sf/decisiones/ | con su porqué
   tarea: Aplicada en una tarea | rama, prueba y squash
   ver: Versión nueva | RELEASE y ACTUALIZAR
-  desc: Descartada | con su motivo | salida
+  desc: Descartada | con su motivo | fin
 flechas:
   inicio > det
   det > prop

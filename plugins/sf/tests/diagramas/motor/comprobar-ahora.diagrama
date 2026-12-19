@@ -3,6 +3,12 @@ titulo: Cómo se testea hoy
 descripcion: Una orden tras otra; repite lo ya pasado y lee salidas enteras.
 pie: SF · PROBAR | HOY
 foco: pruebas
+objetivo: Que el propietario vea, en el resumen del informe, por qué testear cuesta tanto hoy: cuántas órdenes se lanzan y qué se relee.
+concepto: Al acabar una vuelta, el subagente lanza a mano una orden por test. Tras un fallo o un cambio repite también lo ya pasado, espera a las lentas y lee salidas enteras.
+puntos-clave:
+  Cada test es una orden aparte. | vuelta > pruebas
+  Un fallo o un cambio vuelve a lanzar lo ya pasado. | pruebas > repetir > pruebas
+  Se espera a las lentas y se leen salidas enteras. | pruebas > espera, pruebas > leer
 nodos:
   vuelta: Acabar la vuelta | cambió archivos
   pruebas: Lanzar a mano | una ronda por test

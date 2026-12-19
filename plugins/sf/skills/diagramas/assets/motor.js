@@ -413,7 +413,9 @@
       const margen = 16 + (this.croqueta ? 12 : 0);
       const ech = this.m._carriles ? this.W / ANCHO.v : 1, fch = pyRound(7 * this.escala * ech * 2) / 2, mch = 6 * ech;
       const chip = n.chip ? [rc.x + 8 + (this.radioDe(nid, 6) - 6) * .45, rc.y + 8, anchoTexto(n.chip, fch, K_MONO + .1) + 2 * mch, fch + 8 * ech] : null;
-      let nombres = anchoTexto(n.nombre, this.fn, K_NEGRITA) <= rc.w - margen ? [n.nombre] : null;
+      // con la marca de final y alto para dos líneas, el nombre se parte antes que pisarla
+      const marca = n.clases.has('fin') && rc.h >= this.alto + this.pnn - .5 ? 28 : 0;
+      let nombres = anchoTexto(n.nombre, this.fn, K_NEGRITA) <= rc.w - margen - marca ? [n.nombre] : null;
       if (nombres === null) {
         try {
           if (!this.partir_nombres) throw new Error_('');
@@ -666,7 +668,11 @@
       const w = this.anchoEtq(fl), h = this.fe + 8;
       // junto a su flecha y, si puede ser, sin tapar el borde de una zona (decisión 591)
       // (si no hay otro sitio, más cerca de un borde: los de las flechas ya son obstáculos)
-      const todos = sitiosEtiqueta(puntos, w, h), holgados = todos.filter(c => this.libre(c));
+      let todos = sitiosEtiqueta(puntos, w, h);
+      // la de una salida larga de una decisión, lo más cerca de la decisión: en medio de una vuelta no se sabe de quién es (446)
+      const origen = this.m.nodos[fl.de];
+      if (origen && origen.clases.has('dec') && largoCamino(puntos) > 240) todos = sortedKey(todos, c => Math.floor(aLoLargo(puntos, c) / 40));
+      const holgados = todos.filter(c => this.libre(c));
       const junto = holgados.length ? holgados : todos.filter(c => this.libre(c, 2)), sitio_ = junto.find(c => !this.tapaBorde(c)) || junto[0];
       if (sitio_) { this.tapados = (this.tapados || 0) + (this.tapaBorde(sitio_) ? 1 : 0); this.ponEtiqueta(fl, t, sitio_, claude); return; }
       const cerca = [];
@@ -1821,12 +1827,13 @@
     }
     const bus = [...grupos.values()].filter(fs => fs.length >= 3).map(fs => [fs[0].de, colDe.get(fs[0].a), fs]);
     const ladoBus = new Set(bus.map(([, cd]) => cd));
-    const margenTxt = 16 + (L.croqueta ? 12 : 0);
+    // la marca de final va en la esquina: su sitio, a los dos lados del nombre, que va centrado
+    const margenTxt = nd => 16 + (L.croqueta ? 12 : 0) + (nd.clases.has('fin') ? 28 : 0);
     const cabe = (n, w) => {
       const nd = nod[n];
       if (nd.clases.has('final')) return w >= 100;
       try {
-        L.partir(nd.nombre, w - margenTxt, L.fn, K_NEGRITA);
+        L.partir(nd.nombre, w - margenTxt(nd), L.fn, K_NEGRITA);
         if (nd.sub) L.partir(nd.sub, w - L.pad + 8, L.fs, K_MONO);
         return true;
       } catch (e) {
@@ -1872,7 +1879,7 @@
       const nd = nod[n];
       if (nd.clases.has('final')) return 72;
       const w = ws[colDe.get(n)];
-      const lineas = L.partir(nd.nombre, w - margenTxt, L.fn, K_NEGRITA).length;
+      const lineas = L.partir(nd.nombre, w - margenTxt(nd), L.fn, K_NEGRITA).length;
       const subs = nd.sub ? L.partir(nd.sub, w - L.pad + 8, L.fs, K_MONO).length : 1;
       return L.alto + L.pnn * (lineas - 1) + (L.plegadas ? 0 : L.ps * (subs - 1));
     };
@@ -4499,6 +4506,13 @@
     if (conVistas) {        // la ficha de cada bloque cerrado (lo que lleva dentro), para el foco y el lector de pantalla
       const f = m.zonas.map(([nombre, ids], z) => `<div data-ficha="_b${z}" data-nombre="${esc(nombre)}"><p>`
         + `${esc(ids.filter(i => !m.nodos[i].clases.has('accion')).map(i => m.nodos[i].nombre).join(', '))}.</p></div>`);
+      // y la de cada carril que agrega varios flujos: cuáles son, al pulsar su etiqueta (437)
+      const [nodosC, , carriles] = grafoCarpetas(m), tit = k => (nodosC.get(k).bloque !== undefined ? m.zonas[nodosC.get(k).bloque][0] : nodosC.get(k).nombre);
+      for (const [[a, b], fs] of carriles) {
+        if (fs.length < 2) continue;
+        f.push(`<div data-ficha="${a}&gt;${b}" data-nombre="${esc(`${tit(a)} → ${tit(b)}`)}"><ul>`
+          + fs.map(x => `<li>${esc(`${nombreDe(m, x.de)} → ${nombreDe(m, x.a)}${x.etiqueta ? ': ' + x.etiqueta : ''}`)}</li>`).join('') + '</ul></div>');
+      }
       fichas = (fichas ? fichas.slice(0, -'</div>'.length) : '<div class="d-fichas" hidden>') + f.join('') + '</div>';
     }
     const [izq, der] = m.pie.length ? m.pie.concat(['', '']).slice(0, 2) : ['', ''];

@@ -186,8 +186,9 @@ IMPRESION = r"""
     res.portada = {alto: Math.round(p.getBoundingClientRect().height),
                    salto: cs.breakAfter === 'page' || (sig && getComputedStyle(sig).breakBefore === 'page')};
   }
-  // Las tarjetas y las figuras no se parten (break-inside: avoid); si miden más que una página, se cortan igual.
-  document.querySelectorAll('.tarjeta, figure').forEach(e => {
+  // Las tarjetas y las figuras no se parten (break-inside: avoid); si miden más que una página, se cortan igual. Un diagrama
+  // muy alto va en varias páginas (diagramas.js, partir): lo que no se parte es cada uno de sus trozos.
+  document.querySelectorAll('.tarjeta, figure:not(.d-en-partes), .d-en-partes .d-trozo').forEach(e => {
     const r = e.getBoundingClientRect(); if (r.height < 1) return;
     if (getComputedStyle(e).breakInside !== 'avoid') res.partibles.push(describir(e));
     else if (r.height > alto) res.altas.push({elemento: describir(e), alto: Math.round(r.height)});

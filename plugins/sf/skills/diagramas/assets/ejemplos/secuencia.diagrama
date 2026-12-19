@@ -2,6 +2,12 @@ tipo: secuencia
 titulo: Del pedido a la entrega
 descripcion: Quién habla con quién y qué orden del registro cambia el estado del pedido.
 foco: tien
+objetivo: Que quien lleva la tienda vea quién habla con quién en un pedido y qué orden cambia su estado.
+concepto: El cliente pide; la tienda lleva el registro y encarga la preparación al almacén; el cliente confirma y la tienda cierra.
+puntos-clave:
+  El cliente pide y la tienda lo apunta en el registro. | cli, tien, reg
+  La preparación es del almacén, que avisa al acabar. | tien, alm
+  Nada se cierra sin el OK del cliente. | cli, tien
 actores:
   cli: Cliente
   tien: Tienda

@@ -2,13 +2,19 @@ tipo: proceso
 titulo: Enviar un pedido
 descripcion: Lo que hace el botón ENVIAR del panel y dónde se para si algo falla.
 foco: carga
+objetivo: Que quien pulsa ENVIAR sepa qué hace el botón y dónde se para si algo falta.
+concepto: ENVIAR comprueba que hay existencias, aparta las unidades, pasa el paquete a la furgoneta con su etiqueta y avisa al cliente. Si algo falta, no envía y dice qué.
+puntos-clave:
+  Antes de tocar nada, comprueba las existencias. | eleg > dec
+  Si las hay, aparta, carga y avisa. | dec > ver > carga > aviso
+  Si algo falta, no envía. | dec > no
 nodos:
   eleg: Elegir envío | normal, urgente o tienda
   dec: ¿Hay stock? | dec
   ver: Apartar | albarán «P-1234»
   carga: almacén → furgoneta | etiqueta y precinto
   aviso: Avisar | cliente, ruta y hora
-  no: No envía | dice qué falta | salida
+  no: No envía | dice qué falta | fin
 flechas:
   inicio > eleg
   eleg > dec

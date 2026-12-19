@@ -1768,15 +1768,15 @@ class EnNavegador(unittest.TestCase):
             p.check('#herr-diagramas input[data-dg="letra"]')
             self.assertNotIn('none', p.evaluate(escala))
             p.uncheck('#herr-diagramas input[data-dg="letra"]')
-            # el circulito pliega su caja sola, sin abrir la ficha, y su flecha sigue tocándola
+            # el circulito despliega su caja sola (de partida, plegada), sin abrir la ficha, y su flecha sigue tocándola
             caja = "() => { const s = [...document.querySelectorAll('#estados svg')].find(s => s.getBoundingClientRect().width); const r = s.querySelector('[data-nodo=\"obs\"] .d-caja'); const f = s.querySelector('path[data-a=\"obs\"][data-de=\"curso\"]').getAttribute('d').match(/(-?[\\d.]+),(-?[\\d.]+)$/); return [+r.getAttribute('y'), +r.getAttribute('height'), +f[2]]; }"
             y, h, fy = p.evaluate(caja)
             p.locator('#estados svg:visible [data-plegar="obs"]').click()
             y2, h2, fy2 = p.evaluate(caja)
-            self.assertLess(h2, h)
+            self.assertGreater(h2, h)
             self.assertTrue(y2 - 3 <= fy2 <= y2 + h2, (fy2, y2, h2))   # la flecha (ahora recta, por el lado) sigue en la caja
             self.assertTrue(p.evaluate("document.querySelector('#estados .d-hud').hidden"))
-            self.assertEqual(p.locator('#estados svg:visible [data-plegar="obs"]').get_attribute('aria-expanded'), 'false')
+            self.assertEqual(p.locator('#estados svg:visible [data-plegar="obs"]').get_attribute('aria-expanded'), 'true')
             # recorrido en el segundo color del tema (el del documento)
             p.locator('#estados svg:visible [data-nodo="pend"]').hover()
             p.wait_for_timeout(400)   # la transición del resaltado
