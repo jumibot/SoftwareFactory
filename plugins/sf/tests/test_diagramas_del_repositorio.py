@@ -34,6 +34,31 @@ def hay_navegador() -> bool:
     except BaseException:  # noqa: BLE001 — sin Playwright o sin navegador, se salta
         return False
 
+# Los puntos de cada flecha, cada 2 px, contra las cajas que no son su origen ni su destino (tarea 545).
+CRUZA_CAJA = """() => {
+  const fuera = [];
+  for (const svg of document.querySelectorAll('figure svg')) {
+    if (svg.getBoundingClientRect().width < 2) continue;
+    const cajas = {};
+    for (const g of svg.querySelectorAll('g.d-nodo')) {
+      const r = g.querySelector('rect.d-caja');
+      if (r && r.getBoundingClientRect().width > 1) cajas[g.dataset.nodo] = [+r.getAttribute('x'), +r.getAttribute('y'), +r.getAttribute('width'), +r.getAttribute('height')];
+    }
+    for (const p of svg.querySelectorAll('path.d-fl')) {
+      if (p.getBoundingClientRect().width < .5 && p.getBoundingClientRect().height < .5) continue;
+      const L = p.getTotalLength(), mal = new Set();
+      for (let s = 0; s <= L; s += 2) {
+        const q = p.getPointAtLength(s);
+        for (const [id, [x, y, w, h]] of Object.entries(cajas)) {
+          if (id !== p.dataset.de && id !== p.dataset.a && q.x > x + 1.5 && q.x < x + w - 1.5 && q.y > y + 1.5 && q.y < y + h - 1.5) mal.add(id);
+        }
+      }
+      if (mal.size) fuera.push(`${p.dataset.de} > ${p.dataset.a} cruza ${[...mal].join(', ')}`);
+    }
+  }
+  return fuera;
+}"""
+
 
 class DiagramasDelRepositorio(unittest.TestCase):
     def test_las_copias_de_prueba_son_iguales_a_su_original(self):
@@ -53,6 +78,28 @@ class DiagramasDelRepositorio(unittest.TestCase):
                     self.assertTrue(m['figuras'])
                     self.assertEqual([(f['nombre'], f['errores']) for f in m['figuras'] if f['errores']], [], (nombre, m['ancho']))
                     self.assertEqual(m['js'], [])
+
+    @unittest.skipUnless(hay_navegador(), 'sin navegador')
+    def test_ninguna_flecha_cruza_una_caja_que_no_es_suya_a_375_y_a_1440(self):
+        with tempfile.TemporaryDirectory() as d:
+            paginas = {}
+            for nombre, datos in DIAGRAMAS.items():
+                paginas[nombre] = Path(d) / f'{nombre}.html'
+                self.assertEqual(gd.main([str(datos), '-o', str(paginas[nombre]), '--sin-comprobar']), 0)
+            with cd.playwright() as pw:
+                nav = cd.navegador(pw)
+                try:
+                    for nombre, ruta in paginas.items():
+                        for ancho in (375, 1440):
+                            with self.subTest(nombre, ancho=ancho):
+                                pagina = nav.new_page(viewport={'width': ancho, 'height': 900})
+                                try:
+                                    cd.abrir(pagina, ruta, [], True)
+                                    self.assertEqual(pagina.evaluate(CRUZA_CAJA), [])
+                                finally:
+                                    pagina.close()
+                finally:
+                    nav.close()
 
 
 if __name__ == '__main__':
