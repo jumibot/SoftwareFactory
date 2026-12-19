@@ -2763,7 +2763,7 @@ def o_encargo(cola: Cola, a) -> str:
             ' depurar.']),
         *(['- Capturas, solo si el cambio es visual: una sola imagen, la de lo cambiado.'] if deliberativa else []),
         '- Si lanzas algún subagente, con `model` siempre (el mod lo exige): Sonnet para pruebas y arreglos, Opus para diseño, Haiku para búsquedas simples.',
-        '- Si algo exige una decisión del propietario, para y devuélvela con opciones.',
+        '- Si algo exige una decisión del propietario, para y devuélvela con opciones. Pon las preguntas para el propietario aparte, en una sección «Preguntas para el propietario»: cada una completa (se entiende sola) y con sus opciones; el principal las escribe en su tarea.',
         '- Si un hook o un permiso te bloquea, no lo sortees (otra herramienta, un script, otra ruta): para y dilo en'
         ' el informe, con lo que bloqueó y por qué.',
         f'- {convenciones(conf)}',

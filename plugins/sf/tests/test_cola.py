@@ -2418,6 +2418,7 @@ class Encargo(Base):
     def test_regla_del_modelo_de_los_subagentes(self):
         for n in ('11',):
             self.assertIn('Si lanzas algún subagente, con `model` siempre', self.orden('encargo', n))
+            self.assertIn('Pon las preguntas para el propietario aparte', self.orden('encargo', n))
 
     def test_lo_comprobado_en_lista_para_pasos(self):
         self.orden('crear', 'Deliberar', '--tipo', 'deliberar', '--en-curso')
