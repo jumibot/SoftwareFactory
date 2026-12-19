@@ -296,3 +296,35 @@ class RecuentoDeFiguras(unittest.TestCase):
         lista = cdoc.errores(res)
         self.assertTrue(any('no se ha podido comprobar la figura 2' in e and 'oculto' in e for e in lista), lista)
 
+
+
+@unittest.skipUnless(hay_navegador(), 'sin Playwright o sin navegador')
+class FiguraVerticalCentrada(unittest.TestCase):
+    """Una figura vertical (SVG a mano de 560 como mucho) sale centrada y su pie, centrado bajo ella: en ancho, a 375 px y al imprimir."""
+
+    def test_la_figura_y_su_pie_comparten_centro(self):
+        with tempfile.TemporaryDirectory() as t:
+            md = Path(t) / 'doc.md'
+            md.write_text('---\ndestino: proyecto\nherramientas: ninguna\n---\n# Figura\n\n## Uno | Primera {#uno}\n\n' + GRAFICO + '\n',
+                          encoding='utf-8')
+            r = subprocess.run([sys.executable, '-I', '-X', 'utf8', str(GENERADOR), str(md), '--identidad', 'ninguna', '--logo', 'ninguno'],
+                               capture_output=True, text=True, encoding='utf-8')
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            with cdoc.cd.playwright() as pw:
+                nav = cdoc.cd.navegador(pw)
+                try:
+                    for ancho in (1280, 375):
+                        p = nav.new_page(viewport={'width': ancho, 'height': 900})
+                        cdoc.cd.abrir(p, md.with_suffix('.html'), [], False)
+                        for medio in ('screen', 'print'):
+                            p.emulate_media(media=medio)
+                            s, c = p.evaluate("""() => { const f = document.querySelector('figure.vertical');
+                                const m = e => { const r = e.getBoundingClientRect(); return (r.left + r.right) / 2; };
+                                return [m(f.querySelector('svg')), m(f.querySelector('figcaption'))]; }""")
+                            self.assertAlmostEqual(s, c, delta=2, msg=f'{ancho} px, {medio}: figura {s}, pie {c}')
+                            if medio == 'screen':
+                                col = p.evaluate("""() => { const r = document.querySelector('figure.vertical').parentElement.getBoundingClientRect();
+                                    return (r.left + r.right) / 2; }""")
+                                self.assertAlmostEqual(s, col, delta=2, msg=f'{ancho} px: la figura no está centrada en la columna')
+                finally:
+                    nav.close()

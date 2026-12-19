@@ -102,7 +102,8 @@ html:not(.js) .plegar { display: none; }
 /* Figuras: SVG en el .md dentro de <figure class="vertical"> (560 de ancho), que caben en el móvil sin desplazamiento */
 figure { margin: 1.8rem 0; }
 figure svg { width: 100%; height: auto; max-width: 1100px; margin: 0 auto; }
-figure.vertical svg { max-width: 560px; }
+figure.vertical { max-width: 560px; margin-left: auto; margin-right: auto; }   /* figura y pie, centrados uno sobre otro */
+figure.vertical svg { display: block; max-width: 560px; }   /* en bloque, para que el margen automático la centre */
 figcaption { font-size: .875rem; font-style: italic; color: var(--texto-suave); text-align: center; margin-top: .6rem; }
 @media print { figure { break-inside: avoid; } }
 /* Infografía técnica incrustada («::: infografia»): un marco a lo ancho de la columna, su pie y «Abrir aparte».
