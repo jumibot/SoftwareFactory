@@ -1,7 +1,7 @@
 /* Kit de comentarios para una aplicación web en marcha (tareas 557 y 558, decisiones 537 y 567; informe «Comentar una aplicación web
  * en marcha»). sf_proxy lo sirve en /__sf/kit.js: primero la línea que pone window.SF (congelado)
  *   { token, pagina, ruta, aplicacion, api: '/api/', acuses: '/sf/acuses', estado: '/sf/estado',
- *   procedencia: '/sf/procedencia', ultimo },
+ *   procedencia: '/sf/procedencia', movil: '/sf/movil', ultimo },
  * después kit_documentos/comentarios.js (en una aplicación solo deja window.sfComentariosNucleo: el envío con numeración, el
  * borrador en el navegador y el reintento al reconectar, los mismos de los documentos) y, al final, este archivo. El proxy mete
  * <script src="/__sf/kit.js"> al principio de <head>: corre antes que la aplicación y antes de que exista <body>, así que lo que
@@ -15,13 +15,15 @@
  * estables, selector, texto cercano y, con React en desarrollo, la cadena de componentes y el archivo, con su línea si se sabe la
  * del original (tarea 566: con React 19, por el mapa de fuentes del módulo, al elegir el elemento). Los avisos de Claude
  * (para = comentario, ref, estado) los lee de SF.estado cada pocos segundos. Al pie del panel dice de qué carpeta, rama y tarea es la
- * pantalla y a dónde va la API (SF.procedencia, tarea 577), y avisa una vez por sesión si la API no está en localhost. No sale al imprimir. Expone window.sfAplicacion. */
+ * pantalla y a dónde va la API (SF.procedencia, tarea 577), y avisa una vez por sesión si la API no está en localhost. El
+ * botón «Ver en el móvil» (SF.movil, tarea 578) abre y cierra una entrada en la red local, y enseña su código QR; esa entrada da la
+ * aplicación sin este kit. No sale al imprimir. Expone window.sfAplicacion. */
 (function () {
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && window.SF.aplicacion && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF || window.sfAplicacion) return;
   const N = window.sfComentariosNucleo;
   if (!N) { try { console.warn('[SF] El kit de la aplicación necesita comentarios.js antes que él.'); } catch (_) {} return; }
-  const VERSION = '1.4.0', MAX = 4000, CADA = 3000, CADA_OCULTA = 10000, ESPERA_LINEAS = 1500, CADA_ORIGEN = 5000, AVISO_LEIDO = 8000, RECIENTE = 3 * 60 * 1000;
+  const VERSION = '1.5.0', MAX = 4000, CADA = 3000, CADA_OCULTA = 10000, ESPERA_LINEAS = 1500, CADA_ORIGEN = 5000, AVISO_LEIDO = 8000, RECIENTE = 3 * 60 * 1000;
   const RUTA = SF.ruta || SF.pagina || '';
   const limpio = s => String(s || '').replace(/\s+/g, ' ').trim();
   const corto = (s, n) => { s = limpio(s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
@@ -355,11 +357,18 @@
     .fuera-aviso { position: fixed; width: min(21rem, calc(100vw - 16px)); padding: .6rem .75rem; pointer-events: auto; font: 13px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #f4f4f6;
       background: #1c1c24; border: 1.5px solid #f5a524; border-radius: 10px; box-shadow: 0 10px 32px rgba(0, 0, 0, .4); }
     .fuera-aviso p { margin: 0 0 .5rem; overflow-wrap: anywhere; } .fuera-aviso b { display: block; color: #ffc46b; }
+    .movil { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; padding: .45rem .75rem; border-top: 1px solid #34343f; }
+    .movil p { flex: 1 1 100%; margin: 0; font-size: 12px; color: #ffd6a8; overflow-wrap: anywhere; }
+    .en-red { padding: 0 .45rem; font-size: 11px; color: #111; background: #f5a524; border-radius: 999px; }
+    .qr { position: fixed; width: min(21rem, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto; padding: .7rem .8rem; pointer-events: auto; font: 13px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #f4f4f6;
+      background: #1c1c24; border: 1.5px solid #f5a524; border-radius: 10px; box-shadow: 0 10px 32px rgba(0, 0, 0, .4); }
+    .qr:focus { outline: none; } .qr h2 { margin: 0 0 .5rem; font-size: 14px; } .qr p { margin: .5rem 0; overflow-wrap: anywhere; } .qr small { display: block; font-size: 11px; opacity: .8; }
+    .qr svg { display: block; width: min(13rem, 100%); margin: 0 auto; background: #fff; border-radius: 6px; } .qr .va { color: #ffc46b; font-weight: 700; }
     @media print { :host { display: none !important; } }
     @media (prefers-reduced-motion: no-preference) { .panel { animation: entra .18s ease-out; } @keyframes entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } } }
   ` + '</style>' +
     '<div class="marco" aria-hidden="true"><span class="rotulo"></span></div>' +
-    '<button type="button" class="lanzador" aria-expanded="false" aria-label="Comentar esta aplicación a Claude"><span class="led" data-estado="conectada" role="img"></span><span>Comentar</span><span class="cuenta" hidden>0</span></button>' +
+    '<button type="button" class="lanzador" aria-expanded="false" aria-label="Comentar esta aplicación a Claude"><span class="led" data-estado="conectada" role="img"></span><span>Comentar</span><span class="cuenta" hidden>0</span><span class="en-red" title="Se puede ver desde la red local" hidden>en el móvil</span></button>' +
     '<section class="panel" role="region" aria-label="Comentarios de la aplicación para Claude" hidden>' +
       '<button type="button" class="agarre" aria-label="Cambiar el tamaño de la ventana" title="Arrastra para cambiar el tamaño · Flechas: tamaño · Mayús+flechas: mover · Inicio: volver al sitio inicial"></button>' +
       '<div class="cab" title="Arrastra para mover la ventana · Doble clic: volver al sitio inicial"><h2>Comentarios</h2><button type="button" class="senalar" aria-pressed="false" title="Señalar un elemento de la aplicación (también Ctrl+Mayús+clic)">Señalar</button><button type="button" class="cerrar" aria-label="Cerrar" title="Cerrar">×</button></div>' +
@@ -370,13 +379,16 @@
         '<p class="ayuda">Ctrl+Intro envía · Alt+↑ sube al contenedor · Esc cierra</p></div>' +
       '<p class="general" role="status" aria-live="polite" hidden></p><p class="nota" role="status" aria-live="polite" hidden></p>' +
       '<ol class="lista" aria-label="Comentarios de esta aplicación"></ol><p class="vacio" hidden>Aún no hay comentarios.</p></div>' +
-      '<details class="origen" hidden><summary></summary><dl></dl></details></section>' +
-    '<div class="fuera-aviso" role="status" aria-live="polite" hidden></div>';
+      '<details class="origen" hidden><summary></summary><dl></dl></details>' +
+      '<div class="movil" hidden><button type="button" class="ver-movil" aria-pressed="false">Ver en el móvil</button><button type="button" class="ver-qr" hidden>Ver el código</button><p role="status" aria-live="polite" hidden></p></div></section>' +
+    '<div class="fuera-aviso" role="status" aria-live="polite" hidden></div>' +
+    '<section class="qr" role="dialog" aria-label="Ver en el móvil" tabindex="-1" hidden></section>';
   const q = s => raiz.querySelector(s);
   const marco = q('.marco'), rotulo = q('.rotulo'), lanzador = q('.lanzador'), panel = q('.panel'), cuenta = q('.cuenta'), led = q('.led');
   const botonSenalar = q('.senalar'), form = q('.form'), donde = q('.donde'), area = q('textarea'), estadoEl = q('.estado');
   const enviarB = q('.enviar'), copiarB = q('.copiar'), lista = q('.lista'), vacio = q('.vacio'), avisoGeneral = q('.general'), nota = q('.nota'), agarre = q('.agarre'), cab = q('.cab'), ayudaSenalar = q('.ayuda-senalar');
   const origen = q('.origen'), avisoFuera = q('.fuera-aviso');
+  const movil = q('.movil'), verMovil = q('.ver-movil'), verQR = q('.ver-qr'), notaMovil = movil.querySelector('p'), enRed = q('.en-red'), ventanaQR = q('.qr');
 
   // ── Mover y cambiar de tamaño ──
   // Como la ventana del kit de documentos: el panel se mueve por su cabecera, con ratón o con el dedo, y no sale de la pantalla; su
@@ -578,7 +590,8 @@
       return;
     }
     if (ev.key === 'Escape') {
-      if (elegido) { ev.preventDefault(); ev.stopImmediatePropagation(); cerrarForm(); lanzador.focus({ preventScroll: true }); }
+      if (!ventanaQR.hidden && dentroDelKit(ev)) { ev.preventDefault(); ev.stopImmediatePropagation(); ocultarQR(); }
+      else if (elegido) { ev.preventDefault(); ev.stopImmediatePropagation(); cerrarForm(); lanzador.focus({ preventScroll: true }); }
       else if (senalando || tecla) { ev.preventDefault(); ev.stopImmediatePropagation(); tecla = false; senalar(false); quitarResalte(); }
       else if (!panel.hidden && dentroDelKit(ev)) { ev.preventDefault(); ev.stopImmediatePropagation(); cerrarPanel(); }
     }
@@ -703,7 +716,7 @@
     try {
       const r = await fetch(SF.estado || '/sf/estado', { headers: { 'X-SF-Token': SF.token }, cache: 'no-store' });
       if (r.status === 401) emitir(false, 'token');
-      else { const e = r.ok ? await r.json() : {}; emitir(true); avisos(e.avisos); mirarOrigen(); }
+      else { const e = r.ok ? await r.json() : {}; emitir(true); avisos(e.avisos); mirarOrigen(); mirarMovil(); }
     } catch (_) { emitir(false); }
     reintentoTimer = setTimeout(consultar, espera);
   }
@@ -722,11 +735,12 @@
     clearTimeout(tLeido); tLeido = 0; avisoFuera.hidden = true;
     if (marcaFuera) { try { sessionStorage.setItem(CLAVE_FUERA, marcaFuera); } catch (_) {} }
   }
-  function colocarAviso() {
-    if (avisoFuera.hidden) return;
-    const l = lanzador.getBoundingClientRect(), w = avisoFuera.offsetWidth, h = avisoFuera.offsetHeight;
+  function colocarAviso() { junto(avisoFuera); junto(ventanaQR); }
+  function junto(ventana) {   // al lado del botón de comentar, sin salir de la pantalla
+    if (ventana.hidden) return;
+    const l = lanzador.getBoundingClientRect(), w = ventana.offsetWidth, h = ventana.offsetHeight;
     const y = l.top - h - 10 >= 8 ? l.top - h - 10 : l.bottom + 10;
-    Object.assign(avisoFuera.style, { left: Math.max(8, Math.min(l.right - w, innerWidth - w - 8)) + 'px', top: Math.max(8, Math.min(y, innerHeight - h - 8)) + 'px' });
+    Object.assign(ventana.style, { left: Math.max(8, Math.min(l.right - w, innerWidth - w - 8)) + 'px', top: Math.max(8, Math.min(y, innerHeight - h - 8)) + 'px' });
   }
   function avisarFuera(fuera, archivo) {
     const marca = fuera.length ? resumida(SF.token + fuera.map(d => d.direccion).join(' ')) : '';
@@ -765,6 +779,9 @@
     }
     if (!api.destinos.length) fila('API', sinSaber ? 'No se sabe' : 'Vite no la reenvía', api.motivo || 'si la aplicación la pide directamente, no se sabe a dónde', segun);
     origen.hidden = false; colocarPanel();
+    deLaApi = fuera.length ? 'se guarda en ' + [...new Set(fuera.map(d => d.direccion))].join(', ') + ', fuera de localhost' + (sinSaber ? ' (y hay rutas que no se sabe a dónde van)' : '')
+      : sinSaber || !api.destinos.length ? 'se guarda donde lo haga la API, que no se sabe dónde está' : 'se guarda en ' + laApi + ' (este equipo, o un puerto reenviado a otro)';
+    const va = ventanaQR.querySelector('.va'); if (va) va.textContent = fraseApi();
     avisarFuera(fuera, api.archivo);
   }
   async function mirarOrigen() {
@@ -775,6 +792,62 @@
       if (r.ok) pintarOrigen(await r.json());
     } catch (_) {}   // sin conexión: lo dice el punto del botón
   }
+
+  // ── Verla en el móvil (tarea 578) ──
+  // sf_proxy abre otra entrada, en la red local y por https, y aquí se enseña su código QR. Esa entrada no lleva este kit: en el móvil
+  // se ve y se usa la aplicación, pero no se comenta. El mismo botón la apaga; si se apaga sola, se dice por qué.
+  const SVG = 'http://www.w3.org/2000/svg';
+  let enElMovil = null, ocupado = false, deLaApi = 'se guarda donde lo haga la API, que no se sabe dónde está';
+  const fraseApi = () => 'Lo que guardes desde el móvil ' + deLaApi + '.';
+  function dibujarQR(filas, url) {
+    const s = document.createElementNS(SVG, 'svg'), p = document.createElementNS(SVG, 'path'), n = filas.length + 8;   // 4 módulos claros alrededor
+    s.setAttribute('viewBox', '0 0 ' + n + ' ' + n); s.setAttribute('shape-rendering', 'crispEdges'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', 'Código QR de ' + url);
+    p.setAttribute('d', filas.map((f, y) => [...f].map((v, x) => v === '1' ? 'M' + (x + 4) + ' ' + (y + 4) + 'h1v1h-1z' : '').join('')).join(''));
+    p.setAttribute('fill', '#000'); s.append(p);
+    return s;
+  }
+  function ocultarQR() { if (ventanaQR.hidden) return; const dentro = ventanaQR.contains(raiz.activeElement); ventanaQR.hidden = true; if (dentro) (panel.hidden ? lanzador : verMovil).focus({ preventScroll: true }); }
+  function ensenarQR() {
+    const e = enElMovil;
+    if (!e || !e.encendida) return;
+    const api = nodo('p', fraseApi(), 'va'), botones = nodo('div', '', 'botones'), apagar = nodo('button', 'Apagar'), ocultar = nodo('button', 'Ocultar'), titulo = nodo('h2', 'Ver en el móvil');
+    const pie = nodo('p', ''); pie.append(nodo('small', e.lugar));
+    if (e.cortafuegos) pie.append(nodo('small', 'Si no carga, permite Python en las redes privadas cuando lo pregunte Windows.'));
+    for (const b of [apagar, ocultar]) b.type = 'button';
+    apagar.addEventListener('click', () => pedirMovil(false)); ocultar.addEventListener('click', ocultarQR);
+    botones.append(apagar, ocultar);
+    ventanaQR.replaceChildren(titulo, dibujarQR(e.qr, e.lugar), nodo('p', 'Lee el código con el móvil en la misma red. Avisará de que la conexión no es privada, porque el certificado es de este equipo: pulsa «Avanzado» o «Mostrar detalles» y continúa.'), api,
+      nodo('p', 'Quien tenga el código puede ver y usar la aplicación, pero no comentar. Se apaga aquí, al cerrar la sesión de Claude o tras ' + e.minutos + ' minutos sin uso.'), botones, pie);
+    ventanaQR.hidden = false; colocarAviso(); ventanaQR.focus({ preventScroll: true });
+  }
+  function pintarMovil(e) {
+    const antes = enElMovil, si = !!e.encendida;
+    enElMovil = e; movil.hidden = false; enRed.hidden = !si; verQR.hidden = !si;
+    verMovil.setAttribute('aria-pressed', String(si)); verMovil.textContent = si ? 'Dejar de ver en el móvil' : 'Ver en el móvil';
+    if (!si || (antes && antes.url !== e.url)) ocultarQR();
+    if (si) decirMovil(''); else if (e.motivo && antes && antes.encendida) decirMovil(e.motivo);
+    if (!antes || !!antes.encendida !== si) { colocarPanel(); colocarLanzador(); }
+  }
+  function decirMovil(texto) { notaMovil.textContent = texto; notaMovil.hidden = !texto; colocarPanel(); }
+  async function pedirMovil(encender) {
+    if (ocupado) return;
+    ocupado = true; verMovil.disabled = true; decirMovil(encender ? 'Abriendo…' : '');
+    try {
+      const r = await fetch(SF.movil, { method: 'POST', headers: { 'X-SF-Token': SF.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ encender, ruta: location.pathname + location.search + location.hash }), cache: 'no-store' });
+      const e = await r.json().catch(() => ({}));
+      if (r.ok) { pintarMovil(e); if (encender) ensenarQR(); } else decirMovil(e.error || 'No se ha podido.');
+    } catch (_) { decirMovil('Sin conexión con la sesión de Claude.'); }
+    ocupado = false; verMovil.disabled = false;
+  }
+  async function mirarMovil() {
+    if (!SF.movil || ocupado) return;
+    try {
+      const r = await fetch(SF.movil, { headers: { 'X-SF-Token': SF.token }, cache: 'no-store' });
+      if (r.ok && !ocupado) pintarMovil(await r.json());
+    } catch (_) {}
+  }
+  verMovil.addEventListener('click', () => pedirMovil(!(enElMovil && enElMovil.encendida)));
+  verQR.addEventListener('click', ensenarQR);
 
   // ── Abrir y cerrar ──
   function abrirPanel() { if (!avisoFuera.hidden) { origen.open = true; vistoFuera(); } panel.hidden = false; lanzador.setAttribute('aria-expanded', 'true'); colocarPanel(); pintarLista(); }
@@ -806,7 +879,7 @@
     document.documentElement.appendChild(host);
     colocarLanzador();
     N.reanudar(); pintarLista();
-    setTimeout(consultar, 400); mirarOrigen();
+    setTimeout(consultar, 400); mirarOrigen(); mirarMovil();
     const b = leerBorrador();   // lo que se estaba escribiendo cuando la página se recargó
     if (b) {
       let el = null;

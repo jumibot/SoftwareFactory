@@ -13,15 +13,19 @@ import http.server
 import json
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import threading
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from test_procedencia import proyecto, servir
 from test_respuestas import PLUGIN, Navegador, sp
+
+import entrada_movil as em  # (sf_proxy ya ha puesto tools/ en la ruta)
 
 KIT = PLUGIN / 'tools' / 'kit_aplicacion' / 'kit.js'
 APP = Path(__file__).resolve().parent / 'aplicacion_react'
@@ -632,8 +636,8 @@ class Comodidad(Aplicacion):
         self.assertEqual(round(p.locator('.lanzador').bounding_box()['x'] + p.locator('.lanzador').bounding_box()['width']), 1500 - 16)
 
 
-class Procedencia(Aplicacion):
-    """De dónde salen la pantalla y la API (tarea 577): la aplicación, en la carpeta de trabajo de la tarea 12."""
+class DeUnaTarea(Aplicacion):
+    """La aplicación, en la carpeta de trabajo de la tarea 12."""
     FUERA = "export default { server: { proxy: { '/api': 'http://192.0.2.7:8000' } } }\n"
 
     def de_una_tarea(self, config=None):
@@ -645,6 +649,10 @@ class Procedencia(Aplicacion):
         p, pagina = self.abrir_app()
         p.wait_for_selector('.origen:not([hidden])', state='attached')
         return p, pagina
+
+
+class Procedencia(DeUnaTarea):
+    """De dónde salen la pantalla y la API (tarea 577)."""
 
     def resumen(self, p):
         return p.locator('.origen summary').text_content()
@@ -701,6 +709,80 @@ class Procedencia(Aplicacion):
         p.locator('.origen summary').wait_for(state='visible')
         self.assertEqual(self.resumen(p), 'Pantalla: no se sabe · API: no se sabe')
         self.assertTrue(p.locator('.fuera-aviso').is_hidden())
+
+
+class EnElMovil(DeUnaTarea):
+    """El botón «Ver en el móvil» (tarea 578), con la entrada en una dirección de este equipo, nunca en la red."""
+
+    @classmethod
+    def setUpClass(cls):
+        if not next(em.openssls(), None):
+            raise unittest.SkipTest('sin openssl')
+        super().setUpClass()
+
+    def abrir_panel(self, config=None):
+        self.srv.movil.direccion = '127.0.0.1' if sys.platform == 'darwin' else '127.0.0.2'
+        self.srv.movil.carpeta = self.raiz / 'movil'
+        p, _ = self.de_una_tarea(config)
+        p.locator('.lanzador').click()
+        p.locator('.ver-movil').wait_for(state='visible')
+        return p
+
+    def test_el_boton_la_abre_ensena_el_qr_y_la_apaga(self):
+        p = self.abrir_panel(self.FUERA)
+        boton, ventana, en_red = p.locator('.ver-movil'), p.locator('.qr'), p.locator('.en-red')
+        self.assertEqual((boton.inner_text(), ventana.is_visible(), en_red.is_visible()), ('Ver en el móvil', False, False))
+        boton.click()
+        ventana.wait_for(state='visible', timeout=60000)
+        e = self.srv.movil.estado()
+        self.assertEqual(p.locator('.qr path').evaluate("e => (e.getAttribute('d').match(/M/g) || []).length"), ''.join(e['qr']).count('1'))
+        texto = ventana.inner_text()
+        for x in (e['lugar'], 'http://192.0.2.7:8000', 'Avanzado', 'no comentar', '60 minutos'):
+            self.assertIn(x, texto)
+        caja = ventana.bounding_box()
+        self.assertTrue(caja['x'] >= 0 and caja['y'] >= 0 and caja['x'] + caja['width'] <= 1500 and caja['y'] + caja['height'] <= 900, caja)
+        self.assertTrue(en_red.is_visible())
+        p.keyboard.press('Escape')
+        self.assertTrue(ventana.is_hidden())
+        self.assertTrue(p.locator('.panel').is_visible())
+        p.reload()   # sigue encendida, y el kit lo sabe
+        en_red.wait_for(state='visible')
+        p.locator('.lanzador').click()
+        p.locator('.ver-qr').click()
+        self.assertTrue(ventana.is_visible())
+        p.locator('.qr button', has_text='Ocultar').click()
+        self.assertEqual(boton.inner_text(), 'Dejar de ver en el móvil')
+        boton.click()
+        en_red.wait_for(state='hidden')
+        self.assertIsNone(self.srv.movil.entrada)
+        self.assertEqual(boton.inner_text(), 'Ver en el móvil')
+        self.assertEqual(self.errores, [])
+
+    def test_si_no_se_puede_o_se_apaga_sola_lo_dice(self):
+        p = self.abrir_panel()
+        with mock.patch.object(em, 'openssls', lambda proyecto=None: iter(())):
+            p.locator('.ver-movil').click()
+            p.wait_for_function("document.getElementById('sf-kit-aplicacion').shadowRoot.querySelector('.movil p').textContent.includes('no hay openssl')")
+        self.assertTrue(p.locator('.qr').is_hidden())
+        p.locator('.ver-movil').click()
+        p.locator('.qr').wait_for(state='visible', timeout=60000)
+        self.srv.movil.apagar('Se ha apagado sola.')
+        p.locator('.qr').wait_for(state='hidden')
+        self.assertEqual(p.locator('.movil p').inner_text(), 'Se ha apagado sola.')
+
+    def test_por_esa_entrada_la_aplicacion_va_sin_el_kit(self):
+        p = self.abrir_panel()
+        p.locator('.ver-movil').click()
+        p.locator('.qr').wait_for(state='visible', timeout=60000)
+        ctx = self.nav.new_context(ignore_https_errors=True, viewport={'width': 375, 'height': 740}, has_touch=True, is_mobile=True)
+        self.addCleanup(ctx.close)
+        m = ctx.new_page()
+        m.goto(self.srv.movil.estado()['url'])
+        m.locator('[data-testid=guardar]').click()
+        self.assertEqual(m.evaluate('window.__pulsaciones'), 1)
+        self.assertEqual(m.url, f"https://{self.srv.movil.estado()['lugar']}/")
+        self.assertEqual(m.evaluate("[typeof window.SF, typeof window.sfAplicacion, !!document.getElementById('sf-kit-aplicacion'), document.cookie]"), ['undefined', 'undefined', False, ''])
+        self.assertNotIn(self.srv.estado.aplicacion().token, m.content())
 
 
 class Prudencia(Aplicacion):
