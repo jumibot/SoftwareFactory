@@ -5,13 +5,13 @@ descripcion: En la pestaña, la aplicación y el kit de comentarios no se hablan
 pie: sf_proxy nunca empieza una comunicación hacia el kit: el kit manda el comentario y pregunta por los avisos cada 3 s (10 s con la pestaña oculta). El websocket (WS) es la recarga en caliente: sf_proxy lo copia en los dos sentidos y no pasa por el kit.
 foco: proxy
 zonas:
-  nav: Pestaña del navegador | dos piezas separadas | icono=navegador | contiene=kit, app
-  sesion: Sesión de Claude Code | en el equipo | icono=equipo | contiene=proxy, mod, claude
-  front: Frontal en marcha | en el equipo | icono=servidor | contiene=vite, api, codigo
+  nav: Navegador | dos piezas separadas | icono=navegador | contiene=kit, app
+  cc: Claude Code | el programa | icono=equipo | contiene=mod, claude
+  front: Proyecto | en el equipo | icono=almacen | contiene=api, codigo
 nodos:
   app: Aplicación | React | icono=navegador
   kit: Kit | solo lee la página | icono=terminal
-  proxy: sf_proxy | hijo del mod | icono=proxy
+  proxy: sf_proxy | proceso propio | icono=proxy
   mod: Mod de la SF | proceso padre | icono=servicio
   claude: Claude | edita el código | icono=servicio
   vite: Vite | servidor de desarrollo | icono=servidor
