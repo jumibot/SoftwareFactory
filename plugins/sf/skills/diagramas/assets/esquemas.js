@@ -30,6 +30,13 @@
     f: ["fill:none;stroke:var(--texto-suave);stroke-width:1.6", "g"],
     fp: ["fill:none;stroke:" + PL + ";stroke-width:2", "p"]
   };
+  // Con flujos (tarea 576), cada flecha lleva el color del suyo; lo nuevo o previsto, discontinuo («-d»).
+  var FLUJO = { segundo: ["var(--segundo)", "var(--segundo)"], acento: [PL, PT], morado: ["var(--b-morado,#9333ea)", "var(--b-morado,#9333ea)"],
+    verde: ["var(--b-verde,#15803d)", "var(--b-verde,#15803d)"], fondo: ["var(--texto-suave)", "var(--texto-suave)"] };
+  Object.keys(FLUJO).forEach(function (k) {
+    var e = "fill:none;stroke:" + FLUJO[k][0] + ";stroke-width:" + (k === "fondo" ? 1.2 : 1.6);
+    FLECHA["c-" + k] = [e, "c-" + k]; FLECHA["c-" + k + "-d"] = [e + ";stroke-dasharray:5 4", "c-" + k];
+  });
   var RANGO = { p: 0, fp: 0, g: 1, f: 1, l: 1, nv: 2, lnv: 2 };
   var T_NOMBRE = "font-family:var(--fuente-texto);font-size:14px;font-weight:650;fill:var(--texto)";
   var T_DET = "font-family:var(--fuente-texto);font-size:10.5px;fill:var(--texto-suave)";
@@ -169,7 +176,8 @@
       cajas[c.id] = c; lista.push(c);
       if (c.tipo !== "region" && c.tipo !== "zona") orden[c.id] = n++;
     });
-    var flechas = d.flechas.map(function (f) { return { de: f.de, a: f.a, tipo: f.tipo, t: f.etq || null, llano: !!f.llano }; });
+    var flechas = d.flechas.map(function (f) { return { de: f.de, a: f.a, tipo: f.tipo, t: [f.paso, f.etq].filter(Boolean).join(" ") || null, llano: !!f.llano,
+      trazo: f.flujo ? "c-" + (f.color || "fondo") + (f.disc ? "-d" : "") : f.tipo }; });
     var hijos = {};
     lista.forEach(function (c) { (c.contiene || []).forEach(function (h) { hijos[c.id] = hijos[c.id] || []; hijos[c.id].push(h); }); });
     function clave(id) {
@@ -413,9 +421,10 @@
     // Solo se pliega la región que contiene algo: la marca «+» va en lo que se despliega.
     regiones.forEach(function (r) { r.plegable = s.cajas.some(function (c) { return c.padre === r.id; }); });
     this.plegadas = {};
-    var inicial = fig.getAttribute("data-inicial") || "desplegado";
-    s.cajas.forEach(function (c) { if (c.plegable && inicial === "plegado") self.plegadas[c.id] = true; });
-    s.cajas.forEach(function (c) { if (c.plegable && c.plegada) self.plegadas[c.id] = true; });
+    this.conFicha = {};
+    Array.prototype.forEach.call(fig.querySelectorAll("[data-ficha]"), function (f) { self.conFicha[f.getAttribute("data-ficha")] = true; });
+    var pl0 = inicio(this.datos.cajas, fig.getAttribute("data-inicial"));
+    s.cajas.forEach(function (c) { if (c.plegable && pl0[c.id]) self.plegadas[c.id] = true; });
     (fig.getAttribute("data-plegar") || "").split(/\s+/).forEach(function (id) { if (self.cajas[id] && self.cajas[id].plegable) self.plegadas[id] = true; });
     Array.prototype.forEach.call(fig.querySelectorAll("[data-esq-accion]"), function (b) {
       b.addEventListener("click", function () { self.todas(b.getAttribute("data-esq-accion") === "plegar"); });
@@ -695,17 +704,30 @@
       else if (e.key === "Escape") { e.preventDefault(); g.blur(); }
     });
   };
+  // Lo que tiene ficha la abre al pulsarlo (assets/diagramas.js), y se pliega o se despliega con su marca, aparte.
+  Figura.prototype.marcaDe = function (g, capa, c, x, y, plegada) {
+    var pinta = plegada ? marca : circulo;
+    if (!this.conFicha[c.id]) { pinta(g, x, y); this.control(g, c, plegada); return; }
+    g.setAttribute("class", (g.getAttribute("class") || "") + " d-nodo"); g.setAttribute("data-nodo", c.id);
+    var b = el("g", { "class": "esq-plega" }, capa);
+    el("rect", { x: x - 14, y: y - 14, width: 28, height: 28, style: "fill:transparent;stroke:none" }, b);
+    pinta(b, x, y); this.control(b, c, plegada);
+  };
+  function toque(g, rs) {
+    el("path", { "class": "d-caja d-toque", style: "fill:transparent;stroke:none",
+      d: rs.map(function (r) { return "M" + r.x + "," + r.y + "h" + r.w + "v" + r.h + "h" + -r.w + "z"; }).join("") }, g);
+  }
   Figura.prototype.dibujarPlegada = function (capa, c) {
     var k = this.chip(c), g = el("g", { "class": "esq-chip" }, capa);
     var color = (c.estilo === "foco" || c.estilo === "func" || c.tipo === "puerta") ? PL : "var(--texto)";
-    el("rect", { x: k.hit.x, y: k.hit.y, width: k.hit.w, height: k.hit.h, rx: 4, style: "fill:transparent;stroke:none" }, g);
+    // se pulsa en el icono y en su nombre; las flechas llegan al icono
+    toque(g, [{ x: k.cx - IC / 2 - 3, y: k.hit.y, w: IC + 6, h: IC + 6 }, { x: k.hit.x, y: k.ib + 3, w: k.hit.w, h: k.hit.y + k.hit.h - k.ib - 3 }]);
     // En el borde de una zona, el icono corta su línea.
     if (c.sobre && this.fronteras.indexOf(k.linea) < 0) el("rect", { x: k.cx - IC / 2 - 2, y: k.it, width: IC + 4, height: IC, style: "fill:var(--pagina)" }, g);
     icono(g, c.iconoPlegado || c.icono, k.cx - IC / 2, k.it, IC, color);
-    marca(g, k.cx + IC / 2 + 8, k.ib - 6);
     texto(g, k.cx, k.ny, k.et.nombre, T_NOMBRE, "middle");
     if (k.et.dato) texto(g, k.cx, k.dy, k.et.dato, T_DET, "middle");
-    this.control(g, c, true);
+    this.marcaDe(g, capa, c, k.cx + IC / 2 + 8, k.ib - 6, true);
   };
 
   // Lo que ocupa cada cosa visible, para que flechas y etiquetas no lo pisen.
@@ -985,6 +1007,7 @@
       this.dibujarUna();
       if (v === 3 || !this.masAire()) break;
     }
+    if (this.fig._alDibujar) this.fig._alDibujar(this.svg);
     if (foco) {
       var nd = this.svg.querySelector('[data-esq-id="' + foco + '"]');
       if (nd) nd.focus();
@@ -1022,6 +1045,11 @@
     [["g", "var(--texto-suave)", 8], ["p", PL, 8.4], ["t", "var(--texto-tenue)", 8]].forEach(function (m) {
       var mk = el("marker", { id: p + "-m" + m[0], viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: m[2], markerHeight: m[2], markerUnits: "userSpaceOnUse", orient: "auto-start-reverse" }, defs);
       el("path", { d: "M0,0 L10,5 L0,10 z", style: "fill:" + m[1] }, mk);
+    });
+    Object.keys(FLUJO).forEach(function (k) {
+      if (!s.flechas.some(function (f) { return f.trazo && f.trazo.replace(/-d$/, "") === "c-" + k; })) return;
+      var mk = el("marker", { id: p + "-mc-" + k, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 8.4, markerHeight: 8.4, markerUnits: "userSpaceOnUse", orient: "auto-start-reverse" }, defs);
+      el("path", { d: "M0,0 L10,5 L0,10 z", style: "fill:" + FLUJO[k][0] }, mk);
     });
     var capaZonas = el("g", {}, svg), capaFlechas = el("g", {}, svg), capaEtq = el("g", {}, svg), capaCajas = el("g", {}, svg);
     // Regiones de red: bandas con su frontera; plegada, la región se queda en su icono, sin fondo.
@@ -1115,7 +1143,7 @@
         var b = z.y + z.h;
         if (b > d.y && b < d.y + d.h && d.x >= z.x - 1 && d.x + d.w <= z.x + z.w + 1) {
           var t = (s.flechas.filter(function (f) { return f.de === d.id || f.a === d.id; })[0] || {}).tipo || "g";
-          flechas.push({ de: z.id, a: d.id, tipo: t, soloPlegada: z.id });
+          flechas.push({ de: z.id, a: d.id, tipo: t, trazo: t, soloPlegada: z.id });
         }
       });
     });
@@ -1131,7 +1159,8 @@
     var pendientes = [], trazoDe = null;
     self.etqs = [];
     function etiqueta(x, y, t, tipo, anc, llano, pts) {
-      var est = llano ? T_LLANO : (tipo === "p" ? T_ETQ.replace("var(--texto-suave)", PT) : T_ETQ);
+      var fl = /^c-([a-z]+)/.exec(tipo), col = fl && fl[1] !== "fondo" ? FLUJO[fl[1]][1] : null;
+      var est = col ? (llano ? T_LLANO : T_ETQ).replace("var(--texto-suave)", col) : llano ? T_LLANO : (tipo === "p" ? T_ETQ.replace("var(--texto-suave)", PT) : T_ETQ);
       var w = anchoTexto(t, llano ? T_LLANO : T_ETQ) + 6, x0 = anc === "end" ? x - w + 3 : anc === "middle" ? x - w / 2 : x - 3;
       var m = { x: x0, y: y - (llano ? 13 : 11), w: w, h: llano ? 17 : 14 };
       self.mascaras.push(m);
@@ -1143,7 +1172,7 @@
     }
     function trazar(pts, tipo, de) {
       var est = FLECHA[tipo || "g"];
-      el("path", { d: trazado(pts), style: est[0], "marker-end": est[1] ? "url(#" + p + "-m" + est[1] + ")" : null }, capaFlechas);
+      el("path", { d: trazado(pts), "data-de": trazoDe[0], "data-a": trazoDe[1], style: est[0], "marker-end": est[1] ? "url(#" + p + "-m" + est[1] + ")" : null }, capaFlechas);
       self.trazos.push(pts);
       self.extremos.push([trazoDe[0], trazoDe[1], !!est[1]]);
       for (var i = 0; i < pts.length - 1; i++) {
@@ -1538,7 +1567,7 @@
       if (!pts) return;
       if (!gr.pts) { pts = enderezar(limpiar(pts), gr); anotarRuta(gr, pts); }
       trazoDe = [gr.de, gr.a];
-      trazar(pts, f0.tipo, gr.de);
+      trazar(pts, f0.trazo, gr.de);
       gr.pts = pts;
     });
     // Las etiquetas, cuando ya están todas las flechas: así ninguna estorba el camino de otra.
@@ -1549,7 +1578,7 @@
       if (ts.length) {
         var t = ts.join(" · "), sitio = self.sitioEtiqueta(gr.pts, t, f0.llano ? T_LLANO : T_ETQ);
         if (!sitio) self.sinSitio.push([gr.de, gr.a]);
-        if (sitio) etiqueta(sitio.x, sitio.y, t, f0.tipo, sitio.anc, f0.llano, gr.pts);
+        if (sitio) etiqueta(sitio.x, sitio.y, t, f0.trazo, sitio.anc, f0.llano, gr.pts);
       }
     });
     pendientes.forEach(function (fn) { fn(); });
@@ -1559,6 +1588,8 @@
       var r = self.rect(c);
       if (c.tipo === "pieza") {
         var gp = el("g", {}, capaCajas);
+        toque(gp, self.ocupa(c));
+        if (self.conFicha[c.id]) { gp.setAttribute("class", "d-nodo"); gp.setAttribute("data-nodo", c.id); }
         if (c.forma === "nube") {
           nube(gp, r.x, r.y, r.w, r.h, "fill:var(--pagina);stroke:var(--texto-suave);stroke-width:1.6");
           icono(gp, c.icono, r.x + r.w / 2 - 10, r.y + r.h * 0.42, 20, PL);
@@ -1580,16 +1611,16 @@
       var g = el("g", {}, capaCajas);
       if (c.tipo === "equipo") {
         var est = c.estilo || "foco", fc = est === "foco" || est === "func";
-        el("rect", { x: r.x, y: r.y, width: r.w, height: r.h, rx: 6, style: CAJA[est] }, g);
+        el("rect", { x: r.x, y: r.y, width: r.w, height: r.h, rx: 6, "class": "d-caja", style: CAJA[est] }, g);
         icono(g, c.icono, c.etq[0], r.y + 12, 20, fc ? PL : "var(--texto-suave)");
         texto(g, c.etq[0] + 28, r.y + 19, c.nombre, fc ? T_ZONA.replace(ROT, PT) : T_ZONA);
         if (c.reglas) texto(g, c.etq[0] + 28, r.y + 35, c.reglas, fc ? T_ETQ.replace("var(--texto-suave)", PT) : T_ETQ);
         if (c.nota) texto(g, c.etq[0] + 28, r.y + 51, c.nota, T_NOTA);
-        if (c.plegable) { circulo(g, r.x + r.w - 11, r.y + 11); self.control(g, c, false); }
+        if (c.plegable) self.marcaDe(g, capaCajas, c, r.x + r.w - 11, r.y + 11, false);
         return;
       }
       if (c.tipo === "puerta") {
-        el("rect", { x: r.x, y: r.y, width: r.w, height: r.h, rx: 4, style: CAJA.foco }, g);
+        el("rect", { x: r.x, y: r.y, width: r.w, height: r.h, rx: 4, "class": "d-caja", style: CAJA.foco }, g);
         c.celdas.forEach(function (cel, i) {
           if (i > 0) el("line", { x1: cel.x1, y1: r.y, x2: cel.x1, y2: r.y + r.h, style: "stroke:" + PL + ";stroke-width:1" }, g);
           if (cel.nuevo) el("rect", { x: cel.x1 + 4, y: r.y + 4, width: cel.x2 - cel.x1 - 8, height: r.h - 8, rx: 2, style: "fill:none;stroke:var(--texto-tenue);stroke-dasharray:3 2" }, g);
@@ -1603,12 +1634,11 @@
         });
         if (c.plegable) {
           el("rect", { x: r.x + r.w, y: r.y + r.h / 2 - 12, width: 22, height: 24, style: "fill:transparent" }, g);
-          circulo(g, r.x + r.w + 11, r.y + r.h / 2);
-          self.control(g, c, false);
+          self.marcaDe(g, capaCajas, c, r.x + r.w + 11, r.y + r.h / 2, false);
         }
         return;
       }
-      el("rect", { x: r.x, y: r.y, width: r.w, height: r.h, rx: 6, style: CAJA[c.estilo || "normal"] }, g);
+      el("rect", { x: r.x, y: r.y, width: r.w, height: r.h, rx: 6, "class": "d-caja", style: CAJA[c.estilo || "normal"] }, g);
       var colorIc = c.estilo === "foco" ? PL : "var(--texto-suave)";
       if (c.lineas) {
         icono(g, c.icono, r.x + 10, r.y + 10, 20, colorIc);
@@ -1627,13 +1657,13 @@
         // Caja baja de una sola línea: icono más pequeño y la marca a media altura, para que el nombre quepa.
         icono(g, c.icono, r.x + 8, r.y + r.h / 2 - 8, 16, colorIc);
         texto(g, r.x + 29, r.y + r.h / 2 + 5, c.nombre, T_NOMBRE.replace("14px", "13px"));
-        if (c.plegable) { circulo(g, r.x + r.w - 10, r.y + r.h / 2); self.control(g, c, false); }
+        if (c.plegable) self.marcaDe(g, capaCajas, c, r.x + r.w - 10, r.y + r.h / 2, false);
         return;
       } else {
         icono(g, c.icono, r.x + 10, r.y + r.h / 2 - 10, 20, colorIc);
         texto(g, r.x + 36, r.y + r.h / 2 + 5, c.nombre, T_NOMBRE);
       }
-      if (c.plegable) { circulo(g, r.x + r.w - 11, r.y + 11); self.control(g, c, false); }
+      if (c.plegable) self.marcaDe(g, capaCajas, c, r.x + r.w - 11, r.y + 11, false);
     });
     // Leyenda y alto.
     var h = alto;
@@ -1692,12 +1722,834 @@
     var z = pts[pts.length - 1];
     return d + " L" + z[0] + "," + z[1];
   }
+  // ── Esquemas por niveles (tarea 576; decisiones 591, 594, 597 y 598): los que declaran sus flujos ──
+  // El modelo es la figura que el propietario dio por perfecta (598). Reglas generales, las mismas para cualquier esquema:
+  // 1. Niveles: lo que sigue a una pieza, un nivel más abajo; las ramas de un reparto y las piezas hermanas, en la misma fila,
+  //    aunque una sea carpeta y otra pieza. Lo que vuelve no baja de nivel.
+  // 2. Columnas: la fila con más piezas reparte el ancho; lo demás se pone en el eje de lo que une.
+  // 3. Cada flecha, un solo tramo vertical (su carril) y, como mucho, un codo a cada lado. El carril, el juego de todos que
+  //    menos cruza, pisa y se aleja; su etiqueta, al lado, en la banda entre dos filas; su condición, junto a su destino.
+  // 4. Plegar no mueve nada de lado: solo cambia el alto de las filas. Nada se coloca a mano en los datos.
+  // Decisión provisional del reparto de laterales (591 frente a 598): la flecha entre carpetas apiladas va por dentro de los
+  // marcos, a MARGEN de ellos, como la figura aprobada. Con false, por fuera de todas las carpetas, como pide la 591.
+  var LATERAL_POR_DENTRO = true;
+  var MARGEN = 10, SEPARA = 220;
+  var ANCHA = { p: "a", W: 860, MAX: 860, clase: "ancho solo-ancho", lado: 63, letras: 24, sub: 44, caja: 127, marco: 4, ancho: true };
+  var ESTRECHA = { p: "e", W: 400, MAX: 480, clase: "vertical solo-estrecho", lado: 47, letras: 13, sub: 22, caja: 59, marco: 2, ancho: false };
+  var AL = 48, AL2 = 62, CAB = 32, BANDA = 58, PADZ = 12;
+  var PASO_LINEA = 12, GROSOR = 13;                 // entre líneas de una etiqueta; entre dos flechas de un mismo lado de un icono
+
+  function escapar(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function cortes(t) { return (t || "").split("//").map(function (x) { return x.trim(); }).filter(Boolean); }
+  // Las líneas de un texto: donde dice el autor (« // ») y, en lo que no cabe, entre palabras.
+  function partir(t, max) {
+    var out = [];
+    cortes(t).forEach(function (l) {
+      var linea = "";
+      l.split(" ").forEach(function (w) {
+        if (linea && (linea + " " + w).length > max) { out.push(linea); linea = w; } else linea = linea ? linea + " " + w : w;
+      });
+      if (linea) out.push(linea);
+    });
+    return out;
+  }
+  function unicos(l) { return l.filter(function (x, i) { return l.indexOf(x) === i; }); }
+
+  // El nivel de cada cosa de una misma caja, según las flechas entre ellas. reparte: la que reparte, cuyas ramas van a la par.
+  function nivelar(ids, pares, reparte) {
+    var d = {}, niv = {}, llega = {};
+    ids.forEach(function (a) { llega[a] = {}; });
+    pares.forEach(function (p) { llega[p[0]][p[1]] = 1; });
+    ids.forEach(function (k) { ids.forEach(function (a) { if (llega[a][k]) ids.forEach(function (b) { if (llega[k][b]) llega[a][b] = 1; }); }); });
+    var origen = unicos(pares.map(function (p) { return p[0]; }));
+    function inundar(cola) {
+      while (cola.length) {
+        var u = cola.shift();
+        pares.forEach(function (p) { if (p[0] === u && d[p[1]] === undefined) { d[p[1]] = d[u] + 1; cola.push(p[1]); } });
+      }
+    }
+    // Se empieza por lo que nadie alcanza desde fuera de su ciclo; en un ciclo, por donde sale su primera flecha.
+    var raices = [];
+    origen.forEach(function (a) {
+      if (ids.some(function (b) { return llega[b][a] && !llega[a][b]; })) return;
+      if (raices.some(function (r) { return llega[r][a] && llega[a][r]; })) return;
+      raices.push(a);
+    });
+    raices.forEach(function (r) { d[r] = 0; });
+    inundar(raices.slice());
+    var ramas = {};
+    if (reparte) pares.forEach(function (p) { if (p[0] === reparte && d[p[1]] > d[reparte]) ramas[p[1]] = 1; });
+    var baja = pares.filter(function (p) {
+      var u = p[0], v = p[1];
+      if (d[u] === undefined) return false;
+      if (ramas[v] && u !== reparte && d[u] > d[reparte]) return false;
+      return !llega[v][u] || d[v] > d[u];
+    });
+    ids.forEach(function (a) { niv[a] = 0; });
+    for (var i = 0; i < ids.length; i++) baja.forEach(function (p) { niv[p[1]] = Math.max(niv[p[1]], Math.min(ids.length, niv[p[0]] + 1)); });
+    // Una entrada que solo alimenta algo de más abajo se pone justo encima de ello.
+    ids.forEach(function (a) {
+      var sig = baja.filter(function (p) { return p[0] === a; }), ent = baja.some(function (p) { return p[1] === a; });
+      if (!ent && sig.length) niv[a] = Math.max(0, Math.min.apply(null, sig.map(function (p) { return niv[p[1]]; })) - 1);
+    });
+    var filas = [];
+    ids.forEach(function (a) { (filas[niv[a]] = filas[niv[a]] || []).push(a); });
+    return filas.filter(Boolean);
+  }
+
+  // Una forma (la ancha o la estrecha) de la figura: sus filas, sus columnas y, en cada estado de plegado, su dibujo.
+  function Niveles(datos, k) {
+    var self = this;
+    this.d = datos; this.k = k; this.cajas = {}; this.orden = [];
+    datos.cajas.forEach(function (c) { self.cajas[c.id] = c; });
+    datos.cajas.forEach(function (c) { (c.contiene || []).forEach(function (h) { self.cajas[h].padre = c.id; }); });
+    datos.cajas.forEach(function (c) { if (c.tipo !== "zona") self.orden.push(c.id); });
+    this.maquetar();
+  }
+  Niveles.prototype = {
+    hojas: function (id) {
+      var c = this.cajas[id], self = this;
+      if (c.tipo !== "zona" || !(c.contiene || []).length) return [id];
+      return [].concat.apply([], c.contiene.map(function (h) { return self.hojas(h); }));
+    },
+    esHoja: function (id) { return this.cajas[id].tipo !== "zona" || !(this.cajas[id].contiene || []).length; },
+    dentro: function (id, cont) { for (var c = this.cajas[id]; c; c = this.cajas[c.padre]) if (c.id === cont) return true; return false; },
+    nombre: function (c) { return partir(c.nombre, this.k.ancho ? 22 : 13); },
+    detalle: function (c) {
+      var k = this.k, t = !k.ancho && c.corto !== undefined ? c.corto : c.tipo === "zona" ? c.dato : c.detalle || c.reglas;
+      if (c.lineas) return c.lineas.map(function (l) { return l[0] + " " + l[1]; });
+      return c.tipo === "zona" ? cortes(t) : partir(t, k.sub).slice(0, 2);
+    },
+    medio: function (id) {                          // lo que pide una hoja a cada lado de su eje
+      var n = this.nombre(this.cajas[id]).reduce(function (m, t) { return Math.max(m, t.length * 7.5); }, 0) / 2;
+      return { nombre: n, lado: Math.max(this.k.lado, n + 10) };
+    },
+    maquetar: function () {
+      var self = this, d = this.d, k = this.k;
+      this.filasDe = {};
+      var primero = function (id) { return Math.min.apply(null, self.hojas(id).map(function (h) { var i = self.orden.indexOf(h); return i < 0 ? 999 : i; })); };
+      var flechas = d.flechas.filter(function (f) { return !f.vuelta; });
+      function filas(cont) {
+        var ids = d.cajas.filter(function (c) { return (c.padre || null) === cont; }).map(function (c) { return c.id; })
+          .sort(function (a, b) { return primero(a) - primero(b); });
+        var de = function (x) { return ids.filter(function (i) { return self.dentro(x, i); })[0]; };
+        var pares = flechas.map(function (f) { return [de(f.de), de(f.a)]; }).filter(function (p) { return p[0] && p[1] && p[0] !== p[1]; });
+        self.filasDe[cont] = nivelar(ids, pares, d.reparte && ids.indexOf(d.reparte) >= 0 ? d.reparte : null);
+        ids.forEach(function (i) { if (!self.esHoja(i)) filas(i); });
+      }
+      filas(null);
+      // Lo que no cabe en una fila pasa a la siguiente; la estrecha puede crecer un poco antes.
+      var cabe = function (id) {
+        if (self.esHoja(id)) return 2 * Math.max(self.medio(id).nombre + 8, k.ancho ? 52 : 42);
+        return 2 * PADZ + Math.max.apply(null, self.filasDe[id].map(function (f) { return f.reduce(function (t, h) { return t + cabe(h); }, 0); }));
+      };
+      this.W = k.W;
+      Object.keys(this.filasDe).reverse().forEach(function (cont) {
+        var sitio = k.MAX - 8, nuevas = [];
+        for (var c = self.cajas[cont]; c; c = self.cajas[c.padre]) sitio -= 2 * PADZ;
+        self.filasDe[cont].forEach(function (f) {
+          var fila = [], w = 0;
+          f.forEach(function (id) {
+            var q = cabe(id);
+            if (fila.length && (w + q > sitio || fila.length === 6)) { nuevas.push(fila); fila = []; w = 0; }
+            fila.push(id); w += q;
+          });
+          nuevas.push(fila);
+        });
+        self.filasDe[cont] = nuevas;
+      });
+      this.filasDe["null"].forEach(function (f) { self.W = Math.max(self.W, Math.min(k.MAX, 8 + f.reduce(function (t, h) { return t + cabe(h); }, 0))); });
+      this.ordenar();
+    },
+    // El orden de cada fila: el de los datos, salvo que cambiar dos vecinas acorte y descruce las flechas.
+    ordenar: function () {
+      var self = this, conts = Object.keys(this.filasDe), mejor;
+      function coste() { self.columnas(); return self.enredo(); }
+      mejor = coste();
+      for (var v = 0, cambia = true; v < 6 && cambia; v++) {
+        cambia = false;
+        conts.forEach(function (c) {
+          self.filasDe[c].forEach(function (f) {
+            for (var i = 0; i + 1 < f.length; i++) {
+              var t = f[i]; f[i] = f[i + 1]; f[i + 1] = t;
+              var q = coste();
+              if (q < mejor - 60) { mejor = q; cambia = true; } else { f[i + 1] = f[i]; f[i] = t; }
+            }
+          });
+        });
+      }
+      this.columnas();
+    },
+    enredo: function () {
+      var self = this, t = 0, P = this.d.flechas.map(function (f) {
+        var a = [self.centro(f.de), self.fila[f.de] || 0], b = [self.centro(f.a), self.fila[f.a] || 0];
+        return a[1] <= b[1] ? a.concat(b) : b.concat(a);
+      });
+      P.forEach(function (p, i) {
+        t += Math.abs(p[0] - p[2]);
+        P.slice(i + 1).forEach(function (q) { if (p[1] < q[3] && q[1] < p[3] && (p[0] - q[0]) * (p[2] - q[2]) < -1) t += 300; });
+      });
+      return t;
+    },
+    centro: function (id) {
+      var self = this, xs = this.hojas(id).map(function (x) { return self.x[x]; });
+      return (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2;
+    },
+    // Las columnas: un eje por hoja. No depende de lo plegado.
+    columnas: function () {
+      var self = this, k = this.k, W = this.W, filas = [], x = this.x = {}, fila = this.fila = {};
+      // cada fila global: las hojas de una fila de cada celda de un nivel, de izquierda a derecha
+      var niveles = this.filasDe["null"].map(function (celdas) {
+        var subs = [];
+        (function bajar(ids, n) {
+          var usadas = 1;
+          ids.forEach(function (id) {
+            if (self.esHoja(id)) { (subs[n] = subs[n] || []).push(id); return; }
+            var m = n;
+            self.filasDe[id].forEach(function (f) { m += bajar(f, m); });
+            usadas = Math.max(usadas, m - n);
+          });
+          return usadas;
+        })(celdas, 0);
+        subs = subs.filter(Boolean);
+        subs.forEach(function (s) { s.forEach(function (h) { fila[h] = filas.length; }); filas.push(s); });
+        return { hojas: [].concat.apply([], subs), subs: subs };
+      });
+      this.d.cajas.forEach(function (c) { if (fila[c.id] === undefined) fila[c.id] = fila[self.hojas(c.id)[0]]; });
+      function ruta(h) { var r = [h], c = self.cajas[h]; while (c.padre) { r.unshift(c.padre); c = self.cajas[c.padre]; } return r; }
+      function comun(ra, rb) { var i = 0; while (ra[i] === rb[i]) i++; return i; }
+      // Entre dos hojas, sitio para sus nombres y sus carriles y, si son de carpetas distintas, para sus marcos.
+      function separa(a, b, justo) {
+        var ra = ruta(a), rb = ruta(b), i = comun(ra, rb), z = ra.length + rb.length - 2 - 2 * i, ma = self.medio(a), mb = self.medio(b);
+        return (justo ? ma.nombre + mb.nombre + 24 : ma.lado + mb.lado + 14) + (z ? PADZ * z + (justo ? 8 : 10) : 0);
+      }
+      function pares(hs) {           // quién va a la izquierda de quién: el orden de sus celdas donde se separan
+        var l = [];
+        hs.forEach(function (a) { hs.forEach(function (b) {
+          if (a === b) return;
+          var ra = ruta(a), rb = ruta(b), i = comun(ra, rb);
+          var f = (self.filasDe[i ? ra[i - 1] : "null"] || []).filter(function (q) { return q.indexOf(ra[i]) >= 0 && q.indexOf(rb[i]) >= 0; })[0];
+          if (f && f.indexOf(ra[i]) < f.indexOf(rb[i])) l.push([a, b]);
+        }); });
+        return l;
+      }
+      function margen(h) { return k.marco + PADZ * (ruta(h).length - 1) + Math.min(self.medio(h).lado, Math.max(self.medio(h).nombre + 6, k.ancho ? 52 : 44)); }
+      function encajar(hs, pide) {
+        var ps = pares(hs), y = {}, mal;
+        for (var modo = 0; modo < 2; modo++) {
+          hs.forEach(function (h) { y[h] = pide[h]; });
+          for (var v = 0; v < 400; v++) {
+            hs.forEach(function (h) { y[h] = Math.max(margen(h), Math.min(W - margen(h), y[h])); });
+            mal = 0;
+            ps.forEach(function (p) { var f = separa(p[0], p[1], modo > 0) - (y[p[1]] - y[p[0]]); if (f > 0.01) { mal = Math.max(mal, f); y[p[0]] -= f / 2; y[p[1]] += f / 2; } });
+            if (mal < 0.5) break;
+          }
+          if (mal < 0.5) break;
+        }
+        hs.forEach(function (h) { x[h] = Math.round(y[h]); });
+      }
+      function llena(n) { return Math.max.apply(null, n.subs.map(function (s) { return s.length; })); }
+      // La que más piezas tiene reparte el ancho.
+      var ancla = niveles.reduce(function (m, n, i) { return llena(n) > llena(niveles[m]) ? i : m; }, 0);
+      function vecinos(h, sel) {
+        return unicos(self.d.flechas.map(function (f) {
+          var dh = self.dentro(h, f.de), ah = self.dentro(h, f.a);
+          if (dh === ah) return null;
+          return dh ? f.a : f.de;
+        }).filter(function (o) { return o && sel(o); }));
+      }
+      function poner(n, desde) {
+        var pide = {}, pendientes = n.subs.slice();
+        if (!desde) {
+          var mas = n.subs.reduce(function (m, f) { return f.length > m.length ? f : m; }, []);
+          mas.forEach(function (h, i) { pide[h] = W * (i + 0.5) / mas.length; });
+        }
+        if (desde === "abajo") pendientes.reverse();
+        var de = function (q) { return x[q] !== undefined ? x[q] : pide[q]; };
+        var puesta = function (o) { return self.hojas(o).every(function (q) { return de(q) !== undefined; }); };
+        var eje = function (o) { var l = self.hojas(o).map(de); return (Math.min.apply(null, l) + Math.max.apply(null, l)) / 2; };
+        pendientes.forEach(function (f) {
+          f.forEach(function (h, i) {
+            if (pide[h] !== undefined) return;
+            var v = vecinos(h, function (o) { return puesta(o) && (desde === "abajo" ? fila[o] > fila[h] : fila[o] < fila[h]); });
+            if (!v.length) v = vecinos(h, puesta);
+            pide[h] = v.length ? v.map(eje).reduce(function (a, b) { return a + b; }, 0) / v.length : W * (i + 0.5) / f.length;
+          });
+        });
+        encajar(n.hojas, pide);
+        // En la misma columna que la única que tiene encima, si cabe.
+        n.subs.slice(1).forEach(function (f, i) { f.forEach(function (h) {
+          var v = vecinos(h, function (o) { return n.subs[i].indexOf(o) >= 0; });
+          if (v.length !== 1 || Math.abs(x[v[0]] - x[h]) > 40) return;
+          var ok = pares(n.hojas).every(function (p) { return p[0] !== h && p[1] !== h || (p[0] === h ? x[p[1]] - x[v[0]] : x[v[0]] - x[p[0]]) >= separa(p[0], p[1], true) - 0.5; });
+          if (ok && x[v[0]] >= margen(h) - 8 && x[v[0]] <= W - margen(h) + 8) x[h] = x[v[0]];
+        }); });
+      }
+      poner(niveles[ancla], null);
+      for (var i = ancla + 1; i < niveles.length; i++) poner(niveles[i], "arriba");
+      for (i = ancla - 1; i >= 0; i--) poner(niveles[i], "abajo");
+      this.marcos();
+    },
+    // Los marcos de las carpetas y lo que mide cada pieza desplegada.
+    marcos: function () {
+      var self = this, k = this.k, m = this.marco = {}, ancho = this.ancho = {};
+      function poner(cont, x0, x1) {
+        self.filasDe[cont].forEach(function (f) {
+          var ext = f.map(function (id) {
+            var hs = self.hojas(id);
+            var l = function (h, s) { var p = 0, c = self.cajas[h]; while (c.padre && c.id !== id) { p += PADZ; c = self.cajas[c.padre]; } return self.x[h] + s * (self.medio(h).lado + p); };
+            return [Math.min.apply(null, hs.map(function (h) { return l(h, -1); })), Math.max.apply(null, hs.map(function (h) { return l(h, 1); }))];
+          });
+          var fin = x0;
+          f.forEach(function (id, i) {
+            var a = ext[i][0], b = ext[i][1], sig = ext[i + 1], h0 = self.x[self.hojas(id)[0]];
+            if (self.esHoja(id)) { fin = Math.max(fin, b); return; }
+            if (!i) a = x0;
+            else {
+              var tope = fin + 14;
+              // se abre hasta la columna de la que le llega algo de arriba: la flecha entra por su techo
+              self.d.flechas.forEach(function (fl) {
+                var o = self.dentro(fl.a, id) && !self.dentro(fl.de, id) ? fl.de : self.dentro(fl.de, id) && !self.dentro(fl.a, id) ? fl.a : null;
+                if (o && self.fila[o] < self.fila[id] && self.x[o] !== undefined && self.x[o] - 40 > tope && self.x[o] < a + 30) a = Math.min(a, self.x[o] - 40);
+              });
+              a = Math.min(Math.max(a, tope), h0 - self.medio(self.hojas(id)[0]).nombre - 8);
+            }
+            if (i === f.length - 1) b = x1;
+            else if (sig) b = Math.min(b, sig[0] - (self.esHoja(f[i + 1]) ? 8 : 20) / 2);
+            m[id] = [Math.round(a), Math.round(b)]; fin = b;
+          });
+          f.forEach(function (id) { if (m[id]) poner(id, m[id][0] + PADZ, m[id][1] - PADZ); });
+          f.forEach(function (id, i) {
+            if (!self.esHoja(id)) return;
+            var cx = self.x[id], izq = cx - x0 - (cont === "null" ? 4 : 0), der = x1 - cx - (cont === "null" ? 4 : 0);
+            if (i) izq = Math.min(izq, m[f[i - 1]] ? cx - m[f[i - 1]][1] - 12 : (cx - self.x[f[i - 1]]) / 2 - 8);
+            if (i + 1 < f.length) der = Math.min(der, m[f[i + 1]] ? m[f[i + 1]][0] - 12 - cx : (self.x[f[i + 1]] - cx) / 2 - 8);
+            var pide = Math.max(self.medio(id).nombre + (k.ancho ? 34 : 20), self.detalle(self.cajas[id]).reduce(function (t, s) { return Math.max(t, s.length * 2.75 + (k.ancho ? 34 : 14)); }, 0));
+            ancho[id] = Math.round(Math.max(34, Math.min(izq, der, Math.max(k.caja, pide))));
+          });
+        });
+      }
+      poner("null", k.marco, this.W - k.marco);
+    },
+
+    // ── El dibujo de un estado de plegado ──
+    dibujar: function (plegadas, croqueta) {
+      var lineas = {};
+      this.croq = croqueta; this.pl = plegadas;
+      // El rótulo de una carpeta va donde no lo cruza ningún carril: su alto depende de los carriles, y ellos, del alto.
+      for (var v = 0; v < 5; v++) {
+        this.lineasRot = lineas;
+        this.alturas();
+        this.enrutar();
+        var pide = this.rotulos(), igual = true;
+        Object.keys(pide).forEach(function (id) { if ((lineas[id] || 1) < pide[id]) { igual = false; lineas[id] = pide[id]; } });
+        if (igual) break;
+      }
+      return this.pintar();
+    },
+    visible: function (id) { var v = id; for (var c = this.cajas[id]; c.padre; c = this.cajas[c.padre]) if (this.pl[c.padre]) v = c.padre; return v; },
+    // Las flechas que se ven: lo plegado junta las del mismo flujo y sentido entre las mismas dos piezas.
+    flechasVistas: function () {
+      var self = this, l = [], ya = {};
+      this.d.flechas.forEach(function (f, i) {
+        var a = self.visible(f.de), b = self.visible(f.a), cl = a + ">" + b + ">" + f.flujo;
+        if (a === b) return;
+        if (ya[cl] && (a !== f.de || b !== f.a)) { ya[cl].fl.push(f); ya[cl].disc = ya[cl].disc && f.disc; return; }
+        l.push(ya[cl] = { i: i, de: a, a: b, fl: [f], flujo: f.flujo, color: f.color, fondo: f.fondo, disc: f.disc });
+      });
+      return l;
+    },
+    textos: function (v) {                          // las líneas de la etiqueta de una flecha, con su paso, y su condición
+      var self = this, k = this.k, num = [], li = [], si = null, fl = v.fl.filter(function (f) { return !f.vuelta; });
+      if (!fl.length) {                             // la respuesta de una pregunta no repite su etiqueta
+        if (this.flechasV.some(function (o) { return o !== v && o.de === v.a && o.a === v.de && o.flujo === v.flujo; })) return { li: [], num: [], si: null };
+        fl = v.fl;
+      }
+      fl.forEach(function (f) {
+        var ls = partir((!k.ancho || fl.length > 1) && f.corta !== undefined ? f.corta : f.etq, k.letras);
+        // Si lo que reparte está plegado, la condición sigue a la flecha que sale de él.
+        if (v.de !== f.de && self.pl[v.de]) {
+          var antes = self.d.flechas.filter(function (g) { return g.a === f.de && g.si && self.visible(g.de) !== v.de; })[0];
+          if (antes) ls = partir((!k.ancho && antes.siCorto || antes.si) + ":", k.letras).concat(ls);
+        }
+        if (f.si && v.a === f.a) {
+          var s = partir(!k.ancho && f.siCorto || f.si, k.ancho ? 28 : 14), z = self.cajas[v.a].padre;
+          if (z && !self.dentro(v.de, z) && !si) si = s; else ls = ls.concat(s);
+        }
+        if (!ls.length && f.paso) ls = [""];        // un paso sin etiqueta enseña su número
+        ls.forEach(function (s, i) { num.push(i ? "" : f.paso || ""); li.push(s); });
+      });
+      return { li: li, num: num, si: si };
+    },
+    alturas: function () {
+      var self = this, g = this.g = {}, bandas = this.bandas = [], cond = this.cond = {};
+      this.flechasV = this.flechasVistas();
+      this.flechasV.forEach(function (v) { v.t = self.textos(v); });
+      var es = function (id) { return !!self.pl[id]; }, suelta = function (id) { return self.esHoja(id) || es(id); };
+      function altoDe(id) {
+        var c = self.cajas[id], n = self.nombre(c).length, s = self.detalle(c).length;
+        if (es(id)) return IC + 27 + 17.5 * (n - 1);
+        return Math.max(s > 1 ? AL2 : AL, 24 + 17.5 * (n - 1) + 14 * (s + 1));
+      }
+      function chip(id, y) {
+        var nom = self.nombre(self.cajas[id]);
+        g[id] = { id: id, chip: true, cx: self.esHoja(id) ? self.x[id] : Math.round(self.centro(id)), top: y, bot: y + IC + 21 + 17.5 * (nom.length - 1), nw: Math.max.apply(null, nom.map(function (t) { return t.length * 7.5; })) / 2 };
+      }
+      function hueco(arriba, abajo) {               // las líneas de la etiqueta más alta de las que cruzan entre dos filas
+        var m = 0;
+        self.flechasV.forEach(function (v) {
+          var en = function (x, l) { return l.some(function (i) { return self.dentro(x, i); }); };
+          if (en(v.de, arriba) && en(v.a, abajo) || en(v.a, arriba) && en(v.de, abajo)) m = Math.max(m, v.t.li.length);
+        });
+        return m;
+      }
+      function filas(cont, y, x0, x1) {
+        var hechas = [];
+        self.filasDe[cont].forEach(function (f, n) {
+          if (n) {
+            var h = hueco(hechas, f), alto = cont === "null" ? h ? Math.max(BANDA, 26 + h * PASO_LINEA) : 40 : h ? Math.max(50, 26 + h * PASO_LINEA) : 30;
+            bandas.push({ y0: y, y1: y + alto, x0: x0, x1: x1 });
+            y += alto;
+          }
+          hechas = hechas.concat(f);
+          var sueltas = f.filter(suelta), zonas = f.filter(function (id) { return !suelta(id); });
+          var alto2 = sueltas.reduce(function (m, id) { return Math.max(m, altoDe(id)); }, 0);
+          var altoIc = sueltas.filter(es).reduce(function (m, id) { return Math.max(m, altoDe(id)); }, 0);
+          // junto a una carpeta abierta, la pieza suelta va a la altura de su techo; si no, las de una fila, centradas entre sí
+          sueltas.forEach(function (id) {
+            var h2 = altoDe(id), yy = zonas.length ? y + 6 : y + (alto2 - h2) / 2;
+            // los iconos de una fila, a la misma altura aunque un nombre ocupe dos líneas
+            if (es(id)) { chip(id, zonas.length ? yy : y + 4 + (alto2 - altoIc) / 2); return; }
+            var cx = self.x[id], w = self.ancho[id];
+            g[id] = { id: id, x: cx - w, x2: cx + w, cx: cx, top: yy, bot: yy + h2 };
+            if (self.croq) g[id].rx = Math.min(h2, 2 * w) / 2;
+          });
+          var fin = y + (sueltas.length ? alto2 + (zonas.length ? 6 : 0) : 0);
+          zonas.forEach(function (id) {
+            var m = self.marco[id], yc = y + CAB + PASO_LINEA * ((self.lineasRot[id] || 1) - 1);
+            var nc = self.flechasV.reduce(function (t, v) { return v.t.si && self.cajas[v.a].padre === id ? Math.max(t, v.t.si.length) : t; }, 0);
+            if (nc) { cond[id] = [yc, yc + 10 + PASO_LINEA * nc]; yc = cond[id][1]; }
+            var yb = filas(id, yc, m[0], m[1]) + PADZ;
+            g[id] = { id: id, zona: true, x: m[0], x2: m[1], cx: (m[0] + m[1]) / 2, top: y, bot: yb };
+            fin = Math.max(fin, yb);
+          });
+          y = fin;
+        });
+        return y;
+      }
+      this.alto = filas("null", 4, 0, this.W) + 6;
+    },
+    // Dónde toca una flecha de carril x a una pieza: de frente (arriba o abajo) o por un lado. null, si no puede.
+    toca: function (n, x, porAbajo) {
+      if (!n.chip) {
+        if (x >= n.x + 12 && x <= n.x2 - 12) {
+          var r = n.rx || 0, d = Math.min(r, Math.max(0, x < n.x + r ? n.x + r - x : x - n.x2 + r)), c = r - Math.sqrt(r * r - d * d);
+          return { lado: 0, y: porAbajo ? n.bot - c : n.top + c, x: x };
+        }
+        if (x > n.x - 20 && x < n.x2 + 20) return null;
+        var s = x < n.x ? -1 : 1;
+        return { lado: s, y: (n.top + n.bot) / 2, x: s < 0 ? n.x : n.x2, n: n };
+      }
+      var dx = x - n.cx, q = Math.abs(dx);
+      if (q <= (porAbajo ? Math.max(16, n.nw - 4) : 16)) return { lado: 0, y: porAbajo ? n.bot + 2 : n.top, x: x };
+      if (q < Math.max(44, porAbajo ? n.nw + 7 : 0)) return null;
+      return { lado: dx < 0 ? -1 : 1, y: n.top + IC / 2, x: n.cx + (dx < 0 ? -1 : 1) * (IC / 2 + 3), n: n };
+    },
+    cuerpos: function (n) {                         // lo que una flecha ajena no pisa
+      if (!n.chip) return [{ x: n.x - 6, y: n.top - 4, w: n.x2 - n.x + 12, h: n.bot - n.top + 8 }];
+      return [{ x: n.cx - 26, y: n.top - 4, w: 64, h: IC + 6 }, { x: n.cx - n.nw - 6, y: n.top + IC, w: 2 * n.nw + 12, h: n.bot - n.top - IC + 4 }];
+    },
+    enrutar: function () {
+      var self = this, k = this.k, g = this.g, W = this.W, vs = this.flechasV;
+      var todas = Object.keys(g).map(function (i) { return g[i]; });
+      var sueltas = todas.filter(function (n) { return !n.zona; }), zonas = todas.filter(function (n) { return n.zona; });
+      var xs = [];
+      sueltas.forEach(function (n) {
+        var l = Math.max(k.lado, n.nw ? n.nw + 10 : 0);
+        xs.push(n.cx, n.cx - 12, n.cx + 12, n.cx - l, n.cx + l, n.cx - l - 14, n.cx + l + 14);
+        if (!n.chip) xs.push(n.x - 22, n.x2 + 22, n.cx - Math.min(k.lado, n.x2 - n.cx - 14), n.cx + Math.min(k.lado, n.x2 - n.cx - 14));
+      });
+      zonas.forEach(function (z) { xs.push(z.x - MARGEN, z.x - 14, z.x2 + MARGEN, z.x2 + 14, z.x + 14, z.x2 - 14, z.x + 26, z.x2 - 26, z.cx); });
+      if (!LATERAL_POR_DENTRO) xs.push(-FUERA, -FUERA - CARRIL, W + FUERA, W + FUERA + CARRIL);
+      xs = unicos(xs.map(Math.round)).filter(function (x) { return LATERAL_POR_DENTRO ? x >= 10 && x <= W - 10 : true; }).sort(function (a, b) { return a - b; });
+      function cajaEt(v, x, lado, y) {               // el sitio de una etiqueta junto al carril
+        var an = Math.max.apply(null, v.t.li.map(function (s) { return s.length * 5.5; })) + (v.t.num.some(Boolean) ? 12 : 0), h = v.t.li.length * PASO_LINEA;
+        return { x: lado > 0 ? x + 9 : x - 9 - an, y: y - h / 2 - 1, w: an, h: h + 2 };
+      }
+      function corte(a, b, r) {                     // un tramo contra un rectángulo
+        return Math.max(a[0], b[0]) > r.x && Math.min(a[0], b[0]) < r.x + r.w && Math.max(a[1], b[1]) > r.y && Math.min(a[1], b[1]) < r.y + r.h;
+      }
+      function puntos(x, a, b) {
+        var p = [];
+        if (a.lado) p.push([a.x, a.y]);
+        p.push([x, a.y], [x, b.y]);
+        if (b.lado) p.push([b.x, b.y]);
+        return p;
+      }
+      function rutas(v) {
+        var A = g[v.de], B = g[v.a], out = [];
+        if (Math.min(A.bot, B.bot) - Math.max(A.top, B.top) > 10) return alLado(A, B);
+        var baja = A.top + A.bot < B.top + B.bot;
+        xs.forEach(function (x) {
+          var a = self.toca(A, x, baja), b = self.toca(B, x, !baja);
+          if (!a || !b || (baja ? b.y - a.y : a.y - b.y) < 12) return;
+          out.push({ x: x, a: a, b: b, pts: puntos(x, a, b) });
+        });
+        return out;
+      }
+      function alLado(A, B) {                       // en la misma fila: recta si se miran; si no, por debajo de las dos
+        var d = A.cx < B.cx ? 1 : -1, e = function (n, s) { return n.chip ? n.cx + s * (IC / 2 + 3) : s > 0 ? n.x2 : n.x; };
+        var y = B.chip ? B.top + IC / 2 : A.chip ? A.top + IC / 2 : (Math.max(A.top, B.top) + Math.min(A.bot, B.bot)) / 2;
+        var l = [{ recta: true, x: (A.cx + B.cx) / 2, a: { lado: d, n: A, y: y, x: e(A, d) }, b: { lado: -d, n: B, y: y, x: e(B, -d) }, pts: [[e(A, d), y], [e(B, -d), y]] }];
+        [16, 28].forEach(function (s) {
+          var yy = Math.max(A.bot, B.bot) + s;
+          l.push({ recta: true, x: A.cx, a: { lado: 0 }, b: { lado: 0 }, pts: [[A.cx, A.bot + 2], [A.cx, yy], [B.cx, yy], [B.cx, B.bot + 2]] });
+        });
+        return l;
+      }
+      // Lo que cuesta una ruta por sí sola: lo que se aparta, sus codos y lo que pisa.
+      function solo(v, r) {
+        var c = 0, P = r.pts, A = g[v.de], B = g[v.a];
+        for (var i = 0; i + 1 < P.length; i++) {
+          var p = P[i], q = P[i + 1], hor = p[1] === q[1];
+          if (hor) c += Math.abs(p[0] - q[0]) * 0.35;
+          sueltas.forEach(function (n) { if (n !== A && n !== B) self.cuerpos(n).forEach(function (o) { if (corte(p, q, o)) c += 20000; }); });
+          zonas.forEach(function (z) {
+            if (hor) { if (Math.min(Math.abs(p[1] - z.top), Math.abs(p[1] - z.bot)) < 8 && Math.max(p[0], q[0]) > z.x && Math.min(p[0], q[0]) < z.x2) c += 900; return; }
+            var y0 = Math.max(Math.min(p[1], q[1]), z.top), y1 = Math.min(Math.max(p[1], q[1]), z.bot);
+            if (y1 - y0 < 4) return;
+            if (Math.min(Math.abs(p[0] - z.x), Math.abs(p[0] - z.x2)) < MARGEN) c += 4000;
+            if (p[0] > z.x && p[0] < z.x2 && !self.dentro(v.de, z.id) && !self.dentro(v.a, z.id)) c += 1500;
+            // la que entra por el techo de una carpeta deja sitio a su rótulo
+            if (p[0] > z.x && p[0] < z.x2 && Math.min(p[1], q[1]) < z.top + 2 && Math.max(p[1], q[1]) > z.top + 12) {
+              var pal = Math.max.apply(null, self.cajas[z.id].nombre.split(" ").map(function (s) { return s.length; })) * 5.75 + 48;
+              if (Math.max(p[0] - z.x, z.x2 - p[0]) < pal) c += 900;
+            }
+            // por fuera de los contenedores (591), si se invierte la decisión
+            if (!LATERAL_POR_DENTRO && r.a.lado && r.b.lado && p[0] > z.x - FUERA && p[0] < z.x2 + FUERA && !(self.dentro(v.de, z.id) && self.dentro(v.a, z.id))) c += 6000;
+          });
+        }
+        c += (r.a.lado ? 22 : 0) + (r.b.lado ? 22 : 0);
+        if (r.b.lado && !r.recta && Math.abs(r.x - r.b.x) < 22) c += 300;      // la punta, a la vista
+        if (!r.recta) [[r.a, A], [r.b, B]].forEach(function (e) { if (!e[0].lado) c += Math.abs(r.x - e[1].cx) * (e[1].chip ? 2 : 0.3); });
+        return c;
+      }
+      function estorba(m) {
+        var c = 0;
+        if (m.x < 3 || m.x + m.w > W - 3) c += 5000;
+        sueltas.forEach(function (n) { self.cuerpos(n).forEach(function (o) { if (solapa(m, o)) c += 2500; }); });
+        zonas.forEach(function (z) {
+          if (m.y < z.bot + 2 && m.y + m.h > z.top - 2 && [z.x, z.x2].some(function (x) { return x > m.x - 3 && x < m.x + m.w + 3; })) c += 900;
+          if (m.x < z.x2 && m.x + m.w > z.x && [z.top, z.bot].some(function (y) { return y > m.y - 2 && y < m.y + m.h + 2; })) c += 900;
+        });
+        return c;
+      }
+      function opciones(v) {
+        var out = [];
+        rutas(v).forEach(function (r) {
+          var base = solo(v, r), P = r.pts, ys = P.map(function (q) { return q[1]; }), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+          var sitios = [], cs = [null], h = v.t.li.length * PASO_LINEA;
+          if (!h) sitios.push(null);
+          else if (r.recta) {
+            var dos = P.length === 2, m = dos ? [(P[0][0] + P[1][0]) / 2, P[0][1]] : [(P[1][0] + P[2][0]) / 2, P[1][1]], an = cajaEt(v, 0, 1, 0).w;
+            var largo = Math.abs(dos ? P[0][0] - P[1][0] : P[1][0] - P[2][0]);
+            sitios.push({ m: { x: m[0] - an / 2, y: dos ? m[1] - h - 8 : m[1] + 5, w: an, h: h + 2 }, lado: 1, c: an + 12 > largo ? 1500 : 0 });
+          } else {
+            var bs = self.bandas.filter(function (b) { return r.x >= b.x0 && r.x <= b.x1 && Math.min(b.y1, y1) - Math.max(b.y0, y0) > Math.min(b.y1 - b.y0, 36); });
+            // la banda más cerca de su destino
+            bs.sort(function (a, b) { return Math.abs(a.y0 + a.y1 - 2 * r.b.y) - Math.abs(b.y0 + b.y1 - 2 * r.b.y); });
+            bs.slice(0, 3).forEach(function (b, i) { [1, -1].forEach(function (s) { sitios.push({ m: cajaEt(v, r.x, s, (b.y0 + b.y1) / 2), lado: s, c: 14 * i + (s < 0 ? 18 : 0) }); }); });
+            if (!bs.length) [1, -1].forEach(function (s) { sitios.push({ m: cajaEt(v, r.x, s, (y0 + y1) / 2), lado: s, c: 60 }); });
+          }
+          var z = v.t.si && self.cond[self.cajas[v.a].padre];
+          if (z && !r.recta) {
+            var w = Math.max.apply(null, v.t.si.map(function (s) { return s.length * 5.5; })), hc = v.t.si.length * PASO_LINEA;
+            cs = [1, -1].map(function (s) { return { m: { x: s > 0 ? r.x + 9 : r.x - 9 - w, y: (z[0] + z[1]) / 2 - hc / 2 - 1, w: w, h: hc + 2 }, lado: s, c: s < 0 ? 18 : 0 }; });
+          }
+          sitios.forEach(function (s) { cs.forEach(function (q) {
+            out.push({ r: r, et: s, si: q, c: base + (s ? s.c + estorba(s.m) : 0) + (q ? q.c + estorba(q.m) : 0) });
+          }); });
+        });
+        out.sort(function (a, b) { return a.c - b.c; });
+        // variedad: cada carril, con sus mejores sitios para la etiqueta
+        var por = {};
+        return out.filter(function (o) { var q = o.r.x + "," + o.r.pts.length; por[q] = (por[q] || 0) + 1; return por[q] <= 4; }).slice(0, 72);
+      }
+      // Lo que cuestan dos juntas: cruces, carriles pegados y etiquetas pisadas.
+      function juntas(o, q) {
+        var c = 0, P = o.r.pts, Q = q.r.pts;
+        var comun = [o.r.a, o.r.b].some(function (e) { return e.lado && [q.r.a, q.r.b].some(function (f) { return f.lado === e.lado && f.n === e.n; }); });
+        for (var i = 0; i + 1 < P.length; i++) for (var j = 0; j + 1 < Q.length; j++) {
+          var a = P[i], b = P[i + 1], s = Q[j], t = Q[j + 1], ha = a[1] === b[1], hs = s[1] === t[1];
+          if (ha !== hs) {
+            var H = ha ? [a, b] : [s, t], V = ha ? [s, t] : [a, b], x = V[0][0], y = H[0][1];
+            var hx0 = Math.min(H[0][0], H[1][0]), hx1 = Math.max(H[0][0], H[1][0]), vy0 = Math.min(V[0][1], V[1][1]), vy1 = Math.max(V[0][1], V[1][1]);
+            if (x > hx0 + 0.5 && x < hx1 - 0.5 && y > vy0 + 0.5 && y < vy1 - 0.5) c += 420;
+            // un carril que acaba justo en el tramo de otra
+            else if (!comun && x > hx0 - 8 && x < hx1 + 8 && y > vy0 - 8 && y < vy1 + 8) c += 420;
+          } else if (!ha) {
+            var sol = Math.min(Math.max(a[1], b[1]), Math.max(s[1], t[1])) - Math.max(Math.min(a[1], b[1]), Math.min(s[1], t[1])), dx = Math.abs(a[0] - s[0]);
+            if (dx < 12 && sol > 1) c += 3000 + sol;
+            else if (dx < 24 && sol > 1) c += SEPARA;      // dos caminos pegados se leen como uno: cada uno, por su lado
+            else if (dx > 0.5 && dx < 12 && sol > -70) c += 90;
+            else if (dx < 0.5 && sol > -6 && !comun) c += 500;
+          } else if (Math.abs(a[1] - s[1]) < 9 && !comun && Math.min(Math.max(a[0], b[0]), Math.max(s[0], t[0])) - Math.max(Math.min(a[0], b[0]), Math.min(s[0], t[0])) > 4) c += 2500;
+        }
+        [[o, q], [q, o]].forEach(function (z) {
+          [z[0].et, z[0].si].forEach(function (e) {
+            if (!e) return;
+            var m = inflar(e.m, 3), R = z[1].r.pts;
+            for (var n = 0; n + 1 < R.length; n++) if (corte(R[n], R[n + 1], m)) c += 1200;
+          });
+        });
+        [o.et, o.si].forEach(function (e) { [q.et, q.si].forEach(function (f) { if (e && f && solapa(inflar(e.m, 3), f.m)) c += 2000; }); });
+        return c;
+      }
+      var ops = vs.map(opciones), memo = {};
+      ops.forEach(function (l, i) { if (!l.length) throw new Error("no hay camino de «" + vs[i].de + "» a «" + vs[i].a + "»"); });
+      function par(i, a, j, b) {
+        if (i > j) return par(j, b, i, a);
+        var q = i + "," + a + "," + j + "," + b;
+        return memo[q] === undefined ? memo[q] = juntas(ops[i][a], ops[j][b]) : memo[q];
+      }
+      function columna(i, a, el) {                  // un carril más es una línea más que seguir: se comparte columna si se puede
+        var r = ops[i][a].r;
+        return r.recta || el.some(function (b, j) { return j !== i && ops[j][b].r.x === r.x; }) ? 0 : 60;
+      }
+      function coste(i, a, el) { var c = ops[i][a].c + columna(i, a, el); for (var j = 0; j < el.length; j++) if (j !== i) c += par(i, a, j, el[j]); return c; }
+      function total(el) { return el.reduce(function (t, a, i) { t += ops[i][a].c + columna(i, a, el); for (var j = i + 1; j < el.length; j++) t += par(i, a, j, el[j]); return t; }, 0); }
+      function bajar(el) {
+        for (var v = 0, cambia = true; v < 12 && cambia; v++) {
+          cambia = false;
+          for (var i = 0; i < el.length; i++) {
+            var m = el[i], cm = coste(i, m, el);
+            for (var a = 0; a < ops[i].length && ops[i][a].c < cm; a++) { var c = coste(i, a, el); if (c < cm - 0.01) { m = a; cm = c; } }
+            if (m !== el[i]) { el[i] = m; cambia = true; }
+          }
+        }
+        return el;
+      }
+      var mejor = bajar(vs.map(function () { return 0; })), tm = total(mejor), semilla = 7;
+      function azar(n) { semilla = (semilla * 16807) % 2147483647; return semilla % n; }
+      // Salir de los apaños: se sueltan unas pocas, al azar pero siempre el mismo, y se vuelve a bajar.
+      for (var v = 0; v < 40 && vs.length > 1; v++) {
+        var el = mejor.slice();
+        for (var n = 0; n < 3; n++) { var i = azar(vs.length); el[i] = azar(Math.min(ops[i].length, 24)); }
+        bajar(el);
+        var t = total(el);
+        if (t < tm - 0.01) { mejor = el; tm = t; }
+      }
+      vs.forEach(function (f, i) { f.o = ops[i][mejor[i]]; });
+      this.coste = tm;
+      this.anclar();
+    },
+    // Varias por el mismo lado de una pieza: una debajo de otra, sin cruzarse, y por encima del «+».
+    anclar: function () {
+      var grupos = {};
+      this.flechasV.forEach(function (v) {
+        var r = v.o.r;
+        v.pts = r.pts.map(function (p) { return p.slice(); });
+        [[r.a, 0], [r.b, v.pts.length - 1]].forEach(function (e) {
+          if (!e[0].lado) return;
+          var P = v.pts, j = e[1], otro = r.recta ? P[0] : j ? P[j - 2] : P[2], q = e[0].n.id + "," + e[0].lado, dist = Math.abs(r.x - e[0].x);
+          (grupos[q] = grupos[q] || []).push({ v: v, j: j, n: e[0].n, lado: e[0].lado, orden: r.recta ? 5000 : otro[1] < e[0].y ? dist : 10000 - dist });
+        });
+      });
+      Object.keys(grupos).forEach(function (q) {
+        var l = grupos[q], n = l[0].n, t = l.length;
+        l.sort(function (a, b) { return a.orden - b.orden || a.v.i - b.v.i; });
+        l.forEach(function (e, i) {
+          var paso = n.chip ? t > 2 ? e.lado > 0 ? t > 3 ? 8 : 10 : Math.min(GROSOR, 33 / (t - 1)) : GROSOR : Math.min(GROSOR, (n.bot - n.top - 16) / Math.max(1, t - 1)), P = e.v.pts, rx = n.rx || 0;
+          var y = n.chip ? n.top + IC / 2 + (e.lado > 0 ? i - t + 1 : i - (t - 1) / 2) * paso + (e.lado > 0 && t > 2 ? t > 4 ? 6 : 4 : 0) : (n.top + n.bot) / 2 + (i - (t - 1) / 2) * paso;
+          if (e.v.o.r.recta) { P[0][1] = P[1][1] = y; return; }
+          P[e.j][1] = y; P[e.j ? e.j - 1 : 1][1] = y;
+          if (rx) { var d = Math.min(rx, Math.max(0, y < n.top + rx ? n.top + rx - y : y - n.bot + rx)), c = rx - Math.sqrt(rx * rx - d * d); P[e.j][0] = e.lado < 0 ? n.x + c : n.x2 - c; }
+        });
+      });
+      // la punta queda a 2 de lo que toca
+      this.flechasV.forEach(function (v) {
+        var P = limpiar(v.pts), u = P.length - 1, s = function (n) { return n > 0 ? 1 : n < 0 ? -1 : 0; };
+        P[u] = [P[u][0] - 2 * s(P[u][0] - P[u - 1][0]), P[u][1] - 2 * s(P[u][1] - P[u - 1][1])];
+        v.pts = P;
+      });
+    },
+    // El rótulo de cada carpeta, en el hueco entre carriles donde quepa en menos líneas; devuelve cuántas pide cada uno.
+    rotulos: function () {
+      var self = this, g = this.g, pide = {}, rot = this.rot = {};
+      Object.keys(g).forEach(function (id) {
+        var z = g[id];
+        if (!z.zona) return;
+        var c = self.cajas[id], yc = z.top + CAB + PASO_LINEA * ((self.lineasRot[id] || 1) - 1), xs = [z.x - 2, z.x2 + 2];
+        self.flechasV.forEach(function (v) {
+          for (var i = 0; i + 1 < v.pts.length; i++) {
+            var a = v.pts[i], b = v.pts[i + 1];
+            if (a[0] === b[0] && Math.max(a[1], b[1]) > z.top + 2 && Math.min(a[1], b[1]) < yc - 2 && a[0] > z.x && a[0] < z.x2) xs.push(a[0]);
+          }
+        });
+        xs.sort(function (a, b) { return a - b; });
+        var mejor = null, nom = c.nombre.toUpperCase(), det = self.detalle(c);
+        // primero, con aire a los lados; si no cabe en ningún hueco, más justo
+        for (var i = 0, justo = 0; i + 1 < xs.length || !mejor && !justo++ && !(i = 0); i++) {
+          var x = xs[i] + (justo ? 10 : 14), w = xs[i + 1] - (justo ? 6 : 10) - x, ico = w > 128, ini = ico ? 20 : 0;
+          var una = [nom + (det.length ? " · " + det.join(" ") : "")], ls;
+          if (ini + una[0].length * 5.75 + 30 <= w) ls = una;
+          else {
+            var m1 = Math.floor((w - ini - (justo ? 20 : 24)) / 5.75), m2 = Math.floor(w / 5.75);
+            if (m1 < 5) continue;
+            var ln = partir(nom, m1);
+            ls = ln.concat(partir(det.join(" "), m2));
+            if (ls.some(function (s, j) { return s.length > (j < ln.length ? m1 : m2); })) continue;
+          }
+          if (!mejor || ls.length < mejor.ls.length) mejor = { x: x, w: w, ico: ico, ls: ls };
+        }
+        if (!mejor) mejor = { pisado: true, x: z.x + 14, w: z.x2 - z.x - 24, ico: false, ls: partir(nom, Math.max(6, Math.floor((z.x2 - z.x - 50) / 5.75))) };
+        rot[id] = mejor; pide[id] = mejor.ls.length;
+      });
+      return pide;
+    },
+    pintar: function () {
+      var self = this, k = this.k, g = this.g, d = this.d, id0 = d.id + "-" + k.p, m = [], f = [], c = [], e = [];
+      var geo = { flechas: [], etiquetas: [], fronteras: [], cajas: [] }, x0 = 0, x1 = this.W;
+      function n1(v) { return Math.round(v * 10) / 10; }
+      function boton(cx, cy, mas) {
+        var r = mas ? 3.5 : 3, q = mas ? "mas" : "menos";
+        return '<circle class="esq-' + q + '" cx="' + cx + '" cy="' + cy + '" r="' + (mas ? 6.5 : 6) + '"/><path class="esq-' + q + '-s" d="M' + (cx - r) + "," + cy + "H" + (cx + r) + (mas ? "M" + cx + "," + (cy - r) + "V" + (cy + r) : "") + '"/>';
+      }
+      function control(id, plegada) { return 'data-esq-pliega="' + id + '" data-esq-id="' + id + '" tabindex="0" role="button" aria-expanded="' + !plegada + '" aria-label="' + (plegada ? "Desplegar " : "Plegar ") + escapar(self.cajas[id].nombre) + '"'; }
+      function usa(ic, x, y, w) { return '<use class="esq-ico" href="#i-' + ic + '" x="' + n1(x) + '" y="' + n1(y) + '" width="' + w + '" height="' + w + '"/>'; }
+      function nombres(nom, x, y, a) { return nom.map(function (t, i) { return '<text class="d-nn esq-nom" x="' + n1(x) + '" y="' + n1(y + 17.5 * i) + '" text-anchor="' + a + '">' + escapar(t) + "</text>"; }).join(""); }
+      function clases(q) { return ({ foco: " foco", ext: " externo", prev: " previsto", func: " esq-func" })[q.estilo] || ""; }
+      Object.keys(g).forEach(function (id) {
+        var z = g[id], q = self.cajas[id], nom = self.nombre(q), ficha = q.tipo !== "zona" || !!(d.conFicha && d.conFicha[id]);
+        geo.cajas.push({ id: id, tipo: q.tipo, plegada: !!z.chip, cuerpos: z.zona ? [] : self.cuerpos(z), r: z.chip ? { x: z.cx - IC / 2, y: z.top, w: IC, h: IC } : { x: z.x, y: z.top, w: z.x2 - z.x, h: z.bot - z.top } });
+        if (z.zona) {
+          m.push('<path class="esq-marco" d="M' + (z.x + 8) + "," + z.top + "H" + (z.x2 - 8) + "q8,0 8,8V" + (z.bot - 8) + "q0,8 -8,8H" + (z.x + 8) + "q-8,0 -8,-8V" + (z.top + 8) + 'q0,-8 8,-8Z"/>');
+          var r = self.rot[id], anR = function (s, i) { return s.length * 5.75 + (!i && r.ico ? 20 : 0); }, w = Math.max.apply(null, r.ls.map(anR)), w1 = anR(r.ls[0], 0);
+          var bx = Math.round(r.x + (r.ls.length === 1 && r.w > w1 + 46 ? w1 + 30 : Math.min(r.w - 4, w1 + 18)));
+          c.push('<g class="esq-rotulo" ' + control(id, false) + '><rect class="esq-toque" x="' + n1(r.x - 4) + '" y="' + (z.top + 1) + '" width="' + n1(Math.max(w + 8, bx + 18 - r.x)) + '" height="' + (29 + PASO_LINEA * (r.ls.length - 1)) + '"/>' + (r.ico ? usa(q.icono, r.x, z.top + 9, 14) : "")
+            + r.ls.map(function (t, i) { return '<text class="esq-rot" x="' + n1(r.x + (i || !r.ico ? 0 : 20)) + '" y="' + (z.top + 20 + i * PASO_LINEA) + '">' + escapar(t) + "</text>"; }).join("") + boton(bx, z.top + 16, false) + "</g>");
+          return;
+        }
+        if (z.chip) {
+          // Plegada, abre su ficha y se despliega con su «+»; la carpeta sin ficha propia se despliega entera.
+          var mx = z.cx + IC / 2 + 8, my = z.top + IC - 6, mas = boton(mx, my, true), caja = function (a, b, p, o) { return "M" + n1(a) + "," + b + "H" + n1(p) + "V" + o + "H" + n1(a) + "Z"; };
+          c.push('<g data-nodo="' + id + '" class="d-nodo esq-plegado' + clases(q) + (ficha ? '"' : '" ' + control(id, true)) + '><path class="d-caja d-toque" d="' + caja(z.cx - 23, z.top, z.cx + 23, z.top + IC + 4) + caja(z.cx - z.nw, z.top + IC + 4, z.cx + z.nw, z.bot) + '"/>'
+            + usa(q.icono, z.cx - IC / 2, z.top, IC) + (ficha ? "" : mas) + nombres(nom, z.cx, z.top + IC + 17, "middle") + "</g>"
+            + (ficha ? '<g class="esq-chip" ' + control(id, true) + '><rect class="esq-toque" x="' + (mx - 14) + '" y="' + (my - 14) + '" width="28" height="28"/>' + mas + "</g>" : ""));
+          return;
+        }
+        var ancho = z.x2 - z.x, alto = z.bot - z.top, sub = self.detalle(q), rx = z.rx || 6, ti = 24;
+        var an = Math.max.apply(null, nom.map(function (t) { return t.length * 7.5; }).concat(sub.map(function (s) { return s.length * (q.lineas ? 6 : 5.2); })));
+        var conIc = ancho >= 180 && an + ti + 46 <= ancho;
+        var xt = conIc ? z.x + (ancho - an - ti - 10) / 2 + ti + 10 : z.cx, a = conIc ? "start" : "middle", bx2 = z.x2 - (conIc ? 14 : 11), by = z.top + (conIc ? 14 : 11);
+        if (z.rx) { bx2 = n1(z.x2 - rx * 0.293); by = n1(z.top + rx * 0.293); }
+        var yt = z.top + (alto - 10.5 - 14 * sub.length - 17.5 * (nom.length - 1)) / 2 + 10.5;
+        c.push('<g data-nodo="' + id + '" class="d-nodo' + clases(q) + '"><rect class="d-caja" x="' + z.x + '" y="' + n1(z.top) + '" width="' + ancho + '" height="' + n1(alto) + '" rx="' + n1(rx) + '"/>' + (conIc ? usa(q.icono, xt - ti - 10, z.top + alto / 2 - ti / 2, ti) : "") + nombres(nom, xt - (conIc ? 0 : 6), yt, a)
+          + sub.map(function (s, i) { return '<text class="d-sb ' + (q.lineas || q.mono || /^(POST|GET|PUT) /.test(s) ? "esq-mono" : "esq-sub") + '" x="' + n1(xt) + '" y="' + n1(yt + 17.5 * (nom.length - 1) + 14.5 * (i + 1)) + '" text-anchor="' + a + '">' + escapar(s) + "</text>"; }).join("") + "</g>"
+          + '<g class="esq-plega" ' + control(id, false) + '><rect class="esq-toque" x="' + n1(bx2 - 14.5) + '" y="' + n1(by - 14.5) + '" width="29" height="29"/>' + boton(bx2, by, false) + "</g>");
+      });
+      // Primero las de fondo: los flujos que cuentan la figura, encima.
+      this.flechasV.slice().sort(function (a, b) { return (b.fondo ? 1 : 0) - (a.fondo ? 1 : 0) || a.i - b.i; }).forEach(function (v) {
+        var dat = 'data-de="' + v.de + '" data-a="' + v.a + '"', col = v.color || "fondo";
+        v.pts.forEach(function (p) { x0 = Math.min(x0, p[0] - 10); x1 = Math.max(x1, p[0] + 10); });
+        f.push('<path class="d-fl esq-fl' + (v.color ? " d-l-" + col : " esq-fondo") + (v.disc ? " d-discontinua" : "") + '" ' + dat + ' marker-end="url(#' + id0 + "-" + col + ')" data-da="M' + v.pts.map(function (p) { return n1(p[0]) + "," + n1(p[1]); }).join("L") + '" d="' + trazado(v.pts) + '"/>');
+        geo.flechas.push({ pts: v.pts, de: v.de, a: v.a, punta: true });
+        [[v.o.et, v.t.li, v.t.num], [v.o.si, v.t.si, null]].forEach(function (t) {
+          if (!t[0] || !t[1] || !t[1].length) return;
+          var b = t[0].m, num = t[2] && t[2].some(Boolean) ? 12 : 0, cl = v.color ? " d-b-" + col : "";
+          e.push('<g class="d-et esq-et' + (t[0].lado < 0 ? " esq-izq" : "") + '" ' + dat + ">" + t[1].map(function (s, i) {
+            var y = n1(b.y + 9.5 + i * PASO_LINEA);
+            return (num && t[2][i] ? '<text class="esq-n' + cl + '" x="' + n1(b.x) + '" y="' + y + '">' + t[2][i] + "</text>" : "") + (s ? '<text class="esq-tx' + cl + '" x="' + n1(b.x + num) + '" y="' + y + '">' + escapar(s) + "</text>" : "");
+          }).join("") + "</g>");
+          geo.etiquetas.push({ t: (t[2] ? t[2].join(" ").trim() + " " : "") + t[1].join(" "), m: b, pts: v.pts, si: !t[2], de: v.de, a: v.a });
+        });
+      });
+      var marcas = unicos(this.flechasV.map(function (v) { return v.color || "fondo"; })).map(function (q) {
+        return '<marker id="' + id0 + "-" + q + '" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" viewBox="0 0 10 10" refX="9" refY="5" orient="auto-start-reverse"><path class="d-punta d-pl" d="M0,0L10,5L0,10z"/><path class="d-punta d-pa" d="M0,0L10,5L0,10L0,7.6L5.5,5L0,2.4z"/></marker>';
+      }).join("");
+      geo.alto = this.alto; geo.forma = k.ancho ? "ancha" : "estrecha"; geo.niveles = true; geo.rotulos = this.rot;
+      this.geo = geo;
+      return '<svg class="esq-svg ' + k.clase + '" viewBox="' + n1(x0) + " 0 " + n1(x1 - x0) + " " + n1(this.alto) + '" role="group" aria-labelledby="' + id0 + "-t " + id0 + '-d"><title id="' + id0 + '-t">' + escapar(d.titulo) + '</title><desc id="' + id0 + '-d">' + escapar(d.descripcion) + "</desc><defs>" + marcas + "</defs>" + m.join("") + f.join("") + c.join("") + e.join("") + "</svg>";
+    }
+  };
+
+  // Qué empieza plegado (decisión 597), en cualquier esquema: lo que no contiene nada y la carpeta con un solo elemento. El
+  // autor lo cambia caja a caja, con «plegada» y «desplegada».
+  function inicio(cajas, modo) {
+    var pl = {};
+    cajas.forEach(function (c) {
+      var n = (c.contiene || []).length, carpeta = c.tipo === "zona" || c.tipo === "region";
+      if (c.tipo === "nube" || c.tipo === "segmento" || c.tipo === "pieza" || c.tipo === "region" && !n) return;
+      if (c.plegada || !c.desplegada && (modo === "plegado" || modo !== "desplegado" && (!carpeta || n < 2))) pl[c.id] = true;
+    });
+    return pl;
+  }
+
+  // La figura por niveles en la página: sus dos formas, el plegado y los ajustes que cambian el dibujo.
+  function FiguraNiveles(fig) {
+    var self = this, texto = fig.querySelector("script.esq-spec").textContent, con = {};
+    this.fig = fig;
+    this.datos = JSON.parse(texto);
+    Array.prototype.forEach.call(fig.querySelectorAll("[data-ficha]"), function (f) { con[f.getAttribute("data-ficha")] = true; });
+    this.lienzo = fig.querySelector(".esq-lienzo");
+    this.formas = [ANCHA, ESTRECHA].map(function (k) { var f = new Niveles(JSON.parse(texto), k); f.d.conFicha = con; return f; });
+    this.inicio = inicio(this.datos.cajas, this.datos.inicial);
+    this.poner(this.modo() === "desplegadas" ? {} : self.inicio);
+    this.escuchar();
+  }
+  FiguraNiveles.prototype = {
+    modo: function () { return this.fig.getAttribute("data-d-cajas") || "plegadas"; },
+    plegables: function () { return this.datos.cajas.map(function (c) { return c.id; }); },
+    estado: function (ids) { var pl = {}; ids.forEach(function (i) { pl[i] = true; }); this.poner(pl); },
+    poner: function (pl) {
+      var croq = this.fig.getAttribute("data-d-forma") === "croqueta", r = {};
+      Object.keys(pl).forEach(function (i) { if (pl[i]) r[i] = true; });
+      this.plegadas = r;
+      this.lienzo.innerHTML = this.formas.map(function (f) { return f.dibujar(r, croq); }).join("\n");
+      if (this.fig._alDibujar) this.fig._alDibujar(this.lienzo);
+    },
+    geometrias: function () { return this.formas.map(function (f) { return f.geo; }); },
+    geometria: function () { return this.formas[0].geo; },
+    escuchar: function () {
+      var self = this, fig = this.fig;
+      if (typeof MutationObserver === "undefined") return;
+      function cambia(b) {
+        var id = b.getAttribute("data-esq-pliega"), pl = {}, abre = !!self.plegadas[id], y = b.getBoundingClientRect().top, hud = fig.querySelector(".d-hud:not([hidden]) .d-cerrar");
+        if (hud) hud.click();
+        Object.keys(self.plegadas).concat(abre && self.inicio[id] && self.modo() === "acordeon" ? Object.keys(self.inicio) : []).forEach(function (i) { pl[i] = true; });
+        if (abre) delete pl[id]; else pl[id] = true;
+        self.poner(pl);
+        var n = [].slice.call(self.lienzo.querySelectorAll('[data-esq-pliega="' + id + '"]')).filter(function (x) { return x.getBoundingClientRect().width; })[0];
+        if (n) { n.focus({ preventScroll: true }); raiz.scrollBy({ top: n.getBoundingClientRect().top - y, behavior: "instant" }); }
+      }
+      var boton = function (t) { return t.closest && t.closest("[data-esq-pliega]"); };
+      fig.addEventListener("click", function (e) {
+        var b = boton(e.target), t = e.target.closest && e.target.closest("[data-esq-accion]");
+        if (b) { e.stopPropagation(); cambia(b); }
+        else if (t) self.estado(t.getAttribute("data-esq-accion") === "plegar" ? self.plegables() : []);
+      }, true);
+      fig.addEventListener("keydown", function (e) {
+        var b = boton(e.target);
+        if (!b || e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault(); e.stopPropagation(); cambia(b);
+      }, true);
+      var cajas = this.modo(), forma = fig.getAttribute("data-d-forma");
+      new MutationObserver(function () {
+        var c = self.modo(), f = fig.getAttribute("data-d-forma");
+        if (c !== cajas) { cajas = c; forma = f; self.poner(c === "desplegadas" ? {} : self.inicio); }
+        else if (f !== forma) { forma = f; self.poner(self.plegadas); }
+      }).observe(fig, { attributes: true, attributeFilter: ["data-d-cajas", "data-d-forma"] });
+    }
+  };
+  function crear(fig) {
+    return JSON.parse(fig.querySelector("script.esq-spec").textContent).porNiveles ? new FiguraNiveles(fig) : new Figura(fig);
+  }
   function iniciar() {
     Array.prototype.forEach.call(DOC.querySelectorAll("figure[data-esquema]"), function (f) {
       if (f._esq || f.hasAttribute("data-motor-error")) return;
       // Si no se puede dibujar, al lector no se le enseña nada: la figura se oculta con el motivo en data-motor-error,
       // como en motor.js; lo leen el generador, que entonces no deja la página, y comprobar_diagramas.py.
-      try { f._esq = new Figura(f); } catch (e) {
+      try { f._esq = crear(f); } catch (e) {
         f.setAttribute("data-motor-error", String(e && e.message || e));
         f.style.display = "none";
       }
@@ -1727,7 +2579,7 @@
       });
     });
   }
-  var api = { iniciar: iniciar, colocar: colocar, Figura: Figura, usarDocumento: function (d) { DOC = d; } };
+  var api = { iniciar: iniciar, colocar: colocar, Figura: Figura, crear: crear, usarDocumento: function (d) { DOC = d; } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else {
     raiz.sfEsquemas = api;

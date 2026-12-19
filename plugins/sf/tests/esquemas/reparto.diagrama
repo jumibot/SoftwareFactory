@@ -1,0 +1,56 @@
+# La figura de ejemplo de los esquemas por niveles (decisión 598), con nombres genéricos: lo que sale de la pestaña pasa por una
+# puerta que lo reparte, y hay dos flujos que seguir de principio a fin.
+tipo: red
+vista: logica
+titulo: La puerta recibe todo lo que sale del navegador y lo reparte según el tipo de petición
+descripcion: Los mensajes van al programa del asistente y lo demás, al servidor. Las respuestas esperan en la puerta a que la ventanita pregunte por ellas.
+objetivo: Que quien pide un cambio desde su página entienda por dónde va su mensaje, quién cambia el código y cómo llega el cambio a su pantalla.
+primero: Que la puerta reparte todo lo que sale del navegador en tres caminos, cada uno con su condición.
+puntos-clave:
+  La puerta reparte según el tipo de petición. | puerta, ventana > mensajes, ventana > avisos, pagina > resto
+  El cambio vuelve a la pantalla por el mismo camino por el que se sirve la página. | servidor > resto, resto > pagina
+fondo: Lo demás que pide la página y la instalación de prueba donde viven los datos.
+reparte: puerta
+flujos:
+  men: Mensajes | De la ventanita al asistente, y su respuesta de vuelta
+  mod: Modificaciones | Del asistente al código, y del código a la pantalla
+  otro: Lo demás que pide la página | fondo
+zonas:
+  nav: Navegador | la pestaña de tu página | corto=tu pestaña | icono=navegador | contiene=pagina, ventana
+  puerta: Puerta | reparte según el tipo de petición | icono=proxy | contiene=resto, mensajes, avisos
+  prog: Asistente | el programa | corto= | icono=equipo | contiene=enlace, claude
+  inst: Instalación de prueba | cambia al publicar | icono=servidor | contiene=api, bd
+  proy: Proyecto | la rama de tu tarea, en el disco | corto=la rama de tu tarea | icono=almacen | contiene=codigo | desplegada
+nodos:
+  pagina: Página | cambia sola, sin recargar | corto=cambia sola | icono=navegador
+  ventana: Ventana de mensajes | donde escribes y ves la respuesta | corto=donde escribes | icono=terminal
+  resto: Lo demás | va al servidor // páginas, código, imágenes, /api | corto=va al servidor // páginas, /api… | icono=servidor
+  mensajes: Mensajes | van al asistente // POST /api/mensajes | corto=van al asistente // lo que escribes | icono=correo
+  avisos: Avisos | se guardan para la ventana // GET /estado | corto=esperan // lo que contesta | icono=api
+  servidor: Servidor | de desarrollo | icono=servidor
+  enlace: Enlace | une la puerta con el chat | icono=servicio
+  claude: Agente | lee, cambia el código y contesta | corto=cambia el código y contesta | icono=terminal
+  api: API | el back-end | icono=api
+  bd: Base de datos | tus datos de prueba | corto= | icono=bd
+  codigo: Código | el frontal: lo que ves en el navegador | corto=el frontal | icono=almacen
+flechas:
+  ventana > mensajes: Envía tu mensaje // con su clave | flujo=men | corta=Mensaje | si=si es un mensaje | si-corto=si escribes
+  mensajes > enlace: Pasa el mensaje // una línea JSON | flujo=men | corta=Mensaje
+  enlace > claude: Llega al chat | flujo=men | corta=Al chat
+  claude > enlace: Contesta // abrir_pagina | flujo=men | corta=Contesta
+  enlace > avisos: Deja el aviso // HTTP /_enlace/ | flujo=men | corta=Aviso
+  ventana > avisos: Pregunta cada 3 s // y recoge el aviso | flujo=men | corta=¿Avisos? | si=si pregunta por avisos | si-corto=si pregunta | discontinua
+  avisos > ventana | flujo=men | vuelta
+  claude > codigo: Edita el código | flujo=mod | corta=Edita
+  codigo > servidor: El servidor lo vigila // y ve el cambio | flujo=mod | corta=Lo ve
+  servidor > resto: La recarga, // por websocket | flujo=mod | corta=Recarga
+  resto > pagina: La pantalla // cambia sola | flujo=mod | corta=Cambia
+  pagina > resto: Pide todo lo demás: // páginas, código, /api | flujo=otro | corta=El resto | si=si es cualquier otra cosa | si-corto=si no
+  resto > servidor: Lo pasa tal cual | flujo=otro | corta=El resto
+  servidor > api: /api | flujo=otro
+  api > bd | flujo=otro
+fichas:
+  pagina: Tu página, servida por el servidor a través de la puerta. Cuando llega la recarga, cambia el componente sin recargar ni perder el estado.
+  puerta: El programa que va delante del servidor. Reparte cada petición según lo que pide; nunca empieza él una comunicación con la ventana.
+    - Los mensajes van al asistente.
+    - Los avisos esperan a que la ventana pregunte.

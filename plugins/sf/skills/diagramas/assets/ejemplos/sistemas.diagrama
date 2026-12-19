@@ -3,6 +3,15 @@ vista: negocio
 titulo: Sistemas de información de la tienda
 descripcion: El cliente pide y el encargado da de alta productos en la web; la API guarda en la base de datos, envía la confirmación por correo y la base se copia fuera del equipo, previsto.
 pie: Hacer un pedido: cliente → web → API → base de datos.
+objetivo: Que quien dirige la tienda entienda qué sistemas intervienen en un pedido, qué datos pasan de uno a otro y cuáles no son suyos.
+primero: El pedido, del cliente a la base de datos, con la confirmación que sale por correo.
+puntos-clave:
+  Todo pasa por la API: guarda el pedido y manda la confirmación. | web > api, api > bd, api > correo
+fondo: La copia diaria, prevista.
+flujos:
+  pedido: Pedido | Del cliente a la base de datos, y la confirmación por correo
+  altas: Altas de productos | Del encargado a la aplicación web
+  copia: Copia diaria, prevista | fondo
 foco: api
 vistas:
   caso: sistemas-caso.diagrama
@@ -17,9 +26,9 @@ nodos:
   correo: Correo | servidor externo | icono=correo | externo
   copias: Copias | fuera del equipo | icono=almacen | previsto
 flechas:
-  cliente > web: PIDE | principal
-  enc > web: ALTAS
-  web > api: PETICIONES | principal
-  api > bd: LEE Y GUARDA | principal
-  api > correo: CONFIRMA
-  bd > copias: COPIA DIARIA | nuevo
+  cliente > web: Pide | principal | flujo=pedido
+  enc > web: Altas | flujo=altas
+  web > api: Peticiones | principal | flujo=pedido
+  api > bd: Lee y guarda | principal | flujo=pedido
+  api > correo: Confirma | flujo=pedido
+  bd > copias: Copia diaria | nuevo | flujo=copia

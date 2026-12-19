@@ -5,7 +5,7 @@ validarla y dejarla en el JSON que la página incrusta.
 
 Aquí no hay geometría (decisión 572): ni colocación, ni trazado, ni plegado; eso es del motor de la página
 (assets/esquemas.js), que dibuja al cargar y vuelve a dibujar al plegar y desplegar. Lo que decide quien pide el esquema
-(el tipo, la vista, las regiones, las zonas, los nodos, las flechas, el foco y qué empieza plegado) viene en los datos;
+(los objetivos, los flujos, el tipo, la vista, las regiones, las zonas, los nodos, las flechas, el foco y qué empieza plegado) viene en los datos;
 este módulo lo lee, lo comprueba (ids, iconos, contenidos, fronteras, NAT, vistas) y lo pasa a un JSON sin coordenadas.
 El formato, en references/datos.md («Esquemas»). Solo la biblioteca estándar de Python 3.9.
 """
@@ -35,13 +35,18 @@ LECTOR = {'tecnica': 'Para quien instala o depura: cada red con su frontera, y c
           'caso': 'Un caso de uso: solo los actores, sistemas y datos que intervienen.'}
 # Marcas sueltas (las demás van como clave=valor).
 MARCAS = {'externo', 'previsto', 'nuevo', 'foco', 'funcional', 'plegada', 'sin-frontera', 'mono', 'discontinua',
-          'nat', 'segmento', 'nube'}
+          'nat', 'segmento', 'nube', 'desplegada'}
 # Flechas: la clase del trazo. principal (camino principal), normal (existe), nuevo o previsto, enlace (sin punta: la
 # topológica); en la vista de flujo, frases llanas.
 FLECHAS = {'principal': 'p', 'normal': 'g', 'nuevo': 'nv', 'previsto': 'nv', 'enlace': 'l'}
 LEYENDA = {'p': 'camino principal', 'g': 'existe', 'nv': 'nuevo o previsto', 'l': 'enlace', 'lnv': 'enlace previsto',
            'fp': 'camino principal', 'f': 'existe'}
 ETQ_MAX = 14
+# Lo que se fija antes de dibujar (decisiones 594 y 595): sin esto no se genera. La vista topológica no tiene flujos.
+OBJETIVOS = {'objetivo': 'la pregunta que contesta', 'primero': 'qué se ve primero', 'puntos-clave': 'el punto clave y dónde se ve',
+             'fondo': 'lo que queda de fondo'}
+# Los colores de los flujos, por orden (color= en el flujo manda); el de fondo va en gris.
+COLORES = ('segundo', 'acento', 'morado', 'verde')
 PUERTO_O_IP = re.compile(r'(?<![\w.])(?::\d{2,5}\b|\d{1,3}(?:\.\d{1,3}){3})')
 
 
@@ -69,6 +74,11 @@ def leer(texto):
         if not linea.strip() or linea.lstrip().startswith('#'):
             continue
         s = re.sub(r'\s+#\s.*$', '', linea.strip())
+        if seccion and s.startswith('- ') and linea[0].isspace():      # una línea de la ficha de encima
+            if not d[seccion]:
+                raise Error(f'línea {n}: «- » sin entrada encima')
+            d[seccion][-1] = (d[seccion][-1][0], d[seccion][-1][1] + '\n' + s[2:])
+            continue
         if not linea[0].isspace():
             m = re.match(r'([\w-]+):\s*(.*)$', s)
             if not m:
@@ -117,6 +127,43 @@ def estilo(marcas):
     return 'normal'
 
 
+def lineas(t):
+    """« // » corta la línea donde dice el autor."""
+    return [x.strip() for x in (t or '').split('//') if x.strip()]
+
+
+def objetivos(d, items, flechas, con_flujos):
+    """Lo fijado antes de dibujar: que no falte ni esté vacío, y que los puntos clave nombren cosas del esquema."""
+    texto = lambda k: (d.get(k) if isinstance(d.get(k), str) else ' '.join(s for _, s in d.get(k) or [])).strip()
+    falta = [f'«{k}:» ({q})' for k, q in OBJETIVOS.items() if not texto(k)]
+    if con_flujos and not d.get('flujos'):
+        falta.append('«flujos:» (cada uno, de principio a fin)')
+    if falta:
+        raise Error('faltan los objetivos del diagrama: ' + ', '.join(falta) + '. Salen del contexto (la conversación, la tarea, el '
+                    'documento y el código), no de un cuestionario (references/datos.md, «Objetivos»)')
+    avisos, pares = [], {(f['de'], f['a']) for f in flechas}
+    if len(texto('objetivo').split()) < 8:
+        avisos.append(f'objetivo genérico («{texto("objetivo")}»): qué pregunta concreta contesta la figura, y para quién')
+    for n, s in d['puntos-clave'] if isinstance(d['puntos-clave'], list) else [(0, d['puntos-clave'])]:
+        frase, _, donde = s.partition('|')
+        if not donde.strip():
+            raise Error(f'línea {n}: el punto clave «{frase.strip()}» no dice dónde se ve («| id, a > b»)')
+        for x in donde.split(','):
+            ids = [y.strip() for y in x.split('>')]
+            if [y for y in ids if y not in items] or [1 for a in zip(ids, ids[1:]) if a not in pares]:
+                raise Error(f'línea {n}: el punto clave «{frase.strip()}» no aparece: falta «{x.strip()}»')
+    return avisos
+
+
+def pasos(flechas, flujos):
+    """Numera los pasos de cada flujo en el orden de los datos: el primero, 1, 2…; el segundo, A, B…; luego a, b… e i, ii….
+    El de fondo no se numera, ni la vuelta de una pregunta: es el mismo paso."""
+    series = [lambda i: str(i + 1), lambda i: chr(65 + i % 26), lambda i: chr(97 + i % 26), lambda i: 'i' * (i + 1) if i < 3 else str(i + 1)]
+    for k, fl in enumerate([x for x in flujos if not x['fondo']]):
+        for i, f in enumerate([f for f in flechas if f.get('flujo') == fl['id'] and not f.get('vuelta')]):
+            f['paso'] = series[k % 4](i)
+
+
 def rotulo(nombre, dato):
     """La norma de las etiquetas: desplegada, la cabecera en mayúsculas con su dato («RED NAT · 10.0.2.0/24»);
     plegada, el nombre como se escribe y, debajo, como mucho una línea con el dato."""
@@ -155,7 +202,8 @@ def modelo(d):
             raise Error(f'línea {n}: la vista {NOMBRE_VISTA[vista].lower()} no tiene regiones')
         r = dict(id=ident, tipo='region', nombre=nombre, dato=dato, rotulo=rotulo(nombre, dato),
                  icono=icono(n, ident, v, 'red'), frontera='sin-frontera' not in marcas and bool(regiones),
-                 contiene=lista(v.get('contiene')), plegada='plegada' in marcas, plegado=[nombre, v.get('dato', dato)], n=n)
+                 contiene=lista(v.get('contiene')), plegada='plegada' in marcas, desplegada='desplegada' in marcas,
+                 plegado=[nombre, v.get('dato', dato)], n=n)
         nuevo(ident, n, r)
         regiones.append(r)
     zonas = []
@@ -163,7 +211,8 @@ def modelo(d):
         ident, nombre, dato, marcas, v = entrada(n, s)
         z = dict(id=ident, tipo='zona', nombre=nombre, dato=dato, rotulo=rotulo(nombre, dato), icono=icono(n, ident, v, 'equipo'),
                  contiene=lista(v.get('contiene')), discontinua='discontinua' in marcas or vista == 'topologica',
-                 estilo=estilo(marcas), plegada='plegada' in marcas, plegado=[nombre, v.get('dato', dato)], n=n)
+                 estilo=estilo(marcas), plegada='plegada' in marcas, desplegada='desplegada' in marcas,
+                 plegado=[nombre, v.get('dato', dato)], corto=v.get('corto'), n=n)
         nuevo(ident, n, z)
         zonas.append(z)
     nodos = []
@@ -184,7 +233,8 @@ def modelo(d):
         if defecto is None and 'icono' not in v:
             raise Error(f'línea {n}: «{ident}» sin icono (icono=…)')
         x = dict(id=ident, tipo=clase, nombre=nombre, detalle=dato, icono=icono(n, ident, v, defecto),
-                 estilo=estilo(marcas), mono='mono' in marcas, plegada='plegada' in marcas, n=n)
+                 estilo=estilo(marcas), mono='mono' in marcas, plegada='plegada' in marcas,
+                 desplegada='desplegada' in marcas, corto=v.get('corto'), n=n)
         if clase in ('equipo', 'nat', 'segmento'):
             x['rotulo'] = rotulo(nombre, dato)
         # Plegado: el icono, el nombre y, como mucho, una línea con el dato clave: dato=…; si no, en un equipo, su dato
@@ -264,6 +314,27 @@ def modelo(d):
             avisos.append(f'línea {x["n"]}: «{x["id"]}» no está en ninguna región ni sobre una frontera')
     for r in regiones:
         r['plegable'] = bool(r['contiene'])
+    # Los flujos: qué viaja, con su color y su leyenda; «fondo», el que solo acompaña.
+    flujos = []
+    for n, s in d.get('flujos') or []:
+        ident, nombre, dato, marcas, v = entrada(n, s.replace('| fondo', '| clase=fondo'))
+        color = v.get('color')
+        if color and color not in COLORES:
+            raise Error(f'línea {n}: color «{color}»: los de un flujo son {", ".join(COLORES)}')
+        if any(x['id'] == ident for x in flujos):
+            raise Error(f'línea {n}: el flujo «{ident}» ya está')
+        flujos.append(dict(id=ident, nombre=nombre, recorrido=dato, fondo=v.get('clase') == 'fondo', color=color))
+        if not dato and not flujos[-1]['fondo']:
+            avisos.append(f'línea {n}: el flujo «{nombre}» no dice de dónde a dónde va')
+    libres = [c for c in COLORES if c not in {x['color'] for x in flujos}]
+    for x in flujos:
+        if not x['fondo'] and not x['color']:
+            if not libres:
+                raise Error(f'más de {len(COLORES)} flujos con color: une los que cuentan lo mismo o pasa alguno a «fondo»')
+            x['color'] = libres.pop(0)
+    if flujos and all(x['fondo'] for x in flujos):
+        raise Error('todos los flujos son de fondo: alguno es el que cuenta la figura')
+    con_flujos = vista != 'topologica'
     # Flechas.
     flechas = []
     for n, s in d.get('flechas', []):
@@ -271,13 +342,24 @@ def modelo(d):
         if not m:
             raise Error(f'línea {n}: se esperaba «de > a: ETIQUETA | marcas» ({s})')
         de, a, etq, resto = m.group(1), m.group(2), (m.group(3) or '').strip(), m.group(4)
-        marcas = {x.strip() for x in resto.replace('|', ' ').split() if x.strip()}
+        marcas, v = set(), {}
+        for campo in resto.split('|'):
+            k = re.match(r'\s*(flujo|corta|si|si-corto)=(.*)$', campo)
+            if k:
+                v[k.group(1)] = k.group(2).strip()
+            else:
+                marcas |= set(campo.split())
         for e in (de, a):
             if e not in items:
                 raise Error(f'línea {n}: la flecha «{de} > {a}» nombra «{e}», que no existe')
-        malas = marcas - set(FLECHAS)
+        malas = marcas - set(FLECHAS) - {'vuelta', 'discontinua'}
         if malas:
-            raise Error(f'línea {n}: marcas de flecha desconocidas: {", ".join(sorted(malas))} (son {", ".join(FLECHAS)})')
+            raise Error(f'línea {n}: marcas de flecha desconocidas: {", ".join(sorted(malas))} (son {", ".join(FLECHAS)}, vuelta, '
+                        'discontinua, flujo=, corta=, si= y si-corto=)')
+        if flujos and not v.get('flujo'):
+            raise Error(f'línea {n}: la flecha «{de} > {a}» no dice de qué flujo es (flujo=…)')
+        if v.get('flujo') and v['flujo'] not in [x['id'] for x in flujos]:
+            raise Error(f'línea {n}: el flujo «{v["flujo"]}» no está en «flujos:»')
         t = 'g'
         for k in ('principal', 'nuevo', 'previsto'):
             if k in marcas:
@@ -286,11 +368,38 @@ def modelo(d):
             t = 'lnv' if t == 'nv' else 'l'
         if vista == 'flujo':
             t = {'p': 'fp', 'g': 'f'}.get(t, t)
-        if etq and vista != 'flujo' and len(etq) > ETQ_MAX:
+        if etq and vista != 'flujo' and regiones and len(etq) > ETQ_MAX:
             avisos.append(f'línea {n}: la etiqueta «{etq}» pasa de {ETQ_MAX} caracteres: al detalle o más corta')
         if etq and vista in ('flujo', 'negocio', 'caso') and PUERTO_O_IP.search(etq):
             avisos.append(f'línea {n}: la vista {NOMBRE_VISTA[vista].lower()} va sin IP ni puertos («{etq}»)')
-        flechas.append(dict(de=de, a=a, etq=etq or None, tipo=t, llano=vista == 'flujo', n=n))
+        fl = next((x for x in flujos if x['id'] == v.get('flujo')), {})
+        flechas.append(dict(de=de, a=a, etq=etq or None, tipo=t, llano=vista == 'flujo', flujo=v.get('flujo'), color=fl.get('color'),
+                            fondo=fl.get('fondo', False), corta=v.get('corta'), si=v.get('si'), siCorto=v.get('si-corto'),
+                            vuelta='vuelta' in marcas, disc=bool(marcas & {'discontinua', 'nuevo', 'previsto'}), n=n))
+    for x in flujos:
+        if not any(f['flujo'] == x['id'] for f in flechas):
+            raise Error(f'el flujo «{x["nombre"]}» no tiene ninguna flecha')
+    avisos += objetivos(d, items, flechas, con_flujos)
+    pasos(flechas, flujos)
+    # El punto de reparto: la pieza o la carpeta donde un flujo se divide, con la condición de cada rama.
+    reparte = d.get('reparte') or None
+    if reparte:
+        if reparte not in items:
+            raise Error(f'reparte: «{reparte}» no existe')
+        dentro = lambda x: x == reparte or bool(padre.get(x)) and dentro(padre[x])
+        ramas = [f for f in flechas if dentro(f['a']) and not dentro(f['de']) or f['de'] == reparte]
+        if len({f['a'] for f in ramas}) < 2:
+            raise Error(f'reparte: de «{reparte}» no salen dos caminos o más')
+        avisos += [f'línea {f["n"]}: la rama «{f["de"]} > {f["a"]}» del reparto no dice su condición (si=…)'
+                   for f in ramas if not f['si'] and not f['vuelta'] and len([1 for g in ramas if g['de'] == f['de']]) > 1 and not any(
+                       g['si'] for g in ramas if g['a'] == f['a'])]
+    # Las fichas: lo que se lee al pulsar una pieza. Sin ella, su dato y lo que entra y sale.
+    fichas = {}
+    for n, s in d.get('fichas') or []:
+        ident, _, resto = s.partition(':')
+        if ident.strip() not in items:
+            raise Error(f'línea {n}: la ficha «{ident.strip()}» no es de ninguna pieza')
+        fichas[ident.strip()] = [x.strip() for x in resto.split('\n') if x.strip()]
     # El foco y lo que empieza plegado.
     foco = d.get('foco') or None
     if foco and foco not in items:
@@ -306,7 +415,8 @@ def modelo(d):
         if r['plegada'] and not r['plegable']:
             raise Error(f'línea {r["n"]}: la región «{r["id"]}» no contiene nada: no se pliega')
     usados = {f['tipo'] for f in flechas}
-    leyenda = [[t, LEYENDA[t]] for t in ('p', 'fp', 'g', 'f', 'l', 'nv', 'lnv') if t in usados]
+    leyenda = ([['c-' + (x['color'] or 'fondo'), x['nombre']] for x in flujos]
+               or [[t, LEYENDA[t]] for t in ('p', 'fp', 'g', 'f', 'l', 'nv', 'lnv') if t in usados])
     if any(x['estilo'] == 'func' for x in nodos):
         leyenda.append(['func', 'router funcional'])
     otras = {}
@@ -315,33 +425,127 @@ def modelo(d):
         if not m or m.group(1) not in VISTAS[tipo]:
             raise Error(f'línea {n}: en «vistas:», «vista: archivo.diagrama», con una vista de la {tipo} ({", ".join(VISTAS[tipo])})')
         otras[m.group(1)] = m.group(2)
+    # Por niveles y con un carril por flecha, salvo lo que pide su propia forma: las redes con frontera, los segmentos y la
+    # vista de flujo (una columna de iconos grandes).
+    por_niveles = bool(flujos) and vista != 'flujo' and not regiones and not any(
+        x['tipo'] in ('nat', 'segmento', 'nube') or 'sobre' in x for x in nodos)
     limpio = lambda xs: [{k: v for k, v in x.items() if k != 'n' and v not in (None, [], False)} for x in xs]
     spec = dict(tipo=tipo, vista=vista, nombreVista=NOMBRE_VISTA[vista], lector=LECTOR[vista],
                 titulo=d.get('titulo') or '', descripcion=d.get('descripcion') or '', pie=d.get('pie') or '',
-                inicial='plegado' if d.get('opciones') == 'plegado' else 'desplegado',
+                inicial=next((x for x in lista(d.get('opciones')) if x in ('plegado', 'desplegado')), 'regla'),
+                porNiveles=por_niveles, flujos=limpio(flujos), reparte=reparte,
+                ajustes=ajustes(d.get('opciones') or '', d.get('pie')), botones='botones' in lista(d.get('opciones')),
+                fichas=[[c['id'], c['nombre'], fichas.get(c['id']) or ficha(c, flechas, items)]
+                        for c in regiones + zonas + nodos if c['id'] in fichas or c['tipo'] not in ('region', 'zona')],
                 cajas=limpio(regiones) + limpio(zonas) + limpio(nodos), flechas=limpio(flechas),
                 foco=foco, leyenda=leyenda, vistas=otras)
     return spec, avisos
 
 
-INICIAL = 'Pulsa una caja para plegarla a su icono; la marca «+» la despliega.'
+# Los ajustes de la figura (los de la herramienta «Diagramas»): alrededor del dibujo, solo lo que pida el autor en «opciones:».
+AJUSTES = {'cajas': 'plegadas', 'forma': 'redondeada', 'borde': 'fino', 'fondo': 'papel', 'orientacion': 'auto', 'antetitulo': 'oculto',
+           'titulo': 'oculto', 'desc': 'oculta', 'pie': 'oculto', 'ayuda': 'oculta', 'recorrido': 'grueso', 'lienzo': 'papel',
+           'grosor': 'fino', 'punta': 'llena', 'esquinas': 'redondeadas', 'detalle': 'sans'}
+SE_VE = {'antetitulo': 'encima', 'titulo': 'sans', 'desc': 'linea', 'pie': 'dos', 'ayuda': 'encima'}
+
+
+def ajustes(opciones, pie=None):
+    a = dict(AJUSTES, pie=SE_VE['pie'] if pie else AJUSTES['pie'])      # el pie, si lo escribe
+    for o in lista(opciones):
+        k, _, v = o.partition('=')
+        if k in a:
+            a[k] = v or SE_VE.get(k, a[k])
+        elif o not in ('plegado', 'desplegado', 'botones', 'completo'):
+            raise Error(f'opciones: «{o}» no existe: son plegado, desplegado, botones y {", ".join(AJUSTES)}')
+        if o == 'desplegado':
+            a['cajas'] = 'desplegadas'
+    return a
+
+
+def lectura(spec):
+    """Solo lo que se ve escrito en el dibujo, para la lectura en frío (decisión 422): las piezas, los flujos de la leyenda y
+    las flechas con su número, su etiqueta y su condición; sin fichas ni objetivos."""
+    nombre = {c['id']: c['nombre'] for c in spec['cajas']}
+    de = {h: c['nombre'] for c in spec['cajas'] for h in c.get('contiene', [])}
+    flujo = {x['id']: x['nombre'] for x in spec['flujos']}
+    junto = lambda t: ' '.join(lineas(t))
+    out = ['Piezas:'] + [f'- {c["nombre"]}' + (f' ({junto(c.get("detalle") or c.get("dato"))})' if c.get('detalle') or c.get('dato') else '')
+                         + (f' [{de[c["id"]]}]' if c['id'] in de else '') for c in spec['cajas']]
+    if spec['flujos']:
+        out += ['Leyenda:'] + [f'- {x["nombre"]}' + (f': {x["recorrido"]}' if x.get('recorrido') else '') for x in spec['flujos']]
+    out.append('Flechas:')
+    for f in spec['flechas']:
+        marca = ' '.join(str(x) for x in (flujo.get(f.get('flujo')), f.get('paso')) if x)
+        out.append('- ' + (f'[{marca}] ' if marca else '') + f'{nombre[f["de"]]} → {nombre[f["a"]]}'
+                   + (f': {junto(f["etq"])}' if f.get('etq') else '') + (f' ({f["si"]})' if f.get('si') else ''))
+    return '\n'.join(out)
+
+
+def ficha(c, flechas, items):
+    """Sin ficha escrita: su dato y lo que entra y sale, en el orden de los pasos."""
+    out = [' · '.join(lineas(c.get('detalle') or c.get('dato')))] if c.get('detalle') or c.get('dato') else []
+    out += [f'- {k} {v}' for k, v, _ in c.get('lineas') or []]
+    for f in flechas:
+        if c['id'] in (f['de'], f['a']) and not f.get('vuelta'):
+            t = ' '.join(lineas(f['etq'])) or 'sin etiqueta'
+            out.append('- ' + (f['paso'] + ' · ' if f.get('paso') else '') + (f'hacia {items[f["a"]]["nombre"]}' if f['de'] == c['id'] else
+                       f'desde {items[f["de"]]["nombre"]}') + f': {t}')
+    return out or [c['nombre']]
+
+
+def fichas_html(spec):
+    from html import escape
+    out = []
+    for ident, nombre, ls in spec['fichas']:
+        puntos = ''.join(f'<li>{escape(x[2:])}</li>' for x in ls if x.startswith('- '))
+        out.append(f'<div data-ficha="{ident}" data-nombre="{escape(nombre)}">' + ''.join(f'<p>{escape(x)}</p>' for x in ls if not x.startswith('- '))
+                   + (f'<ul>{puntos}</ul>' if puntos else '') + '</div>')
+    return '<div class="d-fichas" hidden>' + ''.join(out) + '</div>'
+
+
+def figura_niveles(spec, ident):
+    """La <figure> de un esquema por niveles: la leyenda de sus flujos, el lienzo vacío (lo dibuja assets/esquemas.js, en ancho
+    y en estrecho) y las fichas. La cabecera, la ayuda y el pie van ocultos salvo que el autor los pida."""
+    from html import escape
+    js = json.dumps({k: v for k, v in dict(spec, id=ident).items() if k not in ('fichas', 'ajustes', 'leyenda', 'lector')}, ensure_ascii=False,
+                    separators=(',', ':')).replace('</', '<\\/')
+    leyenda = ''.join(f'<span class="d-cauce"><span class="d-cauce-m{" d-c-" + x["color"] if x.get("color") else ""}" aria-hidden="true"></span>'
+                      f'{escape(x["nombre"])}</span>' for x in spec['flujos'])
+    i, _, j = spec['descripcion'].partition('. ')
+    desc = f'<p class="d-desc"><span class="d-desc-1">{escape(i + ("." if j else ""))}</span>' + (f'<span class="d-desc-resto"> {escape(j)}</span>' if j else '') + '</p>'
+    n = len([c for c in spec['cajas'] if c['tipo'] != 'zona'])
+    datos = ''.join(f' data-d-{k}="{v}"' for k, v in spec['ajustes'].items())
+    botones = BOTONES if spec['botones'] else ''
+    return (f'<figure class="diagrama d-gen esq-niveles d-no-tarjeta d-no-letra d-no-carriles d-no-chips d-no-recuento" id="{ident}" '
+            f'data-esquema data-diagrama{datos}>\n<script type="application/json" class="esq-spec">{js}</script>\n'
+            f'<div class="d-cabecera"><p class="d-antetitulo">{escape(NOMBRE_VISTA[spec["vista"]].upper())}</p>'
+            f'<p class="d-titulo">{escape(spec["titulo"])}</p>{desc}</div>\n<p class="d-ayuda">{AYUDA}</p>\n{botones}'
+            f'<p class="d-cauces" role="note">{leyenda}</p>\n<div class="esq-lienzo"></div>\n'
+            f'<div class="d-pie"><span>{escape(spec["pie"])}</span><span><span class="d-recuento">{n} NODOS · {len(spec["flechas"])} FLECHAS</span></span></div>\n'
+            f'{fichas_html(spec)}\n</figure>')
+
+
+AYUDA = ('Pulsa una caja para ver su ficha; el «+» y el «−» la despliegan y la pliegan. Pasa el ratón o llega con el tabulador para '
+         'resaltar su recorrido. Escape cierra la ficha.')
+BOTONES = ('<div class="esq-botones"><button type="button" data-esq-accion="plegar">Plegar todo</button>'
+           '<button type="button" data-esq-accion="desplegar">Desplegar todo</button></div>\n')
 
 
 def figura_html(spec, ident):
     """La <figure> de un esquema: la descripción incrustada (sin coordenadas), los botones de plegado y un <svg> vacío
     con su título y su descripción; el motor (assets/esquemas.js) lo dibuja al cargar la página."""
     from html import escape
-    datos = dict(spec, id=ident)
+    if spec['porNiveles']:
+        return figura_niveles(spec, ident)
+    datos = {k: v for k, v in dict(spec, id=ident).items() if k not in ('fichas', 'ajustes')}
     js = json.dumps(datos, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
-    pleg = any(c['tipo'] not in ('region', 'nube', 'pieza') or c.get('plegable') for c in spec['cajas'])
-    botones = ('<div class="esq-botones"><button type="button" data-esq-accion="plegar">Plegar todo</button>'
-               '<button type="button" data-esq-accion="desplegar">Desplegar todo</button></div>\n') if pleg else ''
-    pie = escape(spec['pie']) + (' ' + INICIAL if pleg else '')
-    return (f'<figure class="diagrama vertical esq-figura" id="{ident}" data-esquema data-inicial="{spec["inicial"]}">\n{botones}'
+    botones = BOTONES if spec['botones'] else ''
+    pie = escape(spec['pie'])
+    return (f'<figure class="diagrama vertical esq-figura" id="{ident}" data-esquema data-diagrama data-inicial="{spec["inicial"]}">\n{botones}'
             f'<script type="application/json" class="esq-spec">{js}</script>\n'
             f'<svg class="esq-svg" viewBox="0 0 400 400" role="group" aria-labelledby="{ident}-t {ident}-d">'
             f'<title id="{ident}-t">{escape(spec["titulo"])}</title><desc id="{ident}-d">{escape(spec["descripcion"])}</desc></svg>\n'
-            f'<figcaption>{pie}</figcaption>\n</figure>')
+            f'{fichas_html(spec)}' + (f'\n<figcaption>{pie}</figcaption>' if pie else '') + '\n</figure>')
 
 
 def bloque_html(ruta: Path, ident: str):
@@ -405,4 +609,7 @@ def main(argv=None) -> int:
 
 
 if __name__ == '__main__':
+    for _flujo in (sys.stdout, sys.stderr):  # consola de Windows sin UTF-8: «✓» y «✕» no la cortan
+        if hasattr(_flujo, 'reconfigure'):
+            _flujo.reconfigure(encoding='utf-8')
     sys.exit(main())

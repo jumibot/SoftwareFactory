@@ -467,7 +467,7 @@
     bloque(nid, n, rc) {
       this.radio.set(nid, 6);
       const [wt, T] = this.tabBloque(n.nombre);
-      if (rc.h < this.alto + T - 1) {
+      if (rc.h < (this.alto_b || this.alto) + T - 1) {     // la carpeta no lleva chip: su alto, el de una caja sin él
         rc = new R(rc.x, rc.y - T, rc.w, rc.h + T);
         this.cajas.set(nid, rc);
         this.tope = Math.min(this.tope, rc.y - 4);
@@ -545,8 +545,8 @@
       const nn = this.m.nodos[nid];
       if (c && nn && nn.clases.has('dec') && q[1] === y && q[0] !== x) {
         const k = 18 * Math.min(1, Math.abs(y - c.cy) / (c.h / 2));
-        if (q[0] < x && Math.abs(x - (c.x - hueco)) <= 1) return [c.x + k - hueco, y];
-        if (q[0] > x && Math.abs(x - (c.r + hueco)) <= 1) return [c.r - k + hueco, y];
+        if (q[0] < x && x >= c.x - hueco - 1 && x <= c.x + 1) return [c.x + k - hueco, y];      // (puede venir ya en el borde)
+        if (q[0] > x && x <= c.r + hueco + 1 && x >= c.r - 1) return [c.r - k + hueco, y];
         return p;
       }
       if (!c || r <= 0) return p;
@@ -665,7 +665,9 @@
       const claude = fl.clases.has('cursiva');
       const w = this.anchoEtq(fl), h = this.fe + 8;
       // junto a su flecha y, si puede ser, sin tapar el borde de una zona (decisión 591)
-      const junto = sitiosEtiqueta(puntos, w, h).filter(c => this.libre(c)), sitio_ = junto.find(c => !this.tapaBorde(c)) || junto[0];
+      // (si no hay otro sitio, más cerca de un borde: los de las flechas ya son obstáculos)
+      const todos = sitiosEtiqueta(puntos, w, h), holgados = todos.filter(c => this.libre(c));
+      const junto = holgados.length ? holgados : todos.filter(c => this.libre(c, 2)), sitio_ = junto.find(c => !this.tapaBorde(c)) || junto[0];
       if (sitio_) { this.tapados = (this.tapados || 0) + (this.tapaBorde(sitio_) ? 1 : 0); this.ponEtiqueta(fl, t, sitio_, claude); return; }
       const cerca = [];
       for (const [a, b] of pares(puntos)) {
@@ -699,10 +701,10 @@
       return anchoTexto(fl.etiqueta, claude ? this.fc : this.fe, claude ? K_SANS : K_MONO) + 8;
     }
 
-    libre(c) {
+    libre(c, aire = 5.5) {
       if (c.x < 4 || c.r > this.W - 4 || c.y < 4 || c.b > this.H - 4) return false;
       for (const o of this.obst) if (c.corta(o.mas(4))) return false;
-      for (const [a, b] of this.segs) if (c.corta(segRect(a, b, 5.5))) return false;
+      for (const [a, b] of this.segs) if (c.corta(segRect(a, b, aire))) return false;
       return true;
     }
 
@@ -1065,6 +1067,7 @@
     const usados = usados0.slice(), caminos = [];
     const hechas = [];                 // los puntos ya puestos en las cajas: [flecha, caja|lado, dónde]
     const reservas = con ? con.reservas : [], reservadas = reservas.map(n => [n.x, n.y, n.r, n.b]);
+    const cruzan = [];
     let coste = 0, forzadas = 0;       // (570) forzadas: las que no tienen ruta sin cruzar una caja
     const calles = callesDe(cajas), clCalles = tope ? [...calles.medio].join() : '';
     const cajasL = [...cajas.values()];
@@ -1112,14 +1115,14 @@
         pts = porFuera.find(p => rutaLibre(p, otros, usados)) || porFuera.find(p => rutaLibre(p, otros, usados, true)) || null;
         k = pts ? largo(pts) + 300 : 0;
       }
-      if (pts === null) { pts = cands.length ? cands[cands.length - 1] : [[ca.cx, ca.b], [cb.cx, cb.y - 2]]; k = 2000; forzadas++; }
+      if (pts === null) { pts = cands.length ? cands[cands.length - 1] : [[ca.cx, ca.b], [cb.cx, cb.y - 2]]; k = 2000; forzadas++; cruzan.push(f); }
       for (const s of pares(pts)) usados.push(s);
       if (definitivo) for (const [c, v] of anclasDe(f, pts)) hechas.push([f, c, v]);
       caminos.push(pts);
       coste += k;
       if (tope && coste + tope.mas > tope.max) return [caminos, Infinity, forzadas];      // ya es peor que las que hay
     }
-    return [caminos, coste, forzadas];
+    return [caminos, coste, forzadas, cruzan];
   }
 
   function trozos(m, ids) {
@@ -1318,6 +1321,7 @@
     for (const [sub, rc] of subs) L.carpetaDentro(rc, sub, T_SUB, minKey(primero.get(sub).map(n => L.cajas.get(n)), c => [c.y, c.x]));
     flechas = aCarpeta(m, L, flechas, bandas);
     const rutas = enrutarV(flechas, L.cajas, L.W, etq, [], [], () => false, con, true);
+    L.cruzan = rutas[3];
     if (rutas[2]) L.cruza = rutas[2];
     zip(flechas, rutas[0]).forEach(([f, pts]) => L.flecha(f, pts));
     // lo que queda por mejorar con más sitio (dibujarUno)
@@ -1705,9 +1709,14 @@
     };
     const h = new Map([...colDe.keys()].map(n => [n, altoDe(n)]));
     // entre dos nodos seguidos de una columna: 16 sin flecha, 28 con flecha y 60 con etiqueta
+    // y, si la flecha entre una caja de al lado de una de las dos filas y la otra tiene que girar ahí, 32 desde esa caja, aunque sobresalga (576)
+    const deLado = (a, b) => maxL(flechas.flatMap(f => [[f.de, f.a], [f.a, f.de]]).map(([l, n]) => {
+      const suya = ancla.get(l);
+      return (suya === a && n === b) || (suya === b && n === a) ? 32 + Math.max(0, (h.get(l) - h.get(suya)) / 2) : 0;
+    }).concat([0]));
     const hueco = (a, b) => {
       const fs = flechas.filter(f => (f.de === a && f.a === b) || (f.de === b && f.a === a));
-      return fs.some(f => f.etiqueta) ? 60 : fs.length ? 28 : 16;
+      return Math.max(fs.some(f => f.etiqueta) ? 60 : fs.length ? 28 : 16, deLado(a, b));
     };
     const y = new Map();
     const y0 = 16 + (m.flechas.some(f => f.de === 'inicio') ? 44 : 0);
@@ -1791,7 +1800,8 @@
     const resto = flechas.filter(f => !hechas.has(f));
     if (resto.length) {
       const etq = f => [L.anchoEtq(f), L.fe + 8];
-      const [rutas] = enrutarV(resto, L.cajas, L.W, etq, usados, [], esVuelta);
+      const [rutas, , , cruzan] = enrutarV(resto, L.cajas, L.W, etq, usados, [], esVuelta);
+      L.cruzan = cruzan;
       resto.forEach((f, i) => L.flecha(f, rutas[i]));
     }
     L.acabar();
@@ -3923,6 +3933,7 @@
     const cam = trazadas(L), out = [], flecha = f => `«${nombreDe(m, f.de)} → ${nombreDe(m, f.a)}»`;
     const n = cruces(L).cruces;
     if (n) out.push(`en la vertical, ${n} ${n > 1 ? 'cruces' : 'cruce'} de flechas: ¿sobra alguna o va a una carpeta?`);
+    for (const f of L.cruzan || []) out.push(`en la vertical, la flecha ${flecha(f)} cruza una caja: no hay sitio para rodearla`);
     const ida = cam.filter(([f]) => !esVuelta(f) && !f.de_fuera);
     const encima = f => L.cajas.has(f.de) && L.cajas.has(f.a) && L.cajas.get(f.a).b <= L.cajas.get(f.de).y;
     const suben = CON_CAMINO.has(m.tipo) ? ida.filter(([f]) => encima(f)).map(([f]) => flecha(f)) : [];
@@ -4018,6 +4029,12 @@
     return [['cerrado', []]].concat(cs.map(c => ['b' + c.join('-'), c]), [['todo', todas]]);
   }
 
+  // La vista con que empieza la figura (597): con las carpetas de m.abiertas; con demasiadas para tener esa vista, todas.
+  function vistaInicial(m) {
+    const ab = m.abiertas || [], v = !ab.length ? 'cerrado' : ab.length === m.zonas.length ? 'todo' : 'b' + ab.join('-');
+    return vistasNiveles(m).some(([nombre]) => nombre === v) ? v : 'todo';
+  }
+
   // Con carpetas, por niveles (483): una vista por cada combinación de carpetas abiertas, todas del mismo esqueleto: abrir
   // una la despliega en su sitio, sin mover las demás, y cada flujo va por el lado de su carril. Cada vista, en la variante
   // elegida; la horizontal, la que quepa. Al imprimir, todas abiertas.
@@ -4054,7 +4071,7 @@
     const op = m.opciones, cajas = op.cajas !== 'desplegadas' ? 'plegadas' : 'desplegadas';
     m = Object.assign({}, m, { _medidas: new Map(), _justo: justo, _estrecha: estrecha });
     const aria = m.descripcion || m.titulo, todas = vistasNiveles(m);
-    const inicial = m.abiertos ? 'todo' : 'cerrado', conCarpetas = m.zonas.length > 0;
+    const inicial = vistaInicial(m), conCarpetas = m.zonas.length > 0;
     // la horizontal, desde donde empieza la cerrada y con sus huecos: abrir una no mueve las de antes
     const modeloDe = (nombre, x, extra) => Object.assign({}, m, { id: `${m.id}-${nombre}`, _x_h: x, _extra_h: extra });
     const dibuja = (mx, o, ab) => esqueleto(mx, o, cajas, op.forma, ab);
@@ -4288,7 +4305,7 @@
     const nuevo = m.orden.some(n => m.nodos[n].clases.has('nuevo')) || m.flechas.some(f => f.clases.has('nuevo'));
     let attr = hayFichas || pasos.length || nuevo || conVistas ? ' data-diagrama' : '';
     // cuántas carpetas: todas abiertas es «todo»; y la vista con que empieza
-    if (conVistas) attr += ` data-carpetas="${m.zonas.length}"` + (m.abiertos ? ' data-vista-inicial="todo"' : '');
+    if (conVistas) attr += ` data-carpetas="${m.zonas.length}" data-vista-inicial="${vistaInicial(m)}"`;
     if (pasos.length) attr += ' data-modo="recorrer"';
     let no = Object.keys(CASILLAS).filter(k => !op[k]).map(k => `d-no-${k}`).join(' ');
     let datos = SELECTORES.map(k => ` data-d-${k}="${op[k]}"`).join('');

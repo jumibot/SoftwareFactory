@@ -18,6 +18,8 @@ Claude las contesta en una o dos frases cada una, mirando la captura; el atasco 
 8. ¿Qué dinamismo ayuda a la idea clave?
 9. ¿Quedan cruces que evitar?
 
+Con la captura final, las de los objetivos: ¿se ve primero lo que dice `primero:`? ¿Se sigue cada flujo de principio a fin por su color y sus números? ¿Se ve dónde se reparte y qué condición lleva a cada camino, sin leer el texto? ¿Lo de fondo se queda atrás?
+
 ## Reglas, en el mismo orden
 
 Cada una con su medida; las que salen al generar, como aviso o como error, entre comillas angulares.
@@ -25,6 +27,10 @@ Cada una con su medida; las que salen al generar, como aviso o como error, entre
 | Regla | Qué pide | Medida |
 |---|---|---|
 | Qué fluye | Antes de colocar nada, nombrar el concepto que fluye; sus flechas, `flujo` en los datos, son las principales; control y acciones, secundarias, con otro trazo | Cada figura declara su flujo; ninguna secundaria con su estilo («flujo») |
+| Objetivos detallados | La pregunta, qué se ve primero, cada flujo, el punto clave y lo de fondo, escritos antes de dibujar (594 y 595) | Con uno vacío no se genera; la lectura en frío los cuenta sin haberlos leído |
+| Un color por flujo, y sus pasos | En los esquemas, cada flujo con su color, su nombre en la leyenda y sus pasos numerados | Pruebas del motor |
+| El reparto, destacado | La pieza que reparte se distingue, sus ramas van lado a lado a la misma altura y cada condición, junto a su destino (598) | Pruebas del motor; en la captura |
+| Hermanas, a la misma altura | Las piezas que hacen el mismo papel, en la misma fila aunque sean tres o más | Pruebas del motor |
 | Columna vertebral | El recorrido del concepto en una columna, en el orden de la historia, de arriba abajo | Subidas, cero («sube»); codos del flujo, los menos (en la captura) |
 | Áreas, las etapas del concepto | Las zonas son las etapas por las que pasa y se apilan en ese orden; se entiende una entera antes de la siguiente. Solo las etapas reales: una carpeta no se inventa para encajar | El orden de las zonas, el del camino; las flechas internas, dentro de su zona; cada carpeta, un módulo clave (el generador) |
 | Quién hace qué | Cada caja, verbo y objeto con las palabras del lector (el glosario inspira, no obliga: 426); el detalle, la consecuencia o la cifra; el actor, donde cambia. Un bucle dice cuándo acaba; una rama que no vuelve, en qué acaba; la etiqueta de una flecha, lo que pasa o lo que viaja (el porqué, a la ficha); la discontinua, un solo sentido (decisiones 422 y 423) | Avisos del generador; la lectura en frío coincide con el concepto |

@@ -6,9 +6,8 @@
  * tema como data-d-tema (los colores de cada tema los trae el documento, en .diagrama[data-d-tema]). Lo que cambia el
  * lector se recuerda en su navegador, por documento; la copia guardada lleva lo del autor.
  * Grupos de lo general a lo fino: Aspecto general, Cabecera, Cajas, Flechas y etiquetas, Notas, Interacción y Pie;
- * empiezan plegados y se recuerda cuáles abre el lector. «Por defecto» pone los
- * favoritos del propietario (decisión 302) y el tema con que se generó cada figura (decisión 307); «Como el
- * original», lo que hace diagram-design, con tinta. */
+ * empiezan plegados y se recuerda cuáles abre el lector. «Por defecto» olvida lo que cambió el lector y deja cada figura
+ * como la dejó su autor (tarea 576); «Como el original», lo que hace diagram-design, con tinta. */
 (function () {
   const api = window.herramientasDocumento;
   if (!api || !api.ACTIVAS.has('diagramas')) return;
@@ -17,50 +16,50 @@
   const { ruta, leer, escribir, alCopiar, herramienta, aplicar } = api;
   const temas = (() => { try { return JSON.parse(document.getElementById('diagramas-temas').textContent); } catch (_) { return []; } })();
 
-  // [clave, texto, grupo, por defecto, como el original]; los selectores llevan además sus opciones. Las etiquetas de los
+  // [clave, texto, grupo, como el original]; los selectores llevan además sus opciones. Las etiquetas de los
   // selectores, cortas y de una línea (el grupo ya dice de qué son); las opciones, sin cortar en el ancho de la barra.
   // Solo ajustes que valen en cualquier diagrama: el color y el estilo de cada flecha y etiqueta los dan sus datos.
   const CASILLAS = [
-    ['tarjeta', 'Tarjeta: fondo claro, borde fino y esquinas', 'aspecto', true, true],
-    ['letra', 'Letra más grande', 'aspecto', false, false],
-    ['foco', 'Acento de foco', 'aspecto', true, true],
-    ['carriles', 'Carriles con nombre', 'aspecto', false, true],
-    ['chips', 'Chips de tipo', 'cajas', false, true],
-    ['color', 'Colores de los datos', 'flechas', true, false],
-    ['estilos', 'Estilos de los datos (cursiva y discontinua)', 'flechas', true, true],
-    ['notas', 'Notas', 'notas', true, false],
-    ['resaltado', 'Resaltado del recorrido al pasar', 'interaccion', true, false],
-    ['fichas', 'Fichas y HUD al pulsar', 'interaccion', true, false],
-    ['regla', 'Línea sobre el pie', 'pie', true, true],
-    ['recuento', 'Recuento de nodos y flechas', 'pie', false, true],
+    ['tarjeta', 'Tarjeta: fondo claro, borde fino y esquinas', 'aspecto', true],
+    ['letra', 'Letra más grande', 'aspecto', false],
+    ['foco', 'Acento de foco', 'aspecto', true],
+    ['carriles', 'Carriles con nombre', 'aspecto', true],
+    ['chips', 'Chips de tipo', 'cajas', true],
+    ['color', 'Colores de los datos', 'flechas', false],
+    ['estilos', 'Estilos de los datos (cursiva y discontinua)', 'flechas', true],
+    ['notas', 'Notas', 'notas', false],
+    ['resaltado', 'Resaltado del recorrido al pasar', 'interaccion', false],
+    ['fichas', 'Fichas y HUD al pulsar', 'interaccion', false],
+    ['regla', 'Línea sobre el pie', 'pie', true],
+    ['recuento', 'Recuento de nodos y flechas', 'pie', true],
   ];
   const SELECTORES = [
-    ['tema', 'Tema', 'aspecto', [['documento', 'El del documento']].concat(temas), null, 'tinta'],   // por defecto: el de cada figura
-    ['lienzo', 'Fondo', 'aspecto', [['ninguno', 'Sin fondo'], ['papel', 'Claro'], ['tintado', 'Tintado']], 'papel', 'papel'],
-    ['orientacion', 'Orientación', 'aspecto', [['auto', 'Automática'], ['vertical', 'Vertical'], ['horizontal', 'Horizontal']], 'auto', 'horizontal'],
-    ['antetitulo', 'Antetítulo', 'cabecera', [['oculto', 'Oculto'], ['encima', 'Encima del título'], ['lado', 'Al lado del título']], 'oculto', 'encima'],
-    ['titulo', 'Título', 'cabecera', [['sans', 'Sans'], ['serifa', 'Serifa grande'], ['serifa-p', 'Serifa pequeña'], ['mono', 'Mono'], ['oculto', 'Oculto']], 'sans', 'serifa'],
-    ['desc', 'Descripción', 'cabecera', [['linea', 'En una línea'], ['completa', 'Completa'], ['corta', 'Primera frase'], ['oculta', 'Oculta']], 'linea', 'completa'],
-    ['forma', 'Forma', 'cajas', [['redondeada', 'Redondeada'], ['croqueta', 'Croqueta']], 'redondeada', 'redondeada'],
-    ['borde', 'Borde', 'cajas', [['fino', 'Fino'], ['ninguno', 'Sin borde'], ['grueso', 'Grueso']], 'fino', 'fino'],
-    ['fondo', 'Fondo', 'cajas', [['ninguno', 'Sin fondo'], ['papel', 'Claro'], ['tintado', 'Tintado']], 'papel', 'papel'],
-    ['detalle', 'Detalle', 'cajas', [['sans', 'Sans'], ['mono', 'Mono']], 'sans', 'mono'],
-    ['grosor', 'Grosor', 'flechas', [['fino', 'Fino'], ['normal', 'Normal'], ['grueso', 'Grueso']], 'fino', 'fino'],
-    ['punta', 'Punta', 'flechas', [['llena', 'Triángulo lleno'], ['abierta', 'Abierta'], ['ninguna', 'Ninguna']], 'llena', 'llena'],
-    ['esquinas', 'Esquinas', 'flechas', [['redondeadas', 'Redondeadas'], ['rectas', 'En ángulo recto']], 'redondeadas', 'redondeadas'],
-    ['recuadro', 'Recuadro', 'notas', [['sin', 'Sin borde'], ['fino', 'Borde fino'], ['barra', 'Barra de acento']], 'sin', 'sin'],
-    ['fondo-nota', 'Fondo', 'notas', [['ninguno', 'Sin fondo'], ['papel', 'Claro'], ['tintado', 'Tintado']], 'tintado', 'tintado'],
-    ['tamano-nota', 'Tamaño', 'notas', [['compacto', 'Compacto'], ['normal', 'Normal'], ['amplio', 'Amplio']], 'normal', 'normal'],
-    ['lugar-nota', 'Ubicación', 'notas', [['hueco', 'En el hueco libre'], ['debajo', 'Debajo'], ['lado', 'Al lado']], 'hueco', 'hueco'],
-    ['cabecera-nota', 'Cabecera', 'notas', [['mono', 'Mono'], ['negrita', 'Negrita']], 'mono', 'mono'],
-    ['ayuda', 'Ayuda', 'interaccion', [['encima', 'Encima'], ['debajo', 'Debajo'], ['discreta', 'Debajo, discreta'], ['oculta', 'Oculta']], 'encima', 'oculta'],
-    ['cajas', 'Plegado', 'interaccion', [['desplegadas', 'Todas desplegadas'], ['plegadas', 'Todas plegadas'], ['acordeon', 'Máximo una desplegada']], 'desplegadas', 'desplegadas'],
-    ['recorrido', 'Recorrido', 'interaccion', [['segundo', 'Segundo color'], ['acento', 'Acento'], ['grueso', 'Más grueso']], 'segundo', 'acento'],
-    ['pie', 'Pie', 'pie', [['dos', 'A dos lados'], ['izquierda', 'Todo a la izquierda'], ['derecha', 'Todo a la derecha'], ['centrado', 'Centrado'], ['oculto', 'Oculto']], 'dos', 'dos'],
+    ['tema', 'Tema', 'aspecto', [['documento', 'El del documento']].concat(temas), 'tinta'],
+    ['lienzo', 'Fondo', 'aspecto', [['ninguno', 'Sin fondo'], ['papel', 'Claro'], ['tintado', 'Tintado']], 'papel'],
+    ['orientacion', 'Orientación', 'aspecto', [['auto', 'Automática'], ['vertical', 'Vertical'], ['horizontal', 'Horizontal']], 'horizontal'],
+    ['antetitulo', 'Antetítulo', 'cabecera', [['oculto', 'Oculto'], ['encima', 'Encima del título'], ['lado', 'Al lado del título']], 'encima'],
+    ['titulo', 'Título', 'cabecera', [['sans', 'Sans'], ['serifa', 'Serifa grande'], ['serifa-p', 'Serifa pequeña'], ['mono', 'Mono'], ['oculto', 'Oculto']], 'serifa'],
+    ['desc', 'Descripción', 'cabecera', [['linea', 'En una línea'], ['completa', 'Completa'], ['corta', 'Primera frase'], ['oculta', 'Oculta']], 'completa'],
+    ['forma', 'Forma', 'cajas', [['redondeada', 'Redondeada'], ['croqueta', 'Croqueta']], 'redondeada'],
+    ['borde', 'Borde', 'cajas', [['fino', 'Fino'], ['ninguno', 'Sin borde'], ['grueso', 'Grueso']], 'fino'],
+    ['fondo', 'Fondo', 'cajas', [['ninguno', 'Sin fondo'], ['papel', 'Claro'], ['tintado', 'Tintado']], 'papel'],
+    ['detalle', 'Detalle', 'cajas', [['sans', 'Sans'], ['mono', 'Mono']], 'mono'],
+    ['grosor', 'Grosor', 'flechas', [['fino', 'Fino'], ['normal', 'Normal'], ['grueso', 'Grueso']], 'fino'],
+    ['punta', 'Punta', 'flechas', [['llena', 'Triángulo lleno'], ['abierta', 'Abierta'], ['ninguna', 'Ninguna']], 'llena'],
+    ['esquinas', 'Esquinas', 'flechas', [['redondeadas', 'Redondeadas'], ['rectas', 'En ángulo recto']], 'redondeadas'],
+    ['recuadro', 'Recuadro', 'notas', [['sin', 'Sin borde'], ['fino', 'Borde fino'], ['barra', 'Barra de acento']], 'sin'],
+    ['fondo-nota', 'Fondo', 'notas', [['ninguno', 'Sin fondo'], ['papel', 'Claro'], ['tintado', 'Tintado']], 'tintado'],
+    ['tamano-nota', 'Tamaño', 'notas', [['compacto', 'Compacto'], ['normal', 'Normal'], ['amplio', 'Amplio']], 'normal'],
+    ['lugar-nota', 'Ubicación', 'notas', [['hueco', 'En el hueco libre'], ['debajo', 'Debajo'], ['lado', 'Al lado']], 'hueco'],
+    ['cabecera-nota', 'Cabecera', 'notas', [['mono', 'Mono'], ['negrita', 'Negrita']], 'mono'],
+    ['ayuda', 'Ayuda', 'interaccion', [['encima', 'Encima'], ['debajo', 'Debajo'], ['discreta', 'Debajo, discreta'], ['oculta', 'Oculta']], 'oculta'],
+    ['cajas', 'Plegado', 'interaccion', [['plegadas', 'Todas plegadas'], ['desplegadas', 'Todas desplegadas'], ['acordeon', 'Máximo una desplegada']], 'desplegadas'],
+    ['recorrido', 'Recorrido', 'interaccion', [['segundo', 'Segundo color'], ['acento', 'Acento'], ['grueso', 'Más grueso']], 'acento'],
+    ['pie', 'Pie', 'pie', [['dos', 'A dos lados'], ['izquierda', 'Todo a la izquierda'], ['derecha', 'Todo a la derecha'], ['centrado', 'Centrado'], ['oculto', 'Oculto']], 'dos'],
   ];
   const GRUPOS = [['aspecto', 'Aspecto general'], ['cabecera', 'Cabecera'], ['cajas', 'Cajas'], ['flechas', 'Flechas y etiquetas'],
     ['notas', 'Notas'], ['interaccion', 'Interacción'], ['pie', 'Pie']];
-  if (!temas.some(t => t[0] === 'tinta')) SELECTORES[0][5] = 'documento';
+  if (!temas.some(t => t[0] === 'tinta')) SELECTORES[0][4] = 'documento';
 
   // Lo que eligió el autor en cada figura, para la copia guardada.
   let autor = figs.map(f => ({ clase: f.className, tema: f.getAttribute('data-d-tema'),
@@ -70,6 +69,13 @@
     if (typeof v === 'boolean') f.classList.toggle('d-no-' + k, !v);
     else if (k === 'tema') { if (v === 'documento') f.removeAttribute('data-d-tema'); else f.setAttribute('data-d-tema', v); }
     else f.setAttribute('data-d-' + k, v);
+  }
+  // Una figura, como la dejó su autor; las clases que no son ajustes (las que pone la página al usarla) no se tocan.
+  function comoElAutor(f, a) {
+    const de = new Set(a.clase.split(/\s+/));
+    CASILLAS.forEach(([k]) => f.classList.toggle('d-no-' + k, de.has('d-no-' + k)));
+    poner(f, 'tema', a.tema || 'documento');
+    Object.entries(a.datos).forEach(([k, v]) => { if (v == null) f.removeAttribute('data-d-' + k); else if (f.getAttribute('data-d-' + k) !== v) f.setAttribute('data-d-' + k, v); });
   }
   const CLAVE = 'documento-diagramas:' + ruta;
   let pref = leer(CLAVE, {}) || {};
@@ -87,7 +93,10 @@
   // Carriles y chips solo existen si los datos de la figura los pidieron: si ninguna los lleva, la casilla no se usa.
   // (Los chips de una carpeta cerrada aún no están dibujados: lo dice su data-chips.)
   const hay = { carriles: !!document.querySelector('.diagrama .d-carril-g'), chips: !!document.querySelector('.diagrama .d-chip, .diagrama .d-vista[data-chips]'),
-    fichas: !!document.querySelector('.diagrama [data-ficha]') };
+    fichas: !!document.querySelector('.diagrama [data-ficha]'),
+    foco: !!document.querySelector('.diagrama .foco, .diagrama .d-principal') || [...document.querySelectorAll('.diagrama script.esq-spec')].some(conFoco) };
+  // Un esquema dibuja su foco al desplegarse: lo dicen sus datos.
+  function conFoco(s) { try { const d = JSON.parse(s.textContent); return !!d.foco || d.cajas.some(c => c.estilo === 'foco'); } catch (_) { return false; } }
   const fila = ([k, texto]) => {
     const falta = k in hay && !hay[k];
     return `<label class="lc-fila"${falta ? ' title="Ninguna figura los lleva: se piden en sus datos"' : ''}><input type="checkbox" data-dg="${k}"${falta ? ' disabled' : ''}> ${texto}</label>`;
@@ -137,13 +146,11 @@
     escribir(CLAVE, pref); todo(); pintar();
   }));
   t.el.querySelectorAll('[data-dg-poner]').forEach(b => b.addEventListener('click', () => {
-    const orig = b.dataset.dgPoner === 'orig';
     pref = {};
-    CASILLAS.forEach(x => { if (!(x[0] in hay) || hay[x[0]]) pref[x[0]] = x[orig ? 4 : 3]; });
-    SELECTORES.forEach(x => { pref[x[0]] = x[orig ? 5 : 4]; });
-    // «Por defecto», el tema con que se generó cada figura (el del documento si no lleva ninguno: decisión 307);
-    // «Como el original», tinta, la piel de diagram-design.
-    if (!orig) { delete pref.tema; figs.forEach((f, i) => poner(f, 'tema', autor[i].tema || 'documento')); }
+    if (b.dataset.dgPoner === 'orig') {       // tinta, la piel de diagram-design
+      CASILLAS.forEach(x => { if (!(x[0] in hay) || hay[x[0]]) pref[x[0]] = x[3]; });
+      SELECTORES.forEach(x => { pref[x[0]] = x[4]; });
+    } else figs.forEach((f, i) => comoElAutor(f, autor[i]));
     escribir(CLAVE, pref); todo(); pintar();
   }));
   pintar();

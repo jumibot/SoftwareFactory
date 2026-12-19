@@ -2,6 +2,15 @@ tipo: infraestructura
 titulo: Infraestructura de la tienda
 descripcion: En la máquina Linux, el compose de la tienda con proxy, api, db y vite, nuevo; cada contenedor con su imagen, sus volúmenes y su proceso; una copia diaria vuelca la base.
 pie: Los datos viven en el volumen db_data del contenedor db.
+objetivo: Que quien mantiene la tienda sepa qué corre en la máquina Linux, con qué imagen y volúmenes, y dónde están los datos.
+primero: Los cuatro contenedores dentro del compose, y el volumen de la base de datos.
+puntos-clave:
+  Los datos viven en un solo contenedor y se copian fuera del compose. | api > db, db > copia
+fondo: El proyecto del equipo, que solo lee Vite.
+flujos:
+  pet: Petición de la web | Del proxy a la base de datos, por la API
+  nuevo: Con Vite, en desarrollo | De la carpeta del proyecto a Vite, y de ahí a la API
+  otro: Copia diaria | fondo
 foco: db
 zonas:
   pc: Equipo de desarrollo | proyecto y Linux | icono=equipo | contiene=proyecto, linux
@@ -12,11 +21,11 @@ nodos:
   proxy: proxy | icono=proxy | lineas=img nginx:1.27; vol certs; proc nginx | dato=nginx:1.27
   api: api | icono=api | lineas=img build ./api; proc uvicorn | dato=build ./api
   vite: vite | icono=contenedor | previsto | lineas=img node:22; vol node_modules; proc vite dev | dato=node:22
-  db: db | icono=contenedor | lineas=img mysql:8.4; vol db_data foco; proc mysqld | dato=mysql:8.4
+  db: db | icono=contenedor | lineas=img mysql:8.4; vol db_data foco; proc mysqld | dato=mysql:8.4 | desplegada
   copia: Copia diaria | icono=servicio
 flechas:
-  proyecto > vite: VBOXSF | nuevo
-  proxy > api
-  vite > api | nuevo
-  api > db
-  db > copia: VUELCA
+  proyecto > vite: VBOXSF | nuevo | flujo=nuevo
+  proxy > api | flujo=pet
+  vite > api | nuevo | flujo=nuevo
+  api > db | flujo=pet
+  db > copia: VUELCA | flujo=otro

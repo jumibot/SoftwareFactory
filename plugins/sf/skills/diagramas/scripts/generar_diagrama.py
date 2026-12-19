@@ -41,7 +41,8 @@ CASILLAS = {'tarjeta': True, 'color': True, 'notas': True, 'foco': True,
 # «color»: los colores que dan los datos (si no, gris); «estilos»: su cursiva y su discontinua.
 # Cajas y forma cambian el dibujo: se dibujan las cuatro variantes y la figura enseña la de sus ajustes.
 # «acordeon»: el dibujo de las plegadas, con una sola caja desplegada a la vez (diagramas.js).
-PLEGADO = ('desplegadas', 'plegadas', 'acordeon')
+# Una figura empieza con sus cajas plegadas (no contienen nada; decisión 597).
+PLEGADO = ('plegadas', 'desplegadas', 'acordeon')
 # Borde y fondo de las cajas: solo CSS, sobre el mismo dibujo.
 SELECTORES = {'cajas': PLEGADO, 'forma': ('redondeada', 'croqueta'), 'borde': ('fino', 'ninguno', 'grueso'), 'fondo': ('papel', 'ninguno', 'tintado'),
               'orientacion': ('auto', 'vertical', 'horizontal'), 'antetitulo': ('oculto', 'encima', 'lado'),
@@ -110,6 +111,10 @@ def modelo(d):
     tipo = d.get('tipo', '')
     if tipo not in TIPOS:
         raise Error(f'tipo «{tipo}» desconocido; tipos: {", ".join(TIPOS)}')
+    vacios = [k for k in ('objetivo', 'concepto', 'puntos-clave') if k in d and not d[k]]
+    if vacios:                # un hueco no se deja para después (decisión 595)
+        raise Error(f'{", ".join(f"«{k}:»" for k in vacios)} sin escribir: los objetivos salen del contexto, antes de dibujar '
+                    '(references/datos.md, «Objetivos»)')
     m = {'tipo': tipo, 'titulo': d.get('titulo', ''), 'descripcion': d.get('descripcion', ''),
          'antetitulo': d.get('antetitulo', tipo.upper()), 'pie': campos(d.get('pie', '')) if d.get('pie') else [],
          'foco': d.get('foco', ''), 'nodos': {}, 'flechas': [], 'notas': [], 'zonas': [], 'fichas': {},
@@ -140,8 +145,8 @@ def modelo(d):
     m['obsoletas'] = []
     if 'una-columna' in ops:
         m['obsoletas'].append('«opciones: una-columna»')
-    m['abiertos'] = 'abiertos' in ops        # los bloques empiezan abiertos (por defecto, cerrados: decisión 415)
-    for o in [x for x in ops if x not in ('completo', 'una-columna', 'abiertos')]:
+    m['abiertos'] = 'abiertos' in ops        # todas las carpetas empiezan abiertas; «cerrados», todas cerradas
+    for o in [x for x in ops if x not in ('completo', 'una-columna', 'abiertos', 'cerrados')]:
         if '=' in o:
             k, v = [y.strip() for y in o.split('=', 1)]
             if k == 'orientacion':
@@ -265,10 +270,13 @@ def modelo(d):
         m['notas'].append((cab.strip(), txt.strip()))
     # Zonas: una zona puede nombrar otra (por su id): va dentro, como una cabecera sin marco (m['subzonas']); en
     # m['zonas'], las de primer nivel con todos sus nodos, en orden.
-    zdat = []
+    zdat, pone = [], {}
     for e in d.get('zonas', []):
         mm = re.match(r'([\w-]+):\s*(.*)$', e['texto'])
         partes = (mm.group(2) if mm else e['texto']).split('|')
+        for x in [x for x in partes[2:] if x.strip() in ('plegada', 'desplegada')]:      # cómo empieza, si el autor lo cambia
+            partes.remove(x)
+            pone[e['n']] = x.strip()
         nombre, ids = partes[0], partes[1] if len(partes) > 1 else ''
         if len(partes) > 2:           # qué hace la carpeta (decisión 440): la enseña cerrada
             m.setdefault('zona_desc', {})[nombre.strip()] = '|'.join(partes[2:]).strip()
@@ -300,6 +308,10 @@ def modelo(d):
         (m['subzonas'] if z[0] in madre else m['zonas']).append((z[1], nodos_de(z)))
         if z[0] not in madre:
             m['zona_ids'].append(z[0])
+    # Las carpetas que empiezan abiertas (decisión 597): las que tienen más de un elemento, salvo lo que diga el autor.
+    primeras = [z for z in zdat if z[0] not in madre]
+    m['abiertas'] = [k for k, z in enumerate(primeras)
+                     if m['abiertos'] or 'cerrados' not in ops and pone.get(z[3], 'desplegada' if len(nodos_de(z)) > 1 else 'plegada') == 'desplegada']
     concretado(m, zdat, zids)
     # Una flecha a una zona (decisión 420): actúa sobre todas sus cajas (sus pasos, sin las acciones) y llega a su carpeta.
     for x, sale, n in sin_nodo:
@@ -411,7 +423,7 @@ def modelo_json(m):
             return {k: plano(v) for k, v in x.items()}
         return x
     claves = ('id', 'tipo', 'titulo', 'descripcion', 'antetitulo', 'pie', 'flechas', 'notas', 'zona_desc', 'fichas',
-              'recorrido', 'puntos_clave', 'opciones', 'abiertos', 'exterior')
+              'recorrido', 'puntos_clave', 'opciones', 'abiertas', 'exterior')
     out = {k: plano(m[k]) for k in claves if k in m}
     out['zonas'] = m['zonas_datos']
     out['carriles'] = [[a, b, t] for (a, b), t in m['carriles'].items()]
@@ -774,6 +786,9 @@ def esquema(a) -> int:
     import esquemas
     ident = 'esq-' + (re.sub(r'[^a-z0-9]+', '-', a.datos.stem.lower()).strip('-') or 'figura')
     try:
+        if a.lectura:
+            print(esquemas.lectura(esquemas.leer_archivo(a.datos)[0]))
+            return 0
         cuerpo, avisos = esquemas.bloque_html(a.datos, ident)
     except esquemas.Error as e:
         print(f'✕ {e}', file=sys.stderr)
@@ -781,6 +796,9 @@ def esquema(a) -> int:
     for x in avisos:
         print(f'· {x}', file=sys.stderr)
     iconos, css, js = esquemas.recursos()
+    # las fichas, el resaltado y los ajustes de la figura, los de todos los diagramas
+    css = (SKILL / 'assets' / 'diagramas.css').read_text(encoding='utf-8') + css
+    js = (SKILL / 'assets' / 'diagramas.js').read_text(encoding='utf-8') + '\n</script>\n<script>\n' + js
     if a.fragmento:
         html = cuerpo  # los iconos, el CSS y el motor, una vez por documento (crear_documentos)
     else:
@@ -832,4 +850,7 @@ def main(argv=None) -> int:
 
 
 if __name__ == '__main__':
+    for _flujo in (sys.stdout, sys.stderr):  # consola de Windows sin UTF-8: «✓» y «✕» no la cortan
+        if hasattr(_flujo, 'reconfigure'):
+            _flujo.reconfigure(encoding='utf-8')
     sys.exit(main())

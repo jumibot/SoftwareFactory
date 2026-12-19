@@ -11,6 +11,10 @@
 .esq-figura .esq-chip:focus-visible > rect { stroke: none !important; }
 .esq-figura .esq-rotulo:focus-visible use, .esq-figura .esq-chip:focus-visible use { color: var(--primario-linea, var(--primario)) !important; }
 .esq-figura .esq-rotulo:focus-visible text, .esq-figura .esq-chip:focus-visible text { fill: var(--primario-texto, var(--primario)) !important; text-decoration: underline; }
+.esq-figura .d-nodo { outline: none; }
+.esq-figura .d-nodo:is(:focus-visible, .d-on) > .d-caja:not(.d-toque) { stroke: var(--primario-linea, var(--primario)) !important; stroke-width: 2.4 !important; }
+.esq-figura .d-nodo:is(:focus-visible, .d-on) > .d-toque ~ use { color: var(--primario-linea, var(--primario)) !important; }
+.esq-figura .esq-plega:focus-visible circle { stroke: var(--primario-linea, var(--primario)) !important; stroke-width: 2.4 !important; }
 .vistas-pestanas { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 4px; margin: 0 0 10px; border-bottom: 1px solid var(--linea, var(--borde)); }
 .vistas-pestanas [role=tab] { font: inherit; font-size: .85rem; min-height: 36px; padding: 6px 12px; margin-bottom: -1px; border: 0;
   border-bottom: 3px solid transparent; background: none; color: var(--texto-suave); cursor: pointer; }
@@ -23,4 +27,53 @@
   .esq-botones, .vistas-pestanas { display: none; }
   .vistas-panel[hidden] { display: block !important; }
   .vistas-lector::before { content: attr(data-vista) " · "; font-weight: 650; color: var(--texto); }
+}
+/* Esquemas por niveles (tarea 576): los que declaran sus flujos. Los colores, la letra y los ajustes, los de .d-gen. */
+.esq-niveles { --esq-mono: ui-monospace, Consolas, monospace; --esq-rot: color-mix(in srgb, var(--texto-tenue) 55%, var(--texto)); margin: 1.25rem 0; }
+.esq-niveles svg.ancho { max-width: 946px; }
+.esq-niveles svg.vertical { max-width: 440px; }
+.esq-niveles .d-cauce-m:not([class*="d-c-"]) { border-color: var(--texto-suave); }
+.esq-niveles .esq-ico { color: var(--texto-suave); }
+.esq-niveles .esq-rotulo .esq-ico { color: var(--esq-rot); }
+.esq-niveles .esq-plegado .esq-ico { color: var(--texto); }
+.esq-niveles:not(.d-no-foco) .foco .esq-ico { color: var(--primario-linea, var(--primario)); }
+.esq-niveles .esq-marco { fill: none; stroke: color-mix(in srgb, var(--texto-tenue) 75%, var(--borde)); stroke-width: 1; }
+.esq-niveles .d-caja { stroke-width: 1.2; }
+.esq-niveles .d-caja.d-toque, .esq-niveles .esq-toque { fill: transparent !important; stroke: none !important; pointer-events: all; }
+.esq-niveles .esq-func > .d-caja { stroke-dasharray: 6 4; }
+.esq-niveles .esq-nom { font-size: 14px; font-weight: 650; }
+.esq-niveles .esq-sub { font-size: 10.5px; }
+.esq-niveles .esq-mono { font-family: var(--esq-mono); font-size: 10px; }
+.esq-niveles .esq-rot { font-family: var(--esq-mono); font-size: 9.5px; font-weight: 600; fill: var(--esq-rot); }
+.esq-niveles .esq-tx, .esq-niveles .esq-n { font-family: var(--esq-mono); font-size: 9.5px; fill: var(--texto-suave); }
+.esq-niveles .esq-n { font-weight: 700; }
+.esq-niveles .esq-fl { fill: none; stroke-width: calc(var(--d-fl) + .4); }
+.esq-niveles .esq-fl.esq-fondo { stroke-width: var(--d-fl); }
+.esq-niveles .d-discontinua { stroke-dasharray: 5 4; }
+/* el recorrido «Más grueso», el de partida: cada flecha con su color y la caja con el acento */
+.esq-niveles[data-d-recorrido="grueso"] .esq-fl[data-de].d-on { stroke: var(--texto-suave); stroke-width: calc(var(--d-fl) * 2 + .2); }
+.esq-niveles[data-d-recorrido="grueso"]:not(.d-no-color) .d-l-segundo[data-de].d-on { stroke: var(--segundo); }
+.esq-niveles[data-d-recorrido="grueso"]:not(.d-no-color) .d-l-acento[data-de].d-on { stroke: var(--primario-linea, var(--primario)); }
+.esq-niveles[data-d-recorrido="grueso"]:not(.d-no-color) .d-l-morado[data-de].d-on { stroke: var(--b-morado, #9333ea); }
+.esq-niveles[data-d-recorrido="grueso"]:not(.d-no-color) .d-l-verde[data-de].d-on { stroke: var(--b-verde, #15803d); }
+.esq-niveles .d-nodo.d-on > .d-caja { stroke: var(--primario-linea, var(--primario)); stroke-width: 2.4; }
+.esq-niveles .esq-menos, .esq-niveles .esq-mas { fill: var(--d-papel); stroke: var(--texto-suave); stroke-width: 1; }
+.esq-niveles .esq-menos-s, .esq-niveles .esq-mas-s { fill: none; stroke: var(--texto-suave); stroke-width: 1.25; }
+.esq-niveles [data-esq-pliega] { cursor: pointer; outline: none; }
+.esq-niveles :is(.esq-plegado:focus-visible, .esq-rotulo:focus-visible, .esq-plegado.d-on) .esq-ico { color: var(--primario-linea, var(--primario)); }
+.esq-niveles[data-d-recorrido="segundo"] .esq-plegado.d-on .esq-ico { color: var(--segundo); }
+.esq-niveles :is(.esq-plegado, .esq-rotulo):focus-visible text { fill: var(--primario-texto, var(--primario)); text-decoration: underline; }
+.esq-niveles :is(.esq-chip, .esq-plega):focus-visible :is(.esq-mas, .esq-menos) { stroke: var(--primario-linea, var(--primario)); stroke-width: 2.4; }
+.esq-niveles:not(.d-no-letra) svg :is(.esq-et, .d-nodo > [text-anchor="start"]) { transform-origin: left center; }
+.esq-niveles:not(.d-no-letra) svg .esq-izq { transform-origin: right center; }
+/* alrededor del dibujo, solo lo que pide el autor (o el lector, en la herramienta «Diagramas») */
+.esq-niveles[data-d-antetitulo="oculto"][data-d-titulo="oculto"][data-d-desc="oculta"] .d-cabecera, .esq-niveles[data-d-ayuda="oculta"] .d-ayuda,
+.esq-niveles[data-d-pie="oculto"] .d-pie { display: none; }
+.esq-niveles[data-d-orientacion="horizontal"] .esq-lienzo { overflow-x: auto; }
+.esq-niveles[data-d-orientacion="horizontal"] svg.ancho { min-width: 860px; }
+@media print {
+  .esq-niveles .esq-lienzo svg { max-height: none; width: 100%; }
+  .esq-niveles svg.ancho { min-width: 0 !important; }
+  .esq-niveles:not([data-d-orientacion="vertical"]) svg.ancho { display: block !important; }
+  .esq-niveles:not([data-d-orientacion="vertical"]) svg.vertical, .esq-niveles :is(.esq-plega, .esq-mas, .esq-mas-s), .esq-niveles .esq-rotulo :is(.esq-menos, .esq-menos-s) { display: none !important; }
 }

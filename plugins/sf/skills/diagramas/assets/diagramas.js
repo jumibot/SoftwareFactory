@@ -393,7 +393,7 @@
       tapa.addEventListener('click', e => { e.stopPropagation(); pon(false); g.focus({ preventScroll: true }); });
     });
   }
-  // Carpetas (por niveles, tarea 483): la figura empieza con las carpetas cerradas; pulsar una la abre en su sitio, con
+  // Carpetas (por niveles, tarea 483): la figura empieza con las que dicen sus datos (597); pulsar una la abre en su sitio, con
   // las que ya estén abiertas (la vista «b0-2»; todas, «todo»), y su nombre la cierra sola. «Abrir todas», el dibujo
   // entero; «Recorrer» también lo abre entero.
   function bloques(fig) {
@@ -421,7 +421,7 @@
         if (Math.abs(d) > 1) window.scrollBy(0, d);
       }
       fig.dataset.bloque = e;
-      barra.querySelectorAll('.d-bloques-b').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ver === e || (b.dataset.ver === 'cerrado' && e !== 'todo'))));
+      barra.querySelectorAll('.d-bloques-b').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ver === e)));
       if (foco) { const n = [...fig.querySelectorAll(foco)].find(x => x.getBoundingClientRect().width); if (n) n.focus({ preventScroll: true }); }
     };
     bt('Carpetas cerradas', 'cerrado');

@@ -24,6 +24,7 @@ from test_respuestas import MD, Navegador, generar  # noqa: E402
 FIGURA = '''tipo: proceso
 titulo: Preparar un pedido
 descripcion: Del aviso a la entrega.
+opciones: cerrados
 nodos:
   a1: Recibir | el aviso del cliente
   a2: Apuntar | en la hoja

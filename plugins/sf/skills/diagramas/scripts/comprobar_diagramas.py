@@ -399,16 +399,18 @@ async () => {
   const errores = [];
   const espera = () => new Promise(r => setTimeout(r, 30));
   for (const fig of document.querySelectorAll('[data-diagrama]')) {
+    const panel = fig.closest('[role=tabpanel][hidden]');            // otra vista de un esquema: su pestaña
+    if (panel) document.querySelector(`[aria-controls="${panel.id}"]`).click();
     // En un documento, la figura puede estar en una sección plegada: se abre (y las que la contienen) antes de probarla.
     for (let d = fig.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
     await espera(); await espera();
-    // Carpetas (por niveles): empiezan cerradas; pulsar una la abre en su sitio, su nombre la cierra y «Abrir todas»
+    // Carpetas (por niveles): empiezan como dice la figura; cerradas, pulsar una la abre en su sitio, su nombre la cierra y «Abrir todas»
     // abre el dibujo entero.
     const vistas = fig.querySelectorAll(':scope > .d-vista');
     if (vistas.length) {
       const vis = () => [...new Set([...vistas].filter(d => !d.hidden).map(d => d.dataset.vista))].join(' ');   // (dos juegos, con chips)
       const ini = fig.dataset.vistaInicial || 'cerrado';
-      if (vis() !== ini) errores.push(`la figura no empieza con ${ini === 'todo' ? 'todo abierto' : 'las carpetas cerradas'} (se ve «${vis()}»)`);
+      if (vis() !== ini) errores.push(`la figura no empieza con «${ini}» (se ve «${vis()}»)`);
       if (ini !== 'cerrado') { fig.querySelector('.d-bloques-b[data-ver="cerrado"]').click(); await espera(); }
       const b = [...fig.querySelectorAll('[data-nodo^="_b"]')].find(n => n.getBoundingClientRect().width > 0);
       if (!b) errores.push('carpetas cerradas sin una que se pulse');
@@ -543,8 +545,25 @@ ESQUEMAS = r"""
     const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
     return Math.hypot(Math.max(0, x0 - (m.x + m.w), m.x - x1), Math.max(0, y0 - (m.y + m.h), m.y - y1));
   };
-  function revisar(G, err) {
+  // Por niveles (tarea 576): nada pisa nada. Cada flecha, con un solo carril, puede apartarse para no cruzar a otra.
+  function niveles(G, err) {
+    const corta = (a, b, r) => Math.max(a[0], b[0]) > r.x && Math.min(a[0], b[0]) < r.x + r.w && Math.max(a[1], b[1]) > r.y && Math.min(a[1], b[1]) < r.y + r.h;
+    const pisa = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
     G.flechas.forEach(f => {
+      const p = f.pts, u = p[p.length - 1];
+      if (largo(p) > Math.abs(u[0] - p[0][0]) + Math.abs(u[1] - p[0][1]) + 360) err(`rodeo en ${f.de} → ${f.a}: ${Math.round(largo(p))}`);
+      G.cajas.forEach(c => { if (c.id !== f.de && c.id !== f.a && c.cuerpos.some(r => segs(p).some(([a, b]) => corta(a, b, r)))) err(`${f.de} → ${f.a} pasa por encima de «${c.id}»`); });
+      G.etiquetas.forEach(e => { if (segs(p).some(([a, b]) => corta(a, b, e.m))) err(`${f.de} → ${f.a} pisa la etiqueta «${e.t}»`); });
+    });
+    G.etiquetas.forEach((e, i) => {
+      G.cajas.forEach(c => { if (c.cuerpos.some(r => pisa(r, e.m))) err(`la etiqueta «${e.t}» pisa «${c.id}»`); });
+      G.etiquetas.slice(i + 1).forEach(o => { if (pisa(e.m, o.m)) err(`las etiquetas «${e.t}» y «${o.t}» se pisan`); });
+    });
+    Object.keys(G.rotulos).forEach(id => { if (G.rotulos[id].pisado) err(`una flecha pisa el rótulo de «${id}»`); });
+  }
+  function revisar(G, err) {
+    if (G.niveles) niveles(G, err);
+    else G.flechas.forEach(f => {
       const p = f.pts, u = p[p.length-1];
       let min = Math.abs(u[0]-p[0][0]) + Math.abs(u[1]-p[0][1]);
       // la que va por fuera de los contenedores (decisión 591): lo mínimo, hasta 20 más allá de su borde y volver
@@ -604,13 +623,13 @@ ESQUEMAS = r"""
   document.querySelectorAll('figure[data-esquema]').forEach((fig, n) => {
     const F = fig._esq, errores = [], nombre = 'esquema ' + (fig.id || n + 1);
     if (!F) return;                       // sin dibujar: lo dice SIN_DIBUJAR
-    const svg = fig.querySelector('svg.esq-svg'), antes = Object.keys(F.plegadas), pleg = F.plegables();
+    const antes = Object.keys(F.plegadas), pleg = F.plegables();
     const estados = [['desplegada', []], ['plegada', pleg]].concat(pleg.map(id => ['solo ' + id, [id]]));
     estados.forEach(([est, ids]) => {
       F.estado(ids);
       const err = t => { const x = `${est}: ${t}`; if (errores.indexOf(x) < 0) errores.push(x); };
-      revisar(F.geometria(), err);
-      if (est === 'desplegada' || est === 'plegada') focos(svg, err);
+      (F.geometrias ? F.geometrias() : [F.geometria()]).forEach(G => revisar(G, t => err((G.forma ? G.forma + ', ' : '') + t)));
+      if (est === 'desplegada' || est === 'plegada') fig.querySelectorAll('svg.esq-svg').forEach(svg => focos(svg, err));
     });
     F.estado(antes);
     out.push({ nombre, errores, estados: estados.length });
@@ -917,4 +936,7 @@ def main(argv=None) -> int:
 
 
 if __name__ == '__main__':
+    for _flujo in (sys.stdout, sys.stderr):  # consola de Windows sin UTF-8: «✓» y «✕» no la cortan
+        if hasattr(_flujo, 'reconfigure'):
+            _flujo.reconfigure(encoding='utf-8')
     sys.exit(main())

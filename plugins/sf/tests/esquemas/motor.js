@@ -10,7 +10,7 @@ function nodo(nombre) {
     appendChild(h) { this.hijos.push(h); h.padre = this; return h; },
     removeChild(h) { this.hijos.splice(this.hijos.indexOf(h), 1); },
     get lastChild() { return this.hijos[this.hijos.length - 1] || null; },
-    addEventListener() {}, focus() {}, blur() {}, querySelector() { return null; }, querySelectorAll() { return []; },
+    addEventListener() {}, get firstChild() { return this.hijos[0] || null; }, focus() {}, blur() {}, querySelector() { return null; }, querySelectorAll() { return []; },
   };
 }
 const doc = { createElementNS: (ns, t) => nodo(t), querySelectorAll: () => [], readyState: "complete" };
@@ -20,17 +20,24 @@ let entrada = "";
 process.stdin.on("data", (d) => { entrada += d; });
 process.stdin.on("end", () => {
   const spec = JSON.parse(entrada);
-  const svg = nodo("svg");
+  const svg = nodo("svg"), lienzo = { innerHTML: "" };
   const fig = Object.assign(nodo("figure"), {
-    querySelector: (s) => (s === "script.esq-spec" ? { textContent: JSON.stringify(spec) } : s === "svg.esq-svg" ? svg : null),
+    querySelector: (s) => (s === "script.esq-spec" ? { textContent: JSON.stringify(spec) } : s === "svg.esq-svg" ? svg : s === ".esq-lienzo" ? lienzo : null),
   });
-  const F = new motor.Figura(fig);
+  const F = motor.crear(fig);
   const pleg = F.plegables();
   const estados = spec.estados || [["desplegada", []], ["plegada", pleg]].concat(pleg.map((id) => ["solo " + id, [id]]));
+  if (F.geometrias) {          // por niveles: las dos formas de cada estado
+    const out = { plegables: pleg, inicio: Object.keys(F.plegadas), html: lienzo.innerHTML, estados: [] };
+    estados.forEach(([nombre, ids]) => { F.estado(ids); out.estados.push({ nombre, ids, geos: F.geometrias(), html: lienzo.innerHTML }); });
+    process.stdout.write(JSON.stringify(out));
+    return;
+  }
+  const inicio = Object.keys(F.plegadas);
   const textos = [];
   (function recoger(n) { if (n.nodeName === "text") textos.push(n.textContent); n.hijos.forEach(recoger); })(svg);
   const out = { colocadas: F.spec.cajas.map((c) => ({ id: c.id, tipo: c.tipo, x: c.x, y: c.y, w: c.w, h: c.h, padre: c.padre || null, frontera: Array.isArray(c.frontera) ? c.frontera : null, sobre: c.sobre || null })),
-    regiones: F.spec.cajas.filter((c) => c.tipo === "region").map((c) => ({ id: c.id, y: c.y, h: c.h })), plegables: pleg, estados: [] };
+    regiones: F.spec.cajas.filter((c) => c.tipo === "region").map((c) => ({ id: c.id, y: c.y, h: c.h })), plegables: pleg, inicio, estados: [] };
   estados.forEach(([nombre, ids]) => {
     F.estado(ids);
     const t = [];

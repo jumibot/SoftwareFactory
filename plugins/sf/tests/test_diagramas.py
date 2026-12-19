@@ -371,7 +371,7 @@ class Generador(unittest.TestCase):
         self.assertIn('class="d-nota-c"', html)
         self.assertNotIn('d-b-verde">sin existencias', html)                # lo que hace sola no es un botón
         # ajustes por defecto nuevos, y cada caja con detalle, plegable sola
-        for k, v in (('cajas', 'desplegadas'), ('forma', 'redondeada'), ('borde', 'fino'), ('fondo', 'papel'),
+        for k, v in (('cajas', 'plegadas'), ('forma', 'redondeada'), ('borde', 'fino'), ('fondo', 'papel'),
                      ('recorrido', 'segundo'), ('lienzo', 'papel')):
             self.assertIn(f'data-d-{k}="{v}"', html)
         self.assertNotIn('d-no-tarjeta', html)
@@ -558,15 +558,15 @@ class Generador(unittest.TestCase):
 
     def test_las_marcas_de_forma_son_obsoletas_y_el_anillo_va_por_niveles(self):
         """«anillo:», «columnas:» y «una-columna», obsoletas (decisión 428): se ignoran con un aviso. Con carpetas, la
-        figura va por niveles (483): empieza cerrada, con una vista por cada combinación de abiertas."""
+        figura va por niveles (483): una vista por cada combinación de abiertas; empieza con las de más de un elemento (597)."""
         for extra in ('anillo: mot, esc, ctl', 'columnas: ctl | otra', 'opciones: una-columna'):
             fijo = gd.modelo(gd.leer(chr(10).join([extra] + self.ANILLO)))
             self.assertEqual(len(fijo['obsoletas']), 1 + 4, extra)     # la marca y los cuatro «lado» de los nodos
         m = gd.modelo(gd.leer(chr(10).join(self.ANILLO)))
         m['id'] = 'p'
         html = figura_dibujada(m)
-        self.assertRegex(html, r'class="d-vista" data-vista="cerrado">')
-        for v in ('b0', 'b1', 'b2', 'b0-1', 'b1-2', 'todo'):
+        self.assertRegex(html, r'class="d-vista" data-vista="todo">')
+        for v in ('cerrado', 'b0', 'b1', 'b2', 'b0-1', 'b1-2'):
             self.assertRegex(html, f'class="d-vista" data-vista="{v}" hidden>')
         self.assertIn('data-nodo="_b1"', html)
         self.assertIn('data-ficha="_b0"', html)
@@ -1587,14 +1587,17 @@ class PorNiveles(unittest.TestCase):
             m = dict(gd.modelo(gd.leer(ruta.read_text(encoding='utf-8'))), id='n')
             self.comprobar_vistas(m)
 
-    def test_la_figura_trae_cada_combinacion_y_empieza_cerrada(self):
+    def test_la_figura_trae_cada_combinacion_y_empieza_con_las_de_mas_de_un_elemento(self):
         m = dict(gd.modelo(gd.leer(((Path(__file__).parent / 'diagramas') / 'piloto-475-actores-4.diagrama').read_text(encoding='utf-8'))), id='n')
         nz = len(m['zonas'])
         html = figura_dibujada(m)
         vistas = re.findall(r'<div [^>]*class="d-vista" data-vista="([^"]+)"( hidden)?>', html)
         nombres = [v for v, _ in vistas]
         self.assertEqual(len(set(nombres)), 2 ** nz)                     # cerradas, cada combinación y todas
-        self.assertEqual([v for v, h in vistas if not h], ['cerrado'] * nombres.count('cerrado'))
+        ab = [z for z, (_, ids) in enumerate(m['zonas']) if len(ids) > 1]
+        self.assertTrue(0 < len(ab) < nz)
+        ini = 'b' + '-'.join(map(str, ab))
+        self.assertEqual([v for v, h in vistas if not h], [ini] * nombres.count(ini))
         self.assertIn(f'data-carpetas="{nz}"', html)
         self.assertIn('b0-1', nombres)
         self.assertIn('todo', nombres)
@@ -1882,7 +1885,7 @@ class EnNavegador(unittest.TestCase):
         from playwright.sync_api import sync_playwright
         with tempfile.TemporaryDirectory() as d:
             datos = Path(d) / 'a.diagrama'
-            datos.write_text(chr(10).join(Generador.ANILLO), encoding='utf-8')
+            datos.write_text(chr(10).join(['opciones: cerrados'] + Generador.ANILLO), encoding='utf-8')
             ruta = Path(d) / 'a.html'
             self.assertEqual(gd.main([str(datos), '-o', str(ruta)]), 0)          # el comprobador prueba abrir y cerrar
             with sync_playwright() as pw:
@@ -2051,7 +2054,9 @@ class EnNavegador(unittest.TestCase):
                 p.locator('.d-nuevo-b').click()
                 self.assertTrue(p.evaluate("document.querySelector('figure').classList.contains('d-solo-nuevo')"))
                 vis = lambda: p.evaluate("[...new Set([...document.querySelectorAll('.d-vista')].filter(d => !d.hidden).map(d => d.dataset.vista))].join()")
-                self.assertEqual(vis(), 'cerrado')                    # por niveles: empieza cerrada
+                self.assertEqual(vis(), 'todo')                       # con más de un elemento, empieza abierta
+                next(x for x in p.locator('.d-zona-g').all() if x.is_visible()).click()
+                self.assertEqual(vis(), 'cerrado')
                 next(x for x in p.locator('[data-nodo="_b0"]').all() if x.is_visible()).click()
                 self.assertEqual(vis(), 'todo')                       # una sola carpeta: abrirla es abrirlo todo
                 g = next(x for x in p.locator('.d-zona-g').all() if x.is_visible())

@@ -3,6 +3,14 @@ vista: caso
 titulo: Caso de uso: hacer un pedido
 descripcion: El cliente hace un pedido en la aplicación web; la API lo guarda en la base de datos y envía la confirmación por correo.
 pie: Un caso de uso: solo los actores, sistemas y datos que intervienen en hacer un pedido.
+objetivo: Que quien revisa el caso de uso vea quién interviene en hacer un pedido y cuándo queda confirmado.
+primero: El pedido, del cliente a la API, y sus dos consecuencias: guardado y confirmado.
+puntos-clave:
+  La API reparte: guarda el pedido y manda la confirmación. | api > bd, api > correo
+fondo: Los demás usos de la tienda, que no salen.
+flujos:
+  pedido: Pedido | Del cliente a la base de datos
+  confirma: Confirmación | De la API al correo del cliente
 foco: api
 nodos:
   cliente: Cliente | hace un pedido | icono=usuario | externo
@@ -11,7 +19,7 @@ nodos:
   bd: Base de datos | el pedido | icono=bd
   correo: Correo | servidor externo | icono=correo | externo
 flechas:
-  cliente > web: PEDIDO | principal
-  web > api: PETICIÓN | principal
-  api > bd: GUARDA | principal
-  api > correo: CONFIRMA
+  cliente > web: Pedido | principal | flujo=pedido
+  web > api: Petición | principal | flujo=pedido
+  api > bd: Guarda | principal | flujo=pedido
+  api > correo: Confirma | flujo=confirma

@@ -477,7 +477,9 @@ def css_parametros(estilo: dict | None) -> str:
 
 def aplicar_diagramas(html: str, estilo: dict | None) -> str:
     """Los valores de partida de los diagramas del proyecto en cada figura (data-d-…): el lector los sigue cambiando con
-    la herramienta «Diagramas». «tema: documento» quita el tema propio de la figura, que toma el del documento (307)."""
+    la herramienta «Diagramas». «tema: documento» quita el tema propio de la figura, que toma el del documento (307). Un esquema
+    conserva lo que se ve alrededor y cómo empieza: lo dice su autor, figura a figura (597 y 598)."""
+    del_autor = {"titulo", "antetitulo", "desc", "pie", "ayuda", "cajas"}
     ajustes = (estilo or {}).get("diagramas", {})
     if not ajustes:
         return html
@@ -485,6 +487,8 @@ def aplicar_diagramas(html: str, estilo: dict | None) -> str:
     def figura(m):
         tag = m.group(0)
         for clave, valor in ajustes.items():
+            if clave in del_autor and " data-esquema" in tag:
+                continue
             if clave == "tema" and valor == "documento":
                 tag = re.sub(r'\sdata-d-tema="[^"]*"', "", tag)
                 continue

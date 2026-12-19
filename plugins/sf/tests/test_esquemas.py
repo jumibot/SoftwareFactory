@@ -8,6 +8,7 @@
 python -I -X utf8 -m unittest discover -s plugins/sf/tests -p "test_esquemas.py"
 """
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -21,16 +22,33 @@ sys.path.insert(0, str(SKILL / 'scripts'))
 import esquemas  # noqa: E402
 
 ARNES = Path(__file__).resolve().parent / 'esquemas' / 'motor.js'
-EJ = ['red', 'red-topologica', 'red-logica', 'red-flujo', 'infraestructura', 'sistemas', 'sistemas-caso']
+CASOS = Path(__file__).resolve().parent / 'esquemas'
+# Las redes con regiones, segmentos o vista de flujo, con su colocación; los demás, por niveles (tarea 576).
+REDES = ['red', 'red-topologica', 'red-flujo']
+NIVELES = ['red-logica', 'infraestructura', 'sistemas', 'sistemas-caso']
+EJ = REDES + NIVELES
+RECORRIDOS, REPARTO = CASOS / 'recorridos.diagrama', CASOS / 'reparto.diagrama'
+OBJ = '''objetivo: Que quien instala el servidor sepa por dónde sale a Internet y qué equipo lo une con fuera.
+primero: El camino del servidor a Internet.
+puntos-clave: Todo sale por el router. | y > r
+fondo: Nada.
+'''
+FLUJOS = 'flujos:\n  f: Petición | De una pieza a otra\n'
 
 
 def spec(texto):
     return esquemas.modelo(esquemas.leer(texto))
 
 
+def breve(cuerpo, clave='a > b'):
+    """Un esquema mínimo con sus objetivos y un flujo en todas sus flechas."""
+    cab, _, fl = cuerpo.partition('flechas:\n')
+    return cab + OBJ.replace('y > r', clave) + FLUJOS + 'flechas:\n' + ''.join(f'{x} | flujo=f\n' for x in fl.splitlines())
+
+
 BASE = '''tipo: red
 titulo: Prueba
-regiones:
+''' + OBJ + FLUJOS + '''regiones:
   a: Fuera | contiene=x
   b: Dentro | 10.0.0.0/24 | contiene=y
 nodos:
@@ -38,8 +56,8 @@ nodos:
   r: Router | icono=enrutador | frontera=a/b
   y: Servidor | icono=servidor
 flechas:
-  y > r: :443 | principal
-  r > x
+  y > r: :443 | principal | flujo=f
+  r > x | flujo=f
 '''
 
 
@@ -85,10 +103,52 @@ class Descripcion(unittest.TestCase):
                 self.assertIn(trozo, str(e.exception))
 
     def test_avisos(self):
-        _, av = spec('tipo: sistemas\nnodos:\n  a: A | icono=api\n  b: B | icono=bd\nflechas:\n  a > b: 10.0.0.2:3306\n')
+        _, av = spec(breve('tipo: sistemas\nnodos:\n  a: A | icono=api\n  b: B | icono=bd\nflechas:\n  a > b: 10.0.0.2:3306\n'))
         self.assertTrue(any('sin IP ni puertos' in a for a in av))
-        _, av = spec('tipo: red\nnodos:\n  a: A | icono=api\n  b: B | icono=bd\nflechas:\n  a > b: UNA ETIQUETA MUY LARGA\n')
+        _, av = spec(BASE.replace(':443', 'UNA ETIQUETA MUY LARGA'))
         self.assertTrue(any('pasa de 14' in a for a in av))
+        _, av = spec(BASE.replace('Que quien instala el servidor sepa por dónde sale a Internet y qué equipo lo une con fuera.', 'Ver la red.'))
+        self.assertTrue(any('objetivo genérico' in a for a in av))
+
+    def test_sin_objetivos_o_con_uno_vacio_no_se_genera(self):
+        for k in ('objetivo', 'primero', 'puntos-clave', 'fondo'):
+            for cambio in ('', f'{k}:\n'):
+                with self.subTest(k, cambio=cambio), self.assertRaises(esquemas.Error) as e:
+                    spec(re.sub(rf'(?m)^{k}: .*\n', cambio, BASE))
+                self.assertIn(f'«{k}:»', str(e.exception))
+        with self.assertRaises(esquemas.Error) as e:
+            spec(re.sub(r' \| flujo=f', '', BASE.replace(FLUJOS, '')))
+        self.assertIn('«flujos:»', str(e.exception))
+
+    def test_los_objetivos_y_los_flujos_se_comprueban_contra_el_dibujo(self):
+        casos = {BASE.replace('| y > r', '| r > y'): 'no aparece', BASE.replace('router. | y > r', 'router.'): 'no dice dónde se ve',
+                 BASE.replace('r > x | flujo=f', 'r > x'): 'no dice de qué flujo', BASE.replace('r > x | flujo=f', 'r > x | flujo=z'): 'no está en «flujos:»',
+                 BASE.replace('flechas:', 'reparte: x\nflechas:'): 'no salen dos caminos', BASE.replace(FLUJOS, FLUJOS + '  g: Otro | de a a b\n'): 'ninguna flecha'}
+        for texto, trozo in casos.items():
+            with self.subTest(trozo), self.assertRaises(esquemas.Error) as e:
+                spec(texto)
+            self.assertIn(trozo, str(e.exception))
+
+    def test_un_color_por_flujo_y_sus_pasos_numerados(self):
+        s, av = esquemas.leer_archivo(REPARTO)
+        self.assertEqual(av, [])
+        self.assertEqual([(x['id'], x.get('color')) for x in s['flujos']], [('men', 'segundo'), ('mod', 'acento'), ('otro', None)])
+        self.assertEqual([f.get('paso') for f in s['flechas']], ['1', '2', '3', '4', '5', '6', None, 'A', 'B', 'C', 'D', None, None, None, None])
+        self.assertTrue(s['porNiveles'])
+        self.assertFalse(esquemas.leer_archivo(EJEMPLOS / 'red.diagrama')[0]['porNiveles'])
+
+    def test_alrededor_de_la_figura_solo_lo_que_pide_el_autor(self):
+        s, _ = esquemas.leer_archivo(REPARTO)
+        html = esquemas.figura_html(s, 'x')
+        for k in ('antetitulo="oculto"', 'titulo="oculto"', 'desc="oculta"', 'pie="oculto"', 'ayuda="oculta"', 'cajas="plegadas"'):
+            self.assertIn(f'data-d-{k}', html)
+        self.assertNotIn('esq-botones', html)
+        self.assertEqual(html.count('class="d-cauce"'), 3)        # la leyenda, uno por flujo
+        t = REPARTO.read_text(encoding='utf-8')
+        html = esquemas.figura_html(spec(t.replace('reparte: puerta', 'opciones: titulo, botones\npie: UN PIE\nreparte: puerta'))[0], 'x')
+        self.assertIn('data-d-titulo="sans"', html)
+        self.assertIn('data-d-pie="dos"', html)
+        self.assertIn('esq-botones', html)
 
     def test_los_ejemplos_validan_sin_avisos(self):
         for n in EJ:
@@ -118,6 +178,7 @@ class Motor(unittest.TestCase):
         for n in EJ:
             s, _ = esquemas.leer_archivo(EJEMPLOS / f'{n}.diagrama')
             cls.r[n] = cls.motor(dict(s, id=n))
+        cls.redes = {n: cls.r[n] for n in REDES}
 
     @staticmethod
     def motor(s):
@@ -127,7 +188,7 @@ class Motor(unittest.TestCase):
         return json.loads(p.stdout)
 
     def test_todo_colocado_dentro_del_ancho(self):
-        for n, r in self.r.items():
+        for n, r in self.redes.items():
             for c in r['colocadas']:
                 with self.subTest(n=n, id=c['id']):
                     self.assertIsNotNone(c['x'])
@@ -135,7 +196,7 @@ class Motor(unittest.TestCase):
                     self.assertLessEqual(c['x'] + c['w'], 400)
 
     def test_hermanos_sin_pisarse_y_dentro_de_su_padre(self):
-        for n, r in self.r.items():
+        for n, r in self.redes.items():
             cs = {c['id']: c for c in r['colocadas']}
             cajas = [c for c in r['colocadas'] if c['tipo'] not in ('region', 'segmento')]
             for i, a in enumerate(cajas):
@@ -177,7 +238,7 @@ class Motor(unittest.TestCase):
 
     def test_plegar_una_red_o_una_maquina_encoge_la_figura(self):
         alto = lambda e: float(e['viewBox'].split()[3])
-        for n, ids in (('red', ('docker', 'pc')), ('infraestructura', ('compose', 'linux'))):
+        for n, ids in (('red', ('docker', 'pc')),):
             r = self.r[n]
             for i in ids:
                 with self.subTest(n=n, id=i):
@@ -197,7 +258,7 @@ class Motor(unittest.TestCase):
         self.assertIn(':443 · :5173', [e['t'] for e in r2['estados'][0]['geo']['etiquetas']])
 
     def test_las_flechas_en_angulo_recto_y_tocando_sus_extremos(self):
-        for n, r in self.r.items():
+        for n, r in self.redes.items():
             for e in r['estados']:
                 for f in e['geo']['flechas']:
                     p = f['pts']
@@ -224,16 +285,89 @@ class Motor(unittest.TestCase):
                         p = padre.get(p)
                     return v
                 esperado = {(visible(f['de']), visible(f['a'])) for f in s['flechas']} - {(x, x) for x in padre}
-                dibujado = [(f['de'], f['a']) for f in e['geo']['flechas']]
-                with self.subTest(n=n, estado=e['nombre']):
-                    self.assertTrue(esperado <= set(dibujado), esperado - set(dibujado))
-                    sin_fundir = [f for f in s['flechas'] if f['de'] == visible(f['de']) and f['a'] == visible(f['a'])]
-                    self.assertLessEqual(len(dibujado), len(sin_fundir) + len(esperado) + 2)
+                for geo in e.get('geos') or [e['geo']]:
+                    dibujado = [(f['de'], f['a']) for f in geo['flechas']]
+                    with self.subTest(n=n, estado=e['nombre'], forma=geo.get('forma')):
+                        self.assertTrue(esperado <= set(dibujado), esperado - set(dibujado))
+                        sin_fundir = [f for f in s['flechas'] if f['de'] == visible(f['de']) and f['a'] == visible(f['a'])]
+                        # por niveles, una por cada flujo que une la pareja
+                        flujos = {(visible(f['de']), visible(f['a']), f.get('flujo')) for f in s['flechas']}
+                        self.assertLessEqual(len(dibujado), len(sin_fundir) + (len(flujos) if 'geos' in e else len(esperado)) + 2)
 
     def test_lo_mismo_en_cada_vuelta(self):
         s, _ = esquemas.leer_archivo(EJEMPLOS / 'infraestructura.diagrama')
         a, b = self.motor(dict(s, id='a')), self.motor(dict(s, id='a'))
         self.assertEqual(a['estados'], b['estados'])
+
+    def test_de_partida_plegado_lo_que_no_contiene_nada_y_la_carpeta_de_uno(self):
+        self.assertEqual(set(self.r['sistemas']['inicio']), {'cliente', 'enc', 'web', 'api', 'bd', 'correo', 'copias'})      # «tienda», abierta
+        self.assertNotIn('db', self.r['infraestructura']['inicio'])      # el autor la quiere abierta
+        red = self.r['red']['inicio']
+        self.assertTrue({'inet', 'router', 'nginx', 'nav'} <= set(red), red)      # «inet», una región con un solo elemento
+        self.assertFalse({'nat', 'casa', 'pc', 'docker', 'nat-red'} & set(red), red)
+        self.assertNotIn('snat', self.r['red-topologica']['inicio'])      # una red dibujada como segmento no es una caja
+
+
+@unittest.skipUnless(shutil.which('node'), 'sin Node')
+class Niveles(unittest.TestCase):
+    """Los esquemas con flujos, por niveles (tarea 576): la figura de la decisión 598, solo desde sus datos."""
+
+    @classmethod
+    def setUpClass(cls):
+        s, _ = esquemas.leer_archivo(REPARTO)
+        cls.r = Motor.motor(dict(s, id='r', estados=[['desplegada', []], ['proxy', ['puerta']], ['inicio', [c['id'] for c in s['cajas'] if c['tipo'] != 'zona']]]))
+        cls.geos = {e['nombre']: e['geos'] for e in cls.r['estados']}
+
+    def cajas(self, estado, i):
+        return {c['id']: c['r'] for c in self.geos[estado][i]['cajas']}
+
+    def test_empieza_como_la_dejo_el_autor(self):
+        self.assertEqual(set(self.r['inicio']), {'pagina', 'ventana', 'resto', 'mensajes', 'avisos', 'servidor', 'enlace', 'claude', 'api', 'bd', 'codigo'})
+
+    def test_las_ramas_del_reparto_y_las_hermanas_a_la_misma_altura(self):
+        for estado in ('inicio', 'desplegada'):
+            for i in (0, 1):
+                c = self.cajas(estado, i)
+                with self.subTest(estado, forma=i):
+                    for fila in (('pagina', 'ventana'), ('resto', 'mensajes', 'avisos')):
+                        self.assertEqual(len({c[x]['y'] + c[x]['h'] / 2 for x in fila}), 1)
+                    # las dos que siguen a la puerta, una carpeta y otra pieza, empiezan en la misma fila
+                    self.assertLess(abs(c['servidor']['y'] - c['prog']['y']), 12)
+                    self.assertGreater(c['servidor']['y'], c['puerta']['y'] + c['puerta']['h'])
+
+    def test_la_condicion_junto_a_su_destino(self):
+        for i in (0, 1):
+            g, c = self.geos['inicio'][i], self.cajas('inicio', i)
+            for e in [e for e in g['etiquetas'] if e['si']]:
+                with self.subTest(e['t'], forma=i):
+                    self.assertLess(c['puerta']['y'], e['m']['y'])
+                    self.assertTrue(0 < c[e['a']]['y'] - e['m']['y'] - e['m']['h'] < 24)
+            self.assertEqual(len([e for e in g['etiquetas'] if e['si']]), 3)
+
+    def test_con_el_reparto_plegado_la_condicion_sigue_a_lo_que_sale(self):
+        t = ' '.join(e['t'] for e in self.geos['proxy'][0]['etiquetas'])
+        self.assertIn('si es un mensaje:', t)
+
+    def test_cada_flecha_un_solo_carril(self):
+        for estado, geos in self.geos.items():
+            for g in geos:
+                for f in g['flechas']:
+                    xs = {a[0] for a, b in zip(f['pts'], f['pts'][1:]) if a[0] == b[0]}
+                    with self.subTest(estado, f=f['de'] + '>' + f['a'], forma=g['forma']):
+                        self.assertLessEqual(len(xs), 1)
+                        self.assertLessEqual(len(f['pts']), 4)
+
+    def test_plegar_no_mueve_nada_de_lado(self):
+        for i in (0, 1):
+            a, b = self.cajas('inicio', i), self.cajas('desplegada', i)
+            for x in ('resto', 'mensajes', 'enlace', 'codigo'):
+                self.assertAlmostEqual(a[x]['x'] + a[x]['w'] / 2, b[x]['x'] + b[x]['w'] / 2, delta=0.6)
+
+    def test_un_color_por_flujo_y_el_numero_de_cada_paso(self):
+        html = self.r['html']
+        for c in ('d-l-segundo', 'd-l-acento', 'esq-fondo'):
+            self.assertIn(c, html)
+        self.assertEqual(sorted(re.findall(r'class="esq-n[^>]*>([^<]+)<', html)), sorted('123456ABCD' * 2))
 
 
 def hay_navegador():
@@ -290,20 +424,83 @@ class Detectores(unittest.TestCase):
         self.assertEqual(err, [])
         self.assertGreater(n, 40)
 
-    def test_las_flechas_por_fuera_lejos_de_la_punta_y_cada_una_con_su_ancla(self):
-        """La figura de la tarea 570, desplegada, plegada, con unas piezas plegadas y otras no, y en 60 estados más."""
+    def test_por_niveles_nada_pisa_nada_en_ningun_estado(self):
+        """Las dos figuras de comunicaciones, en ancho y en estrecho: de partida, en 60 estados más, con croqueta y con los
+        laterales por fuera de las carpetas (la decisión provisional, invertida)."""
         from playwright.sync_api import sync_playwright
-        html = Path(self.dir.name) / 'recorridos.html'
+        html = Path(self.dir.name) / 'niveles.html'
+        fallos = []
+        with sync_playwright() as pw:
+            nav = self.cd.navegador(pw)
+            for datos in (RECORRIDOS, REPARTO):
+                subprocess.run([sys.executable, '-I', '-X', 'utf8', str(SKILL / 'scripts' / 'generar_diagrama.py'),
+                                str(datos), '-o', str(html), '--sin-comprobar'], check=True, capture_output=True)
+                t = html.read_text(encoding='utf-8')
+                self.assertIn('var LATERAL_POR_DENTRO = true;', t)
+                for como in ('', 'croqueta', 'fuera'):
+                    html.write_text(t.replace('var LATERAL_POR_DENTRO = true;', f'var LATERAL_POR_DENTRO = {"false" if como == "fuera" else "true"};'), encoding='utf-8')
+                    pg = nav.new_page(viewport={'width': 1440, 'height': 900})
+                    pg.goto(html.as_uri())
+                    if como == 'croqueta':
+                        pg.evaluate("document.querySelector('figure[data-esquema]').dataset.dForma = 'croqueta'")
+                    r = pg.evaluate(self.cd.ESQUEMAS.replace('const estados = [', f'let r = 7; const azar = () => (r = (r * 16807) % 2147483647) / 2147483647, estados = {"Array.from({length: 60}, (_, i) => [`azar ${i}`, pleg.filter(() => azar() < .5)]).concat" if not como else "[].concat"}([["inicio", antes]], [', 1)
+                                    .replace('.concat(pleg.map(id => [\'solo \' + id, [id]]));', '.concat(pleg.map(id => [\'solo \' + id, [id]])));', 1))
+                    self.assertGreater(r[0]['estados'], 70 if not como else 10)
+                    # invertida y en estrecho, el rótulo de una carpeta puede quedar pisado: por resolver si se decide así
+                    fallos += [f'{datos.stem} {como}: {e}' for e in r[0]['errores'] if not (como == 'fuera' and 'rótulo' in e)]
+                    pg.close()
+            nav.close()
+        self.assertEqual(fallos, [])
+
+    def test_una_caja_plegada_abre_su_ficha_y_su_mas_la_despliega(self):
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as pw:
+            nav = self.cd.navegador(pw)
+            for datos, nodo in ((REPARTO, 'mensajes'), (EJEMPLOS / 'red.diagrama', 'nginx')):
+                html = Path(self.dir.name) / 'ficha.html'
+                subprocess.run([sys.executable, '-I', '-X', 'utf8', str(SKILL / 'scripts' / 'generar_diagrama.py'),
+                                str(datos), '-o', str(html), '--sin-comprobar'], check=True, capture_output=True)
+                for ancho in (375, 1440):
+                    with self.subTest(datos.stem, ancho=ancho):
+                        pg = nav.new_page(viewport={'width': ancho, 'height': 900})
+                        pg.goto(html.as_uri())
+                        estado = "() => Object.keys(document.querySelector('figure[data-esquema]')._esq.plegadas)"
+                        self.assertIn(nodo, pg.evaluate(estado))
+                        pg.locator(f'[data-nodo="{nodo}"]:visible use').first.click()
+                        hud = pg.locator('figure:visible .d-hud').first
+                        self.assertTrue(hud.is_visible())
+                        self.assertIn(nodo, pg.evaluate(estado))
+                        pg.keyboard.press('Escape')
+                        self.assertFalse(hud.is_visible())
+                        pg.locator(f'[data-esq-id="{nodo}"]:visible').first.click()
+                        self.assertNotIn(nodo, pg.evaluate(estado))
+                        pg.locator(f'[data-esq-id="{nodo}"]:visible').first.press('Enter')
+                        self.assertIn(nodo, pg.evaluate(estado))
+                        pg.close()
+            nav.close()
+
+    def test_cada_fallo_por_niveles_se_detecta(self):
+        from playwright.sync_api import sync_playwright
+        html = Path(self.dir.name) / 'fallos.html'
         subprocess.run([sys.executable, '-I', '-X', 'utf8', str(SKILL / 'scripts' / 'generar_diagrama.py'),
-                        str(RECORRIDOS), '-o', str(html), '--sin-comprobar'], check=True, capture_output=True)
+                        str(REPARTO), '-o', str(html), '--sin-comprobar'], check=True, capture_output=True)
+        casos = {
+            'pasa por encima de': "const c = g.cajas.find(k => k.plegada && k.id !== g.flechas[0].de && k.id !== g.flechas[0].a).r; g.flechas[0].pts = [[c.x - 30, c.y + 20], [c.x + 80, c.y + 20]]",
+            'pisa la etiqueta': "const m = g.etiquetas[0].m; g.flechas[0].pts = [[m.x - 5, m.y + 5], [m.x + m.w + 5, m.y + 5]]",
+            'se pisan': "g.etiquetas.push(g.etiquetas[0])",
+            'rótulo': "g.rotulos.nav.pisado = true",
+            'rodeo': "g.flechas[0].pts = [[0, 0], [0, 900], [20, 900], [20, 0]]",
+        }
         with sync_playwright() as pw:
             nav = self.cd.navegador(pw)
             pg = nav.new_page(viewport={'width': 1440, 'height': 900})
-            pg.goto(html.as_uri())
-            fallos, estados = pg.evaluate(RECORRIDO)
+            for clave, cuerpo in casos.items():
+                with self.subTest(clave):
+                    pg.goto(html.as_uri())
+                    pg.evaluate("() => { const F = document.querySelector('figure[data-esquema]')._esq, g0 = F.geometrias.bind(F); F.geometrias = () => { const gs = JSON.parse(JSON.stringify(g0())), g = gs[0]; try { %s } catch (e) {} return gs; }; }" % cuerpo)
+                    err = [e for x in pg.evaluate(self.cd.ESQUEMAS) for e in x['errores']]
+                    self.assertTrue(any(clave in e for e in err), err[:3])
             nav.close()
-        self.assertGreater(estados, 60)
-        self.assertEqual(fallos, [])
 
     def test_cada_fallo_se_detecta(self):
         geo = "const F = document.querySelector('figure[data-esquema]')._esq; const g0 = F.geometria.bind(F); F.geometria = () => { const g = g0(); %s; return g; };"
@@ -323,42 +520,6 @@ class Detectores(unittest.TestCase):
         self.assertTrue(any('marco de foco' in e for e in err))
 
 
-RECORRIDOS = Path(__file__).resolve().parent / 'esquemas' / 'recorridos.diagrama'
-# En cada estado de plegado: una flecha entre contenedores no baja por dentro de uno ajeno ni pegada a su borde; no hay
-# escalones de pocos píxeles; cada flecha tiene su punto; y, en los tres primeros, el último tramo mide lo suyo.
-RECORRIDO = """() => {
-  const F = document.querySelector('figure[data-esquema]')._esq, pl = F.plegables(), fallos = [];
-  const estados = [[], pl, ['app', 'kit', 'avisos', 'coment', 'resto', 'cc', 'vite', 'front']];
-  let r = 7; const azar = () => (r = (r * 16807) % 2147483647) / 2147483647;
-  while (estados.length < 63) estados.push(pl.filter(() => azar() < .5));
-  estados.forEach((e, n) => {
-    F.estado(e);
-    const g = F.geometria(), zonas = g.cajas.filter(c => c.tipo === 'zona' && !c.plegada), puntos = [];
-    const di = t => fallos.push(`[${e}] ${t}`);
-    const suya = id => { const c = g.cajas.find(k => k.id === id); return zonas.find(z => z !== c && c.r.x >= z.r.x && c.r.x + c.r.w <= z.r.x + z.r.w && c.r.y >= z.r.y && c.r.y + c.r.h <= z.r.y + z.r.h); };
-    g.flechas.forEach(f => {
-      const P = f.pts, u = P.length - 1, id = f.de + ' > ' + f.a, lg = k => Math.abs(P[k][0] - P[k + 1][0]) + Math.abs(P[k][1] - P[k + 1][1]);
-      for (let k = 1; k < u - 1; k++) if (lg(k) < 6) di(`${id}: escalón de ${lg(k)}`);
-      if (n < 3 && u > 1 && lg(u - 1) < 31.5) di(`${id}: gira a ${lg(u - 1)} de la punta`);
-      puntos.push([f.de, P[0], id], [f.a, P[u], id]);
-      const a = suya(f.de), b = suya(f.a);
-      if (a && a === b) return;
-      for (let k = 0; k < u; k++) {
-        const x = P[k][0], y0 = Math.min(P[k][1], P[k + 1][1]), y1 = Math.max(P[k][1], P[k + 1][1]);
-        if (x === P[k + 1][0]) zonas.forEach(z => {
-          if (Math.min(y1, z.r.y + z.r.h) - Math.max(y0, z.r.y) < 12) return;
-          const d = Math.min(Math.abs(x - z.r.x), Math.abs(x - z.r.x - z.r.w));
-          if (d < 18) di(`${id}: a ${d} del borde de ${z.id}`);
-          else if (z !== a && z !== b && x > z.r.x && x < z.r.x + z.r.w) di(`${id}: por dentro de ${z.id}`);
-        });
-      }
-    });
-    puntos.forEach(([c, p, i], k) => puntos.slice(k + 1).forEach(([d, q, j]) => { if (c === d && i !== j && Math.hypot(p[0] - q[0], p[1] - q[1]) < 9.5) di(`${i} y ${j}: comparten punto en ${c}`); }));
-  });
-  return [fallos, estados.length];
-}"""
-
-
 DOCUMENTO = SKILL.parent / 'crear_documentos' / 'scripts' / 'documento_a_html.py'
 # Lo que sobra a cada lado de cada texto y control a la vista, respecto al bloque que lo lleva.
 CENTRADO = """() => [...document.querySelectorAll('.vistas')].flatMap(v => {
@@ -368,8 +529,8 @@ CENTRADO = """() => [...document.querySelectorAll('.vistas')].flatMap(v => {
   return [lados('pestanas', texto(v.querySelector('.vistas-pestanas'))),
     lados('frase', panel.querySelector('.vistas-lector').getBoundingClientRect()),
     ...[...panel.querySelectorAll('.esq-botones')].map(b => lados('botones', texto(b))),   // una vista sin nada que plegar no los lleva
-    lados('dibujo', panel.querySelector('svg.esq-svg').getBoundingClientRect()),
-    lados('pie', texto(panel.querySelector('figcaption')))]; })"""
+    lados('dibujo', [...panel.querySelectorAll('svg.esq-svg')].find(s => s.getBoundingClientRect().width).getBoundingClientRect()),
+    ...[...panel.querySelectorAll('figcaption')].map(p => lados('pie', texto(p)))]; })"""
 
 
 @unittest.skipUnless(hay_navegador(), 'sin navegador')
@@ -403,6 +564,85 @@ class EnDocumento(unittest.TestCase):
                     with self.subTest('margen de la frase', ancho=ancho):
                         self.assertEqual(pg.evaluate("[...new Set([...document.querySelectorAll('.vistas-lector')].map(e => getComputedStyle(e).marginBottom))]"), ['10px'])
                 nav.close()
+
+
+class Herramienta(unittest.TestCase):
+    """La herramienta «Diagramas» con esquemas: «Por defecto», lo de cada autor, y el foco, solo si alguna figura lo tiene."""
+    ESTADO = """() => [...document.querySelectorAll('figure.diagrama')].map(f => [[...f.classList].filter(c => c.startsWith('d-no-')).sort().join(' '),
+      ...[...f.attributes].filter(a => a.name.startsWith('data-d-')).map(a => a.name + '=' + a.value).sort()])"""
+
+    def documento(self, t, con_foco):
+        md = Path(t) / 'doc.md'
+        (Path(t) / 'diagramas').mkdir()
+        datos = (CASOS / 'reparto.diagrama').read_text(encoding='utf-8')
+        (Path(t) / 'diagramas' / 'uno.diagrama').write_text('opciones: forma=croqueta, titulo\n' + datos, encoding='utf-8')
+        shutil.copy(CASOS / 'reparto.diagrama', Path(t) / 'diagramas' / 'dos.diagrama')
+        shutil.copy(EJEMPLOS / 'estados.diagrama', Path(t) / 'diagramas' / 'tres.diagrama')
+        md.write_text('---\ndestino: proyecto\nherramientas: todas\nversion: Versión 1.0\n---\n# Un documento\n\n## Uno | Uno | Uno {#uno}\n\n'
+                      '![](diagramas/uno.diagrama)\n\n![](diagramas/dos.diagrama)\n'
+                      + ('\n![](diagramas/tres.diagrama)\n' if con_foco else ''), encoding='utf-8')
+        r = subprocess.run([sys.executable, '-I', '-X', 'utf8', str(DOCUMENTO), str(md)], capture_output=True, text=True, encoding='utf-8')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        return md.with_suffix('.html').as_uri()
+
+    def test_por_defecto_es_lo_del_autor_y_el_foco_solo_si_lo_hay(self):
+        import comprobar_diagramas as cd
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as pw:
+            nav = cd.navegador(pw)
+            for con_foco in (False, True):
+                with self.subTest(con_foco=con_foco), tempfile.TemporaryDirectory() as t:
+                    pg = nav.new_page(viewport={'width': 1440, 'height': 900})
+                    pg.goto(self.documento(t, con_foco))
+                    pg.evaluate("document.querySelectorAll('details').forEach(d => { d.open = true; })")
+                    pg.wait_for_timeout(300)
+                    antes = pg.evaluate(self.ESTADO)
+                    self.assertIn('data-d-forma=croqueta', antes[0])
+                    self.assertIn('data-d-forma=redondeada', antes[1])
+                    foco = pg.locator('#herr-diagramas input[data-dg="foco"]')
+                    self.assertEqual(foco.is_disabled(), not con_foco)
+                    pg.select_option('#herr-diagramas select[data-dg="forma"]', 'redondeada')
+                    pg.select_option('#herr-diagramas select[data-dg="titulo"]', 'mono')
+                    pg.uncheck('#herr-diagramas input[data-dg="color"]')
+                    self.assertNotEqual(pg.evaluate(self.ESTADO), antes)
+                    pg.click('#herr-diagramas [data-dg-poner="def"]')
+                    self.assertEqual(pg.evaluate(self.ESTADO), antes)
+                    pg.reload()                                   # y no queda nada recordado del lector
+                    pg.wait_for_timeout(300)
+                    self.assertEqual(pg.evaluate(self.ESTADO), antes)
+                    pg.click('#herr-diagramas [data-dg-poner="orig"]', force=True)
+                    self.assertTrue(all('data-d-tema=tinta' in f for f in pg.evaluate(self.ESTADO)))
+                    pg.close()
+            nav.close()
+
+
+class ComoLosDemas(unittest.TestCase):
+    """Con sus fichas, un esquema pasa el comprobador de todos los diagramas: se pulsa, abre su ficha y sus flechas tocan."""
+
+    def test_cada_esquema_pasa_el_comprobador_general(self):
+        import comprobar_diagramas as cd
+        import generar_diagrama as gd
+        with tempfile.TemporaryDirectory() as t:
+            for ruta in [EJEMPLOS / f'{n}.diagrama' for n in EJ] + [CASOS / 'reparto.diagrama', CASOS / 'recorridos.diagrama']:
+                with self.subTest(ruta.stem):
+                    salida = Path(t) / (ruta.stem + '.html')
+                    self.assertEqual(gd.main([str(ruta), '-o', str(salida), '--sin-comprobar']), 0)
+                    for m in cd.comprobar(salida, [375, 1440], 6.5, ('claro', 'oscuro')):
+                        self.assertEqual(m['interaccion'], [], (m['ancho'], m['modo']))
+                        self.assertEqual(m['js'], [])
+                        self.assertEqual([e for f in m['figuras'] for e in f['errores']], [], (m['ancho'], m['modo']))
+
+
+class Lectura(unittest.TestCase):
+    """La lectura en frío: lo que se ve escrito, con su flujo, su paso y su condición, y nada de los objetivos."""
+
+    def test_lectura_de_un_esquema(self):
+        spec, _ = esquemas.leer_archivo(Path(__file__).parent / 'esquemas' / 'reparto.diagrama')
+        t = esquemas.lectura(spec)
+        self.assertIn('- [Mensajes 1] Ventana de mensajes → Mensajes: Envía tu mensaje con su clave (si es un mensaje)', t)
+        self.assertIn('- Modificaciones: Del asistente al código, y del código a la pantalla', t)
+        for x in ('entienda por dónde va', 'cada uno con su condición', 'La puerta reparte según'):
+            self.assertNotIn(x, t)
 
 
 if __name__ == '__main__':

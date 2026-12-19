@@ -3,6 +3,12 @@ vista: topologica
 titulo: Red de la tienda, vista topológica
 descripcion: Cada red es un segmento con su rango; cada equipo, una zona discontinua; la NAT, sobre el borde del equipo, une la red de casa con la red NAT.
 pie: Cada red, un segmento; cada equipo, entre las redes que une.
+objetivo: Que quien monta o amplía la red sepa qué redes hay y qué equipo une cada par de ellas.
+primero: Las tres redes, una debajo de otra, y los equipos que las unen.
+puntos-clave:
+  La NAT une la red de casa con la red de la máquina virtual. | casa > pc, nat > snat
+  La máquina Linux une la red NAT con la de Docker. | snat > vm
+fondo: Lo que corre dentro de cada equipo.
 regiones:
 zonas:
   pc: Equipo de desarrollo | icono=equipo | contiene=nav, ide
@@ -13,7 +19,7 @@ nodos:
   casa: Red de casa | red local | segmento
   nav: Navegador | icono=navegador
   ide: Editor | icono=terminal
-  nat: NAT | nat | sobre=pc | reenvios=8443 → 443; 5173 → 5173 nuevo
+  nat: NAT | nat | sobre=pc | reenvios=8443 → 443; 5173 → 5173 nuevo | desplegada
   snat: Red NAT | 10.0.2.0/24 | segmento
   docker: Docker | 172.18.0.0/16 | segmento
   nginx: nginx | icono=proxy

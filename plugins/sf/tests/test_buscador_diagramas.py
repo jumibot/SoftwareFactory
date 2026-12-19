@@ -18,7 +18,7 @@ BUSCAR = """q => { const c = document.querySelector('input[name="buscar-document
 SVGS = "[...document.querySelectorAll('svg')].map(s => s.outerHTML).join('\\n')"
 # Lo que ve el lector de cada <text>: su caja, con el texto tal cual.
 # La búsqueda (que arranca con retardo) ya contó, o ya limpió si estaba vacía y todas las capas que se ven tienen sus rectángulos.
-RECTANGULOS = """hay => (hay ? !!document.querySelector('.bd-cuenta').textContent : !document.querySelector('.bd-svg-hit, mark.bd-hit')) && [...document.querySelectorAll('.bd-svg-hit')].every(g => !g.ownerSVGElement.getClientRects().length || g.closest('[hidden]') || g.querySelector('rect'))"""
+RECTANGULOS = """hay => (hay ? !!document.querySelector('.bd-cuenta').textContent : !document.querySelector('.bd-svg-hit, mark.bd-hit')) && [...document.querySelectorAll('.bd-svg-hit')].every(g => !g.ownerSVGElement.getClientRects().length || g.closest('[hidden]') || g._texto.matches('.d-plegado') || g.querySelector('rect'))"""
 ANCHO = """t => [...document.querySelectorAll('svg text')].filter(x => x.textContent === t && x.getClientRects().length).map(x => x.getBBox().width)"""
 
 
@@ -31,6 +31,11 @@ class BuscarEnUnDiagrama(Caso):
             (self.d / f'{n}.diagrama').write_text((EJEMPLOS / f'{n}.diagrama').read_text(encoding='utf-8'), encoding='utf-8')
         (self.d / 'pedido.diagrama').write_text(FIGURA, encoding='utf-8')       # con carpetas: cada combinación se dibuja aparte
         archivos.append(self.d / 'pedido.diagrama')
+        # una caja desplegada con una línea en dos <tspan>
+        red = archivos[1].read_text(encoding='utf-8')
+        archivos[1] = self.d / 'datos' / 'red.diagrama'
+        archivos[1].parent.mkdir()
+        archivos[1].write_text(red.replace('  nginx: nginx | sirve la web | icono=proxy', '  nginx: nginx | icono=contenedor | lineas=img servidor:1.27 | desplegada'), encoding='utf-8')
         codigo, dice, _ = self.documento('Oficina, en el texto.\n\nUna tilde: ALMACEN.', *archivos)
         self.assertEqual(codigo, 0, dice)
         pw = cd.playwright()
@@ -106,8 +111,8 @@ class BuscarEnUnDiagrama(Caso):
 
     def test_una_coincidencia_en_varios_tspan_o_textos_tambien_se_ve(self):
         p = self.p
-        self.buscar('img nginx')                                            # <tspan>img </tspan><tspan>nginx:1.27</tspan>
-        self.assertEqual(p.evaluate("document.querySelector('.bd-cuenta').textContent"), '1 resultados')
+        self.buscar('img servidor')                                         # <tspan>img </tspan><tspan>servidor:1.27</tspan>
+        self.assertEqual(p.evaluate("document.querySelector('.bd-cuenta').textContent"), '2 resultados')   # en el dibujo y en su ficha
         p.locator('.bd-sig').click()
         self.assertGreaterEqual(p.evaluate("document.querySelector('.bd-svg-hit.actual').querySelectorAll('rect').length"), 2)   # un rectángulo por trozo
         self.assertGreater(p.locator('.bd-svg-hit').count(), 0)

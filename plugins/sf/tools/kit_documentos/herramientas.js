@@ -259,7 +259,7 @@
       }
     }
   }
-  function ensenarSvg(g) {  // abre la pestaña o la combinación de carpetas del dibujo de la capa y la vuelve a colocar
+  function ensenarSvg(g) {  // abre la pestaña, la combinación de carpetas o la caja del dibujo de la capa y la vuelve a colocar
     const panel = g.closest('.vistas-panel[hidden]');
     const pestana = panel && document.getElementById(panel.getAttribute('aria-labelledby'));
     if (pestana) pestana.click();
@@ -269,6 +269,9 @@
       if (window.sfDiagramas && window.sfDiagramas.ensenar && fig.id) window.sfDiagramas.ensenar(`#${CSS.escape(fig.id)} > .d-vista[data-vista="${v.dataset.vista}"]`);
       else if (fig._ver) fig._ver(v.dataset.vista);
     }
+    const nodo = g._texto.matches('.d-plegado') && g._texto.closest('[data-nodo]');      // el detalle de una caja plegada: se despliega
+    const mas = nodo && nodo.ownerSVGElement.querySelector(`[data-plegar="${CSS.escape(nodo.dataset.nodo)}"]`);
+    if (mas) mas.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     (g._grupo || [g]).forEach(colocarHit);
   }
   // Un documento guardado con el kit anterior puede traer un <mark> dentro de un <text>: no se pinta y se lleva el texto.

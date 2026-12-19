@@ -3,6 +3,14 @@ vista: logica
 titulo: Red de la tienda, vista lógica
 descripcion: El navegador pasa por el router NAT de la máquina virtual, funcional, a la máquina Linux; el router de Docker, funcional, reparte a cada contenedor por su IP y su puerto.
 pie: Los routers discontinuos son funcionales: los hace el software, no existen como aparatos.
+objetivo: Que quien sigue una petición de la web sepa qué máquina o contenedor la recibe en cada paso, con su IP y su puerto.
+primero: La bajada de la petición por los dos routers funcionales.
+puntos-clave:
+  Dos routers que no son aparatos reparten la petición: el de la máquina virtual y el de Docker. | nav > rnat, rdocker > nginx
+fondo: La salida a Internet del editor.
+flujos:
+  pet: Petición de la web | Del navegador a la base de datos, por nginx y la API
+  otro: Salida a Internet | fondo
 nodos:
   internet: Internet | icono=nubered | externo
   router: Router de casa | icono=enrutador | reglas=salida a Internet
@@ -15,11 +23,11 @@ nodos:
   api: API | servicio web | icono=api
   bd: Base de datos | los pedidos | icono=bd
 flechas:
-  router > internet
-  ide > router: :443
-  nav > rnat: :8443 | principal
-  rnat > linux: 10.0.2.15:443 | principal
-  linux > rdocker | principal
-  rdocker > nginx: 172.18.0.2:443 | principal
-  nginx > api: :8000 | principal
-  api > bd: :3306 | principal
+  router > internet | flujo=otro
+  ide > router: :443 | flujo=otro
+  nav > rnat: :8443 | principal | flujo=pet
+  rnat > linux: 10.0.2.15:443 | principal | flujo=pet
+  linux > rdocker | principal | flujo=pet
+  rdocker > nginx: 172.18.0.2:443 | principal | flujo=pet
+  nginx > api: :8000 | principal | flujo=pet
+  api > bd: :3306 | principal | flujo=pet

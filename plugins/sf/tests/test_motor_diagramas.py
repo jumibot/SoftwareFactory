@@ -77,6 +77,49 @@ class Equivalencia(unittest.TestCase):
         self.assertIn('data-d-tema="tinta"', html)
 
 
+class SinCruzarCajas(unittest.TestCase):
+    """Una flecha entre una caja de al lado y la de otra fila tiene sitio para girar entre las dos (tarea 576)."""
+
+    @unittest.skipUnless(NODE, 'sin Node')
+    def test_la_flecha_de_una_caja_de_al_lado_no_cruza_la_de_en_medio(self):
+        html = motor([{'modelo': gd.modelo_json(modelo(CASOS / 'e28.diagrama')), 'tema': ''}])[0]['html']
+        svgs = [s for s in html.split('<svg ')[1:] if 'data-de="n6" data-a="n7"' in s]
+        self.assertTrue(svgs)
+        for s in svgs:
+            caja = re.search(r'<g data-nodo="n5".*?<rect class="d-caja[^>]*>', s, re.S).group(0)
+            x, y, w, h = (float(re.search(rf' {k}="([\d.]+)"', caja).group(1)) for k in ('x', 'y', 'width', 'height'))
+            d = re.search(r'<path class="d-fl[^>]*data-de="n6" data-a="n7"[^>]*>', s).group(0)
+            p = [tuple(map(float, q.split(','))) for q in re.findall(r'[\d.]+,[\d.]+', re.search(r'data-da="([^"]+)"', d).group(1))]
+            for a, b in zip(p, p[1:]):
+                self.assertFalse(min(a[0], b[0]) < x + w - 1.5 and max(a[0], b[0]) > x + 1.5 and min(a[1], b[1]) < y + h - 1.5 and max(a[1], b[1]) > y + 1.5, (a, b, caja))
+
+
+class PlegadoDePartida(unittest.TestCase):
+    """Con qué empieza una figura (decisión 597): las cajas, plegadas; las carpetas con un solo elemento, también; las demás,
+    abiertas; y el autor lo cambia por carpeta o en toda la figura."""
+    BASE = ('tipo: proceso\nnodos:\n  a: Uno\n  b: Dos\n  c: Tres\n  d: Cuatro\n  e: Cinco\nzonas:\n  x: EQUIS | a, b | Hace algo{}\n'
+            '  y: Y GRIEGA | c | Hace otra cosa{}\n  z: ZETA | d, e | Y otra\nflechas:\n  a > b\n  b > c\n  c > d\n  d > e\n')
+
+    def test_la_regla_y_lo_que_cambia_el_autor(self):
+        for extra, x, y, abiertas in (('', '', '', [0, 2]), ('', ' | plegada', '', [2]), ('', '', ' | desplegada', [0, 1, 2]),
+                                      ('opciones: abiertos\n', '', '', [0, 1, 2]), ('opciones: cerrados\n', '', '', [])):
+            with self.subTest(extra=extra, x=x, y=y):
+                m = gd.modelo(gd.leer(extra + self.BASE.format(x, y)))
+                self.assertEqual(m['abiertas'], abiertas)
+                self.assertEqual(m['opciones']['cajas'], 'plegadas')
+                self.assertEqual(m['zona_desc']['EQUIS'], 'Hace algo')       # la marca no es su descripción
+                if NODE:
+                    html = motor([{'modelo': gd.modelo_json(dict(m, id='p')), 'tema': ''}])[0]['html']
+                    ini = 'cerrado' if not abiertas else 'todo' if len(abiertas) == 3 else 'b' + '-'.join(map(str, abiertas))
+                    self.assertIn(f'data-vista-inicial="{ini}"', html)
+                    self.assertRegex(html, f'class="d-vista" data-vista="{ini}">')
+
+    def test_un_objetivo_vacio_no_se_genera(self):
+        for k in ('objetivo', 'concepto', 'puntos-clave'):
+            with self.subTest(k), self.assertRaisesRegex(gd.Error, f'«{k}:» sin escribir'):
+                gd.modelo(gd.leer(f'{k}:\n' + self.BASE.format('', '')))
+
+
 class Contenedor(unittest.TestCase):
     """Python no dibuja: incrusta el modelo validado en el contenedor de su figura."""
 
