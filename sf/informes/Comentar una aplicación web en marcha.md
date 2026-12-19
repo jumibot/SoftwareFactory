@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Señalas un elemento de tu aplicación y escribes qué cambiar; // Claude lo cambia y la pantalla se pone al día sola, sin recargar.
 subtitulo: Cómo puede el sf_proxy de hoy envolver, con cambios mínimos, el frontal React de un proyecto en desarrollo, en la misma máquina, para comentarlo como un documento y ver el cambio al momento.
-version: Versión 2.14 · 19/12/2026
+version: Versión 2.15 · 19/12/2026
 estado: Propuesta · Tarea 549
 destino: proyecto
 herramientas: buscador lectura cabecera tablas diagramas
@@ -477,7 +477,7 @@ Decisión
 - **Una aplicación por sf_proxy**, es decir, por sesión. Dos proyectos son dos sesiones y dos puertos; sus cookies de `127.0.0.1` se mezclan, porque las cookies no distinguen puertos.
 - **Rutas reservadas**: la aplicación no puede usar `/p/`, `/sf/`, `/_mod/` ni `/__sf/`, ni mandar `X-SF-Token` en `/api/`.
 - **«Resuelto» no es automático**: sf_proxy no lee los mensajes del websocket, así que no ve cuándo Vite aplica el cambio; lo marca Claude con su aviso al acabar.
-- **Cuerpos de hasta 64 KB** en las peticiones y respuestas enteras en memoria: sin subidas grandes ni transmisión continua.
+- **Por sf_proxy se entra para anotar, no para usar la aplicación entera**: cada envío llega hasta 64 KB y las respuestas pasan enteras, sin eventos en directo (SSE). Para subir archivos grandes o recibir esos eventos, abre la aplicación por su propia dirección.
 - **El puerto fija el origen**: si el puerto de la sesión cambia, la sesión de la aplicación y su almacenamiento se pierden.
 - **Con `server.hmr.clientPort`** distinto, el websocket va directo y no pasa por sf_proxy; la recarga sigue funcionando.
 - **El túnel y las cookies `Secure` no están probados aquí**: son lo primero que mira la prueba piloto.
