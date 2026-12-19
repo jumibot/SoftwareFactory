@@ -3099,6 +3099,276 @@ class Documentos(Base):
         self.assertEqual(self.tarea(12)['documentos'], ['el manual', 'la guía'])
 
 
+class DocumentoPropio(Base):
+    """«documento N RUTA» y «en-curso N --sin-rama»: cada vuelta de un documento, a develop con una orden (decisión 393)."""
+    git = True
+    INFORME = '---\ntipo: Informe\ndestino: proyecto\nherramientas: ninguna\n---\n# El informe\n\n## Uno\n\n'
+    DOC = 'sf/informes/Inf.md'
+    RESPALDO = 'sf/informes/_respaldo/Inf_antes-'
+
+    def setUp(self):
+        super().setUp()
+        self.wt = self.raiz.parent / 'proyecto-wt-11'
+
+    def crear(self, tipo='documentar', *extra) -> None:
+        self.orden('crear', 'Hacer el informe', '--tipo', tipo, *extra)
+
+    def escribir_doc(self, texto='v1', carpeta=None, rel=None, cabecera=None) -> Path:
+        f = (carpeta or self.raiz) / (rel or self.DOC)
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text((self.INFORME if cabecera is None else cabecera) + texto + '\n', encoding='utf-8')
+        return f
+
+    def en_commit(self, ref='develop') -> list:
+        return sorted(git(self.raiz, 'show', '--format=', '--name-only', ref).splitlines())
+
+    def en_develop(self, rel: str) -> str:
+        return git(self.raiz, 'show', f'develop:{rel}')
+
+    def foto(self) -> tuple:
+        """Lo que una orden que falla no puede cambiar: develop, la cola y los archivos."""
+        return (git(self.raiz, 'rev-parse', 'develop'), self.archivo.read_bytes(),
+                git(self.raiz, 'status', '--porcelain', '--untracked-files=all'),
+                {p: p.read_bytes() for p in (self.raiz / 'sf').rglob('*') if p.is_file()})
+
+    def test_dos_vueltas_en_la_carpeta_del_proyecto(self):
+        self.crear('deliberar', '--en-curso')
+        self.orden('foco', '11')
+        self.escribir_doc()
+        (self.raiz / 'a.txt').write_text('a medias\n', encoding='utf-8')
+        (self.raiz / 'otro.txt').write_text('a medias\n', encoding='utf-8')
+        git(self.raiz, 'add', 'otro.txt')
+        r = self.respuesta('documento', '11', self.DOC)
+        self.assertEqual(self.en_commit(), ['sf/informes/Inf.html', self.DOC])
+        self.assertEqual(git(self.raiz, 'log', '-1', '--format=%s'), 'Añadir «El informe» (11)')
+        self.assertEqual((r['abrir'], r['documento']), ('sf/informes/Inf.html', self.DOC))
+        self.assertIn('mcp__sf__abrir_pagina', r['mensaje'])
+        self.assertIn('Sin push', r['mensaje'])
+        t = self.tarea(11)
+        self.assertEqual(t['documentos_propios'], [self.DOC])
+        self.assertNotIn('documentos', t)
+        self.assertEqual(t['historial'][-1]['detalle'], f'develop {r["hash"]} · {self.DOC}')
+        html1 = self.en_develop('sf/informes/Inf.html')
+        self.orden('foco', '--quitar')
+        self.escribir_doc('v2')
+        r = self.respuesta('documento', '11', self.DOC, '--titulo', 'Que diga v2 (11)', '--motivo', 'Más clara')
+        self.assertIn('off-topic', r['mensaje'])
+        self.assertIsNone(r['abrir'])
+        self.assertEqual(git(self.raiz, 'log', '-1', '--format=%s'), 'Que diga v2 (11)')
+        self.assertEqual(self.en_commit(), sorted([self.DOC, 'sf/informes/Inf.html', f'{self.RESPALDO}mas-clara.md',
+                                                   f'{self.RESPALDO}mas-clara.html']))
+        self.assertIn('v1', self.en_develop(f'{self.RESPALDO}mas-clara.md'))
+        self.assertEqual(self.en_develop(f'{self.RESPALDO}mas-clara.html'), html1)
+        self.assertIn('v2', self.en_develop('sf/informes/Inf.html'))
+        # Lo demás de la carpeta, como estaba: lo modificado, sin commit; lo preparado, preparado.
+        self.assertEqual(git(self.raiz, 'status', '--porcelain').splitlines(), ['M a.txt', 'A  otro.txt'])
+
+    def test_el_pie_no_nombra_un_commit_que_no_es_el_suyo(self):
+        self.crear('deliberar', '--en-curso')
+        for v in ('v1', 'v2'):
+            self.escribir_doc(v)
+            self.orden('documento', '11', self.DOC)
+            pie = self.en_develop('sf/informes/Inf.html').split('<p class="procedencia">')[1].split('</p>')[0]
+            self.assertIn('huella', pie)
+            self.assertNotIn('commit', pie)
+
+    def test_respaldo_numerado_y_nada_que_llevar(self):
+        self.crear('deliberar', '--en-curso')
+        for v in ('v1', 'v2', 'v3', 'v4'):
+            self.escribir_doc(v)
+            self.orden('documento', '11', self.DOC)
+        for nombre, v in (('tarea-11', 'v1'), ('tarea-11-2', 'v2'), ('tarea-11-3', 'v3')):
+            self.assertIn(v, self.en_develop(f'{self.RESPALDO}{nombre}.md'))
+            self.assertIn(v, self.en_develop(f'{self.RESPALDO}{nombre}.html'))
+        antes = self.foto()
+        self.assertIn('Nada que llevar', self.orden('documento', '11', self.DOC))
+        self.assertEqual(self.foto(), antes)
+
+    def test_sin_respaldo_los_registros_y_sin_html_el_material(self):
+        self.crear('deliberar', '--en-curso')
+        for rel, respaldo in (('sf/propuestas.md', []), ('sf/decisiones/001-x.md', []),
+                              ('sf/nota.md', ['sf/_respaldo/nota_antes-tarea-11.md'])):
+            for v in ('v1', 'v2'):
+                self.escribir_doc(v, rel=rel, cabecera='# Nota\n\n')
+                self.orden('documento', '11', rel)
+            self.assertEqual(self.en_commit(), sorted([rel, *respaldo]))
+
+    def test_documento_nuevo_en_un_worktree_desprendido(self):
+        self.crear()
+        self.assertIn('sin rama', self.orden('en-curso', '11', '--sin-rama'))
+        self.assertEqual((git(self.wt, 'branch', '--show-current'), git(self.raiz, 'branch', '--list', '*11*')), ('', ''))
+        t = self.tarea(11)
+        self.assertEqual((t['estado'], t.get('rama'), t['historial'][-1]['detalle']), ('en-curso', None, '../proyecto-wt-11'))
+        self.assertIn('ya estaba en marcha', self.orden('en-curso', '11', '--sin-rama'))
+        encargo = self.respuesta('encargo', '11')
+        self.assertTrue(encargo['sin_rama'])
+        self.assertIn('Sin commits', encargo['encargo'])
+        self.assertIn('cola.py documento 11', encargo['encargo'])
+        for rama in ('develop', 'otra'):  # la activa en el proyecto da igual, y no cambia
+            if rama == 'otra':
+                git(self.raiz, 'switch', '-q', '-c', 'otra')
+                (self.raiz / 'a.txt').write_text('a medias\n', encoding='utf-8')
+            self.escribir_doc(f'en {rama}', self.wt)
+            (self.wt / 'suelto.txt').write_text('no va\n', encoding='utf-8')
+            self.orden('documento', '11', self.DOC)  # relativa: la del worktree de la tarea
+            self.assertEqual(git(self.raiz, 'branch', '--show-current'), rama)
+            self.assertIn(f'en {rama}', self.en_develop(self.DOC))
+            # El worktree, al día en develop y limpio, salvo lo que no era del documento.
+            self.assertEqual(git(self.wt, 'rev-parse', 'HEAD'), git(self.raiz, 'rev-parse', 'develop'))
+            self.assertEqual(git(self.wt, 'status', '--porcelain'), '?? suelto.txt')
+        self.assertIn(f'{self.RESPALDO}tarea-11.md', self.en_commit())
+        self.assertNotIn('suelto.txt', git(self.raiz, 'ls-tree', '-r', '--name-only', 'develop'))
+        self.assertEqual(git(self.raiz, 'status', '--porcelain'), 'M a.txt')
+        (self.wt / 'suelto.txt').unlink()
+        self.assertIn('sin rama', self.orden('cerrar', '11'))
+        self.assertFalse(self.wt.exists())
+
+    def test_sin_rama_solo_documentales_y_deliberativas(self):
+        self.crear('implementar')
+        self.assertIn('sin rama solo van', self.orden('en-curso', '11', '--sin-rama', ok=False))
+        self.assertEqual(self.tarea(11)['estado'], 'en-cola')
+        self.orden('tipo', '11', 'deliberar')
+        self.orden('en-curso', '11', '--sin-rama')
+        self.assertTrue(self.wt.is_dir())
+
+    def test_no_pisa_lo_que_develop_ha_cambiado(self):
+        self.escribir_doc()
+        git(self.raiz, 'add', '.')
+        git(self.raiz, 'commit', '-q', '-m', 'Informe')
+        self.crear()
+        self.orden('en-curso', '11', '--sin-rama')
+        self.commit_en('develop', self.DOC, self.INFORME + 'de otro\n')
+        self.escribir_doc('v2', self.wt)
+        antes = self.foto()
+        self.assertIn('checkout --merge --detach develop', self.orden('documento', '11', self.DOC, ok=False))
+        self.assertEqual(self.foto(), antes)
+        self.assertFalse((self.wt / 'sf/informes/Inf.html').exists())
+
+    def test_commits_en_el_worktree_desprendido(self):
+        self.crear()
+        self.orden('en-curso', '11', '--sin-rama')
+        self.escribir_doc('v1', self.wt)
+        git(self.wt, 'add', '.')
+        git(self.wt, 'commit', '-q', '-m', 'Por error')
+        self.assertIn('reset --soft', self.orden('documento', '11', self.DOC, ok=False))
+        self.assertIn('1 commit sin rama', self.orden('cerrar', '11'))  # no se pierde
+        self.assertTrue(self.wt.is_dir())
+
+    def test_se_niega_con_otros_cambios_en_esos_archivos(self):
+        self.crear()
+        self.orden('en-curso', '11', '--sin-rama')
+        self.escribir_doc('v1', self.wt)
+        self.escribir_doc('de otro')
+        antes = self.foto()
+        self.assertIn('otros cambios sin commit en sf/informes/Inf.md', self.orden('documento', '11', self.DOC, ok=False))
+        self.assertEqual(self.foto(), antes)
+        self.assertFalse((self.wt / 'sf/informes/Inf.html').exists())
+
+    def test_con_otra_rama_activa_no_sale_de_la_carpeta_del_proyecto(self):
+        self.crear('deliberar', '--en-curso')
+        git(self.raiz, 'switch', '-q', '-c', 'otra')
+        self.escribir_doc()
+        antes = self.foto()
+        self.assertIn('en-curso 11 --sin-rama', self.orden('documento', '11', self.DOC, ok=False))
+        self.assertEqual(self.foto(), antes)
+
+    def test_si_falla_a_mitad_se_deshace(self):
+        self.crear('deliberar', '--en-curso')
+        self.escribir_doc()
+        self.orden('documento', '11', self.DOC)
+        self.escribir_doc('v2')
+        antes = self.foto()
+        with mock.patch.object(cola.Cola, 'guardar', side_effect=OSError('disco lleno')):
+            self.assertIn('disco lleno. Deshecho', self.orden('documento', '11', self.DOC, ok=False))
+        self.assertEqual(self.foto(), antes)
+        gancho = self.raiz / '.git' / 'hooks' / 'pre-commit'  # git no deja hacer el commit
+        gancho.parent.mkdir(exist_ok=True)
+        gancho.write_text('#!/bin/sh\nexit 1\n', encoding='utf-8')
+        gancho.chmod(0o755)
+        self.assertIn('Deshecho', self.orden('documento', '11', self.DOC, ok=False))
+        self.assertEqual(self.foto(), antes)
+        gancho.unlink()
+        self.escribir_doc('v3', cabecera=self.INFORME.replace('# El informe', 'Sin título'))  # falla el generador
+        antes = self.foto()
+        self.assertIn('No se pudo regenerar', self.orden('documento', '11', self.DOC, ok=False))
+        self.assertEqual(self.foto(), antes)
+
+    def test_si_falla_a_mitad_con_otra_rama_activa(self):
+        self.crear()
+        self.orden('en-curso', '11', '--sin-rama')
+        git(self.raiz, 'switch', '-q', '-c', 'otra')
+        self.escribir_doc('v1', self.wt)
+        antes = git(self.raiz, 'rev-parse', 'develop')
+        with mock.patch.object(cola.Cola, 'guardar', side_effect=OSError('disco lleno')):
+            self.orden('documento', '11', self.DOC, ok=False)
+        self.assertEqual(git(self.raiz, 'rev-parse', 'develop'), antes)
+        self.assertEqual(git(self.wt, 'status', '--porcelain', '--untracked-files=all'), f'?? {self.DOC}')
+
+    def test_los_dibujos_citados_van_con_el_documento(self):
+        self.crear('deliberar', '--en-curso')
+        (self.raiz / 'sf/informes').mkdir(parents=True)
+        for x in ('uno.svg', 'dos tres.png', 'ajeno.svg', 'en-codigo.svg', 'Inf1.md'):
+            (self.raiz / 'sf/informes' / x).write_text('x', encoding='utf-8')
+        self.escribir_doc('![](uno.svg)\n\n![a](<dos tres.png>)\n\n![w](https://ejemplo.org/w.svg)\n\n```\n![](en-codigo.svg)\n```',
+                          rel='sf/informes/Inf[1].md', cabecera='# Nota\n\n')
+        self.orden('documento', '11', 'sf/informes/Inf[1].md')
+        self.assertEqual(self.en_commit(), ['sf/informes/Inf[1].md', 'sf/informes/dos tres.png', 'sf/informes/uno.svg'])
+
+    def test_rutas_que_no_valen(self):
+        self.crear('deliberar', '--en-curso')
+        self.escribir_doc(rel='sf/informes/_respaldo/Inf_antes-x.md')
+        fuera = self.raiz.parent / 'fuera.md'
+        fuera.write_text('x', encoding='utf-8')
+        for ruta, dice in (('Cómo funciona el panel', 'documentos 11'), ('a.txt', 'no es un documento'),
+                           ('sf/informes/_respaldo/Inf_antes-x.md', 'es un respaldo'), (str(fuera), 'no está en este proyecto')):
+            self.assertIn(dice, self.orden('documento', '11', ruta, ok=False))
+
+    def test_push_solo_con_la_opcion_y_con_la_revision(self):
+        self.crear('deliberar', '--en-curso')
+        with mock.patch.object(cola, 'subir_develop', return_value=None) as subir:
+            self.escribir_doc()
+            self.orden('documento', '11', self.DOC)
+            subir.assert_not_called()
+            self.escribir_doc('v2')
+            self.assertIn('Subida a origin', self.orden('documento', '11', self.DOC, '--push'))
+            subir.assert_called_once()
+
+    def documental_con_rama(self) -> None:
+        self.crear()
+        self.orden('en-curso', '11', '--rama', 'inf')
+        self.escribir_doc('v1', self.wt)
+        self.escribir_doc('v0', self.wt, f'{self.RESPALDO}algo.md')
+        (self.wt / 'sf/informes/Inf.html').write_text('x', encoding='utf-8')
+
+    def en_la_rama(self) -> None:
+        git(self.wt, 'add', '.')
+        git(self.wt, 'commit', '-q', '-m', 'Informe')
+        self.orden('recoger', '11', 'hecho')
+
+    def test_documental_con_rama_solo_cierra_con_su_documento(self):
+        self.documental_con_rama()
+        (self.wt / 'a.txt').write_text('dos\n', encoding='utf-8')
+        self.en_la_rama()
+        for orden in ('cerrar', 'a-observacion'):
+            self.assertIn('documento 11 RUTA', self.orden(orden, '11', ok=False))
+        antes = git(self.raiz, 'rev-parse', 'develop')
+        self.assertIn('no va a develop hasta cerrarla', self.orden('documento', '11', self.DOC))
+        self.assertEqual(git(self.raiz, 'rev-parse', 'develop'), antes)
+        m = self.orden('cerrar', '11', ok=False)
+        self.assertIn(': a.txt.', m)
+        (self.wt / 'a.txt').write_text('uno\n', encoding='utf-8')
+        self.en_la_rama()
+        self.orden('cerrar', '11')
+        self.assertEqual(self.en_commit(), sorted([self.DOC, 'sf/informes/Inf.html', f'{self.RESPALDO}algo.md']))
+
+    def test_quitar_un_documento_declarado(self):
+        self.documental_con_rama()
+        self.orden('documento', '11', self.DOC)
+        self.orden('documento', '11', self.DOC, '--quitar')
+        self.assertNotIn('documentos_propios', self.tarea(11))
+        self.orden('documento', '11', self.DOC, '--quitar', ok=False)
+
+
 class Foco(Base):
     """El foco, guardado en la cola (tarea 436)."""
     git = True

@@ -89,16 +89,15 @@ Cuando una pregunta se decide o se separa, la vuelta la aplica: el texto recoge 
 
 Cada respuesta del propietario, o cada avance del análisis que cambie el informe, es una vuelta:
 
-1. **Respaldar** la versión que se va a sustituir: `python -I -X utf8 <skills>/crear_documentos/scripts/respaldar.py <informe>.md <motivo>` («Antes de sustituir un documento, se respalda en _respaldo/», 217).
-2. **Escribir** los cambios: lo elegido en el texto y el estado de las preguntas respondidas (`decidida` o `separada` ya aplicadas, sin tarjeta), «Decidido», las separaciones y las tareas, y el resumen. **Subir la versión** en la cabecera (2.5 → 2.6; el primer número cuando cambia la estructura del informe) y poner al día el `estado`.
-3. **Regenerar el HTML** en el mismo cambio («Cada cambio de un .md regenera su HTML», 220), con el kit actual aunque el cambio sea pequeño; si su maqueta no lo admite, se dice (488):
+1. **Escribir** los cambios: lo elegido en el texto y el estado de las preguntas respondidas (`decidida` o `separada` ya aplicadas, sin tarjeta), «Decidido», las separaciones y las tareas, y el resumen. **Subir la versión** en la cabecera (2.5 → 2.6; el primer número cuando cambia la estructura del informe) y poner al día el `estado`.
+2. **Regenerar el HTML** para comprobarlo, en el mismo cambio («Cada cambio de un .md regenera su HTML», 220), con el kit actual aunque el cambio sea pequeño; si su maqueta no lo admite, se dice (488):
 
    ```bash
    python -I -X utf8 <skills>/informe_deliberativa/scripts/informe_to_html.py <informe>.md
    ```
 
-4. **Llevarlo a `develop`** sin rama, porque es un documento nuevo («Los documentos nuevos van a develop en cada vuelta y se ofrecen en el navegador», 216), con la orden que lo hace cuando exista (216).
-5. **Ofrecer abrir el HTML** en el navegador, con la versión nueva. Siempre con la herramienta del mod `mcp__sf__abrir_pagina`, nunca desde el disco, para que lleve comentarios, y respuestas si tiene preguntas abiertas (434, 476). Si las respuestas llegaron desde la página, no se abre otra vez: la página abierta ofrece sola la versión nueva.
+3. **Llevarlo a `develop`**, sin rama, con `cola.py documento N <informe>.md --titulo "qué cambia"`: respalda en `_respaldo/` la versión de `develop`, regenera el HTML y hace el commit solo con el informe (217, 393). La lanza el principal; el subagente deja el informe sin commit y sin respaldo a mano.
+4. **Ofrecer abrir el HTML** en el navegador, con la versión nueva. Siempre con la herramienta del mod `mcp__sf__abrir_pagina`, nunca desde el disco, para que lleve comentarios, y respuestas si tiene preguntas abiertas (434, 476). Si las respuestas llegaron desde la página, no se abre otra vez: la página abierta ofrece sola la versión nueva.
 
 ## Comprobación
 

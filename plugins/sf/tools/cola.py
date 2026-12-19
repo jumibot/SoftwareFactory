@@ -22,6 +22,11 @@ Uso:
            los pasos dichos, anota lo comprobado y, con --prueba, la deja lista
   rama N nombre [--sin-activar | --anotar]           paso añadir N "a" ["b" …] [--prueba] | paso marcar N P estado [--texto T]
   paso quitar N P | paso mover N DE A                renombrar N "texto" | tipo N T
+  en-curso N --sin-rama [--worktree RUTA]            una documental que solo hace un documento nuevo, o una deliberativa: sin
+           rama, con un worktree desprendido desde develop y su subagente anotado (393)
+  documento N RUTA [--titulo T] [--motivo M] [--push]   lleva a develop una vuelta de un documento DE la tarea (393): lo
+           declara, respalda la versión de develop, regenera su HTML y hace el commit, solo con él y lo suyo (HTML,
+           dibujos, respaldo), sin cambiar de rama. Documental con rama: solo lo declara. Con --quitar, deja de serlo
   documentos N ["Cómo funciona el panel" …] | --quitar   los documentos compartidos que toca (394): al entrar la N en develop
            (cerrar, a-observacion), su «Actualizar <documento>» recibe «Reflejar «<título>» (N)»; sin nombres, los dice
   subagente N --worktree RUTA [--rama AUX]           informe N --terminado|--interrumpido ["texto"]
@@ -80,6 +85,7 @@ import argparse
 import datetime
 import json
 import os
+import posixpath
 import re
 import shutil
 import subprocess
@@ -87,6 +93,7 @@ import sys
 import tempfile
 import time
 import unicodedata
+import urllib.parse
 from pathlib import Path
 
 ESTADOS = ('en-cola', 'en-curso', 'en-observacion', 'descartada')
@@ -962,7 +969,12 @@ def recoger_subagentes(repo: Path, t: dict, sin_integrar: dict, destino: str | N
             quitados.append(en_git.as_posix())
         elif en_git is not None:
             sucio = None if forzar else git(en_git, 'status', '--porcelain')
-            if sucio and sucio.returncode == 0 and sucio.stdout.strip():
+            sueltos = 0 if forzar or rama_activa(en_git) else propios(en_git, 'HEAD')
+            if sueltos:  # desprendido, con commits que ninguna rama guarda: quitarlo los perdería
+                avisos.append(f'queda el worktree {en_git.as_posix()}: tiene {sueltos} commit{"s" if sueltos > 1 else ""} '
+                              f'sin rama que no {"están" if sueltos > 1 else "está"} en develop')
+                queda_wt = True
+            elif sucio and sucio.returncode == 0 and sucio.stdout.strip():
                 avisos.append(f'queda el worktree {en_git.as_posix()}: tiene cambios sin commit')
                 queda_wt = True
             else:
@@ -1078,10 +1090,14 @@ def o_crear(cola: Cola, a) -> str:
 
 def o_en_curso(cola: Cola, a) -> str:
     # Sin opciones, solo el estado: así la usa el panel. Con --rama, la puesta en marcha entera (283, tarea 369).
+    if a.sin_rama:
+        if a.rama:
+            raise Rechazo('--rama y --sin-rama no van juntas.')
+        return poner_desprendida(cola, a)
     if a.rama:
         return poner_en_marcha(cola, a)
     if a.worktree:
-        raise Rechazo(f'--worktree va con --rama: en-curso {a.n} --rama nombre --worktree RUTA.')
+        raise Rechazo(f'--worktree va con --rama o con --sin-rama: en-curso {a.n} --rama nombre --worktree RUTA.')
     t = cola.tarea(a.n, 'en-cola')
     a_en_curso(t)
     cola.anotar(t, 'en-curso')
@@ -1149,6 +1165,40 @@ def poner_en_marcha(cola: Cola, a) -> str:
     cola.extra.update(rama=rama, worktree=ruta.as_posix(), rama_auxiliar=aux)
     return (f'La {a.n}, en marcha: {", ".join(hecho)}.' if hecho
             else f'La {a.n} ya estaba en marcha: rama {rama}, worktree {escrita} con {aux}.')
+
+
+def poner_desprendida(cola: Cola, a) -> str:
+    """«en-curso N --sin-rama» (393): el documento nuevo de una documental, o el de una deliberativa, se escribe en un
+    worktree desprendido desde develop, sin rama; cada vuelta la lleva a develop «documento N RUTA»."""
+    t, repo = cola.tarea(a.n, 'en-cola', 'en-curso'), cola.repo
+    if not es_documental(t) and not es_deliberativa(t):
+        raise Rechazo(f'La {a.n} es de {t.get("tipo") or "un tipo sin anotar"}: sin rama solo van una documental que hace '
+                      f'un documento nuevo y una deliberativa. Con rama: en-curso {a.n} --rama nombre.')
+    if t.get('rama'):
+        raise Rechazo(f'La {a.n} ya tiene rama: {t["rama"]}.')
+    if not existe_rama(repo, 'develop'):
+        raise Rechazo('No hay rama develop.')
+    escrita = a.worktree or f'../{repo.name}-wt-{a.n}'
+    ruta = Path(os.path.abspath(repo / escrita))
+    puesto = any(misma_ruta(p, ruta) and b is None and p.is_dir() for p, b in lista_worktrees(repo)[1:])
+    if not puesto and ruta.exists():
+        raise Rechazo(f'Ya existe {ruta.as_posix()}: quítala, o di otra carpeta con --worktree.')
+    anotado = any(w and misma_ruta(repo / w, ruta) for w, _ in subagentes_de(t))
+    if puesto and anotado and t['estado'] == 'en-curso':
+        return f'La {a.n} ya estaba en marcha, sin rama: worktree {escrita}.'
+    if not puesto:
+        git(repo, 'worktree', 'prune')
+        r = git(repo, 'worktree', 'add', '-q', '--detach', str(ruta), 'develop')
+        if r.returncode:
+            raise Rechazo(f'No se pudo crear el worktree {escrita}: {motivo(r)}')
+    if t['estado'] == 'en-cola':
+        a_en_curso(t)
+        cola.anotar(t, 'en-curso')
+    if not anotado:
+        cola.anotar(t, 'subagente', escrita)
+    cola.guardar()
+    cola.extra.update(worktree=ruta.as_posix())
+    return f'La {a.n}, en marcha, sin rama: worktree {escrita}, desprendido desde develop, y subagente anotado.'
 
 
 def propios(repo: Path, rama: str) -> int:
@@ -1573,6 +1623,354 @@ def o_documentos(cola: Cola, a) -> str:
             else f'La {a.n}, sin documentos anotados.') + mas
 
 
+# ---------- El documento de la tarea (decisión 393) ----------
+
+# Su campo es «documentos_propios», las rutas de los documentos que la tarea hace; «documentos» (394) son los nombres de
+# los compartidos que otra tarea tendrá que poner al día.
+
+# Las imágenes que cita un .md, además de sus .diagrama: ![](ruta), ![](<ruta>) o <img src="ruta">.
+CITA_IMAGEN = re.compile(r'!\[[^\]\n]*\]\(\s*(?:<([^>\n]+)>|([^)\s]+))|<img\b[^>]*?\bsrc="([^"]+)"', re.I)
+IMAGENES = ('.diagrama', '.svg', '.png', '.jpg', '.jpeg', '.gif', '.webp')
+# Los registros los guarda git: no se respaldan ni llevan HTML de documento (393).
+REGISTROS = re.compile(r'(?:sf|docs)/(?:propuestas\.md$|decisiones/)')
+
+
+def propios_de(t: dict) -> list:
+    d = t.get('documentos_propios')
+    return [x for x in d if isinstance(x, str) and x.strip()] if isinstance(d, list) else []
+
+
+def es_documental(t: dict) -> bool:
+    return t.get('tipo') in ('documentar', 'especificar')
+
+
+def de_documentos(nombre: str):
+    """Un módulo de los scripts de la skill crear_documentos, que viaja en el mismo plugin."""
+    import importlib
+    carpeta = str(carpeta_tools().parent / 'skills' / 'crear_documentos' / 'scripts')
+    sys.path.insert(0, carpeta)
+    try:
+        return importlib.import_module(nombre)
+    except ImportError as e:
+        raise Rechazo(f'No se puede cargar {nombre}.py de la skill crear_documentos ({e}). Con el plugin sf activo, '
+                      f'/reload-plugins rehace la copia de cola.py.')
+    finally:
+        sys.path.remove(carpeta)
+
+
+def dibujos_de(md: str, rel: str) -> list:
+    """Las rutas, en el repositorio, de los dibujos (.diagrama e imágenes) que cita el .md de `rel`, fuera del código."""
+    sin_codigo = re.sub(r'^ *(```|~~~).*?^ *\1', '', md.replace('\r\n', '\n'), flags=re.M | re.S)
+    salida = []
+    for m in CITA_IMAGEN.finditer(sin_codigo):
+        x = next(g for g in m.groups() if g)
+        if re.match(r'[a-z][\w+.-]*:|[/\\#]', x, re.I) or not x.lower().endswith(IMAGENES):
+            continue
+        for y in (x, urllib.parse.unquote(x)):
+            y = posixpath.normpath(posixpath.join(posixpath.dirname(rel), y.replace('\\', '/')))
+            if not y.startswith('../') and y not in salida:
+                salida.append(y)
+    return salida
+
+
+def blob(repo: Path, ref: str, rel: str) -> str | None:
+    """El objeto de git de ese archivo en `ref`, o None si no está."""
+    r = git(repo, 'rev-parse', '--verify', '--quiet', f'{ref}:{rel}')
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def blob_escrito(carpeta: Path, rel: str) -> str | None:
+    """El objeto que sería el archivo tal como está en la carpeta, con los fines de línea de git; None si no está."""
+    if not (carpeta / rel).is_file():
+        return None
+    r = git(carpeta, 'hash-object', '-w', f'--path={rel}', '--', rel)
+    if r.returncode:
+        raise Rechazo(f'git no puede leer {rel}: {motivo(r)}')
+    return r.stdout.strip()
+
+
+def contenido_de(repo: Path, objeto: str) -> bytes:
+    r = git_bytes(repo, 'cat-file', 'blob', objeto)
+    if r.returncode:
+        raise Rechazo(f'git no responde ({motivo_bytes(r)}).')
+    return r.stdout
+
+
+def ignorado(carpeta: Path, rel: str) -> bool:
+    return git(carpeta, 'check-ignore', '-q', '--', rel).returncode == 0
+
+
+def localizar(cola: Cola, t: dict, texto: str) -> tuple[Path, str, str | None]:
+    """El documento de RUTA: la carpeta de trabajo en que está, su ruta en el repositorio y la rama activa de esa carpeta.
+    Una ruta relativa se mira en el worktree de la tarea y, si no está, en la carpeta del proyecto; el de una tarea de
+    código con rama no cuenta: sus documentos no van en su rama (369)."""
+    repo = cola.repo
+    if git(repo, 'rev-parse', '--git-dir').returncode or not existe_rama(repo, 'develop'):
+        raise Rechazo('No hay git con rama develop: no hay adónde llevarlo.')
+    arboles = lista_worktrees(repo)
+    escrita = Path(texto.strip())
+    donde = [repo]
+    if not escrita.is_absolute():
+        for wt, _ in subagentes_de(t):
+            suyo = next((x for x in arboles[1:] if wt and misma_ruta(x[0], repo / wt)), None)
+            if suyo and (suyo[1] is None or es_documental(t)):
+                donde.insert(0, suyo[0])
+    archivo = next((d / escrita for d in donde if (d / escrita).is_file()), None)
+    if archivo is None:
+        raise Rechazo(f'No encuentro {texto}. RUTA es el .md del documento de la tarea, relativa al proyecto o absoluta. '
+                      f'Los documentos compartidos que toca, por su nombre, van con «documentos {t["id"]} "…"».')
+    if archivo.suffix.lower() == '.html':
+        archivo = archivo.with_suffix('.md')
+    if archivo.suffix.lower() != '.md' or not archivo.is_file():
+        raise Rechazo(f'{texto} no es un documento: RUTA es su .md, del que sale el HTML.')
+    real = archivo.resolve()
+    suyas = [(p, b) for p, b in arboles if real.is_relative_to(p.resolve())]
+    if not suyas:
+        raise Rechazo(f'{texto} no está en este proyecto ni en uno de sus worktrees.')
+    carpeta, rama = max(suyas, key=lambda x: len(x[0].resolve().parts))
+    rel = real.relative_to(carpeta.resolve()).as_posix()
+    if '_respaldo' in rel.split('/')[:-1]:
+        raise Rechazo(f'{rel} es un respaldo: di el documento.')
+    if ignorado(carpeta, rel):
+        raise Rechazo(f'{rel} está en el .gitignore: no se lleva a develop.')
+    return carpeta, rel, rama
+
+
+def declarar(cola: Cola, t: dict, rel: str) -> bool:
+    if rel in propios_de(t):
+        return False
+    t['documentos_propios'] = [*propios_de(t), rel]
+    cola.anotar(t, 'documento-propio', rel)
+    return True
+
+
+def quitar_propio(cola: Cola, a) -> str:
+    cola.bloquear()
+    cola.cargar()
+    t, rel = cola.tarea(a.n, 'en-curso'), normalizar(a.ruta)
+    quedan = [x for x in propios_de(t) if x != rel]
+    if len(quedan) == len(propios_de(t)):
+        raise Rechazo(f'{rel} no es un documento declarado de la {a.n} ({", ".join(propios_de(t)) or "ninguno"}).')
+    if quedan:
+        t['documentos_propios'] = quedan
+    else:
+        del t['documentos_propios']
+    cola.anotar(t, 'documento-propio', f'quitado: {rel}')
+    cola.guardar()
+    return f'{rel} ya no es un documento de la {a.n}. Lo que esté en develop no cambia.'
+
+
+def exigir_base(repo: Path, carpeta: Path, rutas: list) -> None:
+    """La vuelta parte de la versión que hay en develop: si no, la pisaría con una más antigua."""
+    if misma_ruta(carpeta, repo):
+        return
+    if propios(carpeta, 'HEAD'):
+        raise Rechazo(f'{carpeta.as_posix()} tiene commits que no están en develop: la vuelta va sin commit, que lo hace '
+                      f'esta orden. Deshazlos sin perder los cambios con «git -C "{carpeta.as_posix()}" reset --soft '
+                      f'{git(carpeta, "merge-base", "HEAD", "develop").stdout.strip()[:9]}» y repite')
+    viejas = []
+    for x in rutas:
+        en = blob(repo, 'develop', x)
+        if blob(carpeta, 'HEAD', x) != en and blob_escrito(carpeta, x) != en:
+            viejas.append(x)
+    if viejas:
+        raise Rechazo(f'develop ha cambiado {enumerar(viejas)} desde que partió {carpeta.as_posix()}: llevarlo pisaría ese '
+                      f'cambio. Júntalos con «git -C "{carpeta.as_posix()}" checkout --merge --detach develop» y repite')
+
+
+def preparar_html(carpeta: Path, rel: str) -> tuple[str | None, str]:
+    """Regenera el HTML del documento, en su carpeta. Devuelve su ruta, o None si no lleva, y lo que decir de ello."""
+    rel_html = posixpath.splitext(rel)[0] + '.html'
+    if REGISTROS.match(rel):
+        return None, ' Sin HTML ni respaldo: es un registro.'
+    if ignorado(carpeta, rel_html):
+        return None, ' Sin HTML: está en el .gitignore.'
+    desfasados = de_documentos('html_desfasados')
+    md, html = carpeta / rel, carpeta / rel_html
+    pie = desfasados.PIE.search(html.read_text(encoding='utf-8', errors='replace')) if html.is_file() else None
+    if not pie and html.is_file():
+        return rel_html, ' Su HTML no es del generador: va tal como está.'
+    if not pie and not desfasados._es_documento(md):
+        return None, ' Sin HTML: es material de trabajo, sin cabecera de documento (514).'
+    perfil, porque = desfasados.perfil_de(md)
+    if perfil is None:
+        if pie and pie.group(2) == desfasados.huella_md(md):
+            return rel_html, ' Su HTML, ya al día, va tal como está.'
+        raise Rechazo(f'No se puede regenerar el HTML de {rel}: {porque}. Genéralo con el generador de su tipo y repite')
+    error = desfasados.generar(md, perfil)
+    if error:
+        raise Rechazo(f'No se pudo regenerar el HTML de {rel}: {error}')
+    return rel_html, ''
+
+
+def sin_procedencia(html: bytes) -> bytes:
+    """El HTML sin su pie de procedencia, que cambia en cada generación."""
+    return re.sub(rb'<p class="procedencia">.*?</p>', b'', html)
+
+
+def poner_al_dia(carpeta: Path, rutas: list, hash_: str) -> str:
+    """El worktree desprendido, en el develop que ya lleva su vuelta: la siguiente parte de ella."""
+    r = git(carpeta, '--literal-pathspecs', 'add', '--', *rutas)
+    if r.returncode == 0:
+        r = git(carpeta, 'checkout', '-q', '--detach', hash_)
+    if r.returncode == 0:
+        return ''
+    git(carpeta, '--literal-pathspecs', 'reset', '-q', '--', *rutas)
+    return f' Aviso: {carpeta.as_posix()} no se ha podido poner al día ({motivo(r)}).'
+
+
+def respaldo_de(cola: Cola, carpeta: Path, rel: str, viejos: list, pedido: str | None, id_: int) -> list:
+    """Dónde se respalda cada archivo de `viejos`: _respaldo/<nombre>_antes-<motivo>, con -2, -3… si ya existe (217, 393)."""
+    base = posixpath.join(posixpath.dirname(rel), '_respaldo')
+
+    def existe(nombre: str) -> bool:
+        return bool(blob(cola.repo, 'develop', f'{base}/{nombre}')) or any(
+            (c / base / nombre).exists() for c in (cola.repo, carpeta))
+    try:
+        nombres = de_documentos('respaldar').nombres_de_respaldo(
+            posixpath.basename(posixpath.splitext(rel)[0]), pedido or f'tarea-{id_}',
+            [posixpath.splitext(x)[1] for x in viejos], existe)
+    except SystemExit as e:  # un motivo sin letras
+        raise Rechazo(str(e))
+    return [f'{base}/{x}' for x in nombres]
+
+
+def o_documento(cola: Cola, a) -> str:
+    """Una vuelta de un documento de la tarea, a develop (393). Generar el HTML puede tardar: la cola se bloquea
+    después. Hasta guardar la cola, todo se deshace si algo falla."""
+    if a.quitar:
+        return quitar_propio(cola, a)
+    t, repo = cola.tarea(a.n, 'en-curso'), cola.repo
+    carpeta, rel, rama = localizar(cola, t, a.ruta)
+    principal = misma_ruta(carpeta, repo)
+    if rama and rama in [t.get('rama'), *(aux for _, aux in subagentes_de(t)), f'sub-{a.n}'] and es_documental(t):
+        cola.bloquear()
+        cola.cargar()
+        t = cola.tarea(a.n, 'en-curso')
+        nuevo = declarar(cola, t, rel)
+        if nuevo:
+            cola.guardar()
+        return (f'{rel}, {"declarado" if nuevo else "ya declarado"} como documento de la {a.n}. Tiene rama ({t.get("rama")}): '
+                f'no va a develop hasta cerrarla, y su respaldo y su HTML van en ella.')
+    if rama != 'develop' and (rama or principal):
+        crear = (f'«en-curso {a.n} --sin-rama»' if not t.get('rama') and (es_documental(t) or es_deliberativa(t))
+                 else '«git worktree add --detach RUTA develop»')
+        raise Rechazo(f'{carpeta.as_posix()} tiene activa {rama or "una versión sin rama"}: una vuelta a develop sale de la '
+                      f'carpeta del proyecto con develop activa o de un worktree desprendido. Créalo con {crear}, lleva '
+                      f'allí el documento y repite con su ruta.')
+    ajeno = worktree_ajeno(repo, 'develop')
+    if ajeno:
+        raise Rechazo(f'develop está en el worktree {ajeno}: los documentos se llevan allí.')
+    conf = configuracion(repo)
+    coautor = coautor_de(a) or conf['coautor']
+    try:
+        texto = (carpeta / rel).read_text(encoding='utf-8-sig')
+    except (OSError, UnicodeDecodeError) as e:
+        raise Rechazo(f'No se puede leer {rel}: {e}')
+    dibujos = [x for x in dibujos_de(texto, rel) if (carpeta / x).is_file() and not ignorado(carpeta, x)]
+    exigir_base(repo, carpeta, [rel, *dibujos])
+    html = (carpeta / rel).with_suffix('.html')
+    previo = html.read_bytes() if html.is_file() else None
+
+    def html_como_estaba() -> None:
+        if previo is not None:
+            html.write_bytes(previo)
+        else:
+            html.unlink(missing_ok=True)
+    deshacer = None
+    try:
+        rel_html, nota = preparar_html(carpeta, rel)
+        cola.bloquear()
+        cola.cargar()
+        t = cola.tarea(a.n, 'en-curso')
+        donde = 'develop' if rama_activa(repo) == 'develop' else 'otra'
+        if principal and donde != 'develop':
+            raise Rechazo('La rama activa ha cambiado mientras se regeneraba el HTML: repite con develop activa')
+        exigir_base(repo, carpeta, [rel, *dibujos])  # develop ha podido moverse mientras tanto
+        en_develop = {x: blob(repo, 'develop', x) for x in [rel, *dibujos, *([rel_html] if rel_html else [])]}
+        cambios = {}
+        for x, antes in en_develop.items():
+            escrito = blob_escrito(carpeta, x)
+            if escrito and escrito != antes:
+                cambios[x] = contenido_de(repo, escrito)
+        if list(cambios) == [rel_html] and en_develop[rel_html] and \
+                sin_procedencia(cambios[rel_html]) == sin_procedencia(contenido_de(repo, en_develop[rel_html])):
+            cambios = {}
+        if not cambios:
+            html_como_estaba()
+            if declarar(cola, t, rel):
+                cola.guardar()
+            return f'Nada que llevar: {rel}, en {carpeta.as_posix()}, ya está así en develop.'
+        respaldo, propias = [], list(cambios)
+        viejos = [x for x in (rel, rel_html) if x and en_develop[x]]
+        if viejos and not REGISTROS.match(rel):
+            respaldo = respaldo_de(cola, carpeta, rel, viejos, a.motivo, a.n)
+            cambios.update({x: contenido_de(repo, en_develop[v]) for x, v in zip(respaldo, viejos)})
+        if donde == 'develop' and not principal:
+            r = git(repo, '--literal-pathspecs', *SIN_COMILLAS, 'status', '--porcelain', '--untracked-files=all',
+                    '--', *cambios)
+            if r.returncode:
+                raise Rechazo(f'git no responde ({motivo(r)})')
+            if r.stdout.strip():
+                raise Rechazo(f'La carpeta del proyecto tiene otros cambios sin commit en '
+                              f'{enumerar([x[3:] for x in r.stdout.splitlines()])}: haz commit o quítalos, y repite')
+        h1 = re.search(r'^#\s+(.+)$', texto, re.M)
+        nombre = h1.group(1).strip() if h1 else posixpath.basename(posixpath.splitext(rel)[0])
+        titulo = ' '.join((a.titulo or f'{"Poner al día" if en_develop[rel] else "Añadir"} «{nombre}»').split())
+        titulo = re.sub(rf'\s*\({a.n}\)$', '', titulo)
+        deshacer, hash_ = commit_en_develop(repo, donde, cambios,
+                                            mensaje_de_tarea(titulo, '', a.n, conf['commits'], t.get('tipo'), coautor))
+        declarar(cola, t, rel)
+        cola.anotar(t, 'vuelta', f'develop {hash_} · {rel}')
+        cola.guardar()
+    except BaseException as e:
+        if deshacer:
+            deshacer()
+        html_como_estaba()
+        if isinstance(e, (Rechazo, OSError, UnicodeError)):
+            raise Rechazo(f'{str(e).rstrip(".")}. Deshecho: develop, la cola y el HTML quedan como estaban.')
+        raise
+    cola.desbloquear()
+    aviso = '' if principal else poner_al_dia(carpeta, propias, hash_)
+    pagina = (rel_html if donde == 'develop' else (carpeta / rel_html).as_posix()) if rel_html else None
+    foco = cola.datos.get('foco') == a.n
+    cola.extra.update(hash=hash_, documento=rel, archivos=list(cambios), abrir=pagina if foco else None)
+    if not pagina:
+        abrir = ''
+    elif foco:
+        abrir = f' Es el foco: ábrelo con mcp__sf__abrir_pagina, ruta «{pagina}»; si ya está abierto, se pone al día solo.'
+    else:
+        abrir = f' No es el foco, no se abre: dilo como off-topic, con su ruta, «{pagina}».'
+    return (f'Vuelta de la {a.n} en develop ({hash_}), solo con {enumerar(list(cambios))}.' + nota + aviso
+            + (push_develop(repo) if a.push else ' Sin push.') + abrir)
+
+
+def exigir_solo_documento(repo: Path, t: dict) -> None:
+    """Una documental con rama solo lleva a develop sus documentos declarados y lo suyo: HTML, dibujos y respaldo (393)."""
+    rama = t.get('rama')
+    if not es_documental(t) or not rama or not existe_rama(repo, rama):
+        return
+    r = git(repo, 'diff', '--name-only', '--no-renames', '-z', f'develop...{rama}', '--')
+    if r.returncode:
+        raise Rechazo(f'git no responde ({motivo(r)}).')
+    suyos, respaldos = set(), []
+    for rel in propios_de(t):
+        tronco = posixpath.splitext(rel)[0]
+        suyos |= {rel, f'{tronco}.html'}
+        respaldos.append(posixpath.join(posixpath.dirname(rel), '_respaldo', posixpath.basename(tronco) + '_antes-'))
+        for ref in ('develop', rama):  # en develop, el dibujo que ya no cita
+            b = blob(repo, ref, rel)
+            if b:
+                suyos |= set(dibujos_de(contenido_de(repo, b).decode('utf-8', 'replace'), rel))
+    otros = [x for x in r.stdout.split('\0') if x and x not in suyos
+             and not (x.startswith(tuple(respaldos)) and x.endswith(('.md', '.html')))]
+    if otros:
+        resto = f' y {len(otros) - 8} más' if len(otros) > 8 else ''
+        raise Rechazo(f'La {t["id"]} es documental y su rama cambia archivos que no son de sus documentos declarados '
+                      f'({", ".join(propios_de(t)) or "ninguno"}): {", ".join(otros[:8])}{resto}. El que sea un documento suyo se '
+                      f'declara con «documento {t["id"]} RUTA»; lo demás sale de la rama y va a otra tarea (393).')
+
+
 def o_foco(cola: Cola, a) -> str:
     """El foco, guardado en la cola (tarea 436): lo fijan las palabras del propietario («foco N») y Activar rama del
     panel; se quita al salir la tarea de la cola o al descartarla (Cola.repasar), o con --quitar. Sin número, lo dice."""
@@ -1976,6 +2374,7 @@ def o_cerrar(cola: Cola, a) -> str:
     exigir_cierre(t)
     sin_integrar = sin_integrar_de(cola.repo, t)
     exigir_traido(t, sin_integrar)
+    exigir_solo_documento(cola.repo, t)
     avisos: list = []
     if t.get('rama'):
         t, hash_, avisos = cierre_git(cola, t, 'cerrada', coautor_de(a))
@@ -2002,6 +2401,7 @@ def o_a_observacion(cola: Cola, a) -> str:
     exigir_cierre(t)
     sin_integrar = sin_integrar_de(cola.repo, t)
     exigir_traido(t, sin_integrar)
+    exigir_solo_documento(cola.repo, t)
     rama = t.get('rama')
     if rama and existe_rama(cola.repo, rama) and sin_cambios(cola.repo, rama):
         raise Rechazo(f'La rama {rama} no tiene cambios respecto a develop: no hay nada que observar. Ciérrala con '
@@ -2400,18 +2800,23 @@ def commit_en_develop(repo: Path, donde: str, cambios: dict, titulo: str):
         originales = {x: (repo / x).read_bytes() if (repo / x).is_file() else None for x in rutas}
 
         def restaurar() -> None:
-            git(repo, 'reset', '-q', '--', *rutas)
+            git(repo, '--literal-pathspecs', 'reset', '-q', '--', *rutas)
             for x, o in originales.items():
                 if o is None:
                     (repo / x).unlink(missing_ok=True)
                 else:
                     (repo / x).write_bytes(o)
-        for x, contenido in cambios.items():
-            (repo / x).parent.mkdir(parents=True, exist_ok=True)
-            (repo / x).write_bytes(contenido)
-        r = git_bytes(repo, 'add', '--', *rutas)
+        try:
+            for x, contenido in cambios.items():
+                (repo / x).parent.mkdir(parents=True, exist_ok=True)
+                (repo / x).write_bytes(contenido)
+        except OSError as e:
+            restaurar()
+            raise Rechazo(f'{fallo}: {e}')
+        # Las rutas, al pie de la letra: en «inf[1].md» los corchetes no son un patrón, que traería otros archivos.
+        r = git_bytes(repo, '--literal-pathspecs', 'add', '--', *rutas)
         if r.returncode == 0:
-            r = git_bytes(repo, 'commit', '-q', '--only', '-F', '-', '--', *rutas, entrada=mensaje)
+            r = git_bytes(repo, '--literal-pathspecs', 'commit', '-q', '--only', '-F', '-', '--', *rutas, entrada=mensaje)
         if r.returncode != 0:
             restaurar()
             raise Rechazo(f'{fallo}: {motivo_bytes(r)}')
@@ -2810,6 +3215,9 @@ def o_fusionar(cola: Cola, a) -> str:
     documentos = list(dict.fromkeys(x for t in todas for x in documentos_de(t)))
     if documentos:
         queda['documentos'] = documentos
+    suyos = list(dict.fromkeys(x for t in todas for x in propios_de(t)))
+    if suyos:
+        queda['documentos_propios'] = suyos
     otras = [t['id'] for t in salen]
     # Las que absorbieron antes las que salen, también en el detalle: sus subagentes siguen con su número y el mod
     # los reconoce como de la que queda por los números del «absorbe» (tarea 426).
@@ -3105,14 +3513,23 @@ def o_encargo(cola: Cola, a) -> str:
     nombre = conf['proyecto'] or cola.repo.name
     marca = f'«({a.n})» al final del título' if conf['commits'] == 'libre' else f'el trailer «{TRAILER_TAREA}: {a.n}» al pie'
     rama = f' (nunca la rama de la tarea, {t["rama"]}, ni otras)' if t.get('rama') else ' (nunca la rama de la tarea ni otras)'
-    if deliberativa:  # sin rama, worktree ni rama auxiliar (256, 278)
+    desprendida = bool(wt) and not aux and not t.get('rama')
+    sin_rama = deliberativa or desprendida
+    entrega = ('La vuelta se entrega sin commit, con el .md escrito: la lleva a develop el principal con «cola.py documento '
+               f'{a.n} RUTA», que respalda la versión de develop, regenera el HTML y hace el commit (393). No copies nada '
+               'a _respaldo/.')
+    if desprendida:
+        donde = (f'Worktree: {wt}, desprendido desde develop, sin rama: no crees ninguna. Solo escribes tu documento y sus '
+                 f'dibujos. {entrega} Después, el worktree queda al día para la vuelta siguiente. Lo demás que haga falta '
+                 f'cambiar (código, skills, otros documentos), propónlo en el informe como tarea aparte.')
+    elif deliberativa:  # sin rama, worktree ni rama auxiliar (256, 278)
         donde = (f'Sin rama, worktree ni rama auxiliar: es de {t["tipo"]}, deliberativa («Una deliberativa solo escribe su '
                  f'documento, sin rama…», 278). Lees en la carpeta del proyecto, {cola.repo.as_posix()}, sin cambiar de '
                  f'rama, y solo escribes su documento (el informe y, si la hay, la visión), que va directo a develop en '
-                 f'cada vuelta, con el respaldo de la versión anterior en _respaldo/. Lo demás que haga falta cambiar '
+                 f'cada vuelta. {entrega} Lo demás que haga falta cambiar '
                  f'(código, skills, otros documentos) no lo cambias: propónlo en el informe como tarea aparte, con rama. '
-                 f'Si develop no es la rama activa de esa carpeta, no la cambies: deja el documento sin commit y dilo en '
-                 f'el informe.')
+                 f'Si develop no es la rama activa de esa carpeta, no la cambies ni escribas en ella: para y dilo, que el '
+                 f'principal te da un worktree con «en-curso {a.n} --sin-rama».')
     else:
         donde = f'Worktree: {wt}' + (f', rama auxiliar {aux}{rama}.' if aux else f'{rama}.')
     lineas = [
@@ -3127,7 +3544,8 @@ def o_encargo(cola: Cola, a) -> str:
         ' salvo que el encargo lo pida: propón el texto en el informe.',
         '- Textos compactos: títulos de paso y commit empiezan por lo que cambia, sin prefijos ni relleno. Sin referencias'
         ' por número que no se vean en pantalla: por su título, con el número entre paréntesis si ayuda.',
-        f'- Commits {"solo de su documento, en develop" if deliberativa else "en la rama auxiliar"}, con {marca} y '
+        '- Sin commits. En el informe, qué cambia la vuelta, en una línea: es el título de su commit.' if sin_rama else
+        f'- Commits en la rama auxiliar, con {marca} y '
         + (f'terminados en «{coautor}».' if coautor
            else 'sin línea de coautoría (Co-Authored-By): el proyecto no la tiene configurada.'),
         *([] if deliberativa else [
@@ -3148,7 +3566,7 @@ def o_encargo(cola: Cola, a) -> str:
         ' el informe, con lo que bloqueó y por qué.',
         f'- {convenciones(conf)}',
     ]
-    if deliberativa or menciona_documentos(t):
+    if sin_rama or menciona_documentos(t):
         lineas.append(REGLA_DOCUMENTOS)
     py = orden_python()
     if py != 'python':
@@ -3162,13 +3580,14 @@ def o_encargo(cola: Cola, a) -> str:
         'fallos»), lista para pasar a pasos hechos; lo no comprobado, como tal.',
         '- Lo que debe decidir el propietario.',
         '- Documentos compartidos a actualizar, con el texto propuesto.',
-        *([] if deliberativa else ['- Qué mirar en la prueba.']),
+        *([f'- La orden de la vuelta, rellenada: `cola.py documento {a.n} "<ruta del .md>" --titulo "<qué cambia>"`.']
+          if sin_rama else ['- Qué mirar en la prueba.']),
         f'- Al final, la orden de recogida rellenada, para que la lance el principal (tú no): `cola.py recoger {a.n} '
         f'"<informe en una línea>" --pasos <todos|1,3> --comprobado "<lo comprobado>"'
-        + ('`.' if deliberativa else ' --prueba "<qué mirar>"`; sin --prueba si queda trabajo.'),
+        + ('`.' if sin_rama else ' --prueba "<qué mirar>"`; sin --prueba si queda trabajo.'),
     ]
     texto = '\n'.join(lineas)
-    return Consulta(texto, {'encargo': texto, 'worktree': wt, 'rama_auxiliar': aux, 'sin_rama': deliberativa})
+    return Consulta(texto, {'encargo': texto, 'worktree': wt, 'rama_auxiliar': aux, 'sin_rama': sin_rama})
 
 
 # ---------- Línea de órdenes ----------
@@ -3176,6 +3595,8 @@ def o_encargo(cola: Cola, a) -> str:
 SOLO_LECTURA = {'lista', 'ver', 'copias', 'choques', 'encargo'}
 # No leen ni escriben la cola: ni la bloquean ni la cargan.
 SIN_COLA = {'decision', 'subir'}
+# Se bloquea sola, tras lo que tarda (regenerar el HTML), y entonces vuelve a leer la cola.
+BLOQUEA_DESPUES = {'documento'}
 
 
 def analizador() -> argparse.ArgumentParser:
@@ -3207,7 +3628,9 @@ def analizador() -> argparse.ArgumentParser:
     s = orden('en-curso', o_en_curso, 'de en cola a en curso; con --rama, también rama, worktree y subagente anotado', 'n')
     s.add_argument('--rama', metavar='NOMBRE', help='la pone en marcha entera: crea feature/N-nombre sin activarla, su '
                    'worktree con sub-N y anota el subagente; vale con la N ya en curso; en una deliberativa, solo el estado')
-    s.add_argument('--worktree', metavar='RUTA', help='con --rama, otra carpeta (por omisión, ../<proyecto>-wt-N)')
+    s.add_argument('--sin-rama', action='store_true', help='una documental que solo hace un documento nuevo, o una '
+                   'deliberativa: worktree desprendido desde develop, sin rama (decisión 393)')
+    s.add_argument('--worktree', metavar='RUTA', help='con --rama o --sin-rama, otra carpeta (por omisión, ../<proyecto>-wt-N)')
     s = orden('recoger', o_recoger, 'recoge el trabajo del subagente: commits (--ff-only), informe, pasos, comprobado y listo',
               'n', 'texto')
     s.add_argument('--pasos', help='los que quedan hechos: «todos» o 1,3 (nunca los de cierre ni «Esperar al propietario»)')
@@ -3293,6 +3716,13 @@ def analizador() -> argparse.ArgumentParser:
               'la «Actualizar <documento>» (decisión 394); sin nombres, los dice', 'n')
     s.add_argument('documento', nargs='*', help='cada nombre, entre comillas, como en «Actualizar <documento>»')
     s.add_argument('--quitar', action='store_true', help='la deja sin documentos anotados')
+    s = orden('documento', o_documento, 'lleva a develop una vuelta de un documento de la tarea: respaldo, HTML y commit '
+              'solo con él (decisión 393); los compartidos que toca, con «documentos»', 'n', 'ruta')
+    s.add_argument('--titulo', help='el del commit: qué cambia (por omisión, «Poner al día» y el título del documento)')
+    s.add_argument('--motivo', help='una o dos palabras para el nombre del respaldo, _antes-<motivo> (por omisión, tarea-N)')
+    s.add_argument('--coautor', help='la línea Co-Authored-By del commit')
+    s.add_argument('--push', action='store_true', help='sube develop a su remoto tras el commit, con la revisión de lo que sale')
+    s.add_argument('--quitar', action='store_true', help='RUTA deja de ser un documento declarado de la tarea')
     orden('copias', o_copias, 'lista las copias de la cola')
     orden('recuperar', o_recuperar, 'pone una copia como cola', 'copia')
     s = orden('choques', o_choques, 'archivos que comparte con las en curso o en observación (sale con 3 si hay)', 'n')
@@ -3344,7 +3774,7 @@ def main(argv: list | None = None) -> int:
     cola = Cola(raiz, getattr(a, 'quien', 'principal'), getattr(a, 'via', 'cli'))
     try:
         try:
-            if a.orden not in SOLO_LECTURA | SIN_COLA:
+            if a.orden not in SOLO_LECTURA | SIN_COLA | BLOQUEA_DESPUES:
                 cola.bloquear()
             if a.orden not in SIN_COLA:
                 cola.cargar()

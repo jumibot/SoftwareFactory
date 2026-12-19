@@ -11,4 +11,4 @@ Una orden de cola.py lleva cada vuelta de un documento a develop: la tarea decla
 
 Porqué: las piezas existen pero van a mano, y se nota: 11 de los 25 HTML no corresponden a su .md y seis informes no tienen HTML. El propietario da el OK a las recomendaciones del informe «Tareas de documentos de punta a punta» (tarea 303).
 
-Aplicada en: sin aplicar: no hay la orden única que lleve cada vuelta de un documento a develop. Pendiente en la tarea 469.
+Aplicada en: `plugins/sf/tools/cola.py` (`documento`, `en-curso --sin-rama`, el encargo y lo que exige el cierre de una documental con rama) y sus pruebas (tarea 469); `respaldar.py` (numeración), `html_desfasados.py` y `tema_identidad.py` (el pie) de `sf:crear_documentos`; `sf:flujo_tareas` (`estados.md`, 11 quater), `sf:orquestacion`, `sf:crear_documentos` y `sf:informe_deliberativa`; `.ignore` y `.gitignore`, también en la incorporación (tarea 472). Abrir: la orden dice qué abrir y lo abre el principal con `mcp__sf__abrir_pagina`, porque solo el mod habla con sf_proxy. Pendiente: la metodología y «Cómo funciona la Software Factory».

@@ -374,7 +374,7 @@ Todo vive en la biblioteca de la SF `tools/kit_documentos/` (`herramientas.js`, 
 - enlaces internos y `#ancla` en la dirección que abren la sección de destino; impresión con todo abierto y sin herramientas;
 - una sola convención de flechas: ▸ plegado, ▾ abierto; foco visible en todo lo que se pulsa;
 - enlaces externos que se abren aparte y lo dicen con ↗;
-- pie con la procedencia: fecha de generación, fuente, huella del `.md`, commit y aviso de cambios sin commit;
+- pie con la procedencia: fecha de generación, fuente, huella del `.md` y, si el `.md` está tal cual en un commit, ese commit; con cambios sin commit no nombra ninguno, porque el HTML va en el mismo commit que su `.md`;
 - en la copia guardada, cada herramienta limpia su estado (`window.alCopiarDocumento`), y las que cambian el documento lo avisan (`window.marcarCambiosDocumento()`);
 - cada bloque de código del kit lleva `data-kit` con su ruta: `python tools/kit_documentos/actualizar_copia.py <copia>.html [--comprobar] [--herramientas "…"]` pone al día las herramientas de una copia ya repartida sin tocar su contenido, y guarda el original en `copias/`;
 - `python tools/kit_documentos/extraer_notas.py <copia>.html` lista las notas por sección, los párrafos modificados (antes y ahora) y los añadidos, para llevarlos al `.md`.
@@ -403,13 +403,15 @@ El generador de cada tipo llama a `scripts/documento_a_html.py` con su perfil. E
 
 ## Respaldar
 
+En una tarea de la cola no se respalda a mano: `cola.py documento N RUTA`, que lanza el principal, respalda la versión de `develop`, regenera el HTML y la lleva a `develop` (393). Lo que sigue, para una rama o sin cola.
+
 Antes de sustituir un documento por una versión nueva, la que se va a sustituir se copia a `_respaldo/`, en la misma carpeta («Antes de sustituir un documento, se respalda en _respaldo/», 217):
 
 ```bash
 python -I -X utf8 <skills>/crear_documentos/scripts/respaldar.py <documento>.md <motivo>
 ```
 
-Copia el `.md` y su `.html` como `<nombre>_antes-<motivo>.<ext>`; el motivo son una o dos palabras de lo que cambia la versión nueva. Volver atrás es copiar de vuelta la versión respaldada, sin tocar git. Si ya hay un respaldo con ese nombre, se detiene: se elige otro motivo (qué hacer con dos vueltas del mismo motivo, y qué documentos se respaldan, está por decidir; la regla de cada vuelta es «Los documentos nuevos van a develop en cada vuelta y se ofrecen en el navegador», 216).
+Copia el `.md` y su `.html` como `<nombre>_antes-<motivo>.<ext>`; el motivo son una o dos palabras de lo que cambia la versión nueva. Volver atrás es copiar de vuelta la versión respaldada, sin tocar git. Si ya hay un respaldo con ese nombre, lleva detrás `-2`, `-3`… Se respaldan los documentos que se reescriben enteros, no los registros (propuestas, decisiones y su índice), que ya guarda git (393).
 
 ## Documentos interactivos
 

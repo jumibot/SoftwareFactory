@@ -211,8 +211,9 @@ class Respaldo(unittest.TestCase):
             self.assertEqual((Path(d) / '_respaldo' / 'Informe_antes-sin-mapa.md').read_text(encoding='utf-8'), 'uno')
             self.assertTrue((Path(d) / '_respaldo' / 'Informe_antes-sin-mapa.html').is_file())
             r = subprocess.run(orden, capture_output=True, text=True, encoding='utf-8')
-            self.assertNotEqual(r.returncode, 0)
-            self.assertIn('Ya hay un respaldo', r.stderr)
+            self.assertEqual(r.returncode, 0, r.stderr)  # con el nombre cogido, -2 (decisión 393)
+            self.assertTrue((Path(d) / '_respaldo' / 'Informe_antes-sin-mapa-2.md').is_file())
+            self.assertTrue((Path(d) / '_respaldo' / 'Informe_antes-sin-mapa-2.html').is_file())
 
     def test_no_duplica_antes(self):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:

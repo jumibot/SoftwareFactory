@@ -593,7 +593,9 @@ def huella_md(md: Path) -> str:
 
 
 def procedencia(md: Path) -> str:
-    """Pie con la procedencia: fecha de generación, huella del .md, commit corto y aviso de cambios sin commit."""
+    """Pie con la procedencia: fecha de generación, huella del .md y, si el .md está tal cual en un commit, ese commit.
+    Con cambios sin commit no nombra ninguno: el HTML va en el mismo commit que su .md, que aún no existe, y el anterior
+    no es el suyo. La versión la dice la huella (tarea 469)."""
     import datetime, hashlib, subprocess
     partes = ["Generado el " + datetime.datetime.now().strftime("%d/%m/%Y %H:%M"),
               f"fuente {md.name} · huella {huella_md(md)}"]
@@ -607,10 +609,9 @@ def procedencia(md: Path) -> str:
         run = lambda *a: subprocess.run(["git", *a], cwd=md.parent, capture_output=True, text=True, timeout=10)
         c = run("log", "-1", "--format=%h", "--", md.name)
         if c.returncode == 0 and c.stdout.strip():
-            sucio = run("status", "--porcelain", "--", md.name).stdout.strip()
-            partes.append("commit " + c.stdout.strip() + (" (con cambios sin commit)" if sucio else ""))
-        elif c.returncode == 0:
-            partes.append("sin commit")
+            estado = run("status", "--porcelain", "--", md.name)
+            if estado.returncode == 0 and not estado.stdout.strip():
+                partes.append("commit " + c.stdout.strip())
     except Exception:
         pass
     return " · ".join(partes)

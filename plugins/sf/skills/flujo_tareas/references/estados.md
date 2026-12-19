@@ -39,6 +39,7 @@ Una cola, una copia o un historial con los nombres de antes de la decisión 215 
 - `reabierta: true`: vuelve a la cola por un bug después de haber salido (061, 064).
 - `espera`: el número de la tarea a la que espera (11 bis); se va solo cuando esa deja de estar en cola o en curso (tarea 436).
 - `documentos`: los documentos compartidos que toca (11 ter).
+- `documentos_propios`: los documentos que hace la propia tarea (11 quater).
 - `historial`: cada cambio, con fecha y quién (sección 3).
 
 Y, en la raíz de la cola, `foco`: la tarea en foco (33 bis).
@@ -96,7 +97,7 @@ Las órdenes van como `python -I -X utf8 "$HOME/.claude/sf/cola.py" <orden>` (el
 - **Autorización:** la pregunta del propietario basta, salvo choque: antes, el principal ejecuta `cola.py choques 87` (con `--archivos` y los previstos si aún no tiene rama); si comparte archivos con otra en curso o en observación, dice con cuál y cuáles, recomienda esperar o fusionarlas y sigue solo con el OK del propietario. No al lanzar subagentes de tareas ya en curso.
 - **Repositorio:** nada; con `--rama`, lo de 05 y 10; con Activar rama, `git switch` (ver 15).
 - **Panel:** sube arriba, con el número en dorado.
-- **CLI:** `cola.py choques 87 [--archivos a b …]` (consulta: 0 sin choques, 3 con choques), luego `cola.py en-curso 87 --rama nombre [--worktree RUTA]`: estado, rama sin activar (05), worktree `../<proyecto>-wt-87` con `sub-87` y subagente anotado (10). Vale con la tarea ya en curso y hace solo lo que falte; si falla a mitad, dice qué está hecho y se repite. En una deliberativa, solo el estado. Sin `--rama`, solo el estado: así la usa el panel.
+- **CLI:** `cola.py choques 87 [--archivos a b …]` (consulta: 0 sin choques, 3 con choques), luego `cola.py en-curso 87 --rama nombre [--worktree RUTA]`: estado, rama sin activar (05), worktree `../<proyecto>-wt-87` con `sub-87` y subagente anotado (10). Vale con la tarea ya en curso y hace solo lo que falte; si falla a mitad, dice qué está hecho y se repite. En una deliberativa, solo el estado. Con `--sin-rama` en vez de `--rama`, para una deliberativa o una documental que solo hace un documento nuevo: estado, worktree desprendido desde `develop`, sin rama ninguna, y subagente anotado (393). Sin `--rama`, solo el estado: así la usa el panel.
 - **Sale de:** 048, 103, 130.
 
 #### 04 · Dejar para luego
@@ -214,6 +215,20 @@ Las órdenes van como `python -I -X utf8 "$HOME/.claude/sf/cola.py" <orden>` (el
 - **CLI:** `cola.py documentos 92 "Cómo funciona el panel" "la metodología"`, que dice a qué «Actualizar…» irá; `cola.py documentos 92` los dice; `cola.py documentos 92 --quitar` los quita. Sin el campo, todo sigue como antes. Al fusionar, la que queda reúne los de todas.
 - **Sale de:** 394.
 
+#### 11 quater · Llevar a `develop` una vuelta de su documento
+
+- **De → a:** `en-curso` → `en-curso`, con `documentos_propios: ["sf/informes/Tema.md"]`.
+- **Cuándo:** cada vez que el documento que hace la tarea tiene una versión nueva. No es 11 ter: allí se anotan, por su nombre, los compartidos que otra tarea pondrá al día.
+- **Quién:** principal; el subagente deja el `.md` escrito, sin commit ni respaldo.
+- **Autorización:** ninguna; el push, solo con `--push`.
+- **De dónde sale:** del worktree desprendido de la tarea (`en-curso N --sin-rama`), con cualquier rama activa en la carpeta del proyecto, o de esa carpeta con `develop` activa. Una ruta relativa se mira primero en el worktree de la tarea. Con otra rama activa en la carpeta, si el documento está en ella, se niega.
+- **Repositorio:** regenera el HTML con el perfil de su tipo y hace un commit en `develop`, sin cambiar de rama, solo con el `.md`, su HTML, los dibujos que cita y el respaldo. El respaldo es la versión de `develop`, en `_respaldo/<nombre>_antes-<motivo>` (`tarea-N` si no se dice), con `-2`, `-3`… si ya existe; los registros (propuestas y decisiones) no se respaldan. Un `.md` sin cabecera de documento va sin HTML (514). Después, el worktree queda en el `develop` nuevo.
+- **Se niega**, sin cambiar nada, si la carpeta del proyecto tiene otros cambios sin commit en esos archivos, si `develop` cambió el documento desde que partió el worktree, si el worktree tiene commits propios o si el HTML no se puede regenerar; dice cómo seguir. Si algo falla a mitad, lo deshace y lo dice.
+- **Documental con rama:** no lleva nada a `develop`, solo declara el documento: entra al cerrarla. `cerrar` y `a-observacion` se niegan si la rama cambia archivos que no son los declarados, su HTML, sus dibujos o su respaldo.
+- **Panel:** nada. La respuesta dice, si la tarea es el foco, que se abra con `mcp__sf__abrir_pagina` y la ruta; si no, que se diga como off-topic (382). `cola.py` no puede abrirla: solo el mod habla con sf_proxy.
+- **CLI:** `cola.py documento 92 sf/informes/Tema.md [--titulo "qué cambia"] [--motivo "dos palabras"] [--push]`; `--quitar` deja de declararlo.
+- **Sale de:** 217, 278, 382, 393.
+
 #### 12 · Commit de guardado
 
 - **De → a:** sin cambio.
@@ -290,7 +305,7 @@ Las órdenes van como `python -I -X utf8 "$HOME/.claude/sf/cola.py" <orden>` (el
 - **Cuándo:** tarea en curso con rama existente (sin rama, 20) que tiene el paso «Cerrar la tarea» y ningún otro pendiente salvo «Activar rama para poder probar» y las ayudas de prueba, que quedan como estén (184). Pulsar Cerrar es el OK del propietario, «ciérrala»: «Activar rama para poder probar», si está, queda hecho.
 - **Quién:** panel; principal, con el OK del propietario en el chat.
 - **Autorización:** dos clics, o el OK.
-- **Repositorio:** antes de nada, se niega si una `sub-NN` tiene commits que no están en la rama de la tarea: el principal no los trajo y el squash los perdería; el mensaje dice cómo traerlos (`git merge --ff-only sub-NN` con la rama activa, `git fetch . sub-NN:<rama>` sin activar). Igual en `a-observacion` (200). Después, `git switch develop`, `git merge --squash <rama>`, commit con los pasos hechos en el cuerpo y el número según el `commits` de `.sf/proyecto.json` («<tarea> (N)» con `libre`; con `conventional` o `propio`, el título «<prefijo>: <tarea>», con el prefijo del tipo de tarea (implementar, `feat`; corregir, `fix`; documentar, especificar, investigar, deliberar y diseñar, `docs`; sin tipo, `chore`, aunque antes de cerrar el principal pregunta el tipo si falta o hay dudas y lo anota con `tipo N T`; decisión 233), y el trailer `SF-Tarea: N` al pie, decisión 207), `git push <remoto> develop` (el `remoto` de la configuración; `origin` si no dice otro), `git branch -D <rama>`. El hash del squash entra en el historial (`cerrada`, «develop <hash>»). Con el remoto público, antes del push revisa lo que sale (`revision_publica.py`, decisión 259): si encuentra algo, no sube. Si el push falla o no se hace, cierra igual, lo anota (`push-fallido`) y avisa; se sube después con `subir`. Después recoge el subagente: `git worktree remove` y `git branch -D sub-NN`, sin forzar; un worktree con cambios sin commit se queda, y una auxiliar con commits que no entraron en `develop` se queda, con su worktree, y se avisa: nunca se borra (`recogida` o `recogida-con-avisos`, 169, 200). El panel no para el subagente: el aviso del mensaje siguiente pide al principal detenerlo y dice lo que quedó (11).
+- **Repositorio:** una documental con rama se niega si esta cambia algo que no es de sus documentos declarados (11 quater). Antes de nada, se niega si una `sub-NN` tiene commits que no están en la rama de la tarea: el principal no los trajo y el squash los perdería; el mensaje dice cómo traerlos (`git merge --ff-only sub-NN` con la rama activa, `git fetch . sub-NN:<rama>` sin activar). Igual en `a-observacion` (200). Después, `git switch develop`, `git merge --squash <rama>`, commit con los pasos hechos en el cuerpo y el número según el `commits` de `.sf/proyecto.json` («<tarea> (N)» con `libre`; con `conventional` o `propio`, el título «<prefijo>: <tarea>», con el prefijo del tipo de tarea (implementar, `feat`; corregir, `fix`; documentar, especificar, investigar, deliberar y diseñar, `docs`; sin tipo, `chore`, aunque antes de cerrar el principal pregunta el tipo si falta o hay dudas y lo anota con `tipo N T`; decisión 233), y el trailer `SF-Tarea: N` al pie, decisión 207), `git push <remoto> develop` (el `remoto` de la configuración; `origin` si no dice otro), `git branch -D <rama>`. El hash del squash entra en el historial (`cerrada`, «develop <hash>»). Con el remoto público, antes del push revisa lo que sale (`revision_publica.py`, decisión 259): si encuentra algo, no sube. Si el push falla o no se hace, cierra igual, lo anota (`push-fallido`) y avisa; se sube después con `subir`. Después recoge el subagente: `git worktree remove` y `git branch -D sub-NN`, sin forzar; un worktree con cambios sin commit se queda, y una auxiliar con commits que no entraron en `develop` se queda, con su worktree, y se avisa: nunca se borra (`recogida` o `recogida-con-avisos`, 169, 200). El panel no para el subagente: el aviso del mensaje siguiente pide al principal detenerlo y dice lo que quedó (11).
   Con la rama sin cambios respecto a `develop` (sin commits propios, o con lo suyo ya en `develop`), no hay squash ni commit: se borra la rama (antes pasa a `develop` si era la activa), se recoge el subagente y la tarea sale como cerrada, sin commit (`cerrada`, «sin cambios: <rama> borrada»; tarea 345).
 - **Panel:** Cerradas, con el número en verde y el commit; recuerda el push pendiente.
 - **CLI:** `cola.py cerrar 92`; sin «Cerrar la tarea» o con un paso de trabajo sin hacer sale con 1 y dice cómo arreglarlo.
@@ -502,7 +517,7 @@ Las órdenes van como `python -I -X utf8 "$HOME/.claude/sf/cola.py" <orden>` (el
 - **CLI:** `cola.py foco 92`; `cola.py foco` lo dice; `cola.py foco --quitar` lo quita. `ver` («foco»: true) y `lista` («· foco») lo enseñan.
 - **Sale de:** 357, tarea 436.
 
-Son 37 cambios: 5 de alta y arranque, 9 durante el trabajo, 5 de prueba, 6 de cierre, 6 para deshacer, 3 de juntar y separar y 3 fuera de una tarea.
+Son 38 cambios: 5 de alta y arranque, 10 durante el trabajo, 5 de prueba, 6 de cierre, 6 para deshacer, 3 de juntar y separar y 3 fuera de una tarea.
 
 ## 3. Formato de `.sf/peticiones.json`
 
@@ -527,6 +542,7 @@ Fuera de git. Lo escriben el principal y el panel, con el CLI; nunca un subagent
 - `reabierta`: `true` si vuelve a la cola tras haber salido.
 - `espera`: el número de la tarea a la que espera (11 bis).
 - `documentos`: lista con los nombres de los documentos compartidos que toca, como en «Actualizar <documento>» (11 ter).
+- `documentos_propios`: lista con las rutas, en el repositorio, de los documentos que hace la tarea (11 quater).
 - `commit`: hash del squash o versión del cierre; lo pone `a-observacion` (o `reobservar`). Cerrar guarda el commit en el historial y saca la tarea.
 
 El panel ignora los pasos que no entiende y avisa de las tareas sin texto o con otro estado.
@@ -545,7 +561,7 @@ Lista de cambios, el más antiguo primero. La escribe el CLI en cada orden; nadi
 ]
 ```
 
-- `evento`: el nombre del cambio de la sección 2: `creada`, `en-curso`, `en-cola`, `rama`, `paso` (añadido, marcado o quitado), `renombrada`, `subagente`, `informe`, `listo`, `comprobado`, `probar` (Activar rama), `probar-fallido` (choques al integrar `develop`), `observando`, `seguir`, `cerrada` (también la de una en observación, con «en observación»), `cierre-fallido`, `push-fallido`, `recogida` (worktree y auxiliar quitados) o `recogida-con-avisos` (lo que quedó o se perdió), `a-observacion`, `reobservada`, `descartada`, `limpiada`, `revertida`, `reabierta`, `eliminada`, `a-propuesta` (con «P<nn> devuelta» o «P<nn> nueva»), `restaurada`, `absorbida`, `fusion` (en la que queda, con las absorbidas), `separada` (en la de origen), `nacida` (en la nueva, con la de origen) `espera` («a la N», «quitada: esperaba a la N» o «liberada: la N cerrada») y `documentos` (los anotados, o «quitados: …»).
+- `evento`: el nombre del cambio de la sección 2: `creada`, `en-curso`, `en-cola`, `rama`, `paso` (añadido, marcado o quitado), `renombrada`, `subagente`, `informe`, `listo`, `comprobado`, `probar` (Activar rama), `probar-fallido` (choques al integrar `develop`), `observando`, `seguir`, `cerrada` (también la de una en observación, con «en observación»), `cierre-fallido`, `push-fallido`, `recogida` (worktree y auxiliar quitados) o `recogida-con-avisos` (lo que quedó o se perdió), `a-observacion`, `reobservada`, `descartada`, `limpiada`, `revertida`, `reabierta`, `eliminada`, `a-propuesta` (con «P<nn> devuelta» o «P<nn> nueva»), `restaurada`, `absorbida`, `fusion` (en la que queda, con las absorbidas), `separada` (en la de origen), `nacida` (en la nueva, con la de origen) `espera` («a la N», «quitada: esperaba a la N» o «liberada: la N cerrada»), `documentos` (los anotados, o «quitados: …»), `documento-propio` (la ruta declarada, o «quitado: …») y `vuelta` («develop <hash> · <ruta>»).
 - `fecha`: ISO 8601 con zona.
 - `quien`: `propietario` o `principal` (115, 10).
 - `via`: `cli` o `panel`; distingue Cerrar pulsado por el propietario de un cierre del principal.

@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 import diagramas_recurso
+import respaldar
 from tema_identidad import huella_md
 
 OMITIR = {"_respaldo", "copias", "node_modules", "__pycache__", "assets", "tests"}
@@ -129,16 +130,14 @@ def perfil_de(md: Path) -> tuple[Path | None, str]:
     return None, "ni su HTML anterior ni la cabecera (tipo:) dicen de qué tipo es"
 
 
-def respaldar_antes(md: Path) -> None:
-    """Copia el .md y el .html a _respaldo/ (respaldar.py, decisión 217), con el motivo «regenerar» y, si ya está, «regenerar-2»…"""
-    import respaldar
-    for n in range(1, 100):
-        try:
-            respaldar.respaldar(md, "regenerar" if n == 1 else f"regenerar-{n}")
-            return
-        except SystemExit:
-            continue
-    raise RuntimeError("demasiados respaldos con el mismo motivo")
+def generar(md: Path, perfil: Path) -> str | None:
+    """Genera el HTML de `md` con el perfil de su tipo. Devuelve por qué no ha salido, o None."""
+    r = subprocess.run([sys.executable, "-I", "-X", "utf8", str(GENERADOR), str(md), "--perfil", str(perfil)],
+                       capture_output=True, text=True, encoding="utf-8")
+    if not r.returncode:
+        return None
+    salida = (r.stderr or r.stdout).strip()
+    return salida.splitlines()[-1] if salida else f"el generador sale con {r.returncode}"
 
 
 def regenerar(rutas: list[Path]) -> int:
@@ -167,11 +166,10 @@ def regenerar(rutas: list[Path]) -> int:
             fallos += 1
             continue
         if md.with_suffix(".html").is_file():
-            respaldar_antes(md)
-        r = subprocess.run([sys.executable, "-I", "-X", "utf8", str(GENERADOR), str(md), "--perfil", str(perfil)],
-                           capture_output=True, text=True, encoding="utf-8")
-        if r.returncode:
-            print(f"Falló {rel} ({perfil.parent.name}): {(r.stderr or r.stdout).strip().splitlines()[-1] if (r.stderr or r.stdout).strip() else r.returncode}")
+            respaldar.respaldar(md, "regenerar")
+        error = generar(md, perfil)
+        if error:
+            print(f"Falló {rel} ({perfil.parent.name}): {error}")
             fallos += 1
         else:
             print(f"Regenerado {rel} con {perfil.parent.name} (tipo según {origen}).")
