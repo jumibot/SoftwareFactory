@@ -3858,6 +3858,37 @@ test('Documentos: sin documentos en develop, sin sección', async (...m) => {
   await ui.unmount()
 })
 
+// Catálogos de decisiones (359 y 389): vigentes y deprecadas, en el tema Decisiones de Documentos; su .html está fuera de
+// git, así que se abre del disco, y sin él, el .md. Sin decisiones, sin enlace.
+test('Decisiones: con los dos .html generados, dos enlaces que los abren del disco', async (...m) => {
+  const a = await preparar(m, { cola: DESCARTABLES, extra: { '/sf/sf/decisiones/vigentes.html': '<h1>V</h1>', '/sf/sf/decisiones/deprecadas.html': '<h1>D</h1>', '/sf/sf/decisiones/vigentes.md': '#', '/sf/sf/decisiones/deprecadas.md': '#' }, plegado: { documentos: false, 'doctema:Decisiones': false } })
+  const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
+  expect(await hay(ui, { type: 'Button', key: 'sec:documentos', text: /DOCUMENTOS ▸|DOCUMENTOS ▾/ })).toBe(true)
+  expect(await hay(ui, { type: 'Text', text: 'Decisiones · 2' })).toBe(true)
+  await ui.press({ key: 'catalogo:vigentes' })
+  await ui.press({ key: 'catalogo:deprecadas' })
+  expect(abridores(a.ordenes)).toEqual(['xdg-open /sf/sf/decisiones/vigentes.html', 'xdg-open /sf/sf/decisiones/deprecadas.html'])
+  expect(a.toasts).toContain('Decisiones vigentes. Abiertos en el navegador: sf/decisiones/vigentes.html.')
+  await ui.unmount()
+})
+
+test('Decisiones: sin los .html (fuera de git), abre el .md y lo dice', async (...m) => {
+  const a = await preparar(m, { cola: DESCARTABLES, extra: { '/sf/sf/decisiones/vigentes.md': '#', '/sf/sf/decisiones/deprecadas.md': '#' }, plegado: { documentos: false, 'doctema:Decisiones': false } })
+  const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
+  await ui.press({ key: 'catalogo:deprecadas' })
+  expect(abridores(a.ordenes)).toEqual(['xdg-open /sf/sf/decisiones/deprecadas.md'])
+  expect(a.toasts).toContain('Decisiones deprecadas. Abiertos en el navegador: sf/decisiones/deprecadas.md. Sin .html (no se ha generado): se abre el .md.')
+  await ui.unmount()
+})
+
+test('Decisiones: en un proyecto sin catálogos, sin enlaces ni sección', async (...m) => {
+  await preparar(m, { cola: DESCARTABLES, extra: EXTRA_PROBAR })
+  const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
+  expect(await ui.find({ type: 'Button', key: 'sec:documentos' })).toBe(undefined)
+  expect(await ui.find({ type: 'Button', key: 'catalogo:vigentes' })).toBe(undefined)
+  await ui.unmount()
+})
+
 // Una página conectada (respuestas y comentarios, #sf-documento; o fichas de preguntas abiertas) que abre el panel va
 // por sf_proxy, con su token nuevo (456): se registra la copia con el tema del proyecto, con su carpeta como raíz de
 // sus recursos y su ruta en el proyecto como nombre, y se abre su dirección. Un sf_proxy de mentira: el hijo dice que

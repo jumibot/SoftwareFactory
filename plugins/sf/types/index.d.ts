@@ -108,6 +108,9 @@ export type Estado = {
   documentosProyecto?: string[]
   // El título de cada uno de esos .html (su <title> o su <h1>), que da su nombre en el árbol. Opcional, como el anterior.
   titulosProyecto?: Record<string, string>
+  // Los catálogos de decisiones que hay en el disco (decisiones 359 y 389), en sf/decisiones/: lo que se abrirá de cada
+  // uno, su .html (fuera de git, lo genera indice_decisiones.py) o, sin él, su .md; null, ninguno de los dos. Opcional.
+  catalogosDecisiones?: { vigentes: string | null; deprecadas: string | null }
   // Los subagentes trabajando (pending, running o waiting), por el número de su tarea («Tarea NN: …» en su
   // descripción), con esa descripción. Vacío si el motor no da la lista.
   subagentes: Record<number, string>

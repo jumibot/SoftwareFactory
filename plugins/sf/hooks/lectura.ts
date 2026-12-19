@@ -359,6 +359,16 @@ export async function colorDelEstilo($: $, raiz: string, propio: string | null):
   }
 }
 
+// Los catálogos de decisiones del disco (decisiones 359 y 389): de cada uno, su .html (fuera de git, no siempre está) o,
+// sin él, su .md; null si no hay ninguno. Un proyecto sin decisiones no tiene ni uno ni otro.
+export async function leerCatalogosDecisiones($: $, raiz: string): Promise<{ vigentes: string | null; deprecadas: string | null }> {
+  const de = async (nombre: string) => {
+    for (const ext of ['html', 'md']) if (await $.fs.exists(`${raiz}/sf/decisiones/${nombre}.${ext}`)) return `sf/decisiones/${nombre}.${ext}`
+    return null
+  }
+  return { vigentes: await de('vigentes'), deprecadas: await de('deprecadas') }
+}
+
 export async function leerEstado($: $, desde = 0): Promise<Estado> {
   const raiz = await raizSesion($)
   const base: Estado = {
@@ -387,6 +397,7 @@ export async function leerEstado($: $, desde = 0): Promise<Estado> {
     documentos: {},
     documentosProyecto: [],
     titulosProyecto: {},
+    catalogosDecisiones: { vigentes: null, deprecadas: null },
     ...(await subagentesDeTareas($)),
     mergeadas: {},
     salidas: [],
@@ -403,6 +414,7 @@ export async function leerEstado($: $, desde = 0): Promise<Estado> {
   base.salidas = await leerSalidas($, raiz, desde).catch(() => [])
   base.incorporacion = await leerIncorporacion($, raiz).catch(() => null)
 
+  base.catalogosDecisiones = await leerCatalogosDecisiones($, raiz).catch(() => base.catalogosDecisiones!)
   const conCarpeta = await $.fs.exists(`${raiz}/${PROYECTO}`)
   const antiguo = !conCarpeta && (await $.fs.exists(`${raiz}/${ANTIGUO}`))
   // La identidad y la configuración (informe «Configuración inicial»): un archivo que no se lee es un error del

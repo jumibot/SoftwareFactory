@@ -1060,6 +1060,18 @@ export async function abrirDocumentoProyecto($: $, ruta: string): Promise<Result
   return { ok: abiertos > 0, mensaje: `Documento de develop.${dicho}${tema}` }
 }
 
+// Un catálogo de decisiones (decisiones 359 y 389), del enlace de Documentos: abre su .html del disco (fuera de git, lo
+// genera indice_decisiones.py) o, si aún no se ha generado, su .md, y lo dice; sin ninguno, lo dice y no abre nada.
+export async function abrirCatalogoDecisiones($: $, cual: 'vigentes' | 'deprecadas'): Promise<Resultado> {
+  const raiz = await raizSesion($)
+  const html = `sf/decisiones/${cual}.html`
+  const md = `sf/decisiones/${cual}.md`
+  const ruta = (await $.fs.exists(`${raiz}/${html}`)) ? html : (await $.fs.exists(`${raiz}/${md}`)) ? md : null
+  if (ruta === null) return { ok: false, mensaje: `Abrir: ${md} ya no está.` }
+  const { abiertos, dicho } = await abrirCopias($, raiz, [ruta])
+  return { ok: abiertos > 0, mensaje: `Decisiones ${cual}.${dicho}${ruta === md ? ' Sin .html (no se ha generado): se abre el .md.' : ''}` }
+}
+
 // La identidad del proyecto, que copiaDeRama saca con los documentos para ponerles su tema (decisión 468): la que haya.
 const IDENTIDAD = ['docs/identidad/estilo.json', 'docs/identidad/identidad.json', 'doc/identidad/estilo.json', 'doc/identidad/identidad.json']
 

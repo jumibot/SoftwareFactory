@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { Register, RenderChildren } from 'claude-code'
 import type { Actualizacion, Cerrada, Estado, FuenteVersion, Incorporacion, Paso, Peticion, Prueba, Sesion, VistaIncorporacion, VistaPanel } from '../types'
-import { abrible, abrirDocumentoProyecto, abrirDocumentoTarea, actualizarPlugin, aPropuestaTarea, devolvible, avisoComprobacion, avisoRefresco, esRefresco, cerrable, observable, cerrarTarea, cerrarObservada, reobservarTarea, comprobarActualizacion, convertirPropuesta, descartable, descartarTarea, pedirIncorporar, elegirPasos, refrescar, eliminable, eliminarTarea, enCursoOObservando, enCursoTarea, esperaAlPropietario, listaParaProbar, ponibleEnCurso, explicarTarea, enCursoRecientes, limpiarCerradas, porCambio, pasoQuitable, pedirRedescripcion, pedirTurbo, preguntarPaso, probable, probarTarea, publicarVersion, revertibleEnObservacion, siguientesVersiones, versionActual, quitarPaso, revertirTarea, separablePendientes, tareaPrincipal } from './cola'
+import { abrible, abrirCatalogoDecisiones, abrirDocumentoProyecto, abrirDocumentoTarea, actualizarPlugin, aPropuestaTarea, devolvible, avisoComprobacion, avisoRefresco, esRefresco, cerrable, observable, cerrarTarea, cerrarObservada, reobservarTarea, comprobarActualizacion, convertirPropuesta, descartable, descartarTarea, pedirIncorporar, elegirPasos, refrescar, eliminable, eliminarTarea, enCursoOObservando, enCursoTarea, esperaAlPropietario, listaParaProbar, ponibleEnCurso, explicarTarea, enCursoRecientes, limpiarCerradas, porCambio, pasoQuitable, pedirRedescripcion, pedirTurbo, preguntarPaso, probable, probarTarea, publicarVersion, revertibleEnObservacion, siguientesVersiones, versionActual, quitarPaso, revertirTarea, separablePendientes, tareaPrincipal } from './cola'
 import { CLAVE_PLEGADO, COLORES, FASES, FONDO_BLOQUE, PANEL, PLEGADAS_DE_INICIO, RGB } from './constantes'
 import { COLOR_MARCA, COLOR_MARCA_CLARO, DESPUES, RELLENO_MARCA, LEMA, LETRA_MARCA, NOMBRE, NOMBRE_ANCHO, ORDEN_EMPEZAR, PARA_EMPEZAR, bienvenida, sangriaOrden } from './bienvenida'
 import { ANCHO_LOGO, coloresLogo, logoSvg, logoTexto } from './logo'
@@ -1285,7 +1285,15 @@ export function registrarPanel(on: Parameters<Register>[0]): void {
     // Un clic en un documento lo lee al momento de develop y lo abre con el tema del proyecto (abrirDocumentoProyecto),
     // sin Claude y sin cambiar la rama activa. Sin documentos, sin sección.
     const arbol = arbolDocumentos(est.documentosProyecto ?? [], est.titulosProyecto ?? {})
-    const nDocumentos = arbol.reduce((n, t) => n + t.documentos.length, 0)
+    // Los catálogos de decisiones (359 y 389) van en el tema Decisiones, con los .html de decisiones que haya en develop
+    // (ninguno de los catálogos, que están fuera de git): sus dos enlaces, los que existan en el disco. Sin ellos, nada.
+    const catalogos = (['vigentes', 'deprecadas'] as const).filter(c => est.catalogosDecisiones?.[c])
+    const nDocumentos = arbol.reduce((n, t) => n + t.documentos.length, 0) + catalogos.length
+    const abrirCatalogo = (cual: 'vigentes' | 'deprecadas') => () => {
+      void abrirCatalogoDecisiones($, cual)
+        .then(r => emergenteRespuesta($, r))
+        .catch(err => emergenteError($, `No se pudo abrir las decisiones ${cual}: ${String(err)}`))
+    }
     const abrirDelArbol = (ruta: string) => () => {
       void abrirDocumentoProyecto($, ruta)
         .then(r => emergenteRespuesta($, r))
@@ -1298,9 +1306,10 @@ export function registrarPanel(on: Parameters<Register>[0]): void {
             'documentos',
             'Documentos',
             String(nDocumentos),
-            arbol.map(t => {
+            (catalogos.length && !arbol.some(t => t.tema === 'Decisiones') ? [...arbol, { tema: 'Decisiones', documentos: [] }] : arbol).map(t => {
               const k = `doctema:${t.tema}`
-              const rotulo = `${t.tema} · ${String(t.documentos.length)}`
+              const extra = t.tema === 'Decisiones' ? catalogos.length : 0
+              const rotulo = `${t.tema} · ${String(t.documentos.length + extra)}`
               const fila = (
                 <Button key={k} label={rotulo} plain onPress={alternar(k)}>
                   <Text color={TEXTO_TAREA} weight="regular">
@@ -1321,6 +1330,14 @@ export function registrarPanel(on: Parameters<Register>[0]): void {
                         </Text>
                       </Button>
                     ))}
+                    {t.tema === 'Decisiones' &&
+                      catalogos.map(c => (
+                        <Button key={`catalogo:${c}`} label={c} plain onPress={abrirCatalogo(c)}>
+                          <Text color={TEXTO_TAREA} weight="regular">
+                            {c === 'vigentes' ? 'Vigentes' : 'Deprecadas'}
+                          </Text>
+                        </Button>
+                      ))}
                   </Box>
                 </Box>
               )
