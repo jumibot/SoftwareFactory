@@ -470,6 +470,7 @@ pre code .sx-c { color: var(--sx-comentario); font-style: italic; }
   /* Código: las líneas largas se parten en la hoja en vez de cortarse; sin «Copiar» */
   .codigo-copiar, .codigo-lineas, .codigo-plegar::before, .codigo-barra:not(:has(.codigo-lenguaje:not(.codigo-generico))) {
     display: none !important; }
+  .codigo-plegar { margin-left: 0; padding-left: 0; }  /* sin la flecha, la compensación de su margen sacaba el botón de la hoja */
   .codigo > pre[hidden] { display: block !important; }  /* plegado en pantalla, desplegado en la hoja */
   .amb-flecha, .amb-marca { display: none !important; }
   .amb-cuerpo[hidden] { display: inline !important; }
@@ -552,6 +553,15 @@ html.herr-estrecho .botones-herramientas { display: flex; gap: .5rem; position: 
 .bd-fragmento b { background: var(--acento-fondo); }
 mark.bd-hit { background: var(--acento-fondo); color: inherit; border-radius: 2px; box-shadow: 0 0 0 1px var(--acento); }
 mark.bd-hit.actual { background: var(--oscuro); color: #fff; box-shadow: none; }
+/* Lo encontrado dentro de un SVG: rectángulos sobre el texto, que no se toca. Los demás, con borde discontinuo; el actual, con borde grueso y más relleno. */
+.bd-svg-hit { pointer-events: none; }
+.bd-svg-hit rect { fill: var(--acento); fill-opacity: .22; stroke: var(--acento); stroke-width: 1.2; stroke-dasharray: 3 2; }
+.bd-svg-hit.actual rect { fill-opacity: .42; stroke-width: 2.5; stroke-dasharray: none; }
+/* Lo anotado y lo que respalda una fuente, dentro de un diagrama (como mark.nota-cita y mark.resalta-fuente fuera de él) */
+.nota-svg, .fuente-svg { pointer-events: none; }
+.nota-svg rect { fill: var(--acento); fill-opacity: .2; stroke: var(--acento); stroke-width: 1.2; }
+.nota-svg.destello rect { fill-opacity: .6; stroke-width: 2.5; transition: fill-opacity .3s; }
+.fuente-svg rect { fill: var(--acento); fill-opacity: .24; }
 /* Barra del documento: versión (sube al guardar), estado de las notas, versión de las herramientas y «Guardar». */
 .barra-doc { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .35rem .8rem; font-size: .8125rem; color: var(--texto-suave); }
 .report-header .barra-doc { display: flex; margin-top: .45rem; }
@@ -658,7 +668,7 @@ html.redimensionando, html.redimensionando * { cursor: col-resize !important; us
 /* Destello de la sección a la que se salta (buscador, notas o enlace). */
 .destello-seccion > summary { animation: destello-seccion 1.2s ease-out; border-radius: 6px; }
 @keyframes destello-seccion { from { background: var(--acento-fondo); box-shadow: 0 0 0 4px var(--acento-fondo); } to { background: transparent; box-shadow: 0 0 0 4px transparent; } }
-@media (prefers-reduced-motion: reduce) { .destello-seccion > summary { animation: none; } mark.nota-cita.destello { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .destello-seccion > summary { animation: none; } mark.nota-cita.destello, .nota-svg.destello rect { transition: none; } }
 /* Enlaces externos: se abren aparte y lo dicen con ↗ (lo marcan los generadores). */
 a.externo::after { content: " ↗"; font-size: .85em; }
 
@@ -705,8 +715,8 @@ html[data-modo="oscuro"] .modal-lectura { background: rgba(0, 0, 0, .55); }
 .dc-anclar[aria-pressed="false"] svg { transform: rotate(45deg); }
 .botones-herramientas > .dc-anclar, .menu-botones > .dc-anclar { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px;
   padding: 0; border: 0; border-radius: 50%; background: none; color: var(--texto-suave); cursor: pointer; }
-/* El engranaje abre la barra por la izquierda, sin margen propio */
-.barra-doc > .dc-config { margin-left: -.3rem; }
+/* El engranaje abre la barra por la izquierda; el margen negativo solo en el menú, que tiene relleno: sin menú se saldría de la página */
+.menu-dentro > .barra-doc > .dc-config { margin-left: -.3rem; }
 /* En el menú, la barra ocupa el hueco libre: el engranaje a la izquierda y los iconos y «Guardar» junto a los botones */
 .menu-dentro > .barra-doc { flex: 1 1 auto; }
 
@@ -784,6 +794,8 @@ p.editando { outline: 2px solid var(--primario); outline-offset: 4px; border-rad
   .columna-herramientas, .herramienta, .abrir-herramienta { display: none !important; }
   html.con-columna body { padding-right: 0 !important; }
   mark.bd-hit { background: none !important; color: inherit !important; box-shadow: none !important; }
+  .bd-svg-hit, .fuente-svg { display: none !important; }
+  .nota-svg { display: none !important; }
   html[data-modo="oscuro"], html[data-modo="oscuro"] img, html[data-modo="oscuro"] svg { filter: none !important; }
   summary.titulo-fijo { transform: none !important; box-shadow: none !important; }
   .bocadillo-fuente, .leyenda-doc, .btn-editar, .ed-barra, .btn-retirar, .redim-th { display: none !important; }
@@ -914,7 +926,8 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 .sf-cm-item-estado.resuelto { background: var(--fondo); color: var(--texto-suave); border: 1px solid var(--borde); }
 .sf-cm-item-estado.sin-enviar { background: var(--superficie); color: var(--error, #b3261e); border: 1.5px dashed var(--error, #b3261e); }
 .sf-cm-item-resp { font-size: .75rem; line-height: 1.35; font-weight: 700; color: var(--primario-texto, var(--primario)); overflow-wrap: anywhere; border-left: 3px solid var(--primario); padding-left: .45rem; }
-.sf-cm-item-resp[hidden] { display: none; }
+.sf-cm-item-nota { font-size: .75rem; line-height: 1.35; overflow-wrap: anywhere; }
+.sf-cm-item-resp[hidden], .sf-cm-item-nota[hidden] { display: none; }
 .sf-cm-fila .sf-cm-quitar { position: absolute; top: .3rem; right: .3rem; width: 1.5rem; height: 1.5rem; padding: 0; display: grid; place-items: center; font-size: 1rem; line-height: 1;
   background: transparent; color: var(--texto-suave); border: 0; border-radius: 50%; }
 .sf-cm-fila .sf-cm-quitar:hover { background: var(--fondo); color: var(--error, #b3261e); }
@@ -943,7 +956,8 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
 .sf-toast-pregunta { width: min(760px, 92vw); max-width: 92vw; }
 .sf-toast-pregunta p:first-child { text-align: center; text-wrap: balance; }
 .sf-toast-pregunta .sf-toast-cambios { max-height: 55vh; }
-.sf-toast-cambios[hidden] { display: none; }
+.sf-toast-cita { margin: 0 0 .4rem !important; font-size: .9375rem !important; font-weight: 400 !important; line-height: 1.4; }
+.sf-toast-cambios[hidden], .sf-toast-cita[hidden] { display: none; }
 .sf-toast-cambios li + li { margin-top: .3rem; }
 .sf-toast-cambios strong { font-weight: 700; }
 .sf-toast-cambios .sf-cambios-mas { list-style: none; margin-left: -1.1rem; opacity: .85; }
@@ -1369,7 +1383,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <td data-label="Fecha">Noviembre 2026</td>
 </tr>
 </tbody>
-</table></div></details><details class="seccion" id="informe-de-dise-o-5"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">08</span> Informe de diseño (5)</h2></summary><div class="seccion-cuerpo"><table>
+</table></div></details><details class="seccion" id="informe-de-dise-o-10"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">08</span> Informe de diseño (10)</h2></summary><div class="seccion-cuerpo"><table>
 <thead>
 <tr>
 <th>Informe</th>
@@ -1378,12 +1392,28 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </thead>
 <tbody>
 <tr>
+<td data-label="Informe"><a href="../sf/informes/Comentar%20una%20aplicaci%C3%B3n%20web%20en%20marcha.md">Comentar una aplicación web en marcha</a></td>
+<td data-label="Fecha">Diciembre 2026</td>
+</tr>
+<tr>
 <td data-label="Informe"><a href="../sf/informes/Configuraci%C3%B3n%20inicial.md">Configuración inicial</a></td>
 <td data-label="Fecha">Noviembre 2026</td>
 </tr>
 <tr>
 <td data-label="Informe"><a href="../sf/informes/Cuidar%20lo%20que%20se%20publica.md">Cuidar lo que se publica</a></td>
 <td data-label="Fecha">Noviembre 2026</td>
+</tr>
+<tr>
+<td data-label="Informe"><a href="../sf/informes/El%20proxy%20%C3%BAnico%20de%20la%20SF.md">El proxy único de la SF</a></td>
+<td data-label="Fecha">Diciembre 2026</td>
+</tr>
+<tr>
+<td data-label="Informe"><a href="../sf/informes/La%20interfaz%20de%20la%20isla%20din%C3%A1mica%20de%20la%20SF.md">La interfaz de la isla dinámica de la SF</a></td>
+<td data-label="Fecha">Diciembre 2026</td>
+</tr>
+<tr>
+<td data-label="Informe"><a href="../sf/informes/La%20isla%20din%C3%A1mica%20de%20la%20SF.md">La isla dinámica de la SF</a></td>
+<td data-label="Fecha">Diciembre 2026</td>
 </tr>
 <tr>
 <td data-label="Informe"><a href="../sf/informes/Muestras%20de%20estilo%20y%20estilo%20de%20la%20SF.md">Muestras de estilo y estilo de partida de la SF</a></td>
@@ -1397,8 +1427,12 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <td data-label="Informe"><a href="../sf/informes/Responder%20a%20un%20informe%20desde%20la%20p%C3%A1gina.md">Responder a un informe desde la página</a></td>
 <td data-label="Fecha">Noviembre 2026</td>
 </tr>
+<tr>
+<td data-label="Informe"><a href="../sf/informes/SF%20desktop.md">SF desktop</a></td>
+<td data-label="Fecha">Diciembre 2026</td>
+</tr>
 </tbody>
-</table></div></details><details class="seccion" id="informe-de-investigacion-5"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">09</span> Informe de investigación (5)</h2></summary><div class="seccion-cuerpo"><table>
+</table></div></details><details class="seccion" id="informe-de-investigacion-6"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">09</span> Informe de investigación (6)</h2></summary><div class="seccion-cuerpo"><table>
 <thead>
 <tr>
 <th>Informe</th>
@@ -1412,6 +1446,10 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </tr>
 <tr>
 <td data-label="Informe"><a href="../sf/informes/El%20off-topic%20con%20una%20tarea%20en%20foco.md">El off-topic con una tarea en foco</a></td>
+<td data-label="Fecha">Noviembre 2026</td>
+</tr>
+<tr>
+<td data-label="Informe"><a href="../sf/informes/Infograf%C3%ADa%20en%20un%20iPhone%20real.md">La plantilla de infografía en un iPhone real</a></td>
 <td data-label="Fecha">Noviembre 2026</td>
 </tr>
 <tr>
@@ -1487,7 +1525,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </tr>
 </tbody>
 </table></div></details></main>
-  <footer class="pie"><p>SoftwareFactory · Índice · 29/11/2026 · v3</p><p class="procedencia">Generado el 29/11/2026 14:08 · fuente indice-de-la-documentacion.md · huella faf997dfa1ff · commit ffe577d (con cambios sin commit) · estilo v8</p></footer>
+  <footer class="pie"><p>SoftwareFactory · Índice · 29/11/2026 · v3</p><p class="procedencia">Generado el 19/12/2026 16:09 · fuente indice-de-la-documentacion.md · huella b242387576fc · commit 25a3914 · estilo v8</p></footer>
 </div>
 <script data-kit="skills/crear_documentos/assets/plegado.js">
 /* Secciones y tarjetas plegables de los documentos del generador común (skill crear_documentos).
@@ -1580,7 +1618,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
  *   #notas-documento) y sube la versión. Esa copia se puede pasar al autor: tools/kit_documentos/extraer_notas.py las lista.
  * Sin JavaScript no aparece nada; no se imprime. */
 (function () {
-  const VERSION = '1.11.0';
+  const VERSION = '1.12.0';
   const main = document.querySelector('main, .report-body');
   if (!main) return;
   const SECCION = 'details.seccion, details.bloque', TITULO = '.etiqueta, .bloque-title, .seccion-titulo h2';
@@ -1768,12 +1806,72 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     addEventListener('afterprint', () => { if (antes) todos().forEach((d, i) => { d.open = antes[i] ?? d.open; }); antes = null; });
   }
   const fuera = n => n.parentElement.closest('script, style, button, .herramienta, .buscador, .leyenda-doc, .ed-meta, .ed-barra, .bocadillo-fuente, .nota-espejo, .nt-sitio, .nt-sitio-inicio');
+  // Las carpetas de un diagrama se dibujan al abrirlas: buscar, anotar y guardar cuentan con todas.
+  const diagramasEnteros = el => { if (window.sfMotor && window.sfMotor.completar) window.sfMotor.completar(el); limpiarMarcasSvg(el); };
   function mapa(el) {  // el texto de un elemento y, por cada nodo de texto, dónde empieza
+    diagramasEnteros(el);
     const nodos = []; let texto = '';
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: n => fuera(n) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
     while (w.nextNode()) { nodos.push([w.currentNode, texto.length]); texto += w.currentNode.data; }
     return { texto, nodos };
   }
+
+  // ── Señalar texto dentro de un diagrama (SVG) sin tocarlo ──
+  // Dentro de un SVG un <mark> no se pinta (y se lleva el texto): lo encontrado, anotado o citado se señala con rectángulos
+  // en una capa aparte, añadida al final del propio SVG (un <g> con pointer-events none) y quitada al limpiar; el texto
+  // no se toca. Las usan el buscador (g.bd-svg-hit), las notas sobre un texto (g.nota-svg, que persisten) y el resalte de
+  // la fuente de una referencia (g.fuente-svg, en lectura.js). Cada capa guarda sus trozos [nodo de texto, desde, hasta].
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const textoSvg = n => { const t = n.parentElement && n.parentElement.closest('text'); return t && t.ownerSVGElement ? t : null; };
+  const rotuloSvg = n => n.parentElement.closest('svg') && !n.parentElement.closest('foreignObject') && !textoSvg(n);  // title, desc…
+  const enPantalla = el => { const s = el.ownerSVGElement; return !!(s && s.getClientRects().length && !el.closest('[hidden]')); };
+  const CAPAS = '.bd-svg-hit, .nota-svg, .fuente-svg';
+  function capaSvg(clase, trozos) {  // una capa nueva en el SVG del primer trozo (sin rectángulos hasta colocarla)
+    const t = textoSvg(trozos[0][0]), g = document.createElementNS(SVG_NS, 'g');
+    g.setAttribute('class', clase); g.setAttribute('aria-hidden', 'true');
+    g._trozos = trozos; g._texto = t;
+    t.ownerSVGElement.appendChild(g);
+    return g;
+  }
+  function colocarHit(g) {  // los rectángulos de cada trozo, en las coordenadas de su SVG (si no se ve, sin ellos)
+    g.textContent = '';
+    const svg = g.ownerSVGElement, ctm = enPantalla(g) && svg.getScreenCTM();
+    if (!ctm) return;
+    const inv = ctm.inverse();
+    const p = (x, y) => { const q = svg.createSVGPoint(); q.x = x; q.y = y; return q.matrixTransform(inv); };
+    for (const [nodo, s, e] of g._trozos) {
+      if (!nodo.isConnected) continue;
+      const r = document.createRange();
+      r.setStart(nodo, s); r.setEnd(nodo, e);
+      for (const c of r.getClientRects()) {
+        if (!c.width || !c.height) continue;
+        const a = p(c.left, c.top), z = p(c.right, c.bottom);
+        const rect = document.createElementNS(SVG_NS, 'rect');
+        rect.setAttribute('x', Math.min(a.x, z.x) - 1.5); rect.setAttribute('y', Math.min(a.y, z.y) - 1);
+        rect.setAttribute('width', Math.abs(z.x - a.x) + 3); rect.setAttribute('height', Math.abs(z.y - a.y) + 2);
+        rect.setAttribute('rx', 2);
+        g.appendChild(rect);
+      }
+    }
+  }
+  function ensenarSvg(g) {  // abre la pestaña, la combinación de carpetas o la caja del dibujo de la capa y la vuelve a colocar
+    const panel = g.closest('.vistas-panel[hidden]');
+    const pestana = panel && document.getElementById(panel.getAttribute('aria-labelledby'));
+    if (pestana) pestana.click();
+    const v = g._texto.closest('.d-vista');
+    if (v && v.hidden) {
+      const fig = v.parentElement;
+      if (window.sfDiagramas && window.sfDiagramas.ensenar && fig.id) window.sfDiagramas.ensenar(`#${CSS.escape(fig.id)} > .d-vista[data-vista="${v.dataset.vista}"]`);
+      else if (fig._ver) fig._ver(v.dataset.vista);
+    }
+    const nodo = g._texto.matches('.d-plegado') && g._texto.closest('[data-nodo]');      // el detalle de una caja plegada: se despliega
+    const mas = nodo && nodo.ownerSVGElement.querySelector(`[data-plegar="${CSS.escape(nodo.dataset.nodo)}"]`);
+    if (mas) mas.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    (g._grupo || [g]).forEach(colocarHit);
+  }
+  // Un documento guardado con el kit anterior puede traer un <mark> dentro de un <text>: no se pinta y se lleva el texto.
+  const limpiarMarcasSvg = el => el.querySelectorAll('svg mark').forEach(m => { if (m.closest('foreignObject')) return; const p = m.parentNode; m.replaceWith(...m.childNodes); p.normalize(); });
+  limpiarMarcasSvg(document);
 
   // ── Buscador ──
   if (ACTIVAS.has('buscador')) {
@@ -1790,19 +1888,78 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   bus.alAbrir = () => campo.focus();
   const MAX = 500;
   let marcas = [], actual = -1;
+  let svgHits = [], observador = null;
+  let pendiente = 0;
+  const colocarTodo = () => { cancelAnimationFrame(pendiente); pendiente = requestAnimationFrame(() => svgHits.forEach(colocarHit)); };
+  addEventListener('resize', () => { if (svgHits.length) colocarTodo(); });
   function limpiar() {
     for (const m of main.querySelectorAll('mark.bd-hit')) {
       const padre = m.parentNode;
       padre.replaceChild(document.createTextNode(m.textContent), m);
       padre.normalize();
     }
+    svgHits.forEach(g => g.remove());
+    svgHits = [];
+    if (observador) { observador.disconnect(); observador = null; }
     marcas = []; actual = -1;
+  }
+  // Las coincidencias dentro de los textos de un SVG: el texto de cada «unidad» (los <text> hermanos, con sus <tspan>;
+  // entre un <text> y otro, un espacio) y, por cada una, sus trozos de nodo de texto.
+  function buscarEnSvg(nodos, q, nuevas) {
+    const unidades = new Map();
+    for (const n of nodos) {
+      const t = textoSvg(n), u = t.parentNode;
+      if (!unidades.has(u)) unidades.set(u, []);
+      unidades.get(u).push([n, t]);
+    }
+    const grupos = new Map(), vistos = new Map();
+    for (const lista of unidades.values()) {
+      let texto = '', ult = null;
+      const segs = [];
+      for (const [n, t] of lista) {
+        if (ult && t !== ult) texto += ' ';
+        segs.push([n, texto.length, t]); texto += n.data; ult = t;
+      }
+      let norma = '';
+      const pos = [];
+      for (let i = 0; i < texto.length; i++) for (const c of norm(texto[i])) { norma += c; pos.push(i); }
+      for (let p = norma.indexOf(q); p !== -1; p = norma.indexOf(q, p + q.length)) {
+        const a = pos[p], b = pos[p + q.length - 1] + 1;
+        const trozos = segs.filter(([n, ini]) => ini < b && ini + n.data.length > a)
+          .map(([n, ini]) => [n, Math.max(a, ini) - ini, Math.min(b, ini + n.data.length) - ini]).filter(([n, s, e]) => n.data.slice(s, e).trim());
+        if (!trozos.length) continue;
+        const t = segs.find(([n]) => n === trozos[0][0])[2], svg = t.ownerSVGElement;
+        const g = capaSvg('bd-svg-hit', trozos);
+        svgHits.push(g);
+        // la misma coincidencia en otra combinación de carpetas, o en otra de las copias de la figura (una por ancho), es la misma
+        const fig = t.closest('figure.d-gen');
+        let clave = null;
+        if (fig) {
+          const base = [fig.id, trozos[0][1], ...trozos.map(([n]) => n.data)].join('|');
+          const cuenta = vistos.get(svg) || new Map();
+          vistos.set(svg, cuenta);
+          const k = (cuenta.get(base) || 0);
+          cuenta.set(base, k + 1);
+          clave = base + '|' + k;
+        }
+        const previo = clave && grupos.get(clave);
+        if (previo) { previo._grupo.push(g); g._grupo = previo._grupo; continue; }
+        g._grupo = [g];
+        if (clave) grupos.set(clave, g);
+        const ant = texto.slice(0, a), des = texto.slice(b);
+        g._frag = [ant.length > 60 ? '…' + ant.slice(-60) : ant, texto.slice(a, b), des.length > 80 ? des.slice(0, 80) + '…' : des];
+        nuevas.push(g);
+      }
+    }
   }
   function buscar() {
     limpiar();
     const q = norm(campo.value.trim());
     if (q.length >= 2) {
+      const delSvg = [];
       for (const [nodo] of mapa(main).nodos) {
+        if (textoSvg(nodo)) { if (nodo.data.trim()) delSvg.push(nodo); continue; }
+        if (rotuloSvg(nodo)) continue;
         if (marcas.length >= MAX) break;
         if (!nodo.data.trim()) continue;
         // Texto normalizado con el mapa a las posiciones originales (una letra con tilde puede ocupar dos).
@@ -1823,6 +1980,21 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
           nuevas.unshift(m);
         }
         marcas.push(...nuevas);
+      }
+      if (delSvg.length) {
+        const nuevas = [];
+        buscarEnSvg(delSvg, q, nuevas);
+        // en el orden del documento
+        const sitio = m => m._texto || m;
+        marcas = marcas.concat(nuevas).sort((x, y) => (sitio(x).compareDocumentPosition(sitio(y)) & Node.DOCUMENT_POSITION_FOLLOWING) ? -1 : 1);
+        if (marcas.length > MAX) {
+          for (const m of marcas.slice(MAX)) if (m._grupo) m._grupo.forEach(g => { g.remove(); svgHits = svgHits.filter(x => x !== g); });
+          marcas.length = MAX;
+        }
+        // hijas de una carpeta cerrada, la tabla de pestañas… se colocan al verse
+        observador = new MutationObserver(colocarTodo);
+        observador.observe(main, { attributes: true, attributeFilter: ['hidden', 'open'], subtree: true });
+        colocarTodo();
       }
     }
     pintar();
@@ -1853,6 +2025,13 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     }
   }
   function fragmento(m) {
+    if (m._frag) {
+      const f = document.createElement('span'), fuerte = document.createElement('b');
+      f.className = 'bd-fragmento';
+      fuerte.textContent = m._frag[1];
+      f.append(m._frag[0], fuerte, m._frag[2]);
+      return f;
+    }
     const bloque = m.closest('p, li, dd, dt, h2, h3, h4, td, blockquote') || m.parentElement;
     const antes = document.createRange(), despues = document.createRange();
     antes.setStart(bloque, 0); antes.setEndBefore(m);
@@ -1868,10 +2047,15 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   function ir(i) {
     if (!marcas.length) return;
     actual = (i + marcas.length) % marcas.length;
-    marcas.forEach((m, k) => m.classList.toggle('actual', k === actual));
-    const m = marcas[actual];
-    abrirHasta(m);
-    m.scrollIntoView({ block: 'center', behavior: suave });
+    marcas.forEach((m, k) => (m._grupo || [m]).forEach(x => x.classList.toggle('actual', k === actual)));
+    let m = marcas[actual];
+    if (m._grupo) {  // la copia que se ve, o la primera, enseñada: abre la carpeta del diagrama o la pestaña de la vista
+      m = m._grupo.find(enPantalla) || m._grupo[0];
+      abrirHasta(m);
+      ensenarSvg(m);
+      colocarHit(m);
+    } else abrirHasta(m);
+    (m._texto && !m.firstChild ? m._texto : m).scrollIntoView({ block: 'center', behavior: suave });
     destellar(m);
     for (const b of resultados.querySelectorAll('button')) {  // el grupo del resultado actual, marcado y a la vista
       const activo = actual >= +b.dataset.desde && actual <= +b.dataset.hasta;
@@ -1907,7 +2091,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     campo.focus();
     campo.select();
   });
-  alCopiar.push(c => c.querySelectorAll('mark.bd-hit').forEach(m => m.replaceWith(...m.childNodes)));
+  alCopiar.push(c => { c.querySelectorAll('mark.bd-hit').forEach(m => m.replaceWith(...m.childNodes)); c.querySelectorAll('.bd-svg-hit').forEach(g => g.remove()); });
   }
 
   // ── Notas y barra del documento ──
@@ -2052,12 +2236,56 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 
   const secciones = () => [...main.querySelectorAll(SECCION)];
   const raizNota = n => (n.seccion && document.getElementById(n.seccion)?.matches(SECCION)) ? document.getElementById(n.seccion) : main;
-  function envolver(r, a, b, id) {  // marca el texto entre las posiciones a y b de r, nodo a nodo
+  // Las capas de una nota dentro de un diagrama (g.nota-svg): una por dibujo (el mismo texto está en cada ancho de la figura).
+  const capasNota = new Set();
+  const marcasNota = id => [...main.querySelectorAll(`mark.nota-cita[data-nota="${id}"], .nota-svg[data-nota="${id}"]`)];
+  // Los mismos trozos en los demás dibujos de la figura (uno por ancho y uno por combinación de carpetas): para el lector
+  // es el mismo diagrama. Es la misma aparición: la que ocupa el mismo lugar entre los textos iguales de cada dibujo.
+  function copiasSvg(trozos) {
+    const svg = textoSvg(trozos[0][0]).ownerSVGElement, fig = svg.closest('figure.diagrama, figure.d-gen');
+    if (!fig) return [];
+    const textos = s => { const w = document.createTreeWalker(s, NodeFilter.SHOW_TEXT), l = []; while (w.nextNode()) if (textoSvg(w.currentNode)) l.push(w.currentNode); return l; };
+    const base = textos(svg), idx = trozos.map(([n]) => base.indexOf(n)), dato = trozos[0][0].data;
+    const k = base.slice(0, idx[0]).filter(n => n.data === dato).length;
+    return [...fig.querySelectorAll('svg')].filter(o => o !== svg && !o.parentElement.closest('svg')).map(o => {
+      const l = textos(o), j = l.map((n, i) => n.data === dato ? i : -1).filter(i => i >= 0)[k];
+      if (j === undefined) return null;
+      const t = trozos.map(([, a, b], m) => [l[j + idx[m] - idx[0]], a, b]);
+      return t.every(([n], m) => n && n.data === trozos[m][0].data) ? t : null;
+    }).filter(Boolean);
+  }
+  function capasDeNota(trozos, id) {
+    const grupo = [];
+    for (const ts of [trozos, ...copiasSvg(trozos)]) {
+      const g = capaSvg('nota-svg', ts);
+      g.dataset.nota = id; g._grupo = grupo; grupo.push(g); capasNota.add(g);
+    }
+    colocarNotas();
+  }
+  let pendienteNotas = 0;
+  function colocarNotas() {
+    cancelAnimationFrame(pendienteNotas);
+    pendienteNotas = requestAnimationFrame(() => {
+      // un dibujo que el motor volvió a hacer deja las capas sin su texto: la nota vuelve a ponerse
+      const rotas = new Set([...capasNota].filter(g => !g.isConnected || g._trozos.some(([n]) => !n.isConnected)).map(g => g.dataset.nota));
+      for (const id of rotas) {
+        quitarCapas(id);
+        const n = notas.find(x => x.id === id);
+        if (n && !perdidas.has(id)) localizar(n, true);
+      }
+      capasNota.forEach(colocarHit);
+    });
+  }
+  const quitarCapas = id => [...capasNota].filter(g => g.dataset.nota === id).forEach(g => { capasNota.delete(g); g.remove(); });
+  function envolver(r, a, b, id, soloSvg) {  // marca el texto entre las posiciones a y b de r, nodo a nodo
+    const delSvg = [];
     for (const [n, ini] of mapa(r).nodos) {
       const fin = ini + n.data.length;
       if (fin <= a || ini >= b) continue;
       const s = Math.max(a, ini) - ini, e = Math.min(b, fin) - ini;
       if (!n.data.slice(s, e).trim()) continue;  // sin marcas en los huecos entre celdas o elementos
+      if (textoSvg(n)) { delSvg.push([n, s, e]); continue; }  // en un diagrama, sin <mark>: una capa de rectángulos
+      if (soloSvg || rotuloSvg(n)) continue;
       let nodo = n;
       if (e < nodo.data.length) nodo.splitText(e);
       if (s > 0) nodo = nodo.splitText(s);
@@ -2065,14 +2293,17 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       m.className = 'nota-cita'; m.dataset.nota = id;
       nodo.parentNode.replaceChild(m, nodo); m.appendChild(nodo);
     }
+    const porSvg = new Map();
+    for (const t of delSvg) { const k = textoSvg(t[0]).ownerSVGElement; porSvg.set(k, (porSvg.get(k) || []).concat([t])); }
+    for (const trozos of porSvg.values()) capasDeNota(trozos, id);
   }
-  function localizar(n) {
+  function localizar(n, soloSvg) {
     if (!n.cita) return true;
     const r = raizNota(n), { texto } = mapa(r), pos = [];
     for (let p = texto.indexOf(n.cita); p !== -1; p = texto.indexOf(n.cita, p + 1)) pos.push(p);
     if (!pos.length) return false;
     const a = pos[Math.min(n.ocurrencia || 0, pos.length - 1)];
-    envolver(r, a, a + n.cita.length, n.id);
+    envolver(r, a, a + n.cita.length, n.id, soloSvg);
     return true;
   }
   const perdidas = new Set();
@@ -2088,7 +2319,14 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     }
     seguirSeccion(); pintarNotas();
   } });
-  const quitarMarcas = id => main.querySelectorAll(`mark.nota-cita[data-nota="${id}"]`).forEach(m => { const p = m.parentNode; m.replaceWith(...m.childNodes); p.normalize(); });
+  const quitarMarcas = id => { quitarCapas(id); main.querySelectorAll(`mark.nota-cita[data-nota="${id}"]`).forEach(m => { const p = m.parentNode; m.replaceWith(...m.childNodes); p.normalize(); }); };
+  // Al plegar, desplegar, abrir una carpeta o cambiar de ancho, el texto se mueve: las capas se colocan de nuevo.
+  new MutationObserver(ms => {
+    if (!capasNota.size) return;
+    const propia = m => (m.target.closest && m.target.closest(CAPAS)) || (m.type === 'childList' && [...m.addedNodes, ...m.removedNodes].every(x => x.nodeType === 1 && x.matches(CAPAS)));
+    if (!ms.every(propia)) colocarNotas();
+  }).observe(main, { attributes: true, attributeFilter: ['hidden', 'open', 'class', 'style', 'transform'], childList: true, subtree: true });
+  addEventListener('resize', () => { if (capasNota.size) colocarNotas(); });
 
   // ── La sección en foco: la que se abre o se pulsa; al desplazarse, la que ocupa la parte alta de la pantalla ──
   let secActual = null;
@@ -2294,7 +2532,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   }
   function ir(n) {
     const sec = n.seccion && document.getElementById(n.seccion);
-    if (n.cita && main.querySelector(`mark.nota-cita[data-nota="${n.id}"]`)) irNota(n.id);
+    if (n.cita && marcasNota(n.id).length) irNota(n.id);
     else if (sec) { abrirHasta(sec); sec.scrollIntoView({ block: 'start', behavior: suave }); destellar(sec); }
     if (sec) { secActual = sec; abiertas.set(sec.id, true); pintarNotas(); enfocarNota(n.id); }
   }
@@ -2333,9 +2571,9 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   function convertir(n) {
     const texto = (n.texto || '').trim();
     if (!texto) { enfocarNota(n.id); return; }
-    const m = main.querySelector(`mark.nota-cita[data-nota="${n.id}"]`);
+    const m = marcasNota(n.id)[0];
     const sec = n.seccion && document.getElementById(n.seccion);
-    const tras = m && m.closest('p, li, blockquote, aside, table, .tarjeta, .caso');
+    const tras = m && (m._texto || m).closest('p, li, blockquote, aside, table, .tarjeta, .caso');
     const p = document.createElement('p');
     p.className = 'parrafo-anadido'; p.dataset.anadido = new Date().toISOString();
     texto.split(/\n\s*\n/).forEach((b, i) => { if (i) p.append(document.createElement('br'), document.createElement('br')); p.append(b.replace(/\s*\n\s*/g, ' ')); });
@@ -2361,12 +2599,17 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     li.querySelector('textarea').focus({ preventScroll: true });
   }
   function irNota(id) {
-    const m = main.querySelector(`mark.nota-cita[data-nota="${id}"]`);
+    const todas = marcasNota(id);
+    let m = todas[0];
     if (!m) return;
-    abrirHasta(m);
-    m.scrollIntoView({ block: 'center', behavior: suave });
-    destellar(m);
-    main.querySelectorAll(`mark.nota-cita[data-nota="${id}"]`).forEach(x => { x.classList.add('destello'); setTimeout(() => x.classList.remove('destello'), 1600); });
+    if (m._grupo) {  // en un diagrama: la copia que se ve, con su pestaña o carpeta abierta
+      m = m._grupo.find(enPantalla) || m;
+      abrirHasta(m._texto);
+      ensenarSvg(m);
+    } else abrirHasta(m);
+    (m._texto || m).scrollIntoView({ block: 'center', behavior: suave });
+    destellar(m._texto || m);
+    todas.forEach(x => { x.classList.add('destello'); setTimeout(() => x.classList.remove('destello'), 1600); });
     if (!grande.matches) { abiertaEstrecha = null; aplicar(); }
   }
   function nueva(n) {  // una nota nueva, sin volver a pintar el panel (se está escribiendo en ella)
@@ -2384,13 +2627,15 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     persistir(); pintarNotas(); if (!sitio()) mostrar(notasT); enfocarNota(n.id);
   }
   main.addEventListener('click', e => {
-    const m = e.target.closest('mark.nota-cita');
+    // el texto de un diagrama no tiene <mark>: se pulsa la zona de su capa (las capas no recogen el ratón)
+    const bajo = [...capasNota].find(g => g.isConnected && [...g.querySelectorAll('rect')].some(r => { const c = r.getBoundingClientRect(); return e.clientX >= c.left && e.clientX <= c.right && e.clientY >= c.top && e.clientY <= c.bottom; }));
+    const m = e.target.closest('mark.nota-cita') || bajo;
     if (!m || !getSelection().isCollapsed) return;
     const n = notas.find(x => x.id === m.dataset.nota), sec = n && n.seccion && document.getElementById(n.seccion);
     if (sec) { secActual = sec; abiertas.set(sec.id, true); pintarNotas(); }
     if (!sitio()) mostrar(notasT);
     enfocarNota(m.dataset.nota);
-  });
+  }, true);  // en captura: el diagrama detiene sus propios clics
 
   // «Anotar»: aparece junto al texto seleccionado.
   const anotar = document.createElement('button');
@@ -2443,10 +2688,12 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 
   // «Guardar»: copia limpia del documento, con las notas dentro y la versión siguiente.
   function copiaLimpia(d) {
+    diagramasEnteros(raiz);
     const c = raiz.cloneNode(true);
     c.querySelectorAll('.columna-herramientas, .herramienta, .abrir-herramienta, .botones-herramientas, .boton-anotar, .barra-doc, .dc-anclar, .franja-barra')
       .forEach(x => x.remove());
     c.querySelectorAll('mark.nota-cita').forEach(m => m.replaceWith(...m.childNodes));
+    c.querySelectorAll(CAPAS).forEach(g => g.remove());
     c.querySelectorAll('.destello-seccion').forEach(x => x.classList.remove('destello-seccion'));
     for (const limpiar of alCopiar) { try { limpiar(c); } catch (_) {} }  // cada herramienta deja la copia sin su estado
     c.classList.remove('js', 'con-columna', 'con-barra', 'herr-estrecho', 'redimensionando');
@@ -2511,7 +2758,8 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 
   // Lo que usan las demás piezas del kit (lectura.js, edicion.js).
   window.herramientasDocumento = { VERSION, ACTIVAS, CONVIERTE, main, raiz, SECCION, TITULO, grande, suave, ruta, leer, escribir,
-    herramienta, aplicar, mostrar, abrirHasta, destellar, alCopiar, norm, tituloSec };
+    herramienta, aplicar, mostrar, abrirHasta, destellar, alCopiar, norm, tituloSec,
+    svg: { textoSvg, capaSvg, colocarHit, copiasSvg, CAPAS } };
   aplicar();
 })();
 </script>
@@ -2635,6 +2883,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   let tCerrar = 0, refActiva = null;
   function quitarResalte() {
     main.querySelectorAll('mark.resalta-fuente').forEach(m => { const p = m.parentNode; m.replaceWith(...m.childNodes); p.normalize(); });
+    main.querySelectorAll('.fuente-svg').forEach(g => g.remove());
   }
   // La frase que respalda: desde el final de la frase anterior hasta la referencia (o hasta el grupo de referencias).
   function resaltar(ref) {
@@ -2656,15 +2905,21 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     const re = /[.!?…]["»”)]*\s+/g;
     for (let m; (m = re.exec(cuerpo));) inicio = m.index + m[0].length;
     let pos = 0;
+    const delSvg = new Map();  // el texto de un diagrama no admite <mark>: una capa de rectángulos por dibujo (herramientas.js)
     for (const n of nodos) {
       const a = pos, b = pos + n.data.length; pos = b;
       const s = Math.max(inicio, a) - a, e = Math.min(fin, b) - a;
       if (e <= s || !n.data.slice(s, e).trim()) continue;
+      if (api.svg.textoSvg(n)) { const k = api.svg.textoSvg(n).ownerSVGElement; delSvg.set(k, (delSvg.get(k) || []).concat([[n, s, e]])); continue; }
+      if (n.parentElement.closest('svg') && !n.parentElement.closest('foreignObject')) continue;  // title, desc…
       let nodo = n;
       if (e < nodo.data.length) nodo.splitText(e);
       if (s > 0) nodo = nodo.splitText(s);
       const mk = document.createElement('mark'); mk.className = 'resalta-fuente';
       nodo.parentNode.replaceChild(mk, nodo); mk.appendChild(nodo);
+    }
+    for (const trozos of delSvg.values()) {  // y en los demás dibujos de la figura (otros anchos, otras carpetas)
+      for (const ts of [trozos, ...api.svg.copiasSvg(trozos)]) api.svg.colocarHit(api.svg.capaSvg('fuente-svg', ts));
     }
   }
   function abrirBocadillo(ref) {
@@ -2710,6 +2965,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   alCopiar.push(c => {
     c.querySelectorAll('.bocadillo-fuente').forEach(x => x.remove());
     c.querySelectorAll('mark.resalta-fuente').forEach(m => m.replaceWith(...m.childNodes));
+    c.querySelectorAll('.fuente-svg').forEach(g => g.remove());
     c.querySelectorAll('[aria-describedby="bocadillo-fuente"]').forEach(x => x.removeAttribute('aria-describedby'));
   });
 
@@ -3099,7 +3355,9 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
  *     secciones por su id y su huella (el HTML de cada <details class="seccion">, sin su estado abierto). Se sustituyen
  *     solo las que cambiaron, sin recargar, conservando la posición de lectura, las secciones abiertas y lo elegido sin
  *     enviar; cada pieza del kit se reinicializa sobre la sección nueva (window.sfAlActualizar, ver abajo).
- *   · «recargar» llega cuando Claude vuelve a abrir la página (token nuevo): se recarga entera en la dirección nueva.
+ *     La versión nueva puede ser de otra carpeta de trabajo: sf_proxy pasa a servirla en la misma dirección (tarea 531).
+ *   · «recargar» llega cuando Claude vuelve a abrir la página (token nuevo): se recarga entera en la dirección nueva. Antes de
+ *     cualquier recarga se vuelve a preguntar, porque la dirección pudo cambiar tras la última consulta (tarea 566).
  * Si hay una sección nueva o quitada, cambia la portada o el menú, una pieza no puede reinicializarse o algo falla, se
  * recarga la página entera guardando el sitio donde se leía (sección, desplazamiento y secciones abiertas).
  * Si el propietario envió un comentario hace poco (comentarios.js), se aplica solo: la regeneración es la respuesta; si no,
@@ -3107,6 +3365,8 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
  * mientras haya una ventana de comentario o un campo a medio escribir. Las secciones cambiadas llevan un aura dorada en ondas unos 9 s (esperan a verse).
  * Antes de actualizar, el aviso lista lo que trae la versión nueva: las secciones que se añaden, se quitan o cambian, por su
  * título, y en las cambiadas, qué partes (un título, un párrafo, una tabla, una tarjeta…), con un máximo y «y N más».
+ * Con comentarios tuyos pendientes, dice a cuál responde la versión nueva o que es «otra puesta al día» (tarea 529): lo sabe sf_proxy
+ * por el aviso de Claude que los cita, y una versión que no cita ninguno tampoco cierra «Claude está con ello…».
  * También avisa del estado de la conexión (evento «sf-conexion» en document, con detail.conectada) y guarda el
  * «Página actualizada» que se enseña tras recargar.
  * Cada pieza del kit se registra en window.sfAlActualizar con {nombre, bloquea?, antes?(viva), reiniciar(nueva, ctx)}:
@@ -3141,14 +3401,16 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   window.addEventListener('beforeprint', () => document.querySelectorAll('.sf-aura').forEach(e => e.remove()));
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
-  const VERSION = '1.3.0', CADA = 4000, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
+  const VERSION = '1.8.0', CADA = 1500, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
   const CLAVE_POS = 'sf-posicion:' + SF.ruta, CLAVE_REC = 'sf-recargada:' + SF.ruta, CLAVE_COM = 'sf-comentario-enviado:' + SF.ruta;
   // Lo que no se puede reinicializar sin más (scripts propios, lector de libros, escenas, lienzos): recarga entera.
-  const SIN_REINICIO = 'script, .lector, .escena, canvas, iframe, video';
+  // Los datos de una figura (el modelo que dibujan motor.js y esquemas.js) no son un script: esas piezas la reinicializan.
+  const DATOS_FIGURA = 'script.d-modelo, script.esq-spec';
+  const SIN_REINICIO = 'script:not(.d-modelo):not(.esq-spec), .lector, .escena, canvas, iframe, video';
   const piezas = window.sfAlActualizar = window.sfAlActualizar || [];
   const principal = document.querySelector('main, .report-body') || document.body;
   const suave = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-  let urlRecarga = '', versionVista = SF.version || '', firmas = null, temporizador = null, enCurso = false, pendiente = null, marca = null, dialogo = null;
+  let urlRecarga = '', versionVista = SF.version || '', versionPuesta = SF.version || '', firmas = null, temporizador = null, enCurso = false, pendiente = null, marca = null, dialogo = null;
 
   // ── Firmas de lo que hay en el servidor ──
   const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return String(h); };
@@ -3187,13 +3449,15 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     if (t === 'p') return 'párrafo';
     if (/^(ul|ol|dl)$/.test(t)) return 'lista';
     if (t === 'pre' || cl.contains('codigo')) return 'código';
-    if (cl.contains('diagrama') || t === 'svg' || el.querySelector('svg')) return 'diagrama';
+    if (cl.contains('diagrama') || t === 'svg' || el.querySelector('svg, figure.diagrama')) return 'diagrama';
     if (cl.contains('fichas')) return 'fichas';
     if (t === 'blockquote') return 'cita';
     if (t === 'figure' || t === 'img') return 'figura';
     return 'bloque';
   }
   function nombreDe(el, tipo) {
+    const datos = tipo === 'diagrama' && el.querySelector(DATOS_FIGURA);
+    if (datos) { try { return corto(JSON.parse(datos.textContent).titulo || ''); } catch (e) { return ''; } }
     const sub = tipo === 'título' ? null : el.querySelector(tipo === 'tabla' ? 'th' : '.tarjeta-titulo, .recuadro-etiqueta');
     return corto(textoLimpio(sub || el));
   }
@@ -3309,6 +3573,25 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     marca.onclick = () => ejecutar();
     return marca;
   }
+  // ── A qué comentario responde la versión nueva (tarea 529): null si no hay ninguno pendiente, o si lo último enviado son
+  // respuestas (la regeneración es por ellas); si no, el texto, y «otra» si no cita ninguno. ──
+  function queEs() {
+    const c = window.comentariosDocumento && window.comentariosDocumento.espera ? window.comentariosDocumento.espera() : null;
+    if (!c || !c.abiertos || (trab && trab.origen === 'respuestas')) return null;
+    if (!c.citados.length) return { otra: true, texto: 'Claude no ha dicho (todavía) que responda a ninguno de tus comentarios: siguen pendientes.' };
+    return { otra: false, texto: (c.citados.length === 1 ? 'Responde a tu comentario ' : 'Responde a tus comentarios ') + c.citados.map(t => '«' + t + '»').join(', ') + '.' };
+  }
+  function pintarCita(el, que) {
+    const t = que ? (el === hechos || !que.otra ? '' : 'Otra puesta al día. ') + que.texto : '', p = el.querySelector('.sf-toast-cita');
+    if (p.textContent !== t) p.textContent = t;
+    p.hidden = !t;
+    if (el === hechos) { el.dataset.otra = que && que.otra ? '1' : ''; el.querySelector('.sf-cambios-hechos-titulo').textContent = que && que.otra ? 'Otra puesta al día' : 'Lo que ha cambiado'; }
+  }
+  // En cada consulta: la cita puede llegar después que la versión.
+  function repintarCitas() {
+    if (dialogo) pintarCita(dialogo.el, queEs());
+    if (hechos && hechos.dataset.otra) { const q = queEs(); if (!q || !q.otra) pintarCita(hechos, q); }
+  }
   function cerrarDialogo() { if (!dialogo) return; dialogo.el.remove(); document.removeEventListener('keydown', dialogo.tecla); dialogo = null; }
   // «lista»: los cambios que trae la versión nueva (cambios(doc)); sin ella, el aviso no enseña ninguno.
   function ofrecer(modo, lista) {
@@ -3322,9 +3605,10 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     el.className = 'sf-toast sf-toast-grande sf-toast-pregunta sf-resp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Hay una versión nueva de esta página');
     const l = logo(); if (l) el.appendChild(l);
     const nota = modo === 'secciones' ? 'Se cambian solo las secciones que han cambiado; lo que has elegido se conserva.' : 'Se recarga la página; lo que has elegido se conserva.';
-    el.insertAdjacentHTML('beforeend', '<p>Hay una versión nueva de esta página.</p><ul class="sf-toast-cambios" aria-label="Qué cambia"></ul><p class="sf-toast-nota"></p><div class="sf-toast-botones"><button type="button" class="sf-toast-si"></button><button type="button" class="sf-toast-luego">Más tarde</button></div>');
+    el.insertAdjacentHTML('beforeend', '<p>Hay una versión nueva de esta página.</p><p class="sf-toast-cita" hidden></p><ul class="sf-toast-cambios" aria-label="Qué cambia"></ul><p class="sf-toast-nota"></p><div class="sf-toast-botones"><button type="button" class="sf-toast-si"></button><button type="button" class="sf-toast-luego">Más tarde</button></div>');
     el.querySelector('.sf-toast-nota').textContent = nota;
     pintarCambios(el.querySelector('.sf-toast-cambios'), lista, ir);
+    pintarCita(el, queEs());
     el.querySelector('.sf-toast-si').textContent = modo === 'recargar' ? 'Recargar' : 'Actualizar';
     const luego = () => { cerrarDialogo(); m.hidden = false; };
     const tecla = ev => { if (ev.key === 'Escape') luego(); };
@@ -3351,21 +3635,33 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     const el = document.getElementById(a.id);
     if (el) window.scrollBy({ top: el.getBoundingClientRect().top - a.top, behavior: 'auto' });
   }
-  function recargarEntera(url) {
+  // La dirección de esta pestaña deja de valer en cuanto Claude vuelve a abrir la página, aunque la última consulta aún no lo
+  // supiera: se pregunta a sf_proxy justo antes de recargar y se va a la dirección que diga. Sin conexión o sin token que valga no
+  // se recarga (la pestaña acabaría en un error): se queda como está, lo dice y deja la marca «Versión nueva».
+  async function recargarEntera() {
+    let url = '';
+    try {
+      const r = await preguntar();
+      if (r.status === 401) { clearTimeout(temporizador); emitir(false, 'token'); aviso('Esta página ya no está conectada: ábrela de nuevo desde Claude.', 6000); return; }
+      if (!r.ok) throw new Error('estado ' + r.status);
+      url = (await r.json()).recargar || '';
+    } catch (_) {
+      emitir(false); lugarDeLaMarca().hidden = false;
+      aviso('Sin conexión con la sesión de Claude: la página se pondrá al día al reconectar.', 6000); return;
+    }
     const a = ancla();
     try {
       sessionStorage.setItem(CLAVE_POS, JSON.stringify({ ancla: a, abiertas: [...document.querySelectorAll('details[id]')].filter(d => d.open).map(d => d.id), t: Date.now() }));
-      sessionStorage.setItem(CLAVE_REC, '1');
-      if (vistaNueva) sessionStorage.setItem(CLAVE_VISTA, String(vistaNueva));
+      sessionStorage.setItem(CLAVE_REC, versionPuesta || '1');
     } catch (_) {}
     if (url) location.replace(url); else location.reload();
   }
   // Tras recargar: las secciones que estaban abiertas, el sitio donde se leía y «Página actualizada».
   (function alCargar() {
-    let pos = null, recargada = false;
+    let pos = null, recargada = '';
     try {
       pos = JSON.parse(sessionStorage.getItem(CLAVE_POS)); sessionStorage.removeItem(CLAVE_POS);
-      recargada = !!sessionStorage.getItem(CLAVE_REC); sessionStorage.removeItem(CLAVE_REC);
+      recargada = sessionStorage.getItem(CLAVE_REC) || ''; sessionStorage.removeItem(CLAVE_REC);
     } catch (_) {}
     const hacer = () => {
       if (pos && Date.now() - pos.t < 60000) {
@@ -3373,11 +3669,13 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
         if (pos.ancla) requestAnimationFrame(() => volverAlAncla(pos.ancla));
       }
       if (recargada) {
-        let t = 0; try { t = Number(sessionStorage.getItem(CLAVE_VISTA)) || 0; sessionStorage.removeItem(CLAVE_VISTA); } catch (_) {}
-        actualizada(t);
-        aviso('Página actualizada', 3500); if (window.sfTrabajo) window.sfTrabajo.terminar('listo', 'Claude ha terminado: página actualizada.'); }
+        const que = queEs(), otra = !!que && que.otra;
+        // Recargada con la misma versión (Claude volvió a abrirla): no es otra puesta al día, pero tampoco responde a nada.
+        if (otra && recargada !== SF.version) aviso('Página actualizada: otra puesta al día. ' + que.texto, 8000); else aviso('Página actualizada', 3500);
+        if (!otra) trabajo.terminar('listo', 'Claude ha terminado: página actualizada.');
+      }
     };
-    if (pos || recargada) { if (document.readyState === 'complete') hacer(); else addEventListener('load', hacer, { once: true }); }
+    if (pos || recargada) { if (document.readyState === 'complete') setTimeout(hacer, 0); else addEventListener('load', hacer, { once: true }); }
   })();
 
 
@@ -3398,7 +3696,10 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   function guardarTrab() { try { if (trab) sessionStorage.setItem(CLAVE_TRAB, JSON.stringify(trab)); else sessionStorage.removeItem(CLAVE_TRAB); } catch (_) {} }
   function esperar(resto) {
     clearTimeout(tTrab);
-    tTrab = setTimeout(() => emitirTrabajo('sin-respuesta', 'Sin respuesta todavía.'), Math.max(0, resto));
+    tTrab = setTimeout(() => {   // en curso, lo que se espera lo dice su tarjeta (tarea 528)
+      const enCurso = trab && trab.origen === 'comentarios' && window.comentariosDocumento && window.comentariosDocumento.espera().enCurso;
+      emitirTrabajo('sin-respuesta', enCurso ? 'Sigue en curso: mira su tarjeta.' : 'Sin respuesta todavía.');
+    }, Math.max(0, resto));
   }
   const trabajo = {
     espera: ESPERA_TRAB,   // lo que se espera antes de «Sin respuesta todavía» (se puede cambiar en una prueba)
@@ -3408,6 +3709,11 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     },
     terminar(motivo, texto) {
       if (!trab) return;
+      // Claude acaba su turno, o llega una versión, con un comentario aún en curso (lo lleva un subagente): no ha terminado.
+      if (motivo === 'listo' && window.comentariosDocumento && window.comentariosDocumento.sigue()) {
+        trab.origen = 'comentarios'; guardarTrab();
+        emitirTrabajo('trabajando', 'Claude sigue con ello: mira su tarjeta.'); esperar(trabajo.espera); return;
+      }
       clearTimeout(tTrab); trab = null; guardarTrab();
       emitirTrabajo(motivo === 'aviso' ? 'aviso' : 'listo', texto || 'Claude ha terminado.');
       clearTimeout(tFin); tFin = setTimeout(() => emitirTrabajo('', ''), motivo === 'aviso' ? 5 * VISTO_TRAB : VISTO_TRAB);
@@ -3455,11 +3761,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   }
 
   // ── Aplicar la versión nueva ──
-  // vistaNueva: cuándo se vio la versión que espera a aplicarse. Al aplicarla (por secciones o recargando), «sf-actualizada»
-  // lo dice con esa hora: comentarios.js resuelve lo que estaba «En curso» desde antes (tarea 517).
-  let vistaNueva = 0;
-  const CLAVE_VISTA = 'sf-version-vista:' + SF.ruta;
-  function actualizada(t) { document.dispatchEvent(new CustomEvent('sf-actualizada', { detail: { vista: t || Date.now() } })); }
+  // La versión puesta se le dice a sf_proxy en cada consulta (X-SF-Version), y él resuelve los comentarios que cita (tarea 529).
   const reciente = () => { try { return Date.now() - Number(sessionStorage.getItem(CLAVE_COM) || 0) < RECIENTE; } catch (_) { return false; } };
   const ocupado = () => {
     if (document.querySelector('.sf-cm-ventana')) return true;
@@ -3539,13 +3841,14 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   }
   addEventListener('scroll', () => { if (porVer.length) pintarPastilla(); }, { passive: true });
   // La lista de lo que ha cambiado, tras aplicar: discreta, abajo a la derecha, con un enlace a cada sección; se cierra con ×.
-  function ensenarHechos(lista) {
+  function ensenarHechos(lista, que) {
     if (hechos) { hechos.remove(); hechos = null; }
-    if (!lista || !lista.length) return;
+    if (!lista || !lista.length) { if (que && que.otra) aviso('Otra puesta al día. ' + que.texto, 8000); return; }
     hechos = document.createElement('div');
     hechos.className = 'sf-cambios-hechos sf-resp'; hechos.setAttribute('role', 'region'); hechos.setAttribute('aria-label', 'Lo que ha cambiado');
-    hechos.innerHTML = '<p class="sf-cambios-hechos-titulo">Lo que ha cambiado</p><button type="button" class="sf-cambios-cerrar" aria-label="Cerrar">×</button><ul class="sf-toast-cambios"></ul>';
+    hechos.innerHTML = '<p class="sf-cambios-hechos-titulo">Lo que ha cambiado</p><button type="button" class="sf-cambios-cerrar" aria-label="Cerrar">×</button><p class="sf-toast-cita" hidden></p><ul class="sf-toast-cambios"></ul>';
     pintarCambios(hechos.querySelector('ul'), lista, irA);
+    pintarCita(hechos, que);
     hechos.querySelector('.sf-cambios-cerrar').addEventListener('click', () => { hechos.remove(); hechos = null; });
     document.body.appendChild(hechos);
   }
@@ -3572,59 +3875,69 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       recargarEntera();
       return;
     }
-    firmas = firmasDe(plan.doc);
+    firmas = firmasDe(plan.doc); versionPuesta = versionDe(plan.doc) || versionPuesta;
     volverAlAncla(a);
     vigilar(nuevas);
-    ensenarHechos(lista);
-    actualizada(vistaNueva); vistaNueva = 0;
-    trabajo.terminar('listo', 'Claude ha terminado: página actualizada.');
+    const que = queEs();
+    ensenarHechos(lista, que);
+    if (!que || !que.otra) trabajo.terminar('listo', 'Claude ha terminado: página actualizada.');
   }
   // Lo que hace el botón «Actualizar» (o el aviso solo): baja lo que hay ahora y lo aplica por secciones o entero.
   async function ejecutar(porAviso) {
     if (enCurso) return;
     enCurso = true;
     try {
-      if (pendiente === 'recargar' && urlRecarga) { recargarEntera(urlRecarga); return; }
+      if (pendiente === 'recargar') { await recargarEntera(); return; }
       const doc = await bajar();
       const plan = planear(doc);
-      if (plan.modo === 'nada') { firmas = firmasDe(doc); if (marca) marca.hidden = true; pendiente = null; return; }
-      if (plan.modo === 'entera') { recargarEntera(); return; }
+      if (plan.modo === 'nada') { firmas = firmasDe(doc); versionPuesta = versionDe(doc) || versionPuesta; if (marca) marca.hidden = true; pendiente = null; return; }
+      if (plan.modo === 'entera') { await recargarEntera(); return; }
       aplicarSecciones(plan, cambios(doc));
       if (marca) marca.hidden = true;
       pendiente = null;
     } catch (_) {
-      if (!porAviso) recargarEntera();
+      if (!porAviso) await recargarEntera();
     } finally { enCurso = false; }
   }
-  // Una versión nueva en el servidor: se aplica sola si acaba de enviarse un comentario y no hay nada a medias; si no, se ofrece.
+  // Una versión nueva en el servidor: se aplica sola si acaba de enviarse un comentario; si no, se ofrece. Con algo a medio
+  // escribir, espera: ni se aplica (una recarga entera lo borraría) ni se ofrece (el aviso se llevaría el foco).
+  let tOcupado = null;
   async function hayVersionNueva() {
-    vistaNueva = vistaNueva || Date.now();
+    clearTimeout(tOcupado);
+    if (ocupado()) { tOcupado = setTimeout(hayVersionNueva, 1000); return; }
     try {
       const doc = await bajar();
       const plan = planear(doc);
-      if (plan.modo === 'nada') { firmas = firmasDe(doc); return; }
-      if (reciente()) { if (ocupado()) { setTimeout(hayVersionNueva, 2000); return; } pendiente = plan.modo; await ejecutar(true); return; }
+      if (plan.modo === 'nada') { firmas = firmasDe(doc); versionPuesta = versionDe(doc) || versionPuesta; return; }   // ya se ve igual
+      if (reciente()) { pendiente = plan.modo; await ejecutar(true); return; }
       ofrecer(plan.modo, cambios(doc));
     } catch (_) { ofrecer('entera'); }
   }
 
   // ── Preguntar a sf_proxy ──
-  let conectada = null;
+  let conectada = null, sinDocumento = 0;
   function emitir(c, motivo) {
     if (c === conectada) return;
     conectada = c;
     document.dispatchEvent(new CustomEvent('sf-conexion', { detail: { conectada: c, motivo: motivo || '' } }));
   }
+  // Con la versión que se enseña (no la última vista): sf_proxy resuelve con ella los comentarios que cita (tareas 530 y 529).
+  const preguntar = () => fetch(SF.estado || '/sf/estado', { headers: { 'X-SF-Token': SF.token, 'X-SF-Version': versionPuesta }, cache: 'no-store' });
   async function consultar() {
     clearTimeout(temporizador);
     let espera = CADA;
     try {
-      const r = await fetch(SF.estado || '/sf/estado', { headers: { 'X-SF-Token': SF.token }, cache: 'no-store' });
+      const r = await preguntar();
       if (r.status === 401) { emitir(false, 'token'); return; }
       const e = r.ok ? await r.json() : {};
       emitir(true);
       avisosNuevos(e.avisos);
-      if (e.recargar) { const nuevo = e.recargar !== urlRecarga; urlRecarga = e.recargar; if (nuevo) { vistaNueva = vistaNueva || Date.now(); if (dialogo) pendiente = 'recargar'; else ofrecer('recargar'); } }
+      if (r.ok) document.dispatchEvent(new CustomEvent('sf-comentarios', { detail: e.comentarios }));
+      repintarCitas();
+      // Sin documento en dos preguntas seguidas (no por un hueco de un instante: se reescribe o git cambia de rama): se avisa una vez.
+      if (e.sinDocumento) { sinDocumento++; if (sinDocumento === 2) aviso('Este documento ya no existe en el proyecto (se descartó su tarea o se borró). Lo que ves es lo último cargado; comentar sigue conectado.', 10000); }
+      else sinDocumento = 0;
+      if (e.recargar) { const nuevo = e.recargar !== urlRecarga; urlRecarga = e.recargar; if (nuevo) { if (dialogo) pendiente = 'recargar'; else ofrecer('recargar'); } }
       else if (e.version && versionVista && e.version !== versionVista) { versionVista = e.version; await hayVersionNueva(); }
     } catch (_) { emitir(false); espera = REINTENTO; }
     temporizador = setTimeout(consultar, espera);
@@ -3638,7 +3951,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   window.sfActualizar = { VERSION, trabajo, piezas, planear, cambios, aplicar: ejecutar, ofrecer, aviso, irA, get porVer() { return porVer.length; }, get conectada() { return conectada; }, get pendiente() { return pendiente; } };
 })();
 </script>
-<script type="application/json" id="sf-documento">{"titulo": "Índice de la documentación", "tipo": "Índice", "version": "29", "tarea": "", "fuente": "indice-de-la-documentacion.md", "huella": "faf997dfa1ff", "skill": "documento_vision", "alResponder": ""}</script>
+<script type="application/json" id="sf-documento">{"titulo": "Índice de la documentación", "tipo": "Índice", "version": "29", "tarea": "", "fuente": "indice-de-la-documentacion.md", "huella": "b242387576fc", "skill": "documento_vision", "alResponder": ""}</script>
 <script data-kit="tools/kit_documentos/comentarios.js">
 /* Comentarios en la página (kit de la SF, tarea 475): en una página conectada, Ctrl+Mayús+clic (o Cmd+Mayús+clic) sobre cualquier punto
  * abre una ventana para escribir un comentario; al enviarlo, llega a Claude por sf_proxy como un mensaje del propietario
@@ -3647,24 +3960,138 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
  * el punto. Sin conexión, el comentario se guarda en el navegador (clave sf-comentarios:<página>) y se envía solo al
  * reconectar; también se puede copiar. Desde el disco (sin window.SF) no hace nada. No sale al imprimir.
  * Usa los datos del documento de #sf-documento si están (título, tipo, versión) y la numeración de peticiones de sf_proxy
- * (X-SF-N): si coincide con la de las respuestas, reintenta con el número que le dice el servidor. */
+ * (X-SF-N): si coincide con la de las respuestas, reintenta con el número que le dice el servidor.
+ * El estado de cada comentario lo lleva sf_proxy (tarea 530): lo da en SF.comentarios al cargar la página y, después, en el evento
+ * «sf-comentarios» de quien consulta SF.estado; aquí solo se aplica lo más nuevo que lo que ya se tiene. También decide él cuándo
+ * una versión nueva resuelve un comentario en curso: solo si lo cita (tarea 529); si no, la tarjeta dice por qué sigue en curso.
+ * La tarjeta dice en qué va (tarea 528): «Anotado», «En curso» o «Resuelto» y, debajo, porQue(c): dónde ha quedado, desde cuándo y lo que
+ * calcula Claude. Solo se reescribe ese texto al pasar el tiempo (ponerNota); la lista no se vuelve a pintar si no cambia un estado.
+ * En una aplicación en marcha (tarea 558: window.SF.aplicacion, la dirección de la aplicación) no pinta nada de documento: solo
+ * deja en window.sfComentariosNucleo el envío con numeración, el borrador en el navegador y el reintento al reconectar,
+ * que usa aplicacion.js con su ventanita propia. */
 (function () {
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
-  const VERSION = '1.6.0', REINTENTO = 5000, MAX = 4000;
+  const APP = !!SF.aplicacion;   // una aplicación en marcha, no un documento
+  const VERSION = '1.10.0', REINTENTO = 5000, CADA_NOTA = 10000, MAX = 4000;
   const limpio = s => String(s || '').replace(/\s+/g, ' ').trim();
   const corto = (s, n) => { s = limpio(s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
   let meta = {};
   try { meta = JSON.parse(document.getElementById('sf-documento').textContent) || {}; } catch (_) {}
-  const titulo = meta.titulo || document.title;
-  const CLAVE = 'sf-comentarios:' + SF.ruta;
+  const titulo = meta.titulo || (APP && SF.pagina) || document.title;
+  const RUTA = SF.ruta || SF.pagina || '';
+  const nucleo = { mensaje: null };   // en una aplicación, aplicacion.js pone aquí cómo se escribe el mensaje
+  const CLAVE = 'sf-comentarios:' + RUTA;
   const leer = () => { try { const v = JSON.parse(localStorage.getItem(CLAVE)); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
   let pendientes = leer();
-  const CLAVE_ENV = 'sf-comentarios-enviados:' + SF.ruta;
+  const CLAVE_ENV = 'sf-comentarios-enviados:' + RUTA;
   let enviados = (() => { try { const v = JSON.parse(localStorage.getItem(CLAVE_ENV)); return Array.isArray(v) ? v : []; } catch (_) { return []; } })();
   const guardarEnviados = () => { try { localStorage.setItem(CLAVE_ENV, JSON.stringify(enviados.slice(-30))); } catch (_) {} };
   const alCambiar = [];  // lo que se repinta al cambiar los comentarios (la herramienta «Comentarios»)
+  let notas = [];        // [comentario, elemento] de la lista pintada, para reescribir su nota sin volver a pintarla
+  const nuevos = new Set();   // las referencias enviadas desde aquí que sf_proxy aún no ha devuelto: no son de otra sesión
+  let sinConexion = false;
   const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(pendientes)); } catch (_) {} };
+  const plegado = new Map();   // ref (o ts) → plegada, si el lector la ha tocado
+  const claveDe = c => c.ref || String(c.ts);
+  // Lo que dice sf_proxy de cada comentario, por su referencia: su estado, «t», «id», la respuesta y, en curso, «cita» (una versión le
+  // responde y aún no se enseña) u «otra» (se ha enseñado una que no lo cita). Sin cambios desde su «t», manda lo de aquí. Otro
+  // «id» es el comentario de otro navegador con la misma referencia. Uno sin resolver que sf_proxy no conoce es de otra sesión:
+  // nadie lo va a resolver («perdida»).
+  let conocidos = {};
+  function suyo(c) {
+    const s = c.ref && Object.prototype.hasOwnProperty.call(conocidos, c.ref) ? conocidos[c.ref] : null;
+    return s && !(s.id && c.id && s.id !== c.id) ? s : null;
+  }
+  function ponerAlDia(mapa) {
+    let cambia = false, resuelto = false;
+    conocidos = mapa || {};
+    for (const c of enviados) {
+      const s = suyo(c);
+      if (s) nuevos.delete(c.ref);
+      const perdida = !s && !nuevos.has(c.ref) && (c.estado === 'en-curso' || !c.respuesta);
+      if (perdida !== !!c.perdida) { if (perdida) c.perdida = true; else delete c.perdida; cambia = true; }
+      if (!s || !(s.t > (c.t || 0))) continue;
+      c.t = s.t; cambia = true;
+      if (s.estado === 'anotado') continue;   // así empieza: no borra una respuesta que ya esté aquí
+      const antes = c.respuesta ? c.estado || 'resuelto' : '';
+      if (s.respuesta) c.respuesta = s.respuesta;
+      if (s.estado === 'en-curso') { c.estado = 'en-curso'; c.cita = !!s.cita; c.otra = !!s.otra; c.desde = s.desde; c.estimacion = s.estimacion; }
+      else { delete c.estado; delete c.desde; delete c.estimacion; }
+      if (antes !== s.estado) { plegado.delete(claveDe(c)); if (s.estado === 'resuelto') resuelto = true; }
+    }
+    if (!cambia) { repasarNotas(); return; }   // el acuse puede haber cambiado
+    guardarEnviados(); alCambiar.forEach(f => f());
+    // La respuesta llegó mientras la página se recargaba: se apaga «Claude está con ello…».
+    if (resuelto && window.sfTrabajo && window.sfTrabajo.estado.origen === 'comentarios') window.sfTrabajo.terminar('aviso', 'Claude ha respondido.');
+  }
+  document.addEventListener('sf-comentarios', ev => ponerAlDia(ev.detail));
+  ponerAlDia(SF.comentarios);
+  // Por qué sigue en curso, en su tarjeta: que nunca se quede así sin explicación.
+  // Sin cuenta atrás: cuándo lo dijo Claude y cuánto calculaba; si se pasa, se dice y ya.
+  function hace(t) {
+    const m = Math.max(0, Math.floor((Date.now() - t) / 60000));
+    return m < 1 ? 'hace un momento' : m < 60 ? 'hace ' + m + ' min' : m < 1440 ? 'hace ' + Math.floor(m / 60) + ' h' : 'hace más de un día';
+  }
+  function reloj(c) {
+    if (!c.desde) return '';
+    if (!Array.isArray(c.estimacion)) return 'Claude lo tomó ' + hace(c.desde) + ', sin decir cuánto tardará.';
+    const [a, b] = c.estimacion, rango = a === b ? (a === 1 ? '1 min' : 'unos ' + a + ' min') : 'de ' + a + ' a ' + b + ' min';
+    return Math.floor((Date.now() - c.desde) / 60000) > b ? 'Tarda más de lo previsto: Claude calculó ' + rango + ', ' + hace(c.desde) + '. Sigue en curso.'
+      : 'Claude calcula ' + rango + ' (lo dijo ' + hace(c.desde) + ').';
+  }
+  // En qué anda el subagente que lo atiende (tarea 535): lo deduce el mod y sf_proxy da solo la clave.
+  const PASOS = { leyendo: 'leyendo lo que necesita', cambiando: 'haciendo el cambio', regenerando: 'regenerando la página', comprobando: 'comprobando el resultado' };
+  function paso(c) {
+    const p = (suyo(c) || {}).paso;
+    return typeof p === 'string' && Object.prototype.hasOwnProperty.call(PASOS, p) ? 'Ahora está ' + PASOS[p] + '.' : '';
+  }
+  const SIN_SABER = 'Sin conexión con la sesión de Claude: no se sabe cómo va.';
+  function anotado(c) {
+    const s = suyo(c) || {}, cuando = s.enviado ? ' ' + hace(s.enviado) : '';
+    return s.acuse === 'no-entregada' ? 'No ha llegado al chat de Claude: díselo allí o vuelve a comentarlo.'
+      : s.acuse === 'en-el-prompt' ? 'Está escrito en el prompt de Claude, sin enviar: envíalo allí con Intro.'
+      : s.acuse === 'enviada' ? 'Enviado' + cuando + ': aún no consta en el chat de Claude.'
+      : s.acuse ? 'Ha llegado a Claude' + cuando + ' y espera a que lo tome.' : 'Enviado' + cuando + ': espera a que Claude lo tome.';
+  }
+  function porQue(c) {
+    if (pendientes.includes(c)) return '';
+    if (c.estado !== 'en-curso') return c.respuesta ? '' : c.perdida ? 'Es de una sesión anterior de Claude, que no llegó a contestarlo: si aún hace falta, vuelve a comentarlo.' : sinConexion ? SIN_SABER : anotado(c);
+    if (c.perdida) return 'Es de una sesión anterior de Claude, que ya no lo sigue: si el cambio no está, vuelve a comentarlo.';
+    if (c.cita) return 'El cambio ya está en el documento: se resuelve cuando esta página enseñe la versión nueva.';
+    if (sinConexion) return SIN_SABER;
+    return [paso(c), reloj(c), c.otra ? 'La página se ha puesto al día, pero Claude no ha dicho (todavía) que sea por este comentario.' : ''].filter(Boolean).join(' ');
+  }
+  const enQueVa = c => pendientes.includes(c) ? 'Sin enviar' : c.estado === 'en-curso' ? 'En curso' : c.respuesta ? 'Resuelto' : 'Anotado';
+  const CLASES = { 'Sin enviar': 'sin-enviar', Anotado: 'enviado', 'En curso': 'en-curso', Resuelto: 'resuelto' };
+  function ponerNota(c, el) {
+    const t = porQue(c);
+    if (el.textContent !== t) el.textContent = t;
+    if (el.hidden !== !t) el.hidden = !t;
+  }
+  function repasarNotas() { for (const [c, el] of notas) ponerNota(c, el); }
+  // Cambia las tarjetas de una vez (así la lista no se queda vacía ni salta lo desplazado) y deja el foco donde estaba.
+  function ponerFilas(lista, filas) {
+    const el = lista.getRootNode().activeElement, li = el && lista.contains(el) ? el.closest('li') : null;
+    notas = filas.map(f => [f.c, f.nota]);
+    filas.forEach(f => { f.li.dataset.clave = claveDe(f.c); ponerNota(f.c, f.nota); });
+    lista.replaceChildren(...filas.map(f => f.li));
+    const fila = li && filas.find(f => f.li.dataset.clave === li.dataset.clave);
+    if (!fila) return;
+    const botones = [...fila.li.querySelectorAll('button')], mismo = botones.find(b => b.className === el.className);
+    if (mismo) mismo.focus({ preventScroll: true });
+    if (lista.getRootNode().activeElement !== mismo) botones[0].focus({ preventScroll: true });   // se ha plegado con la respuesta
+  }
+  setInterval(repasarNotas, CADA_NOTA);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) repasarNotas(); });
+  document.addEventListener('sf-conexion', ev => { sinConexion = ev.detail.conectada === false; repasarNotas(); });
+  // Para actualizar.js: cuántos comentarios tuyos esperan algo de esta sesión, y el texto de los que cita una versión por enseñar.
+  function espera() {
+    const abiertos = enviados.filter(c => suyo(c) && (!c.respuesta || c.estado === 'en-curso'));
+    return { abiertos: abiertos.length, enCurso: abiertos.some(c => c.estado === 'en-curso'), citados: abiertos.filter(c => c.estado === 'en-curso' && c.cita).map(c => corto(c.texto, 60)) };
+  }
+  // Si Claude sigue con alguno: en curso en esta sesión y sin versión que le responda. La cabecera no dice entonces que ha terminado.
+  const sigue = () => enviados.some(c => c.estado === 'en-curso' && !c.cita && !c.perdida);
   let numero = SF.ultimo || 0, abierta = null, enviando = false, temporizador = null;
 
   // ── Dónde se ha comentado ──
@@ -3746,7 +4173,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   }
 
   // La referencia de cada comentario («c3»): va en el mensaje a Claude, que la devuelve en su aviso (para = comentario, ref = c3).
-  const CLAVE_SEC = 'sf-comentarios-sec:' + SF.ruta;
+  const CLAVE_SEC = 'sf-comentarios-sec:' + RUTA;
   function nuevaRef() {
     let n = 0;
     try { n = Number(localStorage.getItem(CLAVE_SEC)) || 0; localStorage.setItem(CLAVE_SEC, String(n + 1)); } catch (_) { n = Date.now() % 100000; }
@@ -3754,6 +4181,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   }
   // ── El mensaje ──
   function mensaje(c) {
+    if (APP && nucleo.mensaje) return nucleo.mensaje(c);
     const datos = [meta.tipo ? meta.tipo.toLowerCase() + (meta.tarea ? ' de la tarea ' + meta.tarea : '') : meta.tarea ? 'tarea ' + meta.tarea : '',
       meta.version ? 'versión ' + meta.version : ''].filter(Boolean).join(', ');
     const s = c.sitio, sec = s.seccion.titulo ? '«' + s.seccion.titulo + '»' + (s.seccion.ancla ? ' (' + s.seccion.ancla + ')' : '') : '';
@@ -3762,8 +4190,8 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     const lineas = ['Comentario desde la página «' + titulo + '»' + (datos ? ' (' + datos + ')' : '') + ', en ' + (sec ? sec + ' › ' : '') + el + ':', '',
       c.texto, ''];
     if (s.cerca) lineas.push('Texto cercano: «' + s.cerca + '»');
-    lineas.push('Es un comentario del propietario sobre ese punto de la página (referencia ' + (c.ref || '?') + '): respóndele o, si pide un cambio, aplícalo.');
-    if (c.ref) lineas.push('Para contestarle en la página, usa mcp__sf__abrir_pagina con la ruta «' + SF.ruta + '», un «aviso» corto, «para» = comentario y «ref» = ' + c.ref + '.');
+    lineas.push('Es un comentario del propietario sobre ese punto de la página (referencia ' + (c.ref || '?') + '): respóndele o, si pide un cambio, aplícalo (los cambios van como pasos de una sola tarea, según la orquestación).');
+    if (c.ref) lineas.push('Para contestarle en la página, usa mcp__sf__abrir_pagina con la ruta «' + SF.ruta + '», un «aviso» corto, «para» = comentario y «ref» = ' + c.ref + '. Si pide un cambio, mándalo ya con «estado» = en-curso y «estimacion» = los minutos que calculas («2», «5-10») y, en cuanto se regenere el documento, manda otro sin «estado» con lo cambiado: es lo que dice a la página que esa versión responde a este comentario.');
     return lineas.join('\n');
   }
 
@@ -3773,10 +4201,10 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     try {
       r = await fetch(SF.api + 'comentarios', { method: 'POST', cache: 'no-store',
         headers: { 'Content-Type': 'application/json', 'X-SF-Token': SF.token, 'X-SF-N': String(numero + 1) },
-        body: JSON.stringify({ texto: mensaje(c), documento: titulo, ruta: SF.ruta, sitio: c.sitio, comentario: c.texto }) });
+        body: JSON.stringify({ texto: mensaje(c), documento: titulo, ruta: RUTA, sitio: c.sitio, comentario: c.texto, ref: c.ref, tarea: meta.tarea || undefined }) });
       try { datos = await r.json(); } catch (_) {}
     } catch (_) { return 'sin-conexion'; }
-    if (r.status === 202) { numero = datos.n || numero + 1; try { sessionStorage.setItem('sf-comentario-enviado:' + SF.ruta, String(Date.now())); } catch (_) {} if (window.sfTrabajo) window.sfTrabajo.empezar('comentarios'); return 'ok'; }
+    if (r.status === 202) { numero = datos.n || numero + 1; c.id = datos.id; if (c.ref) nuevos.add(c.ref); try { sessionStorage.setItem('sf-comentario-enviado:' + RUTA, String(Date.now())); } catch (_) {} if (window.sfTrabajo) window.sfTrabajo.empezar('comentarios'); return 'ok'; }
     if (r.status === 409 && !otraVez) { numero = Math.max(numero, datos.ultimo || 0); return enviarUno(c, true); }
     if (r.status === 401) return 'caducada';
     return r.status === 429 ? 'sin-conexion' : 'error';
@@ -3796,6 +4224,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   let pastilla = null;
   function pintarPendientes() {
     alCambiar.forEach(f => f());
+    if (APP) return;   // en una aplicación, el aviso de lo pendiente es de su ventanita
     if (!pendientes.length) { if (pastilla) { pastilla.remove(); pastilla = null; } return; }
     if (!pastilla) {
       pastilla = document.createElement('div');
@@ -3866,7 +4295,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       comentario = { texto, sitio, ts: Date.now(), ref: nuevaRef() };
       enviarB.disabled = true; area.readOnly = true; estado.textContent = 'Enviando…';
       const r = await enviarUno(comentario);
-      if (r === 'ok') { enviados.push(comentario); guardarEnviados(); alCambiar.forEach(f => f()); estado.textContent = 'Enviado a Claude.'; setTimeout(cerrar, 900); return; }
+      if (r === 'ok') { enviados.push(comentario); guardarEnviados(); alCambiar.forEach(f => f()); estado.textContent = 'Enviado a Claude.'; setTimeout(() => { if (abierta && abierta.ventana === v) cerrar(); }, 900); return; }
       pendientes.push(comentario); guardar(); pintarPendientes(); alCambiar.forEach(f => f());
       copiarB.hidden = false;
       estado.textContent = r === 'caducada' ? 'Esta página ya no está conectada: ábrela de nuevo desde Claude. Tu comentario queda guardado aquí; cópialo si quieres.'
@@ -3943,7 +4372,12 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     // Ir al sitio de un comentario: abre lo plegado, se desplaza y lo destaca un momento.
     function irA(c) {
       let el = null;
-      try { if (c.sitio && c.sitio.ruta) el = document.querySelector(c.sitio.ruta); } catch (_) {}
+      try {
+        if (c.sitio && c.sitio.ruta) {
+          if (window.sfDiagramas && window.sfDiagramas.ensenar) window.sfDiagramas.ensenar(c.sitio.ruta);   // en una carpeta cerrada de un diagrama, la abre
+          el = document.querySelector(c.sitio.ruta);
+        }
+      } catch (_) {}
       if (!el && c.sitio && c.sitio.seccion && c.sitio.seccion.ancla) el = document.querySelector(c.sitio.seccion.ancla);
       if (!el) return;
       for (let d = el; d; d = d.parentElement && d.parentElement.closest('details')) if (d.tagName === 'DETAILS') d.open = true;
@@ -3959,29 +4393,18 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       if (!c) return;
       c.respuesta = d.texto; plegado.delete(claveDe(c));   // resuelto: sale plegado; en curso, abierto
       // en-curso: viene un cambio; resuelto, o sin estado, resuelto, salvo que ya esté en curso (el aviso con la lista de
-      // cambios no lo resuelve: lo resuelve aplicar la versión nueva).
-      if (d.estado === 'en-curso') { c.estado = 'en-curso'; c.tCurso = Date.now(); } else if (d.estado === 'resuelto' || c.estado !== 'en-curso') delete c.estado;
+      // cambios cita la versión nueva: lo resuelve enseñarla, y lo dice sf_proxy).
+      if (d.estado === 'en-curso') c.estado = 'en-curso'; else if (d.estado === 'resuelto' || c.estado !== 'en-curso') delete c.estado;
       guardar(); guardarEnviados(); pintarLista();
-    });
-    // Una versión nueva aplicada (actualizar.js, «sf-actualizada»): lo que estaba «En curso» desde antes de verse esa
-    // versión pasa a «Resuelto». Si llegó y aún no se ha aplicado, sigue «En curso» (tarea 517).
-    document.addEventListener('sf-actualizada', ev => {
-      const vista = (ev.detail && ev.detail.vista) || Date.now();
-      let cambia = false;
-      for (const c of [...enviados, ...pendientes]) if (c.estado === 'en-curso' && (c.tCurso || 0) <= vista) { delete c.estado; plegado.delete(claveDe(c)); cambia = true; }
-      if (cambia) { guardar(); guardarEnviados(); pintarLista(); }
     });
     const donde = c => (c.sitio.seccion.titulo ? c.sitio.seccion.titulo + ' › ' : '') + c.sitio.elemento.tipo + (c.sitio.elemento.texto ? ': ' + corto(c.sitio.elemento.texto, 40) : '');
     // Cada comentario es una tarjeta plegable por su cabecera (estado y texto), como las de las notas: plegada, deja el texto en
     // una línea; desplegada, su sitio (se pulsa para ir a él) y la respuesta de Claude. Los resueltos (con respuesta de Claude)
     // salen plegados, también al recargar o al llegar su respuesta; lo que el lector abra o pliegue se recuerda mientras dure la página.
-    const plegado = new Map();   // ref (o ts) → plegada, si el lector la ha tocado
-    const claveDe = c => c.ref || String(c.ts);
     function pintarLista() {
-      lista.replaceChildren();
-      const todos = [...pendientes.map(c => ({ c, estado: 'Sin enviar' })), ...enviados.slice().reverse().map(c => ({ c, estado: !c.respuesta ? 'Enviado' : c.estado === 'en-curso' ? 'En curso' : 'Resuelto' }))];
+      const todos = [...pendientes, ...enviados.slice().reverse()], filas = [];
       ayuda.hidden = todos.length > 0;
-      for (const { c, estado } of todos) {
+      for (const c of todos) {
         const li = document.createElement('li'), cab = document.createElement('button'), cuerpo = document.createElement('div');
         li.className = 'sf-cm-fila';
         const clave = claveDe(c), plegada = plegado.has(clave) ? plegado.get(clave) : !!c.respuesta && c.estado !== 'en-curso';
@@ -3991,14 +4414,14 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
         cab.title = 'Plegar o desplegar este comentario';
         cab.innerHTML = '<span class="sf-cm-item-linea"><span class="sf-cm-item-estado"></span><span class="nt-flecha" aria-hidden="true"></span></span><span class="sf-cm-item-texto"></span>';
         const chip = cab.querySelector('.sf-cm-item-estado');
-        chip.textContent = estado; chip.classList.add(estado === 'Sin enviar' ? 'sin-enviar' : estado === 'Resuelto' ? 'resuelto' : estado === 'En curso' ? 'en-curso' : 'enviado');
+        chip.textContent = enQueVa(c); chip.classList.add(CLASES[enQueVa(c)]);
         cab.querySelector('.sf-cm-item-texto').textContent = corto(c.texto, 90);
         cab.addEventListener('click', () => {
           const v = li.classList.toggle('plegada'); plegado.set(clave, v); cab.setAttribute('aria-expanded', String(!v));
         });
         cuerpo.className = 'sf-cm-item-cuerpo';
-        cuerpo.innerHTML = '<button type="button" class="sf-cm-item-donde"></button><span class="sf-cm-item-resp"></span>';
-        const ir = cuerpo.children[0], resp = cuerpo.children[1];
+        cuerpo.innerHTML = '<button type="button" class="sf-cm-item-donde"></button><span class="sf-cm-item-resp"></span><span class="sf-cm-item-nota"></span>';
+        const ir = cuerpo.children[0], resp = cuerpo.children[1], nota = cuerpo.children[2];
         ir.textContent = donde(c); ir.title = 'Ir a este punto de la página';
         ir.setAttribute('aria-label', 'Ir a ' + donde(c));
         ir.addEventListener('click', () => irA(c));
@@ -4008,8 +4431,9 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
         x.title = 'Quitar este comentario de la lista (no deshace nada en Claude)';
         x.setAttribute('aria-label', 'Quitar el comentario: ' + corto(c.texto, 60));
         x.addEventListener('click', () => quitar([c]));
-        li.append(cab, cuerpo, x); lista.appendChild(li);
+        li.append(cab, cuerpo, x); filas.push({ c, li, nota });
       }
+      ponerFilas(lista, filas);
       pie.hidden = todos.length === 0 && deshacerEl.hidden;
       limpiarB.hidden = todos.length === 0;
     }
@@ -4040,6 +4464,23 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     api.aplicar();   // la herramienta entra en la columna (o en su botón, en pantalla pequeña)
   }
 
+  if (APP) {   // sin la interfaz de documento: solo el núcleo del envío (lo usa aplicacion.js)
+    Object.assign(nucleo, { VERSION, alCambiar, guardar, guardarEnviados, nuevaRef, enviarUno, copiar, titulo, enQueVa, CLASES, ponerFilas,
+      get pendientes() { return pendientes; }, get enviados() { return enviados; },
+      reanudar() { pintarPendientes(); if (pendientes.length) temporizador = setTimeout(vaciar, 1500); },
+      reintentar: vaciar,
+      // Quita comentarios de la lista y del navegador (no deshace nada en Claude).
+      quitar(cs) { const mios = new Set(cs); enviados = enviados.filter(c => !mios.has(c)); pendientes = pendientes.filter(c => !mios.has(c)); guardar(); guardarEnviados(); pintarPendientes(); },
+      // Pone un comentario en la cola de envío y lo intenta ya (el borrador se guarda en el navegador).
+      async enviar(c) {
+        const r = await enviarUno(c);
+        if (r === 'ok') { enviados.push(c); guardarEnviados(); } else { pendientes.push(c); guardar(); if (r !== 'caducada') temporizador = setTimeout(vaciar, REINTENTO); }
+        pintarPendientes();
+        return r;
+      } });
+    window.sfComentariosNucleo = nucleo;
+    return;
+  }
   document.addEventListener('click', ev => {
     if (!(ev.ctrlKey || ev.metaKey) || !ev.shiftKey || ev.button !== 0) return;   // Ctrl+Mayús+clic (Cmd+Mayús+clic)
     if (ev.target.closest('.sf-cm, .sf-barra, .sf-toast, .herramienta, .columna-herramientas, .botones-herramientas, .menu-botones')) return;
@@ -4049,7 +4490,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 
   pintarPendientes();
   if (pendientes.length) temporizador = setTimeout(vaciar, 1500);
-  window.comentariosDocumento = { VERSION, abrir, enviar: vaciar, mensaje, get pendientes() { return pendientes; } };
+  window.comentariosDocumento = { VERSION, abrir, enviar: vaciar, mensaje, espera, sigue, get pendientes() { return pendientes; } };
 })();
 </script>
 </body>
