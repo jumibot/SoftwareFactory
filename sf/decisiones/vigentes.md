@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 591 | 2026-12-19 | [Las flechas que salen por un lateral de un diagrama van por fuera del contenedor, con un margen generoso](591-2026-12-19-las-flechas-que-salen-por-un-lateral-de-un-diagrama-van-por-fuera-del-contenedor-con-un-margen-generoso.md) |
 | 590 | 2026-12-19 | [Los cambios pedidos desde un documento se acumulan en una sola tarea, como los de una aplicación](590-2026-12-19-los-cambios-pedidos-desde-un-documento-se-acumulan-en-una-sola-tarea-como-los-de-una-aplicacion.md) |
 | 589 | 2026-12-19 | [Los retoques en caliente se acumulan en una sola tarea hasta que el desarrollador la cierra](589-2026-12-19-los-retoques-en-caliente-se-acumulan-en-una-sola-tarea-hasta-que-el-desarrollador-la-cierra.md) |
 | 588 | 2026-12-18 | [Sin foco, el foco es la primera tarea que el propietario mencione en el chat](588-2026-12-18-sin-foco-el-foco-es-la-primera-tarea-que-el-propietario-mencione-en-el-chat.md) |
