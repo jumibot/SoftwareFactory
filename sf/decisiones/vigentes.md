@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 602 | 2026-12-19 | [Una tarea en curso con trabajo en su rama puede volver a PENDIENTES sin perderlo](602-2026-12-19-una-tarea-en-curso-con-trabajo-en-su-rama-puede-volver-a-pendientes-sin-perderlo.md) |
 | 601 | 2026-12-19 | [La versión para compartir de una infografía avisa si el navegador es demasiado antiguo](601-2026-12-19-la-version-para-compartir-de-una-infografia-avisa-si-el-navegador-es-demasiado-antiguo.md) |
 | 600 | 2026-12-19 | [La versión para compartir de una infografía lleva la letra dentro del archivo](600-2026-12-19-la-version-para-compartir-de-una-infografia-lleva-la-letra-dentro-del-archivo.md) |
 | 599 | 2026-12-19 | [Los retoques en caliente se ven desde Vite en el equipo, con la API de la instalación de prueba, y el móvil los ve en vivo solo si se enciende](599-2026-12-19-los-retoques-en-caliente-se-ven-desde-vite-en-el-equipo-con-la-api-de-la-instalacion-de-prueba-y-el-movil-los-ve-en-vivo-solo-si-se-enciende.md) |
