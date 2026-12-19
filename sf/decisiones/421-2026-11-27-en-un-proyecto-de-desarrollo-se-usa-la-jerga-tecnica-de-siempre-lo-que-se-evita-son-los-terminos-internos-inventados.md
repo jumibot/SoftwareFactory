@@ -4,4 +4,4 @@ Regla: en un proyecto de desarrollo, los documentos y el chat usan la jerga téc
 
 Porqué: al pedir que el informe «Gastar menos tokens al probar» quitara la jerga, el subagente tradujo también términos técnicos claros; el propietario aclara que la jerga técnica sí se puede y se debe usar, y que lo ininteligible eran los términos inventados (tarea 474).
 
-Aplicada en: pendiente, en el informe de la tarea 474 y en las reglas de escritura del plugin.
+Aplicada en: las reglas de escritura del plugin («Cómo escribir» de `sf:orquestacion`, tarea 481, y las frases de «Preguntas legibles» en la plantilla `claude-sf.md` y en `desarrollo-de-proyectos.md`); pendiente: el informe de la tarea 474.
