@@ -99,6 +99,17 @@ class Generador(unittest.TestCase):
         self.assertEqual(meta['fuente'], 'informe.md')
         self.assertIn('huella ' + meta['huella'], h)  # la del pie
 
+    def test_una_pregunta_con_una_tarjeta_dentro_marca_sus_opciones(self):
+        """La tarjeta de dentro no corta la pregunta: las opciones que van después se marcan igual."""
+        md = MD.replace('::: preguntas 2 plegables', '::: preguntas 2').replace('Contexto.\n', 'Contexto.\n\n::: tarjetas\n\n#### Dentro {color=info}\n\nUna tarjeta.\n\n:::\n', 1)
+        h = generar(self.md, md)
+        i = h.index('id="p7"')
+        p7 = h[i:h.index('id="p8"')]
+        self.assertIn('Una tarjeta.', p7)
+        self.assertIn('<dt class="opcion recomendada">Opción A', p7)
+        self.assertIn('<dt class="opcion">Opción B', p7)
+        self.assertIn('<dt class="recomendacion">', p7)
+
     def test_sin_preguntas_abiertas_no_lleva_el_kit_de_respuestas(self):
         h = generar(self.md, MD.replace('{recomendada=A} {: #p7}', '{estado=decidida elegida=A recomendada=A} {: #p7}')
                     .replace('{recomendada=B} {: #p8}', '{estado=separada destino=tarea_9 recomendada=B} {: #p8}'))

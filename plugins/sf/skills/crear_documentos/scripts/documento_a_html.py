@@ -306,7 +306,22 @@ def marcar_preguntas(h: str) -> str:
                 sys.exit(f"La pregunta «{titulo}» da {nombre}={letra}, pero no tiene «Opción {letra}». "
                          f"Opciones: {', '.join(letras) or 'ninguna'}.")
         return html
-    return re.sub(r'<(article|details) class="tarjeta[^"]*\bpregunta\b[^"]*"[^>]*>.*?</\1>', una, h, flags=re.S)
+    # El cierre es el de su misma etiqueta, no el primero: una pregunta puede llevar dentro otra tarjeta.
+    salida, pos = [], 0
+    for ap in re.finditer(r'<(article|details) class="tarjeta[^"]*\bpregunta\b[^"]*"[^>]*>', h):
+        if ap.start() < pos:
+            continue
+        nivel, fin = 0, None
+        for t in re.finditer(rf"<(/?){ap.group(1)}\b", h[ap.start():]):
+            nivel += -1 if t.group(1) else 1
+            if nivel == 0:
+                fin = ap.start() + t.end() + 1  # tras el «>» del cierre
+                break
+        if fin is None:
+            continue
+        salida += [h[pos:ap.start()], una(re.match(r"(?s).*", h[ap.start():fin]))]
+        pos = fin
+    return "".join(salida) + h[pos:]
 
 
 def emitir(nodos: list) -> list[str]:
