@@ -261,6 +261,8 @@ Si la infografía nace de un documento de visión o especificación, cada pieza 
 
 ## La skill aprende de cada infografía
 
+Para probar la skill con una prueba piloto: `../diagramas/references/prueba-piloto.md` (cada gráfico en un subagente nuevo, la entrada escrita por quien conoce el tema y la referencia, solo del principal).
+
 Cada corrección del usuario sobre una infografía es también una lección. En cada pasada:
 
 1. Decidir si la corrección es particular (este producto) o general (cómo debe ser cualquier infografía técnica).

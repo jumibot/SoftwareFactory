@@ -12,7 +12,7 @@ puntos-clave:
 nodos:
   det: Detectar la mejora | en la SF o en otro proyecto
   prop: Escribir la propuesta | en sf/propuestas.md, sin decidir
-  dec: ¿La aprueba? | dec
+  dec: ¿La aprueba el propietario? | dec
   decis: Registrar la decisión | en sf/decisiones/, con su porqué
   tarea: Aplicar en una tarea | rama, prueba y squash
   ver: Publicar una versión nueva | RELEASE y ACTUALIZAR

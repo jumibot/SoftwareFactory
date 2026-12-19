@@ -20,7 +20,7 @@ zonas:
   sf: PROYECTO · .SF/ | hist, pet, cop | La cola y lo que sale de ella
 flechas:
   rama > dev: SQUASH
-  pet > hist: SALE
+  pet > hist: TAREA QUE SALE
   pet > cop: COPIA | discontinua
 fichas:
   rama: La rama de la tarea; la escriben el panel o Claude.

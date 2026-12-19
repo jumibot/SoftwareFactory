@@ -18,7 +18,7 @@ actores:
 mensajes:
   prop > prin: PIDE
   prin > cola: CREAR | estado=Pendientes
-  prin > cola: EN-CURSO · RAMA | estado=En curso
+  prin > cola: PONER EN CURSO | estado=En curso
   prin > sub: ENCARGA
   sub > prin: INFORME | discontinua
   prop > cola: ACTIVAR RAMA | verde

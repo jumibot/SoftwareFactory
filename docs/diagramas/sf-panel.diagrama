@@ -13,8 +13,8 @@ nodos:
   claude: Pedirlo a Claude | «?», Redescribir, Paso +, TURBO | fin
 flechas:
   inicio > panel
-  panel > solo: ÓRDENES
-  panel > claude: PIDE | discontinua
+  panel > solo: CON UNA ORDEN
+  panel > claude: PIDE CRITERIO | discontinua
 fichas:
   panel: La cabecera, las tareas en curso y las secciones de tareas, con sus botones.
   solo: Activar rama, Cerrar, A observación, Descartar, Revertir o Eliminar: órdenes que se resuelven sin criterio, con cola.py y git.

@@ -35,7 +35,7 @@ mensajes:
   princ > prop: ¿LO PRUEBAS?
   prop > mod: ACTIVAR RAMA
   prop > mod: CERRAR | estado=cerrada
-  mod > princ: AVISO: PARAR
+  mod > princ: AVISO: CERRADA
   princ > sub: PARAR
   prop > mod: RELEASE
 exterior:

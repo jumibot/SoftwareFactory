@@ -10,17 +10,17 @@ puntos-clave:
   Un fallo o un cambio vuelve a lanzar lo ya pasado. | pruebas > repetir > pruebas
   Se espera a las lentas y se leen salidas enteras. | pruebas > espera, pruebas > leer
 nodos:
-  vuelta: Acabar la vuelta | cambió archivos
+  vuelta: Acabar la vuelta | el subagente, con cambios
   pruebas: Lanzar a mano | una ronda por test
-  repetir: ¿Falló o cambió? | vuelve a lanzar | dec
+  repetir: ¿Falló o cambió? | repite también lo que ya pasó | dec
   espera: Esperar a las lentas | 6 min en segundo plano
   leer: Leer la salida | hasta 536 líneas
   captura: Mirar capturas | 8 imágenes | externo
 flechas:
   inicio > vuelta
-  vuelta > pruebas: 6 DE MEDIA
+  vuelta > pruebas: 6 LLAMADAS
   pruebas > repetir: RESULTADO
-  repetir > pruebas: REPITE | rojo, vuelta
+  repetir > pruebas: TODO OTRA VEZ | rojo, vuelta
   pruebas > espera: LENTA
   pruebas > leer: SALIDA ENTERA
   leer > captura: SI HAY DUDA | discontinua

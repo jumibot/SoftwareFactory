@@ -12,7 +12,7 @@ puntos-clave:
   Lo que no sabe hacer sale como parámetro nuevo. | dec > nuevo
 nodos:
   pide: Pedir un cambio | el desarrollador
-  dec: ¿Lo sabe hacer? | dec
+  dec: ¿Lo sabe hacer el generador? | dec
   prueba: Probar los valores | sin tocar estilo.json
   muestras: Ver las muestras | mismo contenido
   acepta: Aceptar el estilo | versión +1 · historial | fin

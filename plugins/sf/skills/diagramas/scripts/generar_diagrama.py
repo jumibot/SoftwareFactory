@@ -2,7 +2,7 @@
 valida y los incrusta en la página, y el motor de la página (assets/motor.js) dibuja la figura al abrirla.
 
     python -I -X utf8 generar_diagrama.py <datos.diagrama> [-o salida.html] [--tema tinta] [--fragmento] [--sin-comprobar]
-                                          [--lectura] [--capturas carpeta]
+                                          [--lectura [--imagen captura.png]] [--capturas carpeta]
 
 Escribe una página con la figura: su vertical (400) y, si cabe, su horizontal (960), con los mismos ids, cada una con
 cajas desplegadas y plegadas, redondeadas y en croqueta (los ajustes «Plegadas» y «Forma» del grupo Cajas eligen cuál se ve); las
@@ -657,10 +657,12 @@ def lectura(m):
     out = (['Glosario:'] + [f'- {t}: {q}' for t, q in m['glosario']] if m['glosario'] else []) + ['Cajas:']
     for x, n in m['nodos'].items():
         out.append(f'- {n["nombre"]}' + (f' ({n["sub"]})' if n.get('sub') else '') + (f' [{zona[x]}]' if x in zona else ''))
-    out.append('Flechas:')
-    for f in m['flechas']:
+    orden = m['tipo'] == 'secuencia'      # su orden, de arriba abajo, se ve en el dibujo
+    if m['flechas']:
+        out.append('Flechas, en orden:' if orden else 'Flechas:')
+    for k, f in enumerate(m['flechas'], 1):
         de = 'el inicio' if f['de'] == 'inicio' else nombre(f['de'])
-        out.append(f'- {de} → {nombre(f["a"])}' + (f': {f["etiqueta"]}' if f['etiqueta'] else ''))
+        out.append(f'{f"{k}." if orden else "-"} {de} → {nombre(f["a"])}' + (f': {f["etiqueta"]}' if f['etiqueta'] else ''))
     if m.get('exterior'):             # lo de fuera (447): quién o qué, y su flecha a su caja o desde ella
         out.append('De fuera:')
         for e in m['exterior']:
@@ -668,6 +670,25 @@ def lectura(m):
             out.append((f'- {q} → {c}' if e['sentido'] == 'entrada' else f'- {c} → {q}')
                        + (f': {e["etiqueta"]}' if e['etiqueta'] else ''))
     return chr(10).join(out)
+
+
+def encargo_lectura(texto, imagen=None):
+    """El encargo literal de la lectura en frío, listo para un subagente nuevo (references/lectura-en-frio.md): las preguntas
+    fijas y lo que se ve del dibujo, en texto y, si se da, en su captura."""
+    leer_fijo = lambda n: (SKILL / 'assets' / n).read_text(encoding='utf-8').strip()
+    out = leer_fijo('encargo-lectura.txt')
+    if imagen:
+        out += f'\n{leer_fijo("encargo-lectura-imagen.txt")}\n\nEl dibujo, la única imagen que has de abrir: {imagen.resolve().as_posix()}'
+    return f'{out}\n\nEl dibujo, en texto: lo que pone en sus cajas y en sus flechas.\n\n{texto}'
+
+
+def entregar_lectura(texto, a) -> int:
+    """El encargo, a su archivo con -o (el lector solo recibe su ruta) o a la salida."""
+    encargo = encargo_lectura(texto, a.imagen)
+    if a.salida:
+        a.salida.write_text(encargo + '\n', encoding='utf-8')
+    print(a.salida or encargo)
+    return 0
 
 
 def concepto(m, base=Path('.'), exigir=False):
@@ -790,8 +811,7 @@ def esquema(a) -> int:
     ident = 'esq-' + (re.sub(r'[^a-z0-9]+', '-', a.datos.stem.lower()).strip('-') or 'figura')
     try:
         if a.lectura:
-            print(esquemas.lectura(esquemas.leer_archivo(a.datos)[0]))
-            return 0
+            return entregar_lectura(esquemas.lectura(esquemas.leer_archivo(a.datos)[0]), a)
         cuerpo, avisos = esquemas.bloque_html(a.datos, ident)
     except esquemas.Error as e:
         print(f'✕ {e}', file=sys.stderr)
@@ -824,7 +844,8 @@ def main(argv=None) -> int:
     ap.add_argument('--tema', default='tinta')
     ap.add_argument('--fragmento', action='store_true', help='solo la <figure>, sin página')
     ap.add_argument('--sin-comprobar', action='store_true')
-    ap.add_argument('--lectura', action='store_true', help='solo los rótulos y las flechas en texto, para la lectura en frío')
+    ap.add_argument('--lectura', action='store_true', help='el encargo de la lectura en frío, listo para un subagente (a un archivo con -o): las preguntas fijas y los rótulos y las flechas en texto')
+    ap.add_argument('--imagen', type=Path, help='con --lectura, la captura que el lector también mira')
     ap.add_argument('--exigir', action='store_true', help='sin objetivo, concepto o puntos clave en los datos, no genera')
     ap.add_argument('--antes', type=Path, help='el diagrama de antes: rehacerlo conserva su concepto (pasos, flechas, bucles y etiquetas)')
     ap.add_argument('--capturas', type=Path, help='carpeta para la captura de la figura en cada ancho y modo (comprobador)')
@@ -837,8 +858,7 @@ def main(argv=None) -> int:
         if a.antes:
             m['semantica']['antes'] = str(a.antes.resolve())
         if a.lectura:
-            print(lectura(m))
-            return 0
+            return entregar_lectura(lectura(m), a)
         mal, avisos = concepto(m, a.datos.parent, a.exigir)
         for x in avisos:
             print(f'· {x}', file=sys.stderr)

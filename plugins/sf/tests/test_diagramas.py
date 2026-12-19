@@ -3,7 +3,9 @@ y que una página mala da cada error.
 
 python -I -X utf8 -m unittest discover -s plugins/sf/tests -p "test_diagramas.py"
 """
+import contextlib
 import importlib.util
+import io
 import re
 import shutil
 import sys
@@ -303,6 +305,27 @@ class Rotulos(unittest.TestCase):
         self.assertIn('- Leer la salida entera → Relanzar lo que ya pasó: FALLA O CAMBIA', texto)
         self.assertNotIn('Que se vea', texto)                           # ni el objetivo
         self.assertNotIn('137.000 tokens en la SF', texto.split('Cajas:')[1])   # ni las fichas
+
+    def test_el_encargo_de_la_lectura_en_frio_va_entero_en_su_archivo(self):
+        datos = Path(__file__).parent / 'diagramas' / 'piloto-hoy.diagrama'
+        with tempfile.TemporaryDirectory() as t:
+            salida = Path(t) / '1.txt'
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(gd.main([str(datos), '--lectura', '-o', str(salida)]), 0)
+            texto = salida.read_text(encoding='utf-8')
+            self.assertIn('En dos frases, qué pasa', texto)
+            self.assertIn('- Decidir qué tests lanzar', texto)
+            self.assertNotIn('qué has visto primero', texto)                    # solo con la captura
+            self.assertNotIn('Que se vea', texto)                               # ni el objetivo
+            self.assertNotIn('piloto-hoy', texto)                               # ni de dónde sale
+            con = gd.encargo_lectura('x', Path(t) / '1.png')
+            self.assertIn('qué has visto primero', con)
+            self.assertIn('1.png', con)
+
+    def test_la_lectura_de_una_secuencia_dice_el_orden(self):
+        texto = gd.lectura(gd.modelo(gd.leer(chr(10).join(['tipo: secuencia', 'nodos:', '  a: Uno', '  b: Dos', 'flechas:',
+                                                           '  a > b: PIDE', '  b > a: DA']))))
+        self.assertIn('Flechas, en orden:' + chr(10) + '1. Uno → Dos: PIDE' + chr(10) + '2. Dos → Uno: DA', texto)
 
     def test_la_lectura_en_frio_trae_lo_de_fuera(self):
         texto = gd.lectura(gd.modelo(gd.leer((Path(__file__).parent / 'diagramas' / 'peticiones' / 'commits.diagrama').read_text(encoding='utf-8'))))

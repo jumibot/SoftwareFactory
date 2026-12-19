@@ -22,7 +22,7 @@ foco: prueba
 nodos:
   tarea: Anotar la petición en la cola | el principal, como tarea
   sub: Hacer la tarea en su rama | un subagente, en su worktree
-  prueba: ¿Va bien al probarla? | dec
+  prueba: ¿Va bien al probarla? | el propietario | dec
   cerrar: Cerrar en develop | squash, con su commit
 exterior:
   pide > tarea: PIDE | quien=Propietario | persona

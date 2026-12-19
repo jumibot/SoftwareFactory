@@ -11,7 +11,7 @@ puntos-clave:
   El subagente lee unas pocas líneas; la salida entera va a un log. | lanzar > resumen, lanzar > registro
 nodos:
   detectar: Saber qué tests hay | declarados, vistos, detectados
-  elegir: Ronda 1: seleccionar | cada test dice qué cubre
+  elegir: Ronda 1: seleccionar | los que toca lo cambiado
   marca: ¿Ya pasó igual? | si sí, caché | dec
   lanzar: Ronda 2: ejecutar | los seleccionados, a la vez
   resumen: Contar lo que pasó | 4 o 5 líneas | fin
