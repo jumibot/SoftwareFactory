@@ -37,6 +37,11 @@ fichas:
 PASOS = 22
 ALTA = ('tipo: proceso\ntitulo: Muy alta\nopciones: completo\nnodos:\n' + ''.join(f'  p{i}: Hacer el paso {i} | con su detalle\n' for i in range(PASOS))
         + 'flechas:\n  inicio > p0\n' + ''.join(f'  p{i} > p{i + 1}: SIGUE\n' for i in range(PASOS - 1)))
+def alta(pasos, titulo=True, notas=False):
+    return (('tipo: proceso\n' + ('titulo: Muy alta\n' if titulo else '') + 'descripcion: Con su subtítulo\nopciones: completo\nnodos:\n')
+            + ''.join(f'  p{i}: Hacer el paso {i} | con su detalle\n' for i in range(pasos))
+            + 'flechas:\n  inicio > p0\n' + ''.join(f'  p{i} > p{i + 1}: SIGUE\n' for i in range(pasos - 1))
+            + ('notas:\n  DESDE EL PASO 1: vuelve al paso 0\n  DESDE EL PASO 2: vuelve al paso 1\n' if notas else ''))
 DECISION = """tipo: proceso
 titulo: Una salida larga
 nodos:
@@ -115,9 +120,34 @@ class EnLaPagina(unittest.TestCase):
         self.assertFalse(r['entera'])
         self.assertEqual(r['cortadas'], 0)
         self.assertEqual(r['cajas'], PASOS)
-        self.assertLessEqual(max(r['altos']), 735)
+        self.assertLessEqual(max(r["altos"]), 961)
         p.evaluate("window.dispatchEvent(new Event('afterprint'))")
         self.assertEqual(p.locator('.d-partes, .d-partida, .d-en-partes').count(), 0)
+
+    def test_cada_parte_llena_su_pagina_y_el_titulo_va_con_la_primera(self):
+        # 2 y 3 partes, con y sin notas, con y sin título: cada parte (la primera con su cabecera, la última con el pie y las
+        # notas) cabe en la hoja de 1001 px, la llena salvo una caja y su hueco, y ninguna corta una caja
+        for pasos, titulo, notas in ((30, True, False), (30, False, True), (50, True, True), (50, False, False)):
+            with self.subTest(pasos=pasos, titulo=titulo, notas=notas):
+                p = self.pagina(alta(pasos, titulo, notas), 680)
+                p.emulate_media(media='print')
+                p.evaluate("window.dispatchEvent(new Event('beforeprint'))")
+                r = p.evaluate("""() => { const f = document.querySelector('figure'), alt = e => e ? e.getBoundingClientRect().height : 0;
+                  const ts = [...f.querySelectorAll('.d-trozo')].filter(t => t.getBoundingClientRect().width);
+                  const n = f.querySelector('.d-notas-svg:not([style*="none"])');
+                  return { antes: getComputedStyle(f).breakBefore, cab: alt(f.querySelector(':scope > .d-cabecera')), pie: alt(f.querySelector(':scope > .d-pie')),
+                    notas: n && n.getBoundingClientRect().width ? alt(n) : 0, altos: ts.map(t => t.getBoundingClientRect().height),
+                    cortadas: ts.slice(1).flatMap(t => { const s = t.querySelector('svg'), y = s.viewBox.baseVal.y; return [...s.querySelectorAll('rect.d-caja')].filter(r => +r.getAttribute('y') < y && +r.getAttribute('y') + +r.getAttribute('height') > y); }).length }; }""")
+                self.assertEqual(r['antes'], 'page')
+                self.assertGreater(len(r['altos']), 1)
+                self.assertEqual(r['cortadas'], 0)
+                ultimo = len(r['altos']) - 1
+                for k, h in enumerate(r['altos']):
+                    usado = h + (r['cab'] if k == 0 else 0) + (r['pie'] + r['notas'] if k == ultimo else 0)
+                    self.assertLessEqual(usado, 1001, f'la parte {k + 1} no cabe en la hoja')
+                    if k < ultimo:
+                        self.assertGreaterEqual(usado, 1001 - 40 - 200, f'la parte {k + 1} deja la hoja a medias')
+                p.evaluate("window.dispatchEvent(new Event('afterprint'))")
 
     def test_una_figura_que_cabe_se_imprime_entera(self):
         p = self.pagina(DECISION, 680)

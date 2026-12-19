@@ -489,10 +489,11 @@
   };
   // Al imprimir en A4: una figura que, entera en una página, dejaría la letra por debajo del mínimo se parte en varias, a su
   // tamaño; el corte, donde no pase por ninguna caja ni texto (solo lo cruzan flechas y marcos). Si no hay por dónde, se
-  // encoge, como las demás (diagramas.css). Medidas en px: la caja de la página, 680 × 1001, menos el título, el pie y, si las hay,
-  // las notas.
-  const PAGINA = { ancho: 680, alto: 730, conNotas: 620, letra: 6.5 };
-  function cortes(svg, alto) {
+  // encoge, como las demás (diagramas.css). Medidas en px: la caja de la página, 680 × 1001. Para decidir si cabe entera, se le
+  // quita el título, el pie y, si las hay, las notas (alto, conNotas); al partir, cada parte llena la página (hoja) menos la línea
+  // «Parte n de m» (sigue) y, la primera, el título y el subtítulo, que van con ella; la última, el pie y las notas.
+  const PAGINA = { ancho: 680, alto: 730, conNotas: 620, letra: 6.5, hoja: 1001, sigue: 40, margen: 40 };
+  function cortes(svg, capacidad) {
     const vb = svg.viewBox.baseVal, ocupado = [];
     const a = (e, v) => parseFloat(e.getAttribute(v)) || 0;
     svg.querySelectorAll('rect:not(.d-zona), text, circle, polygon').forEach(e => {
@@ -504,13 +505,14 @@
       else { const ys = e.getAttribute('points').trim().split(/[\s,]+/).filter((_, i) => i % 2).map(Number); y = Math.min(...ys); b = Math.max(...ys); }
       ocupado.push([y - 6, b + 6]);
     });
+    // capacidad(k, ultima): lo que cabe, en unidades del dibujo, en la parte k (la última lleva además el pie y las notas)
     const libre = y => !ocupado.some(([p, q]) => y > p && y < q), fin = vb.y + vb.height, trozos = [];
     for (let y = vb.y; y < fin;) {
-      const faltan = Math.ceil((fin - y) / alto - .001);
-      if (faltan <= 1) { trozos.push([y, fin]); break; }
-      const ideal = y + (fin - y) / faltan;           // trozos parecidos: el corte libre más cercano al reparto
+      const k = trozos.length, cap = capacidad(k, false);
+      if (fin - y <= capacidad(k, true)) { trozos.push([y, fin]); break; }
+      // el corte libre más lejano que cabe en la página: cada parte la llena
       let c = null;
-      for (let d = 0; c === null && d < alto; d += 2) c = [ideal + d, ideal - d].find(v => v <= y + alto && v > y + alto / 3 && libre(v)) ?? null;
+      for (let d = 0; c === null && d < cap * 2 / 3; d += 2) c = [y + cap - d].find(v => v > y + cap / 3 && libre(v)) ?? null;
       if (c === null) return null;
       trozos.push([y, c]);
       y = c;
@@ -525,7 +527,11 @@
       const letra = Math.min(...[...svg.querySelectorAll('text:not(.d-plegado)')].map(t => parseFloat(t.getAttribute('font-size')) || Infinity));
       const escala = Math.min(1, PAGINA.ancho / vb.width), alto = svg.closest('figure').querySelector('.d-notas-svg') ? PAGINA.conNotas : PAGINA.alto;
       if (letra * Math.min(escala, alto / vb.height) >= PAGINA.letra) return;
-      const trozos = cortes(svg, alto / escala);
+      const fig = svg.closest('figure'), alt = e => e ? e.getBoundingClientRect().height : 0;
+      const notas = fig.querySelector('.d-notas-svg'), nv = notas && notas.viewBox.baseVal;
+      const extra = alt(fig.querySelector(':scope > .d-pie')) + 12 + (nv && nv.width ? Math.min(PAGINA.conNotas, nv.height * Math.min(1, PAGINA.ancho / nv.width)) : 0);
+      const cab = alt(fig.querySelector(':scope > .d-cabecera')) + PAGINA.margen, util = PAGINA.hoja - PAGINA.sigue;
+      const trozos = cortes(svg, (k, ultima) => (util - (k ? 0 : cab) - (ultima ? extra : 0)) / escala);
       if (!trozos || trozos.length < 2) return;
       const ids = [...svg.querySelectorAll('[id]')].map(e => e.id);
       const caja = document.createElement('div');

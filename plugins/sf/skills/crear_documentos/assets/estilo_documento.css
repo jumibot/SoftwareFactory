@@ -452,6 +452,7 @@ pre code .sx-c { color: var(--sx-comentario); font-style: italic; }
   /* Código: las líneas largas se parten en la hoja en vez de cortarse; sin «Copiar» */
   .codigo-copiar, .codigo-lineas, .codigo-plegar::before, .codigo-barra:not(:has(.codigo-lenguaje:not(.codigo-generico))) {
     display: none !important; }
+  .codigo-plegar { margin-left: 0; padding-left: 0; }  /* sin la flecha, la compensación de su margen sacaba el botón de la hoja */
   .codigo > pre[hidden] { display: block !important; }  /* plegado en pantalla, desplegado en la hoja */
   .amb-flecha, .amb-marca { display: none !important; }
   .amb-cuerpo[hidden] { display: inline !important; }

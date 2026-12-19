@@ -79,8 +79,9 @@
   .d-gen:has(.d-notas-svg) svg { max-height: 620px; }
   /* y la que así quedaría ilegible va en varias páginas, a su tamaño (diagramas.js, «Al imprimir en A4») */
   .d-gen .d-partida { display: none !important; }
-  .diagrama.d-en-partes { break-inside: auto; }
+  .diagrama.d-en-partes { break-inside: auto; break-before: page; }     /* con su título y su subtítulo, en una página limpia */
   .d-en-partes > .d-cabecera { break-after: avoid; }
+  .d-gen .d-trozo svg.d-parte { max-height: none !important; }          /* a su tamaño: los topes de arriba son de la figura entera */
   .d-trozo { break-inside: avoid; }
   .d-trozo + .d-trozo { break-before: page; }
   .d-sigue { margin: .4rem 0 0; text-align: center; font: .72rem ui-monospace, Consolas, monospace; color: var(--texto-suave, #555); }
