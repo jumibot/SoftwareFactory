@@ -94,6 +94,68 @@ class SinCruzarCajas(unittest.TestCase):
                 self.assertFalse(min(a[0], b[0]) < x + w - 1.5 and max(a[0], b[0]) > x + 1.5 and min(a[1], b[1]) < y + h - 1.5 and max(a[1], b[1]) > y + 1.5, (a, b, caja))
 
 
+@unittest.skipUnless(NODE, 'sin Node')
+class CajaSuelta(unittest.TestCase):
+    """Una caja sin zona va al lado de la caja con la que se une, a su altura y fuera de toda carpeta (tarea 491)."""
+    BASE = ('tipo: arquitectura\nnodos:\n  a: Navegador | pide\n  b: Servidor | atiende\n  c: Cola | guarda\n  d: Trabajador | procesa\n{}'
+            'zonas:\n  z1: CLIENTE | a\n  z2: SERVICIO | b, c, d\nflechas:\n  a > b: PIDE\n  b > c: ENCOLA\n  c > d: LEE\n{}')
+    S, T = '  s: Copia | en disco\n', '  t: Registro | de errores\n'
+
+    def figuras(self, texto):
+        """{'v' o 'h': [(cajas, carpetas, etiquetas)…]}, una por variante: redondeada y croqueta, desplegadas y luego plegadas."""
+        html = motor([{'modelo': gd.modelo_json(dict(gd.modelo(gd.leer(texto)), id='p')), 'tema': ''}])[0]['html']
+        num = lambda t: tuple(float(re.search(rf' {k}="([-\d.]+)"', t).group(1)) for k in ('x', 'y', 'width', 'height'))
+        out = {'v': [], 'h': []}
+        for s in html.split('<svg ')[1:]:
+            if 'class="d-nodo' not in s:
+                continue
+            cajas = {n: num(r) for n, r in re.findall(r'<g data-nodo="(\w+)".*?(<rect class="d-caja[^>]*>)', s, re.S)}
+            out['v' if 'class="vertical' in s.split('>')[0] else 'h'].append(
+                (cajas, [num(r) for r in re.findall(r'<rect class="d-zona"[^>]*>', s)],
+                 {(a, b): num(r) for a, b, r in re.findall(r'<g class="d-et" data-de="(\w+)" data-a="(\w+)">(<rect[^>]*>)', s)}))
+        return out
+
+    def al_lado(self, figura, suelta, ancla, lado=None):
+        cajas, zonas, etiquetas = figura
+        s, o = cajas[suelta], cajas[ancla]
+        self.assertAlmostEqual(s[1] + s[3] / 2, o[1] + o[3] / 2, delta=1)
+        self.assertTrue(s[0] >= o[0] + o[2] or s[0] + s[2] <= o[0])
+        for x, y, w, h in zonas:
+            self.assertFalse(s[0] < x + w and s[0] + s[2] > x and s[1] < y + h and s[1] + s[3] > y, 'dentro de una carpeta')
+        for k, e in etiquetas.items():          # la etiqueta, sin pisar ninguna caja
+            for c in cajas.values():
+                self.assertFalse(e[0] < c[0] + c[2] and e[0] + e[2] > c[0] and e[1] < c[1] + c[3] and e[1] + e[3] > c[1], k)
+
+    def test_junto_a_su_vecina_en_las_dos_orientaciones(self):
+        for ancla in 'bcd':
+            f = self.figuras(self.BASE.format(self.S, f'  {ancla} > s: GUARDA\n'))
+            self.assertEqual((len(f['v']), len(f['h'])), (4, 4))
+            for x in f['v'] + f['h']:
+                with self.subTest(ancla):
+                    self.al_lado(x, 's', ancla)
+
+    def test_el_recorrido_de_una_peticion_con_el_documento_fuera(self):
+        f = self.figuras((CASOS / 'suelta-junto.diagrama').read_text(encoding='utf-8'))
+        self.assertEqual((len(f['v']), len(f['h'])), (4, 4))          # vuelve a caber en horizontal
+        # en croqueta, la vertical de 400 no deja sitio a las etiquetas: ahí se queda al final
+        for x in f['v'][::2] + f['h']:
+            self.al_lado(x, 'doc', 'proxy')
+
+    def test_dos_sueltas_de_la_misma_caja_y_una_de_dos_cajas(self):
+        f = self.figuras(self.BASE.format(self.S + self.T, '  b > s: GUARDA\n  b > t: ANOTA\n'))
+        for cajas, _, _ in f['v'] + f['h']:
+            alturas = {n: c[1] + c[3] / 2 for n, c in cajas.items()}
+            self.assertLess(min(abs(alturas[n] - alturas['b']) for n in 'st'), 1)
+            self.assertLess(max(alturas['s'], alturas['t']), alturas['d'] + 1)       # ninguna, al final
+        for x in self.figuras(self.BASE.format(self.S, '  b > s: GUARDA\n  d > s: LIMPIA\n'))['v']:
+            self.al_lado(x, 's', 'b')
+
+    def test_la_que_no_cabe_o_no_se_une_con_nada_va_al_final(self):
+        for nodo, flecha in (('  s: Almacén de copias de seguridad | en el disco del otro ordenador de la casa\n', '  b > s: SINCRONIZA TODO\n'), (self.S, '')):
+            for cajas, _, _ in self.figuras(self.BASE.format(nodo, flecha))['v']:
+                self.assertGreater(cajas['s'][1], max(cajas[n][1] for n in 'abcd'))
+
+
 class PlegadoDePartida(unittest.TestCase):
     """Con qué empieza una figura (decisión 597): las cajas, plegadas; las carpetas con un solo elemento, también; las demás,
     abiertas; y el autor lo cambia por carpeta o en toda la figura."""

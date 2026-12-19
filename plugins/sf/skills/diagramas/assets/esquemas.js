@@ -1843,6 +1843,7 @@
         if (self.esHoja(id)) return 2 * Math.max(self.medio(id).nombre + 8, k.ancho ? 52 : 42);
         return 2 * PADZ + Math.max.apply(null, self.filasDe[id].map(function (f) { return f.reduce(function (t, h) { return t + cabe(h); }, 0); }));
       };
+      var anchoFila = this.arrimar(cabe);
       this.W = k.W;
       Object.keys(this.filasDe).reverse().forEach(function (cont) {
         var sitio = k.MAX - 8, nuevas = [];
@@ -1858,13 +1859,76 @@
         });
         self.filasDe[cont] = nuevas;
       });
-      this.filasDe["null"].forEach(function (f) { self.W = Math.max(self.W, Math.min(k.MAX, 8 + f.reduce(function (t, h) { return t + cabe(h); }, 0))); });
+      this.filasDe["null"].forEach(function (f) { self.W = Math.max(self.W, Math.min(k.MAX, 8 + anchoFila(f))); });
       this.ordenar();
+    },
+    // Una pieza suelta que tiene otras entre ella y la pieza con la que se une va al lado de esta, a su altura y fuera de su
+    // carpeta (tarea 491), si cabe en su fila: una a cada lado de la carpeta. La que ya la tiene enfrente se queda en su nivel.
+    arrimar: function (cabe) {
+      var self = this, k = this.k, filas = this.filasDe["null"], junto = this.junto = {}, orden = this.orden;
+      function raiz(id) { for (var c = self.cajas[id]; c.padre; c = self.cajas[c.padre]); return c.id; }
+      // lo que mide una fila: con una arrimada, su carpeta con sitio para su nombre y, entre las dos, la etiqueta
+      function anchoFila(f) {
+        var hay = f.some(function (i) { return junto[i]; });
+        return f.reduce(function (t, i) {
+          return t + (junto[i] ? cabe(i) + self.etiquetaJunto(i) + 14 : hay ? Math.max(cabe(i), k.lado + PADZ + self.rotuloDe(i)) : cabe(i));
+        }, 0);
+      }
+      function filaDe(id) { for (var i = 0; i < filas.length; i++) if (filas[i].indexOf(id) >= 0) return i; return -1; }
+      // ¿está en la primera o en la última fila de su carpeta, la que mira hacia allí?
+      function enBorde(h, abajo) {
+        for (var c = self.cajas[h]; c.padre; c = self.cajas[c.padre]) {
+          var f = self.filasDe[c.padre];
+          if (f[abajo ? f.length - 1 : 0].indexOf(c.id) < 0) return false;
+        }
+        return true;
+      }
+      orden.filter(function (s) { return !self.cajas[s].padre; }).forEach(function (s) {
+        var fs = filaDe(s), veces = {}, enfrente = false;
+        self.d.flechas.forEach(function (f) {
+          var o = f.de === s ? f.a : f.a === s ? f.de : null;
+          if (!o || o === s) return;
+          var z = raiz(o), fz = filaDe(z);
+          if (!self.esHoja(o) || z === o || Math.abs(fz - fs) === 1 && enBorde(o, fz < fs)) enfrente = true;
+          else veces[o] = (veces[o] || 0) + 1;
+        });
+        var anclas = Object.keys(veces).sort(function (a, b) { return veces[b] - veces[a] || orden.indexOf(a) - orden.indexOf(b); });
+        if (enfrente || !anclas.length) return;
+        var z = raiz(anclas[0]), fila = filas[filaDe(z)], suyas = fila.filter(function (i) { return junto[i]; });
+        // sola en su fila, o con otra ya arrimada: entre dos carpetas no hay sitio para ella
+        if (fila.length - suyas.length !== 1 || suyas.length > 1) return;
+        junto[s] = anclas[0];
+        if (anchoFila(fila.concat(s)) > k.W - 8) { delete junto[s]; return; }       // sin encoger la figura
+        filas[fs].splice(filas[fs].indexOf(s), 1);
+        if (suyas.length) fila.unshift(s); else fila.push(s);
+      });
+      this.filasDe["null"] = filas.filter(function (f) { return f.length; });
+      return anchoFila;
+    },
+    // Lo que pide el nombre de una carpeta a un lado del carril que le entra por el techo.
+    rotuloDe: function (z) { return Math.max.apply(null, this.cajas[z].nombre.split(" ").map(function (s) { return s.length; })) * 5.75 + 54; },
+    // Lo que pide, a lo ancho, la etiqueta de la flecha entre una pieza arrimada y la suya.
+    etiquetaJunto: function (s) {
+      var self = this, k = this.k, o = this.junto[s];
+      return this.d.flechas.reduce(function (m, f) {
+        if (!(f.de === s && f.a === o || f.a === s && f.de === o)) return m;
+        var ls = partir(!k.ancho && f.corta !== undefined ? f.corta : f.etq, k.letras);
+        return Math.max(m, ls.reduce(function (t, l) { return Math.max(t, l.length * 5.5); }, 0) + (f.paso ? 12 : 0));
+      }, 0) + 16;
+    },
+    // Lo que estorba una pieza arrimada por el lado en que está: las piezas que quedan entre ella y la suya.
+    estorba: function () {
+      var self = this, t = 0;
+      Object.keys(this.junto).forEach(function (s) {
+        var o = self.junto[s], a = Math.min(self.x[s], self.x[o]), b = Math.max(self.x[s], self.x[o]);
+        self.orden.forEach(function (h) { if (h !== s && h !== o && self.fila[h] === self.fila[o] && self.x[h] > a && self.x[h] < b) t += 3000; });
+      });
+      return t;
     },
     // El orden de cada fila: el de los datos, salvo que cambiar dos vecinas acorte y descruce las flechas.
     ordenar: function () {
       var self = this, conts = Object.keys(this.filasDe), mejor;
-      function coste() { self.columnas(); return self.enredo(); }
+      function coste() { self.columnas(); return self.enredo() + self.estorba(); }
       mejor = coste();
       for (var v = 0, cambia = true; v < 6 && cambia; v++) {
         cambia = false;
@@ -1904,6 +1968,7 @@
         (function bajar(ids, n) {
           var usadas = 1;
           ids.forEach(function (id) {
+            if (self.junto[id]) return;
             if (self.esHoja(id)) { (subs[n] = subs[n] || []).push(id); return; }
             var m = n;
             self.filasDe[id].forEach(function (f) { m += bajar(f, m); });
@@ -1913,7 +1978,14 @@
         })(celdas, 0);
         subs = subs.filter(Boolean);
         subs.forEach(function (s) { s.forEach(function (h) { fila[h] = filas.length; }); filas.push(s); });
-        return { hojas: [].concat.apply([], subs), subs: subs };
+        // las arrimadas, en la fila de la suya: su sitio es el que deja su carpeta, por el lado en que están de ella
+        var n = { hojas: [].concat.apply([], subs), subs: subs, izq: null, der: null }, z = 0;
+        celdas.forEach(function (id) {
+          if (!self.junto[id]) { z = 1; return; }
+          fila[id] = fila[self.junto[id]];
+          n[z ? "der" : "izq"] = id; n.zona = celdas.filter(function (c) { return !self.junto[c]; })[0];
+        });
+        return n;
       });
       this.d.cajas.forEach(function (c) { if (fila[c.id] === undefined) fila[c.id] = fila[self.hojas(c.id)[0]]; });
       function ruta(h) { var r = [h], c = self.cajas[h]; while (c.padre) { r.unshift(c.padre); c = self.cajas[c.padre]; } return r; }
@@ -1934,12 +2006,15 @@
         return l;
       }
       function margen(h) { return k.marco + PADZ * (ruta(h).length - 1) + Math.min(self.medio(h).lado, Math.max(self.medio(h).nombre + 6, k.ancho ? 52 : 44)); }
-      function encajar(hs, pide) {
+      function sitio(s) { return s ? self.etiquetaJunto(s) + 14 + self.medio(s).lado + Math.max(self.medio(s).nombre + 6, k.ancho ? 52 : 44) : 0; }
+      function encajar(hs, pide, n) {
+        var mi = sitio(n.izq), md = sitio(n.der), rot = n.zona ? self.rotuloDe(n.zona) : 0;
+        function der(h) { return n.zona ? Math.max(margen(h), rot + k.marco) + md : margen(h); }
         var ps = pares(hs), y = {}, mal;
         for (var modo = 0; modo < 2; modo++) {
           hs.forEach(function (h) { y[h] = pide[h]; });
           for (var v = 0; v < 400; v++) {
-            hs.forEach(function (h) { y[h] = Math.max(margen(h), Math.min(W - margen(h), y[h])); });
+            hs.forEach(function (h) { y[h] = Math.max(margen(h) + mi, Math.min(W - der(h), y[h])); });
             mal = 0;
             ps.forEach(function (p) { var f = separa(p[0], p[1], modo > 0) - (y[p[1]] - y[p[0]]); if (f > 0.01) { mal = Math.max(mal, f); y[p[0]] -= f / 2; y[p[1]] += f / 2; } });
             if (mal < 0.5) break;
@@ -1976,7 +2051,7 @@
             pide[h] = v.length ? v.map(eje).reduce(function (a, b) { return a + b; }, 0) / v.length : W * (i + 0.5) / f.length;
           });
         });
-        encajar(n.hojas, pide);
+        encajar(n.hojas, pide, n);
         // En la misma columna que la única que tiene encima, si cabe.
         n.subs.slice(1).forEach(function (f, i) { f.forEach(function (h) {
           var v = vecinos(h, function (o) { return n.subs[i].indexOf(o) >= 0; });
@@ -1984,6 +2059,11 @@
           var ok = pares(n.hojas).every(function (p) { return p[0] !== h && p[1] !== h || (p[0] === h ? x[p[1]] - x[v[0]] : x[v[0]] - x[p[0]]) >= separa(p[0], p[1], true) - 0.5; });
           if (ok && x[v[0]] >= margen(h) - 8 && x[v[0]] <= W - margen(h) + 8) x[h] = x[v[0]];
         }); });
+        if (!n.zona) return;
+        var borde = function (s) { return n.hojas.map(function (h) { return x[h] + s * (self.medio(h).lado + PADZ * (ruta(h).length - 2)); }); };
+        var a = Math.min.apply(null, borde(-1)), b = Math.max.apply(null, borde(1).concat(n.hojas.map(function (h) { return x[h] + self.rotuloDe(n.zona); }).slice(0, 1)));
+        if (n.izq) x[n.izq] = Math.round(a - 14 - self.etiquetaJunto(n.izq) - self.medio(n.izq).lado);
+        if (n.der) x[n.der] = Math.round(b + self.etiquetaJunto(n.der) + self.medio(n.der).lado);
       }
       poner(niveles[ancla], null);
       for (var i = ancla + 1; i < niveles.length; i++) poner(niveles[i], "arriba");
@@ -1998,7 +2078,8 @@
           var ext = f.map(function (id) {
             var hs = self.hojas(id);
             var l = function (h, s) { var p = 0, c = self.cajas[h]; while (c.padre && c.id !== id) { p += PADZ; c = self.cajas[c.padre]; } return self.x[h] + s * (self.medio(h).lado + p); };
-            return [Math.min.apply(null, hs.map(function (h) { return l(h, -1); })), Math.max.apply(null, hs.map(function (h) { return l(h, 1); }))];
+            var e = self.junto[id] ? self.etiquetaJunto(id) : 0;       // entre la arrimada y el marco, su etiqueta
+            return [Math.min.apply(null, hs.map(function (h) { return l(h, -1); })) - e, Math.max.apply(null, hs.map(function (h) { return l(h, 1); })) + e];
           });
           var fin = x0;
           f.forEach(function (id, i) {
@@ -2014,7 +2095,8 @@
               });
               a = Math.min(Math.max(a, tope), h0 - self.medio(self.hojas(id)[0]).nombre - 8);
             }
-            if (i === f.length - 1) b = x1;
+            if (i === f.length - 1) b = x1;       // (hasta el borde o hasta la arrimada)
+            else if (self.junto[f[i + 1]]) b = sig[0];
             else if (sig) b = Math.min(b, sig[0] - (self.esHoja(f[i + 1]) ? 8 : 20) / 2);
             m[id] = [Math.round(a), Math.round(b)]; fin = b;
           });
@@ -2022,8 +2104,8 @@
           f.forEach(function (id, i) {
             if (!self.esHoja(id)) return;
             var cx = self.x[id], izq = cx - x0 - (cont === "null" ? 4 : 0), der = x1 - cx - (cont === "null" ? 4 : 0);
-            if (i) izq = Math.min(izq, m[f[i - 1]] ? cx - m[f[i - 1]][1] - 12 : (cx - self.x[f[i - 1]]) / 2 - 8);
-            if (i + 1 < f.length) der = Math.min(der, m[f[i + 1]] ? m[f[i + 1]][0] - 12 - cx : (self.x[f[i + 1]] - cx) / 2 - 8);
+            if (i) izq = Math.min(izq, m[f[i - 1]] ? cx - m[f[i - 1]][1] - (self.junto[id] ? self.etiquetaJunto(id) : 12) : (cx - self.x[f[i - 1]]) / 2 - 8);
+            if (i + 1 < f.length) der = Math.min(der, m[f[i + 1]] ? m[f[i + 1]][0] - (self.junto[id] ? self.etiquetaJunto(id) : 12) - cx : (self.x[f[i + 1]] - cx) / 2 - 8);
             var pide = Math.max(self.medio(id).nombre + (k.ancho ? 34 : 20), self.detalle(self.cajas[id]).reduce(function (t, s) { return Math.max(t, s.length * 2.75 + (k.ancho ? 34 : 14)); }, 0));
             ancho[id] = Math.round(Math.max(34, Math.min(izq, der, Math.max(k.caja, pide))));
           });
@@ -2034,7 +2116,7 @@
 
     // ── El dibujo de un estado de plegado ──
     dibujar: function (plegadas, croqueta) {
-      var lineas = {};
+      var lineas = {}, self = this;
       this.croq = croqueta; this.pl = plegadas;
       // El rótulo de una carpeta va donde no lo cruza ningún carril: su alto depende de los carriles, y ellos, del alto.
       for (var v = 0; v < 5; v++) {
@@ -2045,6 +2127,11 @@
         Object.keys(pide).forEach(function (id) { if ((lineas[id] || 1) < pide[id]) { igual = false; lineas[id] = pide[id]; } });
         if (igual) break;
       }
+      // lo que pasa por debajo de la última fila, dentro del dibujo
+      this.flechasV.forEach(function (v) {
+        v.pts.forEach(function (q) { self.alto = Math.max(self.alto, q[1] + 8); });
+        if (v.o.et) self.alto = Math.max(self.alto, v.o.et.m.y + v.o.et.m.h + 4);
+      });
       return this.pintar();
     },
     visible: function (id) { var v = id; for (var c = this.cajas[id]; c.padre; c = this.cajas[c.padre]) if (this.pl[c.padre]) v = c.padre; return v; },
@@ -2133,6 +2220,14 @@
             g[id] = { id: id, zona: true, x: m[0], x2: m[1], cx: (m[0] + m[1]) / 2, top: y, bot: yb };
             fin = Math.max(fin, yb);
           });
+          // las arrimadas, a la altura de la suya o, si está plegada, de lo que se ve de ella
+          f.forEach(function (id) {
+            if (cont !== "null" || !self.junto[id]) return;
+            var o = g[self.visible(self.junto[id])], n = g[id], eje = function (q) { return q.chip ? q.top + IC / 2 : (q.top + q.bot) / 2; }, dy = eje(o) - eje(n);
+            n.top += dy; n.bot += dy;
+            if (n.top < y) { dy = y - n.top; [n, o].forEach(function (q) { q.top += dy; q.bot += dy; }); }
+            fin = Math.max(fin, n.bot + 4, o.bot + 4);
+          });
           y = fin;
         });
         return y;
@@ -2197,6 +2292,7 @@
         });
         return out;
       }
+      function arrimada(v) { return [[v.de, v.a], [v.a, v.de]].some(function (q) { return self.junto[q[0]] && self.visible(self.junto[q[0]]) === q[1]; }); }
       function alLado(A, B) {                       // en la misma fila: recta si se miran; si no, por debajo de las dos
         var d = A.cx < B.cx ? 1 : -1, e = function (n, s) { return n.chip ? n.cx + s * (IC / 2 + 3) : s > 0 ? n.x2 : n.x; };
         var y = B.chip ? B.top + IC / 2 : A.chip ? A.top + IC / 2 : (Math.max(A.top, B.top) + Math.min(A.bot, B.bot)) / 2;
@@ -2230,6 +2326,8 @@
           });
         }
         c += (r.a.lado ? 22 : 0) + (r.b.lado ? 22 : 0);
+        // entre una arrimada y la suya, recta; por debajo, solo si hay otra en medio
+        if (r.recta && arrimada(v)) { if (P.length > 2) c += 400; else r.arrimada = true; }
         if (r.b.lado && !r.recta && Math.abs(r.x - r.b.x) < 22) c += 300;      // la punta, a la vista
         if (!r.recta) [[r.a, A], [r.b, B]].forEach(function (e) { if (!e[0].lado) c += Math.abs(r.x - e[1].cx) * (e[1].chip ? 2 : 0.3); });
         return c;
@@ -2253,6 +2351,12 @@
           else if (r.recta) {
             var dos = P.length === 2, m = dos ? [(P[0][0] + P[1][0]) / 2, P[0][1]] : [(P[1][0] + P[2][0]) / 2, P[1][1]], an = cajaEt(v, 0, 1, 0).w;
             var largo = Math.abs(dos ? P[0][0] - P[1][0] : P[1][0] - P[2][0]);
+            // la de una pieza arrimada, entre ella y el marco de la carpeta de la suya
+            var s = !arrimada(v) ? null : self.junto[v.de] ? v.de : v.a, zs = s && zonas.filter(function (z) { return z.id !== s && self.dentro(self.junto[s], z.id) && !self.cajas[z.id].padre; })[0];
+            if (zs) {
+              var p = g[s].cx < zs.cx ? [Math.min(P[0][0], P[P.length - 1][0]), zs.x] : [zs.x2, Math.max(P[0][0], P[P.length - 1][0])];
+              m = [(p[0] + p[1]) / 2, m[1]]; largo = p[1] - p[0] + 10;
+            }
             sitios.push({ m: { x: m[0] - an / 2, y: dos ? m[1] - h - 8 : m[1] + 5, w: an, h: h + 2 }, lado: 1, c: an + 12 > largo ? 1500 : 0 });
           } else {
             var bs = self.bandas.filter(function (b) { return r.x >= b.x0 && r.x <= b.x1 && Math.min(b.y1, y1) - Math.max(b.y0, y0) > Math.min(b.y1 - b.y0, 36); });
@@ -2279,6 +2383,7 @@
       function juntas(o, q) {
         var c = 0, P = o.r.pts, Q = q.r.pts;
         var comun = [o.r.a, o.r.b].some(function (e) { return e.lado && [q.r.a, q.r.b].some(function (f) { return f.lado === e.lado && f.n === e.n; }); });
+        if (comun && (o.r.arrimada || q.r.arrimada)) c += 900;       // por ese lado, solo ella: su etiqueta va encima
         for (var i = 0; i + 1 < P.length; i++) for (var j = 0; j + 1 < Q.length; j++) {
           var a = P[i], b = P[i + 1], s = Q[j], t = Q[j + 1], ha = a[1] === b[1], hs = s[1] === t[1];
           if (ha !== hs) {

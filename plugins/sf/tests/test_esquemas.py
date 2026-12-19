@@ -370,6 +370,72 @@ class Niveles(unittest.TestCase):
         self.assertEqual(sorted(re.findall(r'class="esq-n[^>]*>([^<]+)<', html)), sorted('123456ABCD' * 2))
 
 
+class PiezaSuelta(unittest.TestCase):
+    """Una pieza sin zona, al lado de la que se une con ella, a su altura y fuera de su carpeta (tarea 491)."""
+    BASE = ('''tipo: sistemas
+titulo: T
+objetivo: O
+primero: P
+puntos-clave:
+  K | a > b
+fondo: F
+flujos:
+  f: Flujo | De a a s
+zonas:
+  z1: Cliente | | icono=equipo | contiene=a, a2
+  z2: Servicio | | icono=servidor | contiene=b, c, d
+nodos:
+  a: Navegador | icono=navegador
+  a2: Terminal | icono=terminal
+  b: Servidor | icono=servicio
+  c: Cola | icono=almacen
+  d: Trabajador | icono=servicio
+  s: Copia | icono=bd
+  t: Registro | icono=bd
+flechas:
+  a > b: PIDE | flujo=f
+  b > c: ENCOLA | flujo=f
+  c > d: LEE | flujo=f
+''')
+
+    def estados(self, flechas):
+        s, _ = spec(self.BASE + ''.join(f'  {f} | flujo=f\n' for f in flechas))
+        hojas = [c['id'] for c in s['cajas'] if c['tipo'] != 'zona']
+        r = Motor.motor(dict(s, id='s', estados=[['inicio', hojas], ['desplegada', []], ['plegada', hojas + ['z1', 'z2']], ['z2', ['z2']]]))
+        return {e['nombre']: [({c['id']: c['r'] for c in g['cajas']}, g) for g in e['geos']] for e in r['estados']}
+
+    def junto(self, c, g, suelta, ancla, carpeta):
+        s = c[suelta]
+        f = next(f for f in g['flechas'] if {f['de'], f['a']} == {suelta, ancla})
+        self.assertEqual(len(f['pts']), 2)                        # recta: a la misma altura
+        self.assertEqual(f['pts'][0][1], f['pts'][1][1])
+        if carpeta in c and carpeta != ancla:
+            z = c[carpeta]
+            self.assertTrue(s['x'] >= z['x'] + z['w'] or s['x'] + s['w'] <= z['x'])
+            m = next(e['m'] for e in g['etiquetas'] if {e['de'], e['a']} == {suelta, ancla})
+            self.assertTrue(m['x'] >= z['x'] + z['w'] or m['x'] + m['w'] <= z['x'])      # la etiqueta, entre las dos
+
+    def test_junto_a_la_suya_en_cada_forma_y_con_la_carpeta_plegada(self):
+        for ancla in 'bc':
+            e = self.estados([f'{ancla} > s: GUARDA', 'd > t: ANOTA'])
+            for estado, o in (('inicio', ancla), ('desplegada', ancla), ('plegada', 'z2'), ('z2', 'z2')):
+                for i, (c, g) in enumerate(e[estado]):
+                    with self.subTest(estado, ancla=ancla, forma=i):
+                        self.junto(c, g, 's', o, 'z2')
+
+    def test_la_que_ya_tiene_enfrente_se_queda_en_su_nivel(self):
+        for c, _ in self.estados(['b > s: GUARDA', 'd > s: LIMPIA'])['inicio']:
+            self.assertGreater(c['s']['y'], c['z2']['y'] + c['z2']['h'])
+
+    def test_dos_de_la_misma_una_a_cada_lado_si_caben(self):
+        ancha, estrecha = self.estados(['b > s: GUARDA', 'b > t: ANOTA'])['inicio']
+        for x in 'st':
+            self.junto(*ancha, x, 'b', 'z2')
+        self.assertLess((ancha[0]['s']['x'] - ancha[0]['b']['x']) * (ancha[0]['t']['x'] - ancha[0]['b']['x']), 0)
+        self.junto(*estrecha, 's', 'b', 'z2')
+        self.assertGreater(estrecha[0]['t']['y'], estrecha[0]['z2']['y'] + estrecha[0]['z2']['h'])
+
+
 def hay_navegador():
     try:
         sys.path.insert(0, str(SKILL / 'scripts'))

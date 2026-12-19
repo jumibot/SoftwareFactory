@@ -245,8 +245,8 @@
   "largo": 34662
  },
  "piezas.diagrama": {
-  "sha256": "de2ac674c78cf40ac2f1ba61d82fbad6d9920f840810e5710090d9c3fc35b9f9",
-  "largo": 60885
+  "sha256": "b15d2a15e31ada5831c56864ba49d96a95dab9eb4931b7c8e65b0d2e8a952eb1",
+  "largo": 60321
  },
  "piloto-475-actores-3.diagrama": {
   "sha256": "4a5704d931d839ee802d79d55996ae964b978d703315f808da3de340f60f6429",
@@ -335,8 +335,8 @@
   "largo": 50026
  },
  "s04.diagrama": {
-  "sha256": "040d1f17f86f5a3e3d06a3d42322be1ee537b72f2aee1b59015ca5f76e7cdeab",
-  "largo": 60759
+  "sha256": "65305f75018b1f5376691d9bf32c0d816d945791efacd00eca99fc462730cdec",
+  "largo": 60883
  },
  "s05.diagrama": {
   "sha256": "b083d18e190046a5123913c32c5fa72c83e315bbf373da7d301935d12d8330fa",
@@ -347,16 +347,16 @@
   "largo": 21617
  },
  "s07.diagrama": {
-  "sha256": "b187b1acd0aa9eccb211ba35281bcbde842dcb4289d45641160b8789417483d4",
-  "largo": 31274
+  "sha256": "92e03394479ef1be633c99ea1c0982b47711aea3a8266f14ec7eb2684e0d520a",
+  "largo": 59655
  },
  "s08.diagrama": {
   "sha256": "a329fe081fadff3cb438a2af9df74de23272963e33b37732d92c94b0a617dc64",
   "largo": 60763
  },
  "s09.diagrama": {
-  "sha256": "e439c11dc922a70a98f134bbf856cd1ac0c48f82d133163b4b56ff72dd55cca9",
-  "largo": 32334
+  "sha256": "96ae04e4e51dbb46927d8cbbbc56b3b0cbf35df13f22ff30e3a8682d7043548f",
+  "largo": 33160
  },
  "s10.diagrama": {
   "sha256": "5bc558a3f6cd014bacd3135060d513d1d9418af8c455041d58f579ff0eaba06c",
@@ -381,8 +381,8 @@
   "largo": 18546
  },
  "s14.diagrama": {
-  "sha256": "a36bc45346254fdac0b10f1d1755cdd9f986e27930301255789ee7e6824fef6e",
-  "largo": 34904
+  "sha256": "c336bb8c6a06aea7ee089637212d50eb011300cd9406aa5fc2d47cdfd60f4908",
+  "largo": 35129
  },
  "s15.diagrama": {
   "sha256": "c9ca5fcbf5d4681a8519fcc928832c24049ee21f8a8f6a12d45b25f44403b099",
@@ -454,5 +454,9 @@
  "sf06.diagrama": {
   "sha256": "40e61b9b77fd3ba03ec02b6f1c94d6c5d722c41712dff53b996c66ac378165b3",
   "largo": 58469
+ },
+ "suelta-junto.diagrama": {
+  "sha256": "d6230168221f7db1a07b2ae9b2a642fb58b44458ca9d6dd25b295747cb2ca277",
+  "largo": 82648
  }
 }

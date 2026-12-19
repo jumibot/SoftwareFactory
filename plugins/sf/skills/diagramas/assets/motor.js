@@ -914,11 +914,73 @@
   }
 
   // ───────────────────────── maquetaciones: arquitectura y piezas ─────────────────────────
+  // Una caja suelta (sin zona) va al lado de la caja con la que se une, a su altura y fuera del marco de su carpeta (tarea
+  // 491). Aquí, las colocaciones que se prueban: cada una, m._junto, dice de cada suelta su ancla (la caja con la que se une,
+  // antes la de más flechas; con varias, cada una es una colocación; si solo se une con otra suelta, esa) y, en la horizontal,
+  // su lado. La que no se une con nada se queda donde iba, y en la vertical también la que abre el diagrama, encima de todo.
+  const MAX_JUNTOS = 24;
+  function juntos(m, o) {
+    const zona = zonaDeCada(m), sueltas = m.orden.filter(n => !zona.has(n));
+    if (!zona.size || !sueltas.length) return [];
+    const primera = minL([...zona.keys()].map(n => m.orden.indexOf(n))), abre = n => m.orden.indexOf(n) < primera;
+    const real = x => (m.corchetes && Object.prototype.hasOwnProperty.call(m.corchetes, x) ? m.corchetes[x][1][Math.floor(m.corchetes[x][1].length / 2)] : x);
+    const uniones = new Map(sueltas.map(n => [n, new Map()]));
+    for (const f of m.flechas) {
+      const a = f.de, b = real(f.a);
+      if (a === b || !(a in m.nodos) || !(b in m.nodos)) continue;
+      for (const [x, y] of [[a, b], [b, a]]) if (uniones.has(x)) uniones.get(x).set(y, (uniones.get(x).get(y) || 0) + 1);
+    }
+    const opciones = new Map();              // suelta → [ancla, lado]…, de mejor a peor
+    const lados = n => (o === 'v' ? ['d'] : abre(n) ? ['i', 'd'] : ['d', 'i']);
+    const mover = sueltas.filter(n => !(o === 'v' && abre(n)));
+    for (const n of mover) {
+      const anclas = sortedKey([...uniones.get(n)].filter(([x]) => zona.has(x)), ([x, k]) => [-k, m.orden.indexOf(x)]).map(([x]) => x);
+      if (anclas.length) opciones.set(n, anclas.flatMap(a => lados(n).map(l => [a, l])));
+    }
+    for (let hay = true; hay;) {             // la que solo se une con otra suelta, con ella
+      hay = false;
+      for (const n of mover) {
+        const otra = opciones.has(n) ? null : [...uniones.get(n).keys()].find(x => opciones.has(x));
+        if (otra) { opciones.set(n, [[otra, null]]); hay = true; }
+      }
+    }
+    if (!opciones.size) return [];
+    const ids = [...opciones.keys()], total = ids.reduce((t, n) => t * opciones.get(n).length, 1);
+    const listas = ids.map(n => (total <= MAX_JUNTOS ? opciones.get(n) : opciones.get(n).slice(0, 1)));
+    return producto(listas).map(ops => new Map(ids.map((n, i) => [n, ops[i]])));
+  }
+
+  // Las columnas de sueltas de una colocación: [{ zona, lado, ids }], con la zona de su ancla y, en ids, cada ancla antes que lo suyo.
+  function columnasJuntas(m) {
+    const zona = zonaDeCada(m), raiz = n => { const [a, l] = m._junto.get(n); return m._junto.has(a) ? raiz(a) : [a, l]; };
+    const cols = new Map(), hondo = n => (m._junto.has(n) ? 1 + hondo(m._junto.get(n)[0]) : 0);
+    for (const n of sortedKey([...m._junto.keys()], x => [hondo(x), m.orden.indexOf(x)])) {
+      const [a, lado] = raiz(n), z = zona.get(a), k = `${z}|${lado}`;
+      if (!cols.has(k)) cols.set(k, { zona: m.zonas[z][0], lado, ids: [] });
+      cols.get(k).ids.push(n);
+    }
+    return [...cols.values()];
+  }
+
+  // A qué altura va cada suelta de una columna: la de su ancla o, si está cogida, la libre más cerca (antes, debajo).
+  function alturasJuntas(m, ids, filas, yDe) {
+    const libres = filas.slice(), out = new Map();
+    for (const n of ids) {
+      const a = m._junto.get(n)[0], y = out.has(a) ? out.get(a) : yDe(a);
+      const mejor = minKey(libres, v => [Math.abs(v - y), -v]);
+      out.set(n, mejor);
+      libres.splice(libres.indexOf(mejor), 1);
+    }
+    return out;
+  }
+  // Lo que pide la etiqueta más larga de las flechas entre unas cajas y otras.
+  const etqEntre = (m, L, as, bs) => maxL(m.flechas.filter(f => (as.includes(f.de) && bs.includes(f.a)) || (as.includes(f.a) && bs.includes(f.de))).map(f => L.anchoEtq(f)).concat([0]));
+
   function gruposZonas(m) {
     const zonaDe = new Map();
     m.zonas.forEach(([, ids], z) => ids.forEach(n => zonaDe.set(n, z)));
     let grupos = m.zonas.map(([nombre, ids], z) => [nombre, ids.filter(n => zonaDe.get(n) === z)]);
-    const sueltos = m.orden.filter(n => !zonaDe.has(n));
+    const sueltos = m.orden.filter(n => !zonaDe.has(n) && !(m._junto && m._junto.has(n)));
     if (sueltos.length) {
       const idx = [...zonaDe.keys()].map(n => m.orden.indexOf(n));
       const delante = m.orden.indexOf(sueltos[0]) < (idx.length ? minL(idx) : 0);
@@ -1186,13 +1248,29 @@
     const carriles = m._carriles || { i: 0, d: 0 }, margenDe = n => (n ? FUERA + CARRIL * (n - 1) + 6 : 8);
     const bx = zonas ? margenDe(carriles.i) : 0, br = zonas ? L.W - margenDe(carriles.d) : L.W;
     const xi = bx + 16, calleD = m._calle_dcha || 0, reserva = m._reserva || {};      // calleD: a la derecha, un carril junto a las cajas, si una flecha no tiene otro
-    const ancho_ = br - bx - 32, dentro = ancho_ - calleD;
+    const ancho_ = br - bx - 32;
+    // (491) la columna de sueltas junto a una zona: lo que miden, el sitio de sus etiquetas y, a su izquierda, la zona más estrecha
+    const juntas_ = new Map((m._junto ? columnasJuntas(m) : []).map(c => {
+      const ids = m.zonas.find(z => z[0] === c.zona)[1], margen = 16 + (L.croqueta ? 12 : 0), tope = Math.min(150, maxL(c.ids.map(n => L.medidaNodo(n, 100))));
+      const lineasDe = w => {
+        try {
+          return [maxL(c.ids.map(n => (L.medidaNodo(n, 0, false) <= w ? 1 : L.partir(m.nodos[n].nombre, w - margen, L.fn, K_NEGRITA).length))), maxL(c.ids.map(n => L.lineasSub(n, w)))];
+        } catch (e) { if (!(e instanceof Error_)) throw e; return [9, 9]; }
+      };
+      let w = m._junto_ancha ? tope : Math.min(tope, maxL(c.ids.map(n => L.medidaNodo(n, 88, false))) + 12);      // la más estrecha con el nombre en una línea y el detalle en dos, si cabe
+      while (w < tope && lineasDe(w)[1] > 2) w = Math.min(tope, w + 4);
+      const [nombres, lineas] = lineasDe(w);
+      if (nombres > 3 || lineas > 3) throw new Error_(`no cabe «${m.nodos[c.ids[0]].nombre}» junto a su carpeta`);
+      const sitio = Math.max(36, etqEntre(m, L, c.ids, ids) + 20);
+      return [c.zona, { ids: c.ids, w, h: L.alto + L.pnn * (nombres - 1) + (L.plegadas ? 0 : L.ps * (lineas - 1)), quita: w + sitio, filas: [] }];
+    }));
 
-    const reparto = (ids, k, partir) => {
+    const reparto = (ids, k, partir, quita = 0) => {
+      const dentro = ancho_ - calleD - quita;
       let gx = 24;
       if (k > 1) gx = maxL([gx].concat(flechas.filter(f => f.etiqueta && ids.includes(f.de) && ids.includes(f.a)).map(f => L.anchoEtq(f) + 24)));
       let w = (dentro - gx * (k - 1)) / k;
-      if (k === 1) w = Math.min(dentro, maxL(ids.map(n => L.medidaNodo(n)).concat([160])));
+      if (k === 1) w = Math.min(dentro, maxL(ids.map(n => L.medidaNodo(n)).concat([quita ? 100 : 160])));
       let nombres, lineas;
       try {
         const margen = 16 + (L.croqueta ? 12 : 0);
@@ -1202,38 +1280,43 @@
         if (err instanceof Error_) return null;
         throw err;
       }
-      return lineas <= 2 && nombres <= 2 ? [gx, w, nombres, lineas] : null;
+      return lineas <= (quita ? 3 : 2) && nombres <= 2 ? [gx, w, nombres, lineas] : null;
     };
 
     const gruposZ = gruposZonas(m);
     let y = 16;
     const huecoFila = m._hueco_fila || 40, bandas = [], huecos = [], cadenas = [], grupos = [], subs = [];
     gruposZ.forEach(([nombre, idsZ], gi) => {
-      const y0 = y;
+      const y0 = y, col = juntas_.get(nombre), quita = col ? col.quita : 0;
       y += nombre ? (reserva[nombre] ? 66 : 32) : gi ? 24 : 0;
       const partes = nombre ? trozos(m, idsZ) : [['', idsZ]];
       partes.forEach(([sub, ids], pi) => {
         if (pi) y += huecoFila;
         if (sub) y += T_SUB + 6;
-        const intentos = [[3, false], [3, L.plegadas], [2, false], [2, true], [1, false]].filter(([k]) => k <= Math.min(ids.length, m._columnas || 3));
+        const intentos = [[3, false], [3, L.plegadas], [2, false], [2, true], [1, false]].filter(([k]) => k <= Math.min(ids.length, m._columnas || 3, quita ? m._columnas_junto || 3 : 3));
         let k = 0, r = null;
-        for (const [kk, p] of intentos) { const x = reparto(ids, kk, p); if (x) { k = kk; r = x; break; } }
+        for (const [kk, p] of intentos) { const x = reparto(ids, kk, p, quita); if (x) { k = kk; r = x; break; } }
         if (r === null) throw new Error_(`fallo de la skill: los nodos de «${sub || nombre || 'fuera de las zonas'}» no caben en la vertical`);
         const [gx, w, nombres, lineas] = r;
         const h = L.alto + L.pnn * (nombres - 1) + (L.plegadas ? 0 : L.ps * (lineas - 1));
         const cadena = k > 1 && pares(ids).every(([a, b]) => flechas.some(f => f.de === a && f.a === b));
-        const col = i => (cadena && Math.floor(i / k) % 2 ? k - 1 - i % k : i % k);
-        huecos.push(ids.map((_, i) => new R(xi + col(i) * (w + gx), y + Math.floor(i / k) * (h + huecoFila), w, h)));
+        const colDe = i => (cadena && Math.floor(i / k) % 2 ? k - 1 - i % k : i % k);
+        huecos.push(ids.map((_, i) => new R(xi + colDe(i) * (w + gx), y + Math.floor(i / k) * (h + huecoFila), w, h)));
         cadenas.push(cadena);
         grupos.push([sub || nombre, ids]);
         const y1 = y;
+        if (col) for (let i = 0; i < ids.length; i += k) col.filas.push(y + Math.floor(i / k) * (h + huecoFila) + h / 2);
         y += Math.floor((ids.length + k - 1) / k) * (h + huecoFila) - huecoFila;
         if (sub) {
-          subs.push([sub, new R(xi - 8, y1 - T_SUB - 6, ancho_ + 16, y + 8 - (y1 - T_SUB - 6))]);
+          subs.push([sub, new R(xi - 8, y1 - T_SUB - 6, ancho_ - quita + 16, y + 8 - (y1 - T_SUB - 6))]);
           y += 8;
         }
       });
-      if (nombre) bandas.push([nombre, new R(bx, y0, br - bx, y + 16 - y0)]);
+      if (nombre) bandas.push([nombre, new R(bx, y0, br - quita - bx, y + 16 - y0)]);
+      if (col) {
+        while (col.filas.length < col.ids.length) col.filas.push(col.filas[col.filas.length - 1] + col.h + huecoFila);
+        y = Math.max(y, col.filas[col.filas.length - 1] + col.h / 2 - 16);
+      }
       y += (nombre ? 16 : 8) + (gi < gruposZ.length - 1 ? (m._hueco_bandas || 24) : 0);
     });
     const yFin = y - 8;
@@ -1294,6 +1377,11 @@
     const colocar = (base, gs, perms) => {
       const out = new Map(base);
       zip(gs, perms).forEach(([[[, ids], sitios], perm]) => ids.forEach((n, i) => out.set(n, sitios[perm[i]])));
+      for (const c of juntas_.values()) {
+        const puestas = c.ids.filter(function lista(n) { const a = m._junto.get(n)[0]; return out.has(a) || (c.ids.includes(a) && lista(a)); });
+        for (const n of c.ids) if (!base.has(n)) out.delete(n);
+        for (const [n, yy] of alturasJuntas(m, puestas, c.filas, a => out.get(a).cy)) out.set(n, new R(br - c.w, yy - c.h / 2, c.w, c.h));
+      }
       return out;
     };
     const ordenDe = (pu, ids) => sortedKey(rango(0, ids.length), i => pu.get(ids[i]).y * 1000 + pu.get(ids[i]).x);
@@ -1335,8 +1423,89 @@
     L.acabar();
   }
 
+  // La horizontal con sueltas junto a su carpeta (491): una columna por carpeta y, a su lado, la de sus sueltas, cada una a la
+  // altura de su ancla; entre dos columnas, el hueco que piden las flechas que lo cruzan. Con una sola carpeta de más de tres
+  // cajas, en filas de tres. Si así no cabe ni creciendo, con el detalle de las cajas en dos líneas.
+  function rejillaJunta(m, L, estrecha = false) {
+    const cols = columnasJuntas(m), zonaDe = zonaDeCada(m), alto = L.alto + (estrecha && !L.plegadas ? L.ps : 0), paso = alto + 60;
+    const medida = (n, minimo) => {
+      const entera = L.medidaNodo(n, minimo);
+      if (!estrecha) return entera;
+      for (let w = L.medidaNodo(n, minimo, false); w < entera; w += 4) {
+        try { if (L.lineasSub(n, w) <= 2) return w; } catch (e) { if (!(e instanceof Error_)) throw e; }
+      }
+      return entera;
+    };
+    const bloques = m.zonas.map(([nombre, ids]) => {
+      const n = m.zonas.length === 1 && ids.length > 3 ? 3 : 1, de = lado => cols.find(c => c.zona === nombre && c.lado === lado);
+      const w = maxL(ids.map(x => medida(x, 160))), entre = n > 1 ? Math.max(80, etqEntre(m, L, ids, ids) + 32) : 0;
+      const lado = c => c && { ids: c.ids, w: maxL(c.ids.map(x => medida(x, 120))), sitio: Math.max(40, etqEntre(m, L, c.ids, ids) + 24) };
+      return { nombre, ids, n, w, entre, marco: w * n + entre * (n - 1) + 48, i: lado(de('i')), d: lado(de('d')) };
+    });
+    const resto = m.orden.filter(n => !zonaDe.has(n) && !m._junto.has(n));
+    if (resto.length) bloques.push({ nombre: '', ids: resto, n: 1, w: maxL(resto.map(x => medida(x, 160))), entre: 0 });
+    for (const b of bloques) {
+      if (!b.nombre) b.marco = b.w;
+      b.todos = b.ids.concat(b.i ? b.i.ids : [], b.d ? b.d.ids : []);
+      b.ancho = b.marco + suma([b.i, b.d].map(c => (c ? c.w + c.sitio : 0)));
+    }
+    const huecos = bloques.slice(1).map((_, k) => {
+      const antes = bloques.slice(0, k + 1).flatMap(b => b.todos), despues = bloques.slice(k + 1).flatMap(b => b.todos);
+      return Math.max(80, etqEntre(m, L, antes, despues) + 32);
+    });
+    const total = 32 + suma(bloques.map(b => b.ancho)) + suma(huecos);
+    if (total > ANCHO_H_SIN_SCROLL && !estrecha) { rejillaJunta(m, L, true); return; }
+    if (total > L.W) throw new Error_(`no cabe en horizontal (${f0(total)} > ${L.W})`);
+    let x = 16, fondo = 0, pie = 0;
+    const marcos = [], puestos = [];
+    bloques.forEach((b, k) => {
+      const xz = x + (b.i ? b.i.w + b.i.sitio : 0), filas = [], ys = new Map(), subs = [];
+      let yy = 56;
+      const partes = b.nombre ? trozos(m, b.ids) : [['', b.ids]];
+      if (b.n > 1) {                         // en filas, la zona de dentro que cabe en una, con su carpeta
+        const fila = n => Math.floor(b.ids.indexOf(n) / b.n);
+        subs.push(...partes.filter(([sub, tr]) => sub && tr.every(n => fila(n) === fila(tr[0]))));
+        if (subs.some(([, tr]) => !fila(tr[0]))) yy += T_SUB + 4;
+        b.ids.forEach((n, i) => ys.set(n, [yy + fila(n) * paso, i % b.n]));
+        for (let i = 0; i < b.ids.length; i += b.n, yy += paso) filas.push(yy);
+      } else {
+        for (const [sub, tr] of partes) {
+          if (sub && yy === 56) yy += T_SUB + 4;
+          for (const n of tr) { ys.set(n, [yy, 0]); filas.push(yy); yy += paso; }
+          if (sub) { subs.push([sub, tr]); yy += 8; }
+        }
+      }
+      fondo = Math.max(fondo, yy - paso + alto);
+      puestos.push(() => {
+        if (b.nombre) {
+          marcos.push([b.nombre, new R(xz, 16, b.marco, fondo + 24 - 16)]);
+          L.zona(marcos[marcos.length - 1][1], b.nombre);
+        }
+        for (const n of b.ids) L.nodo(n, new R(xz + (b.nombre ? 24 : 0) + ys.get(n)[1] * (b.w + b.entre), ys.get(n)[0], b.w, alto));
+        for (const [sub, tr] of subs) {
+          const cs = tr.map(n => L.cajas.get(n)), y1 = cs[0].y - T_SUB - 6, x1 = minL(cs.map(c => c.x)) - 8;
+          L.carpetaDentro(new R(x1, y1, maxL(cs.map(c => c.r)) + 8 - x1, maxL(cs.map(c => c.b)) + 8 - y1), sub, T_SUB, cs[0]);
+        }
+      });
+      for (const [c, xc] of [[b.i, x], [b.d, xz + b.marco + (b.d ? b.d.sitio : 0)]]) {
+        if (!c) continue;
+        const sitios = filas.slice();
+        while (sitios.length < c.ids.length) sitios.push(sitios[sitios.length - 1] + paso);
+        const alturas = alturasJuntas(m, c.ids, sitios, a => ys.get(a)[0]);
+        pie = Math.max(pie, maxL([...alturas.values()]) + alto);
+        puestos.push(() => { for (const [n, y] of alturas) L.nodo(n, new R(xc, y, c.w, alto)); });
+      }
+      x += b.ancho + (huecos[k] || 0);
+    });
+    for (const poner of puestos) poner();
+    L.H = L.notas(Math.max(fondo + 32, pie + 16) + 16) + 8;
+    enrutar(Object.assign({}, m, { flechas: aCarpeta(m, L, m.flechas, marcos) }), L);
+    L.acabar();
+  }
+
   function rejilla(m, L) {
     L.pendientes = [];
+    if (m._junto) { rejillaJunta(m, L); return; }
     const grupos = m.zonas.map(([nombre, ids]) => [nombre, ids]);
     const sueltos = m.orden.filter(n => !grupos.some(([, ids]) => ids.includes(n)));
     if (sueltos.length) grupos.push(['', sueltos]);
@@ -3694,6 +3863,41 @@
 
   // ───────────────────────── dibujar, medir y verificar ─────────────────────────
   function dibujar(m, o, cajas = 'desplegadas', forma = 'redondeada', hueco = true) {
+    const ops = EN_REJILLA.has(m.tipo) ? juntos(m, o) : [];
+    if (!ops.length) return dibujarEn(m, o, cajas, forma, hueco);
+    // (491) las sueltas, al lado de su ancla: la colocación que mejor se lee; si ninguna cabe o todas se leen peor que con
+    // ellas al final, al final
+    const prueba = extra => {
+      try { return dibujarEn(Object.assign({}, m, extra), o, cajas, forma, hueco); } catch (e) { if (!(e instanceof Error_)) throw e; return e; }
+    };
+    const al_final = prueba({});
+    // en la vertical, también con las cajas de su carpeta en una columna y con las sueltas más anchas; si así no sale o algo estorba, con más sitio para las etiquetas entre carpetas
+    const hechas = ops.flatMap(j => (o === 'v' ? [{}, { _columnas_junto: 1 }, { _junto_ancha: 1 }, { _columnas_junto: 1, _junto_ancha: 1 }].map(x => Object.assign({ _junto: j }, x)) : [{ _junto: j }])).flatMap(x => {
+      const L = prueba(x);
+      return o === 'v' && (L instanceof Error_ || estorbos(L)) ? [L, prueba(Object.assign({ _hueco_bandas: 40 }, x))] : [L];
+    }).filter(L => !(L instanceof Error_));
+    const mejor = hechas.length ? minKey(hechas, L => [estorbos(L), suma(trazadas(L).map(([, p]) => p.length - 2))]) : null;
+    if (mejor && (al_final instanceof Error_ || estorbos(mejor) <= estorbos(al_final))) return mejor;
+    if (al_final instanceof Error_) throw al_final;
+    return al_final;
+  }
+
+  // Lo que se lee mal en un dibujo de arquitectura o de piezas: una flecha por una caja o por el nombre de una zona, dos que
+  // comparten punto o tramo, una etiqueta lejos de su flecha o sobre un borde, y los cruces.
+  function estorbos(L) {
+    const hechas = [];
+    let comparte = 0;
+    for (const [f, p] of trazadas(L)) {
+      comparte += juntas(f, p, hechas);
+      for (const [c, v] of anclasDe(f, p)) hechas.push([f, c, v]);
+    }
+    const c = cruces(L), tramos = trazadas(L).flatMap(([, p]) => pares(p));
+    const pegadas = L.rotulos.filter(([, e]) => tramos.some(([a, b]) => e.corta(segRect(a, b, 5.5)))).length;      // una etiqueta, a menos de 6 de una línea
+    return 10 * pegadas + 60 * porCaja(L).length + 60 * (L.pestanasCruzadas || []).length + 12 * (L.porDentro || 0) + 10 * (L.lejos ? 1 : 0) + 4 * (L.tapados || 0)
+      + 8 * comparte + (c.compartido > 8 ? 20 : 0) + 3 * c.cruces;
+  }
+
+  function dibujarEn(m, o, cajas, forma, hueco) {
     const uno = mm => dibujarUno(mm, o, cajas, forma, hueco);
     let L;
     if (o === 'h' && CON_CAMINO.has(m.tipo)) L = hastaQueQuepa(uno, m);
