@@ -47,7 +47,9 @@ class Catalogo(unittest.TestCase):
         self.assertRegex(self.md, r'<button type="button" class="tono" title="[^"]*skin tone[^"]*"')
 
     def test_html_con_el_kit(self):
-        self.assertEqual(self.html.count('<details class="seccion'), 9)
+        # Una sección por grupo del .md; el marcado real lleva id (el kit también cita la etiqueta en un comentario de su script).
+        grupos = len(re.findall(r'^## ', self.md, re.M))
+        self.assertEqual(len(re.findall(r'<details class="seccion" id="', self.html)), grupos)
         self.assertIn('class="subseccion"', self.html)
         for rastro in ('barra-emojis', 'sin-tonos', 'clipboard', '.emojis{'):
             self.assertIn(rastro, self.html)
