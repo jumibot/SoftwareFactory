@@ -1280,7 +1280,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <li><strong>REFRESCAR</strong>: «Esta sesión usa la SF 1.8.1 y está instalada la 1.8.2: pulsa REFRESCAR».</li>
 <li><strong>Proyecto atrasado</strong>: se incorporó con una SF anterior, comparando los dos primeros números, o su <code>CLAUDE.md</code> aún importa la copia vieja de las reglas, <code>.sf/claude-sf.md</code>. En los dos casos, pide a Claude «pon el proyecto al día con la SF».</li>
 </ul>
-<p>Con una versión de RELEASE por confirmar, la fila de relleno de la cabecera avisa de las tareas que siguen en observación, sin bloquear: «2 en observación: 4, 47».</p>
+<p>Con una versión de RELEASE por confirmar, la fila de relleno de la cabecera avisa, sin bloquear y una línea cada vez, de las «Actualizar…» con pasos pendientes, cuyos documentos saldrían desfasados («1 «Actualizar…» con pasos pendientes: 12»), y de las tareas que siguen en observación: «2 en observación: 4, 47».</p>
 </details><details id="bajo-la-cabecera" class="subseccion" open><summary class="subseccion-summary">Bajo la cabecera</summary>
 <p>Bajo la cabecera, y ya subiendo con el scroll, van el aviso de la pantalla completa (ver «Sin pantalla completa»), la línea del modo prueba y las tareas en curso.</p>
 <p>La <strong>línea del modo prueba</strong> sale en la SF cuando lo pedido y lo cargado no coinciden. Es naranja y dice «/reload-plugins para entrar en el modo prueba» o «para salir del modo prueba».</p>
@@ -1360,6 +1360,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </details><details id="documentos" class="subseccion" open><summary class="subseccion-summary">Documentos</summary>
 <p>Los <code>.html</code> del proyecto que hay en <code>develop</code>, en un árbol de dos niveles: el tema y, dentro, el documento. La cuenta es la de documentos. El tema es su carpeta, sin <code>docs/</code>, <code>doc/</code> ni <code>sf/</code> delante (<code>specs/&lt;fase&gt;</code> cuenta como un solo nivel); los de fuera de carpeta salen en «Proyecto» o «Documentos», que van los primeros, y los demás, por orden alfabético. El documento se nombra por su título, el de su <code>&lt;title&gt;</code> o su <code>&lt;h1&gt;</code>. No entran las copias de respaldo y las pruebas (carpetas que empiezan por «_»), lo oculto, ni las plantillas de <code>assets</code> y de <code>node_modules</code>. Cada tema se pliega con un clic, plegado de inicio.</p>
 <p>Un clic en un documento lo lee al momento de <code>develop</code>, sin copias hechas antes, y lo abre con el tema del proyecto, como Abrir: sin Claude y sin cambiar la rama activa ni la copia de trabajo. Si ya no está en <code>develop</code>, el aviso lo dice (decisión <a href="../sf/decisiones/468-2026-11-28-el-boton-abrir-del-panel-que-documentos-abre-de-donde-y-con-que-tema.md">El botón Abrir del panel: qué documentos abre, de dónde y con qué tema</a>).</p>
+<p>En el tema <strong>Decisiones</strong>, si existen en <code>sf/decisiones/</code>, van además dos enlaces, <strong>Vigentes</strong> y <strong>Deprecadas</strong>, que cuentan en el total del tema. Se abren del disco, no de <code>develop</code>, porque sus <code>.html</code> se generan del índice y no se versionan; si aún no se han generado, se abre el <code>.md</code> y el aviso lo dice. Un proyecto sin decisiones no los muestra.</p>
 </details><details id="propuestas" class="subseccion" open><summary class="subseccion-summary">Propuestas</summary>
 <p>Las propuestas del proyecto que esperan tu sí o no, de su <code>sf/propuestas.md</code> (o de <code>docs/propuestas.md</code> mientras el proyecto no se ha puesto al día): las del apartado «Propuestas pendientes» cuyo «Estado» dice «pendiente de aprobación» o «pendiente de decisión». Con otra rama activa, se leen de <code>develop</code>, donde se escriben. Cada proyecto ve las suyas; las de la SF, solo en la SF (decisión <a href="../sf/decisiones/194-2026-11-01-sin-registro-ni-mejoras-de-la-sf-desde-otros-proyectos.md">Sin registro ni mejoras de la SF desde otros proyectos</a>).</p>
 <p>Cada propuesta se lee como una tarea: su número fijo, P01, P02…, alineado a la derecha en una columna común y subrayado, y el título entero con sangría colgante. Desplegada, su resumen en la columna del título y la orden <strong>A Pendientes</strong> (ver «En Propuestas»). El resumen es la primera frase de su «Cambio propuesto» o, si no tiene, de su «Propuesta original» o del primer apartado con texto, cortada con «…» a los 220 caracteres.</p></details></div></details><details class="seccion" id="actuar-desde-el-panel"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">07</span> Actuar desde el panel</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Desde el panel se cambian las tareas sin escribir en el chat: con su menú de órdenes, con el «?» y la «×» de los pasos, con los comandos y con los botones de la cabecera. Lo que se puede hacer con un comando lo hace el panel, sin Claude, según la decisión <a href="../sf/decisiones/092-2026-10-29-comandos-antes-que-inferencia.md">Comandos antes que inferencia</a>. Pasan por Claude el «?», Redescribir, Paso +, TURBO, <code>/sf_redescribir</code> y <code>/sf_config</code>, porque piden criterio, y los cierres que fallan, para que los resuelva.</p>
@@ -1463,7 +1464,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <p>No cambia de rama si hay cambios sin commit o si la rama está en otro worktree; lo dice. Si la integración choca, o la rama auxiliar del subagente tiene commits sin traer, no la activa y le pasa a Claude el encargo de resolverlo, con la orden para repetirlo.</p>
 </details><details id="abrir" class="subsubseccion"><summary class="subsubseccion-summary">Abrir</summary>
 <p>Abre el documento de la tarea, los mismos <code>.html</code> que Activar rama, sin activar la rama y sin Claude: la rama activa, el índice y la copia de trabajo no cambian (decisión <a href="../sf/decisiones/396-2026-11-27-el-boton-abrir-de-una-tarea-abre-su-documento-como-activar-rama-pero-sin-activar-la-rama.md">El botón Abrir de una tarea abre su documento como Activar rama, pero sin activar la rama</a>). Sale tras Activar rama, con un clic y sin confirmar, en las tareas en cola, en curso o en observación cuya rama existe y cambia algún <code>.html</code>, también con la rama activa.</p>
-<p>Git saca los <code>.html</code> de la rama, con los recursos que cargan y la identidad del proyecto, a una copia temporal, <code>sf-documentos/&lt;proyecto&gt;/&lt;rama&gt;</code> en la carpeta temporal del sistema, que se escribe encima de la anterior y se puede borrar. A esa copia se le pone el tema del proyecto, su identidad, y no el de la carpeta de cada documento; si no se puede, el documento se ve con el suyo y el aviso lo dice. Con la rama de la tarea activa, la copia lleva el <code>.html</code> de la copia de trabajo, con lo que aún no tiene commit. Una página conectada se abre por <code>sf_proxy</code>, como en Activar rama (decisión <a href="../sf/decisiones/468-2026-11-28-el-boton-abrir-del-panel-que-documentos-abre-de-donde-y-con-que-tema.md">El botón Abrir del panel: qué documentos abre, de dónde y con qué tema</a>).</p>
+<p>Git saca los <code>.html</code> de la rama, con los recursos que cargan y la identidad del proyecto, a una copia temporal, <code>sf-documentos/&lt;proyecto&gt;/&lt;rama&gt;</code> en la carpeta temporal del sistema, que se escribe encima de la anterior y se puede borrar. A esa copia se le pone el tema del proyecto, su identidad, y no el de la carpeta de cada documento; si no se puede, el documento se ve con el suyo y el aviso lo dice. Con la rama de la tarea activa, la copia lleva el <code>.html</code> de la copia de trabajo, con lo que aún no tiene commit. Una página conectada se abre por <code>sf_proxy</code>, como en Activar rama (decisión <a href="../sf/decisiones/468-2026-11-28-el-boton-abrir-del-panel-que-documentos-abre-de-donde-y-con-que-tema.md">El botón Abrir del panel: qué documentos abre, de dónde y con qué tema</a>). Aunque sea una copia, la página llega sola al archivo que se regenera en otra carpeta de trabajo del repositorio (el worktree del subagente), sin perder la conexión.</p>
 </details><details id="cerrar-y-a-observacion" class="subsubseccion"><summary class="subsubseccion-summary">Cerrar y A observación</summary>
 <p>Salen en las tareas en curso que tienen «Cerrar la tarea» y ningún otro paso por hacer, salvo el de prueba y las ayudas. Con rama, la rama debe existir; sin rama también se cierran, sin squash ni commit (decisión <a href="../sf/decisiones/188-2026-11-01-cerrar-desde-el-panel-tambien-sin-rama.md">Cerrar desde el panel también sin rama</a>). Pulsarlas es tu OK.</p>
 <p><strong>Cerrar</strong>, con <code>cola.py cerrar</code>, pasa a <code>develop</code> y hace el squash de la rama con su commit, «<code>&lt;tarea&gt; (N)</code>», con los pasos hechos en el cuerpo. Hace push de <code>develop</code>, borra la rama, recoge al subagente (su worktree y su rama auxiliar) y saca la tarea de la cola: entra en Cerradas. <strong>A observación</strong>, con <code>cola.py a-observacion</code>, hace lo mismo pero deja la tarea en observación. Las tareas deliberativas (investigar, deliberar y diseñar) no llevan A observación: no se prueban.</p>
@@ -1514,7 +1515,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <p>Pasa por Claude porque decidir qué tareas no te necesitan es criterio, no un comando. Cada subagente que lance pone su ● en su tarea.</p>
 </details><details id="release" class="subseccion" open><summary class="subseccion-summary">RELEASE</summary>
 <p>RELEASE publica el proyecto: pasa <code>develop</code> a <code>main</code> y lo marca con el tag <code>vX.Y.Z</code>, con comandos y sin Claude. Sale en la SF y en todos los proyectos con SF.</p>
-<p>El primer clic lee la versión actual, la del último tag <code>vX.Y.Z</code>, también en la SF (decisión <a href="../sf/decisiones/226-2026-11-02-la-version-forma-parte-del-manejo-del-repositorio.md">La versión forma parte del manejo del repositorio</a>). En su lugar salen las tres siguientes: patch, minor y major. Sin ningún tag, pregunta «¿Primera versión?», con <code>v0.1.0</code> y <code>v1.0.0</code>. Al elegir una, pide confirmarla: «¿Publicar vX.Y.Z? sí». Si hay tareas en observación, lo avisa sin bloquear.</p>
+<p>El primer clic lee la versión actual, la del último tag <code>vX.Y.Z</code>, también en la SF (decisión <a href="../sf/decisiones/226-2026-11-02-la-version-forma-parte-del-manejo-del-repositorio.md">La versión forma parte del manejo del repositorio</a>). En su lugar salen las tres siguientes: patch, minor y major. Sin ningún tag, pregunta «¿Primera versión?», con <code>v0.1.0</code> y <code>v1.0.0</code>. Al elegir una, pide confirmarla: «¿Publicar vX.Y.Z? sí». Si hay «Actualizar…» con pasos pendientes o tareas en observación, lo avisa sin bloquear.</p>
 <p>Antes de publicar comprueba que existen la rama de publicación (la <code>rama_main</code> de la configuración) y <code>develop</code>, que estás en <code>develop</code> sin cambios sin commit, que <code>main</code> es antecesor de <code>develop</code>, que el tag no existe y que la versión no ha cambiado. Si algo falla, no hace nada y dice cómo arreglarlo.</p>
 <p>Después <strong>revisa lo que sale</strong>, con <code>revision_publica.py</code>, sin Claude: secretos, datos personales y archivos internos en los commits nuevos (decisión <a href="../sf/decisiones/259-2026-11-04-revision-antes-de-publicar-bloquear-en-publico-preguntar-en-privado-y-revisar-tambien-al-subir-develop.md">Revisión antes de publicar</a>). Lo ya publicado en el último tag no cuenta, ni lo que el proyecto da por publicable en <code>.sf/publicable.txt</code>, una entrada por línea. Con el remoto público, algo nuevo para la publicación; lo ya subido, o cualquier cosa con el remoto privado, se enseña y se pide permiso: volver a pulsar RELEASE y elegir la misma versión en 10 minutos.</p>
 <p>Confirmada, sube la versión de los manifiestos de la configuración (en la SF, <code>plugin.json</code>) en un commit «vX.Y.Z» en <code>develop</code>, también en la SF (decisión <a href="../sf/decisiones/342-2026-11-24-el-commit-de-version-de-la-sf-se-titula-con-el-tag-como-en-los-demas-proyectos.md">El commit de versión de la SF se titula con el tag</a>), con la línea de coautoría si la hay. Un manifiesto sin versión o con otra se avisa sin bloquear. Pasa <code>develop</code> a <code>main</code> por fast-forward, crea el tag y hace push de <code>develop</code>, <code>main</code> y el tag al remoto de la configuración. Si el push falla, lo local queda hecho y lo dice. Al acabar, vuelve a mirar si hay que ACTUALIZAR.</p>
@@ -2514,7 +2515,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </tr>
 </tbody>
 </table></div></details></main>
-  <footer class="pie"><p>SoftwareFactory · Documento explicativo · 29-11-2026 · sf 2.0.1</p><p class="procedencia">Generado el 19/12/2026 15:24 · fuente como-funciona-el-panel.md · huella 86fc4db3291d · commit 4c6a35e · estilo v8</p></footer>
+  <footer class="pie"><p>SoftwareFactory · Documento explicativo · 29-11-2026 · sf 2.0.1</p><p class="procedencia">Generado el 19/12/2026 15:41 · fuente como-funciona-el-panel.md · huella 565b7f44400c · commit 5de2843 · estilo v8</p></footer>
 </div>
 <script data-kit="skills/crear_documentos/assets/plegado.js">
 /* Secciones y tarjetas plegables de los documentos del generador común (skill crear_documentos).
@@ -4433,7 +4434,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   window.addEventListener('beforeprint', () => document.querySelectorAll('.sf-aura').forEach(e => e.remove()));
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
-  const VERSION = '1.7.0', CADA = 1500, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
+  const VERSION = '1.8.0', CADA = 1500, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
   const CLAVE_POS = 'sf-posicion:' + SF.ruta, CLAVE_REC = 'sf-recargada:' + SF.ruta, CLAVE_COM = 'sf-comentario-enviado:' + SF.ruta;
   // Lo que no se puede reinicializar sin más (scripts propios, lector de libros, escenas, lienzos): recarga entera.
   // Los datos de una figura (el modelo que dibujan motor.js y esquemas.js) no son un script: esas piezas la reinicializan.
@@ -4728,7 +4729,10 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   function guardarTrab() { try { if (trab) sessionStorage.setItem(CLAVE_TRAB, JSON.stringify(trab)); else sessionStorage.removeItem(CLAVE_TRAB); } catch (_) {} }
   function esperar(resto) {
     clearTimeout(tTrab);
-    tTrab = setTimeout(() => emitirTrabajo('sin-respuesta', 'Sin respuesta todavía.'), Math.max(0, resto));
+    tTrab = setTimeout(() => {   // en curso, lo que se espera lo dice su tarjeta (tarea 528)
+      const enCurso = trab && trab.origen === 'comentarios' && window.comentariosDocumento && window.comentariosDocumento.espera().enCurso;
+      emitirTrabajo('sin-respuesta', enCurso ? 'Sigue en curso: mira su tarjeta.' : 'Sin respuesta todavía.');
+    }, Math.max(0, resto));
   }
   const trabajo = {
     espera: ESPERA_TRAB,   // lo que se espera antes de «Sin respuesta todavía» (se puede cambiar en una prueba)
@@ -4738,6 +4742,11 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     },
     terminar(motivo, texto) {
       if (!trab) return;
+      // Claude acaba su turno, o llega una versión, con un comentario aún en curso (lo lleva un subagente): no ha terminado.
+      if (motivo === 'listo' && window.comentariosDocumento && window.comentariosDocumento.sigue()) {
+        trab.origen = 'comentarios'; guardarTrab();
+        emitirTrabajo('trabajando', 'Claude sigue con ello: mira su tarjeta.'); esperar(trabajo.espera); return;
+      }
       clearTimeout(tTrab); trab = null; guardarTrab();
       emitirTrabajo(motivo === 'aviso' ? 'aviso' : 'listo', texto || 'Claude ha terminado.');
       clearTimeout(tFin); tFin = setTimeout(() => emitirTrabajo('', ''), motivo === 'aviso' ? 5 * VISTO_TRAB : VISTO_TRAB);
@@ -4975,7 +4984,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   window.sfActualizar = { VERSION, trabajo, piezas, planear, cambios, aplicar: ejecutar, ofrecer, aviso, irA, get porVer() { return porVer.length; }, get conectada() { return conectada; }, get pendiente() { return pendiente; } };
 })();
 </script>
-<script type="application/json" id="sf-documento">{"titulo": "Cómo funciona el panel", "tipo": "Documento explicativo", "version": "2.0.1", "tarea": "", "fuente": "como-funciona-el-panel.md", "huella": "86fc4db3291d", "skill": "documento_vision", "alResponder": ""}</script>
+<script type="application/json" id="sf-documento">{"titulo": "Cómo funciona el panel", "tipo": "Documento explicativo", "version": "2.0.1", "tarea": "", "fuente": "como-funciona-el-panel.md", "huella": "565b7f44400c", "skill": "documento_vision", "alResponder": ""}</script>
 <script data-kit="tools/kit_documentos/comentarios.js">
 /* Comentarios en la página (kit de la SF, tarea 475): en una página conectada, Ctrl+Mayús+clic (o Cmd+Mayús+clic) sobre cualquier punto
  * abre una ventana para escribir un comentario; al enviarlo, llega a Claude por sf_proxy como un mensaje del propietario
@@ -4988,6 +4997,8 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
  * El estado de cada comentario lo lleva sf_proxy (tarea 530): lo da en SF.comentarios al cargar la página y, después, en el evento
  * «sf-comentarios» de quien consulta SF.estado; aquí solo se aplica lo más nuevo que lo que ya se tiene. También decide él cuándo
  * una versión nueva resuelve un comentario en curso: solo si lo cita (tarea 529); si no, la tarjeta dice por qué sigue en curso.
+ * La tarjeta dice en qué va (tarea 528): «Anotado», «En curso» o «Resuelto» y, debajo, porQue(c): dónde ha quedado, desde cuándo y lo que
+ * calcula Claude. Solo se reescribe ese texto al pasar el tiempo (ponerNota); la lista no se vuelve a pintar si no cambia un estado.
  * En una aplicación en marcha (tarea 558: window.SF.aplicacion, la dirección de la aplicación) no pinta nada de documento: solo
  * deja en window.sfComentariosNucleo el envío con numeración, el borrador en el navegador y el reintento al reconectar,
  * que usa aplicacion.js con su ventanita propia. */
@@ -4995,7 +5006,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
   const APP = !!SF.aplicacion;   // una aplicación en marcha, no un documento
-  const VERSION = '1.8.0', REINTENTO = 5000, MAX = 4000;
+  const VERSION = '1.10.0', REINTENTO = 5000, CADA_NOTA = 10000, MAX = 4000;
   const limpio = s => String(s || '').replace(/\s+/g, ' ').trim();
   const corto = (s, n) => { s = limpio(s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
   let meta = {};
@@ -5010,12 +5021,15 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   let enviados = (() => { try { const v = JSON.parse(localStorage.getItem(CLAVE_ENV)); return Array.isArray(v) ? v : []; } catch (_) { return []; } })();
   const guardarEnviados = () => { try { localStorage.setItem(CLAVE_ENV, JSON.stringify(enviados.slice(-30))); } catch (_) {} };
   const alCambiar = [];  // lo que se repinta al cambiar los comentarios (la herramienta «Comentarios»)
+  let notas = [];        // [comentario, elemento] de la lista pintada, para reescribir su nota sin volver a pintarla
+  const nuevos = new Set();   // las referencias enviadas desde aquí que sf_proxy aún no ha devuelto: no son de otra sesión
+  let sinConexion = false;
   const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(pendientes)); } catch (_) {} };
   const plegado = new Map();   // ref (o ts) → plegada, si el lector la ha tocado
   const claveDe = c => c.ref || String(c.ts);
   // Lo que dice sf_proxy de cada comentario, por su referencia: su estado, «t», «id», la respuesta y, en curso, «cita» (una versión le
   // responde y aún no se enseña) u «otra» (se ha enseñado una que no lo cita). Sin cambios desde su «t», manda lo de aquí. Otro
-  // «id» es el comentario de otro navegador con la misma referencia. Uno en curso que sf_proxy no conoce es de otra sesión:
+  // «id» es el comentario de otro navegador con la misma referencia. Uno sin resolver que sf_proxy no conoce es de otra sesión:
   // nadie lo va a resolver («perdida»).
   let conocidos = {};
   function suyo(c) {
@@ -5026,17 +5040,20 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     let cambia = false, resuelto = false;
     conocidos = mapa || {};
     for (const c of enviados) {
-      const s = suyo(c), perdida = !s && c.estado === 'en-curso';
+      const s = suyo(c);
+      if (s) nuevos.delete(c.ref);
+      const perdida = !s && !nuevos.has(c.ref) && (c.estado === 'en-curso' || !c.respuesta);
       if (perdida !== !!c.perdida) { if (perdida) c.perdida = true; else delete c.perdida; cambia = true; }
       if (!s || !(s.t > (c.t || 0))) continue;
       c.t = s.t; cambia = true;
       if (s.estado === 'anotado') continue;   // así empieza: no borra una respuesta que ya esté aquí
       const antes = c.respuesta ? c.estado || 'resuelto' : '';
       if (s.respuesta) c.respuesta = s.respuesta;
-      if (s.estado === 'en-curso') { c.estado = 'en-curso'; c.cita = !!s.cita; c.otra = !!s.otra; } else delete c.estado;
+      if (s.estado === 'en-curso') { c.estado = 'en-curso'; c.cita = !!s.cita; c.otra = !!s.otra; c.desde = s.desde; c.estimacion = s.estimacion; }
+      else { delete c.estado; delete c.desde; delete c.estimacion; }
       if (antes !== s.estado) { plegado.delete(claveDe(c)); if (s.estado === 'resuelto') resuelto = true; }
     }
-    if (!cambia) return;
+    if (!cambia) { repasarNotas(); return; }   // el acuse puede haber cambiado
     guardarEnviados(); alCambiar.forEach(f => f());
     // La respuesta llegó mientras la página se recargaba: se apaga «Claude está con ello…».
     if (resuelto && window.sfTrabajo && window.sfTrabajo.estado.origen === 'comentarios') window.sfTrabajo.terminar('aviso', 'Claude ha respondido.');
@@ -5044,15 +5061,70 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   document.addEventListener('sf-comentarios', ev => ponerAlDia(ev.detail));
   ponerAlDia(SF.comentarios);
   // Por qué sigue en curso, en su tarjeta: que nunca se quede así sin explicación.
-  const porQue = c => c.estado !== 'en-curso' ? ''
-    : c.perdida ? 'Es de una sesión anterior de Claude, que ya no lo sigue: si el cambio no está, vuelve a comentarlo.'
-    : c.cita ? 'El cambio ya está en el documento: se resuelve cuando esta página enseñe la versión nueva.'
-    : c.otra ? 'La página se ha puesto al día, pero Claude no ha dicho (todavía) que sea por este comentario.' : '';
+  // Sin cuenta atrás: cuándo lo dijo Claude y cuánto calculaba; si se pasa, se dice y ya.
+  function hace(t) {
+    const m = Math.max(0, Math.floor((Date.now() - t) / 60000));
+    return m < 1 ? 'hace un momento' : m < 60 ? 'hace ' + m + ' min' : m < 1440 ? 'hace ' + Math.floor(m / 60) + ' h' : 'hace más de un día';
+  }
+  function reloj(c) {
+    if (!c.desde) return '';
+    if (!Array.isArray(c.estimacion)) return 'Claude lo tomó ' + hace(c.desde) + ', sin decir cuánto tardará.';
+    const [a, b] = c.estimacion, rango = a === b ? (a === 1 ? '1 min' : 'unos ' + a + ' min') : 'de ' + a + ' a ' + b + ' min';
+    return Math.floor((Date.now() - c.desde) / 60000) > b ? 'Tarda más de lo previsto: Claude calculó ' + rango + ', ' + hace(c.desde) + '. Sigue en curso.'
+      : 'Claude calcula ' + rango + ' (lo dijo ' + hace(c.desde) + ').';
+  }
+  // En qué anda el subagente que lo atiende (tarea 535): lo deduce el mod y sf_proxy da solo la clave.
+  const PASOS = { leyendo: 'leyendo lo que necesita', cambiando: 'haciendo el cambio', regenerando: 'regenerando la página', comprobando: 'comprobando el resultado' };
+  function paso(c) {
+    const p = (suyo(c) || {}).paso;
+    return typeof p === 'string' && Object.prototype.hasOwnProperty.call(PASOS, p) ? 'Ahora está ' + PASOS[p] + '.' : '';
+  }
+  const SIN_SABER = 'Sin conexión con la sesión de Claude: no se sabe cómo va.';
+  function anotado(c) {
+    const s = suyo(c) || {}, cuando = s.enviado ? ' ' + hace(s.enviado) : '';
+    return s.acuse === 'no-entregada' ? 'No ha llegado al chat de Claude: díselo allí o vuelve a comentarlo.'
+      : s.acuse === 'en-el-prompt' ? 'Está escrito en el prompt de Claude, sin enviar: envíalo allí con Intro.'
+      : s.acuse === 'enviada' ? 'Enviado' + cuando + ': aún no consta en el chat de Claude.'
+      : s.acuse ? 'Ha llegado a Claude' + cuando + ' y espera a que lo tome.' : 'Enviado' + cuando + ': espera a que Claude lo tome.';
+  }
+  function porQue(c) {
+    if (pendientes.includes(c)) return '';
+    if (c.estado !== 'en-curso') return c.respuesta ? '' : c.perdida ? 'Es de una sesión anterior de Claude, que no llegó a contestarlo: si aún hace falta, vuelve a comentarlo.' : sinConexion ? SIN_SABER : anotado(c);
+    if (c.perdida) return 'Es de una sesión anterior de Claude, que ya no lo sigue: si el cambio no está, vuelve a comentarlo.';
+    if (c.cita) return 'El cambio ya está en el documento: se resuelve cuando esta página enseñe la versión nueva.';
+    if (sinConexion) return SIN_SABER;
+    return [paso(c), reloj(c), c.otra ? 'La página se ha puesto al día, pero Claude no ha dicho (todavía) que sea por este comentario.' : ''].filter(Boolean).join(' ');
+  }
+  const enQueVa = c => pendientes.includes(c) ? 'Sin enviar' : c.estado === 'en-curso' ? 'En curso' : c.respuesta ? 'Resuelto' : 'Anotado';
+  const CLASES = { 'Sin enviar': 'sin-enviar', Anotado: 'enviado', 'En curso': 'en-curso', Resuelto: 'resuelto' };
+  function ponerNota(c, el) {
+    const t = porQue(c);
+    if (el.textContent !== t) el.textContent = t;
+    if (el.hidden !== !t) el.hidden = !t;
+  }
+  function repasarNotas() { for (const [c, el] of notas) ponerNota(c, el); }
+  // Cambia las tarjetas de una vez (así la lista no se queda vacía ni salta lo desplazado) y deja el foco donde estaba.
+  function ponerFilas(lista, filas) {
+    const el = lista.getRootNode().activeElement, li = el && lista.contains(el) ? el.closest('li') : null;
+    notas = filas.map(f => [f.c, f.nota]);
+    filas.forEach(f => { f.li.dataset.clave = claveDe(f.c); ponerNota(f.c, f.nota); });
+    lista.replaceChildren(...filas.map(f => f.li));
+    const fila = li && filas.find(f => f.li.dataset.clave === li.dataset.clave);
+    if (!fila) return;
+    const botones = [...fila.li.querySelectorAll('button')], mismo = botones.find(b => b.className === el.className);
+    if (mismo) mismo.focus({ preventScroll: true });
+    if (lista.getRootNode().activeElement !== mismo) botones[0].focus({ preventScroll: true });   // se ha plegado con la respuesta
+  }
+  setInterval(repasarNotas, CADA_NOTA);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) repasarNotas(); });
+  document.addEventListener('sf-conexion', ev => { sinConexion = ev.detail.conectada === false; repasarNotas(); });
   // Para actualizar.js: cuántos comentarios tuyos esperan algo de esta sesión, y el texto de los que cita una versión por enseñar.
   function espera() {
     const abiertos = enviados.filter(c => suyo(c) && (!c.respuesta || c.estado === 'en-curso'));
-    return { abiertos: abiertos.length, citados: abiertos.filter(c => c.estado === 'en-curso' && c.cita).map(c => corto(c.texto, 60)) };
+    return { abiertos: abiertos.length, enCurso: abiertos.some(c => c.estado === 'en-curso'), citados: abiertos.filter(c => c.estado === 'en-curso' && c.cita).map(c => corto(c.texto, 60)) };
   }
+  // Si Claude sigue con alguno: en curso en esta sesión y sin versión que le responda. La cabecera no dice entonces que ha terminado.
+  const sigue = () => enviados.some(c => c.estado === 'en-curso' && !c.cita && !c.perdida);
   let numero = SF.ultimo || 0, abierta = null, enviando = false, temporizador = null;
 
   // ── Dónde se ha comentado ──
@@ -5152,7 +5224,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       c.texto, ''];
     if (s.cerca) lineas.push('Texto cercano: «' + s.cerca + '»');
     lineas.push('Es un comentario del propietario sobre ese punto de la página (referencia ' + (c.ref || '?') + '): respóndele o, si pide un cambio, aplícalo (los cambios van como pasos de una sola tarea, según la orquestación).');
-    if (c.ref) lineas.push('Para contestarle en la página, usa mcp__sf__abrir_pagina con la ruta «' + SF.ruta + '», un «aviso» corto, «para» = comentario y «ref» = ' + c.ref + '. Si pide un cambio, mándalo ya con «estado» = en-curso y, en cuanto se regenere el documento, manda otro sin «estado» con lo cambiado: es lo que dice a la página que esa versión responde a este comentario.');
+    if (c.ref) lineas.push('Para contestarle en la página, usa mcp__sf__abrir_pagina con la ruta «' + SF.ruta + '», un «aviso» corto, «para» = comentario y «ref» = ' + c.ref + '. Si pide un cambio, mándalo ya con «estado» = en-curso y «estimacion» = los minutos que calculas («2», «5-10») y, en cuanto se regenere el documento, manda otro sin «estado» con lo cambiado: es lo que dice a la página que esa versión responde a este comentario.');
     return lineas.join('\n');
   }
 
@@ -5162,10 +5234,10 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     try {
       r = await fetch(SF.api + 'comentarios', { method: 'POST', cache: 'no-store',
         headers: { 'Content-Type': 'application/json', 'X-SF-Token': SF.token, 'X-SF-N': String(numero + 1) },
-        body: JSON.stringify({ texto: mensaje(c), documento: titulo, ruta: RUTA, sitio: c.sitio, comentario: c.texto, ref: c.ref }) });
+        body: JSON.stringify({ texto: mensaje(c), documento: titulo, ruta: RUTA, sitio: c.sitio, comentario: c.texto, ref: c.ref, tarea: meta.tarea || undefined }) });
       try { datos = await r.json(); } catch (_) {}
     } catch (_) { return 'sin-conexion'; }
-    if (r.status === 202) { numero = datos.n || numero + 1; c.id = datos.id; try { sessionStorage.setItem('sf-comentario-enviado:' + RUTA, String(Date.now())); } catch (_) {} if (window.sfTrabajo) window.sfTrabajo.empezar('comentarios'); return 'ok'; }
+    if (r.status === 202) { numero = datos.n || numero + 1; c.id = datos.id; if (c.ref) nuevos.add(c.ref); try { sessionStorage.setItem('sf-comentario-enviado:' + RUTA, String(Date.now())); } catch (_) {} if (window.sfTrabajo) window.sfTrabajo.empezar('comentarios'); return 'ok'; }
     if (r.status === 409 && !otraVez) { numero = Math.max(numero, datos.ultimo || 0); return enviarUno(c, true); }
     if (r.status === 401) return 'caducada';
     return r.status === 429 ? 'sin-conexion' : 'error';
@@ -5363,10 +5435,9 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     // una línea; desplegada, su sitio (se pulsa para ir a él) y la respuesta de Claude. Los resueltos (con respuesta de Claude)
     // salen plegados, también al recargar o al llegar su respuesta; lo que el lector abra o pliegue se recuerda mientras dure la página.
     function pintarLista() {
-      lista.replaceChildren();
-      const todos = [...pendientes.map(c => ({ c, estado: 'Sin enviar' })), ...enviados.slice().reverse().map(c => ({ c, estado: !c.respuesta ? 'Enviado' : c.estado === 'en-curso' ? 'En curso' : 'Resuelto' }))];
+      const todos = [...pendientes, ...enviados.slice().reverse()], filas = [];
       ayuda.hidden = todos.length > 0;
-      for (const { c, estado } of todos) {
+      for (const c of todos) {
         const li = document.createElement('li'), cab = document.createElement('button'), cuerpo = document.createElement('div');
         li.className = 'sf-cm-fila';
         const clave = claveDe(c), plegada = plegado.has(clave) ? plegado.get(clave) : !!c.respuesta && c.estado !== 'en-curso';
@@ -5376,7 +5447,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
         cab.title = 'Plegar o desplegar este comentario';
         cab.innerHTML = '<span class="sf-cm-item-linea"><span class="sf-cm-item-estado"></span><span class="nt-flecha" aria-hidden="true"></span></span><span class="sf-cm-item-texto"></span>';
         const chip = cab.querySelector('.sf-cm-item-estado');
-        chip.textContent = estado; chip.classList.add(estado === 'Sin enviar' ? 'sin-enviar' : estado === 'Resuelto' ? 'resuelto' : estado === 'En curso' ? 'en-curso' : 'enviado');
+        chip.textContent = enQueVa(c); chip.classList.add(CLASES[enQueVa(c)]);
         cab.querySelector('.sf-cm-item-texto').textContent = corto(c.texto, 90);
         cab.addEventListener('click', () => {
           const v = li.classList.toggle('plegada'); plegado.set(clave, v); cab.setAttribute('aria-expanded', String(!v));
@@ -5388,14 +5459,14 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
         ir.setAttribute('aria-label', 'Ir a ' + donde(c));
         ir.addEventListener('click', () => irA(c));
         resp.textContent = c.respuesta ? 'Claude: ' + c.respuesta : ''; resp.hidden = !c.respuesta;
-        nota.textContent = porQue(c); nota.hidden = !nota.textContent;
         const x = document.createElement('button');
         x.type = 'button'; x.className = 'sf-cm-quitar'; x.textContent = '×';
         x.title = 'Quitar este comentario de la lista (no deshace nada en Claude)';
         x.setAttribute('aria-label', 'Quitar el comentario: ' + corto(c.texto, 60));
         x.addEventListener('click', () => quitar([c]));
-        li.append(cab, cuerpo, x); lista.appendChild(li);
+        li.append(cab, cuerpo, x); filas.push({ c, li, nota });
       }
+      ponerFilas(lista, filas);
       pie.hidden = todos.length === 0 && deshacerEl.hidden;
       limpiarB.hidden = todos.length === 0;
     }
@@ -5427,7 +5498,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   }
 
   if (APP) {   // sin la interfaz de documento: solo el núcleo del envío (lo usa aplicacion.js)
-    Object.assign(nucleo, { VERSION, alCambiar, guardar, guardarEnviados, nuevaRef, enviarUno, copiar, titulo,
+    Object.assign(nucleo, { VERSION, alCambiar, guardar, guardarEnviados, nuevaRef, enviarUno, copiar, titulo, enQueVa, CLASES, ponerFilas,
       get pendientes() { return pendientes; }, get enviados() { return enviados; },
       reanudar() { pintarPendientes(); if (pendientes.length) temporizador = setTimeout(vaciar, 1500); },
       reintentar: vaciar,
@@ -5452,7 +5523,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 
   pintarPendientes();
   if (pendientes.length) temporizador = setTimeout(vaciar, 1500);
-  window.comentariosDocumento = { VERSION, abrir, enviar: vaciar, mensaje, espera, get pendientes() { return pendientes; } };
+  window.comentariosDocumento = { VERSION, abrir, enviar: vaciar, mensaje, espera, sigue, get pendientes() { return pendientes; } };
 })();
 </script>
 </body>

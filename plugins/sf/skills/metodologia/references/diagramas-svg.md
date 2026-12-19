@@ -2,7 +2,7 @@
 
 Guía común de la SF para cualquier diagrama de un documento, de la SF o de un proyecto: visiones, fundacionales, especificaciones, interfaz, definición técnica, guías e informes. Reúne las recomendaciones de los gráficos de `documento_vision` y de los esquemas del generador común de `crear_documentos` (fundacional, informes…). Esas skills añaden lo propio: escenas y caso conductor en la visión; tipografías mínimas y el catálogo de recursos, con las tarjetas de color, en `crear_documentos`.
 
-**Cada diagrama se dibuja con la skill `sf:diagramas`**, en cualquier documento: los datos van en un archivo `.diagrama` y su generador dibuja la figura, vertical y, si es ancha, también horizontal, con la ficha de cada nodo, y la comprueba con su script. La forma, la estética y la interacción son de esa skill; si algo de esta guía choca con ella, manda la skill.
+**Cada diagrama se dibuja con la skill `sf:diagramas`**, en cualquier documento: los datos van en un archivo `.diagrama`; Python los valida y los incrusta, y el motor de la página coloca, traza y dibuja la figura al abrirla, vertical y, si es ancha, también horizontal, con la ficha de cada nodo. Un script la comprueba. Además de los flujos, estados y estructuras, la skill dibuja esquemas de red, de infraestructura y de sistemas de información, con sus vistas (técnica, topológica, lógica, de flujo) y con cajas que se pliegan a su icono. La forma, la estética y la interacción son de esa skill; si algo de esta guía choca con ella, manda la skill.
 
 ## Norma
 
@@ -39,7 +39,7 @@ Excepción: los árboles de carpetas no son diagramas y siguen en un bloque de t
   - en una tarjeta del generador común, con `{color=…}` en su título (cabecera de ese color); en una tarjeta escrita a mano, en el borde superior y en el título: `style="--oscuro:<color oscurecido>;--borde:<color aclarado>;border-top:4px solid <color>"`.
 - **Letra del tema:** `style="font-family:var(--fuente-texto);display:block"` en el `<svg>`.
 - **Iconos con significado.** Todo lo que almacena información (repositorios, documentos de registro, catálogos, cachés, bases de datos) lleva el icono de almacenamiento: un cilindro, con el color de su tipo. Nada de iconos genéricos.
-- **Nada que no esté en el texto.** El buscador de las herramientas de lectura no entra en los SVG: un dato que solo esté en el diagrama no se encuentra. El diagrama muestra lo que el texto dice.
+- **Nada que no esté en el texto.** El buscador de las herramientas de lectura encuentra los rótulos de un diagrama (los señala con rectángulos, cuenta una vez lo que se repite y abre la carpeta o la pestaña de la vista donde está), pero no lo que solo dice una forma o un color. Anotar un texto de un diagrama (en las herramientas de lectura) o citarlo desde una referencia lo señala igual, con rectángulos aparte, y el texto no desaparece. El diagrama muestra lo que el texto dice.
 - **Texto de derecha a izquierda** (árabe, hebreo): `direction="rtl"` con `text-anchor="start"`.
 
 ## Accesibilidad y pie

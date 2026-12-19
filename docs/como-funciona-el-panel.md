@@ -112,7 +112,7 @@ Los avisos son estos:
 - **REFRESCAR**: «Esta sesión usa la SF 1.8.1 y está instalada la 1.8.2: pulsa REFRESCAR».
 - **Proyecto atrasado**: se incorporó con una SF anterior, comparando los dos primeros números, o su `CLAUDE.md` aún importa la copia vieja de las reglas, `.sf/claude-sf.md`. En los dos casos, pide a Claude «pon el proyecto al día con la SF».
 
-Con una versión de RELEASE por confirmar, la fila de relleno de la cabecera avisa de las tareas que siguen en observación, sin bloquear: «2 en observación: 4, 47».
+Con una versión de RELEASE por confirmar, la fila de relleno de la cabecera avisa, sin bloquear y una línea cada vez, de las «Actualizar…» con pasos pendientes, cuyos documentos saldrían desfasados («1 «Actualizar…» con pasos pendientes: 12»), y de las tareas que siguen en observación: «2 en observación: 4, 47».
 
 ### Bajo la cabecera
 
@@ -239,6 +239,8 @@ Los `.html` del proyecto que hay en `develop`, en un árbol de dos niveles: el t
 
 Un clic en un documento lo lee al momento de `develop`, sin copias hechas antes, y lo abre con el tema del proyecto, como Abrir: sin Claude y sin cambiar la rama activa ni la copia de trabajo. Si ya no está en `develop`, el aviso lo dice (decisión [El botón Abrir del panel: qué documentos abre, de dónde y con qué tema](../sf/decisiones/468-2026-11-28-el-boton-abrir-del-panel-que-documentos-abre-de-donde-y-con-que-tema.md)).
 
+En el tema **Decisiones**, si existen en `sf/decisiones/`, van además dos enlaces, **Vigentes** y **Deprecadas**, que cuentan en el total del tema. Se abren del disco, no de `develop`, porque sus `.html` se generan del índice y no se versionan; si aún no se han generado, se abre el `.md` y el aviso lo dice. Un proyecto sin decisiones no los muestra.
+
 ### Propuestas
 
 Las propuestas del proyecto que esperan tu sí o no, de su `sf/propuestas.md` (o de `docs/propuestas.md` mientras el proyecto no se ha puesto al día): las del apartado «Propuestas pendientes» cuyo «Estado» dice «pendiente de aprobación» o «pendiente de decisión». Con otra rama activa, se leen de `develop`, donde se escriben. Cada proyecto ve las suyas; las de la SF, solo en la SF (decisión [Sin registro ni mejoras de la SF desde otros proyectos](../sf/decisiones/194-2026-11-01-sin-registro-ni-mejoras-de-la-sf-desde-otros-proyectos.md)).
@@ -285,7 +287,7 @@ No cambia de rama si hay cambios sin commit o si la rama está en otro worktree;
 
 Abre el documento de la tarea, los mismos `.html` que Activar rama, sin activar la rama y sin Claude: la rama activa, el índice y la copia de trabajo no cambian (decisión [El botón Abrir de una tarea abre su documento como Activar rama, pero sin activar la rama](../sf/decisiones/396-2026-11-27-el-boton-abrir-de-una-tarea-abre-su-documento-como-activar-rama-pero-sin-activar-la-rama.md)). Sale tras Activar rama, con un clic y sin confirmar, en las tareas en cola, en curso o en observación cuya rama existe y cambia algún `.html`, también con la rama activa.
 
-Git saca los `.html` de la rama, con los recursos que cargan y la identidad del proyecto, a una copia temporal, `sf-documentos/<proyecto>/<rama>` en la carpeta temporal del sistema, que se escribe encima de la anterior y se puede borrar. A esa copia se le pone el tema del proyecto, su identidad, y no el de la carpeta de cada documento; si no se puede, el documento se ve con el suyo y el aviso lo dice. Con la rama de la tarea activa, la copia lleva el `.html` de la copia de trabajo, con lo que aún no tiene commit. Una página conectada se abre por `sf_proxy`, como en Activar rama (decisión [El botón Abrir del panel: qué documentos abre, de dónde y con qué tema](../sf/decisiones/468-2026-11-28-el-boton-abrir-del-panel-que-documentos-abre-de-donde-y-con-que-tema.md)).
+Git saca los `.html` de la rama, con los recursos que cargan y la identidad del proyecto, a una copia temporal, `sf-documentos/<proyecto>/<rama>` en la carpeta temporal del sistema, que se escribe encima de la anterior y se puede borrar. A esa copia se le pone el tema del proyecto, su identidad, y no el de la carpeta de cada documento; si no se puede, el documento se ve con el suyo y el aviso lo dice. Con la rama de la tarea activa, la copia lleva el `.html` de la copia de trabajo, con lo que aún no tiene commit. Una página conectada se abre por `sf_proxy`, como en Activar rama (decisión [El botón Abrir del panel: qué documentos abre, de dónde y con qué tema](../sf/decisiones/468-2026-11-28-el-boton-abrir-del-panel-que-documentos-abre-de-donde-y-con-que-tema.md)). Aunque sea una copia, la página llega sola al archivo que se regenera en otra carpeta de trabajo del repositorio (el worktree del subagente), sin perder la conexión.
 
 #### Cerrar y A observación
 
@@ -371,7 +373,7 @@ Pasa por Claude porque decidir qué tareas no te necesitan es criterio, no un co
 
 RELEASE publica el proyecto: pasa `develop` a `main` y lo marca con el tag `vX.Y.Z`, con comandos y sin Claude. Sale en la SF y en todos los proyectos con SF.
 
-El primer clic lee la versión actual, la del último tag `vX.Y.Z`, también en la SF (decisión [La versión forma parte del manejo del repositorio](../sf/decisiones/226-2026-11-02-la-version-forma-parte-del-manejo-del-repositorio.md)). En su lugar salen las tres siguientes: patch, minor y major. Sin ningún tag, pregunta «¿Primera versión?», con `v0.1.0` y `v1.0.0`. Al elegir una, pide confirmarla: «¿Publicar vX.Y.Z? sí». Si hay tareas en observación, lo avisa sin bloquear.
+El primer clic lee la versión actual, la del último tag `vX.Y.Z`, también en la SF (decisión [La versión forma parte del manejo del repositorio](../sf/decisiones/226-2026-11-02-la-version-forma-parte-del-manejo-del-repositorio.md)). En su lugar salen las tres siguientes: patch, minor y major. Sin ningún tag, pregunta «¿Primera versión?», con `v0.1.0` y `v1.0.0`. Al elegir una, pide confirmarla: «¿Publicar vX.Y.Z? sí». Si hay «Actualizar…» con pasos pendientes o tareas en observación, lo avisa sin bloquear.
 
 Antes de publicar comprueba que existen la rama de publicación (la `rama_main` de la configuración) y `develop`, que estás en `develop` sin cambios sin commit, que `main` es antecesor de `develop`, que el tag no existe y que la versión no ha cambiado. Si algo falla, no hace nada y dice cómo arreglarlo.
 

@@ -1816,8 +1816,8 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </tr>
 <tr>
 <td data-label="Qué">Los worktrees de los subagentes</td>
-<td data-label="Dónde"><code>.claude/worktrees/</code>, dentro de la carpeta del proyecto</td>
-<td data-label="Quién lo pone">El subagente de cada tarea; <code>cola.py</code> los quita al cerrarla</td>
+<td data-label="Dónde"><code>../&lt;proyecto&gt;-wt-NN</code>, carpeta hermana del proyecto: la que propone <code>cola.py encargo</code>, aunque vale cualquiera</td>
+<td data-label="Quién lo pone"><code>cola.py en-curso N --rama</code> los crea; los quita al cerrar la tarea</td>
 <td data-label="En el repositorio">No</td>
 </tr>
 <tr>
@@ -1885,6 +1885,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <p><strong>Tus tareas en curso.</strong> Con cada mensaje tuyo, Claude recibe la lista de tareas en curso, una línea por tarea: su número, su título corto, si está lista para probar o espera por ti y cómo está su subagente. Así no tiene que consultar la cola antes de contestar. Si nada ha cambiado desde el último mensaje, recibe solo «sin cambios».</p>
 <p><strong>Los avisos.</strong> Con cada mensaje tuyo, Claude se entera de lo que has cambiado desde el panel desde el mensaje anterior, hasta 12 horas atrás, y de lo que le falta hacer: las tareas en curso sin subagente vivo, en cada mensaje mientras falten (salvo las que esperan a otra); las que tienen pasos que se pueden hacer y el subagente parado, también en cada mensaje, para que se los pase todos de una vez; y los subagentes que han terminado sin recoger, una vez cada uno. Los avisos de subagentes se apagan con <code>"automatizaciones": {"avisos_subagentes": false}</code>.</p>
 <p><strong>Las esperas.</strong> Si una tarea no puede seguir hasta que otra se cierre, la cola lo guarda como dato (<code>cola.py espera M N</code>), no como un paso de texto. Mientras la otra siga abierta, Claude no lanza el subagente de la que espera y el panel pone tras su título, atenuado, « · espera a la N». Cuando la otra se cierra o pasa a observación, la espera se libera sola, y Claude lanza el subagente. Al fusionar tareas, quien esperaba a una absorbida espera a la que queda.</p>
+<p><strong>Los documentos compartidos.</strong> Una tarea que toca «Cómo funciona…», la metodología, la plantilla de reglas o el <code>CLAUDE.md</code> no los cambia: anota cuál toca (<code>cola.py documentos N</code>) y sigue. Cuando la tarea entra en <code>develop</code>, al cerrarla o pasarla a observación, <code>cola.py</code> añade a la «Actualizar <documento>» un solo paso, «Reflejar «título» (N)», y crea la tarea si no existe; si la tarea se descarta o se revierte, lo quita. Con la cola libre, Claude propone antes las «Actualizar…» que pasan de diez pasos o de una semana, y RELEASE avisa de las que tienen pasos pendientes.</p>
 <p><strong>El foco.</strong> El foco es la tarea en la que estás: lo fijas con tus palabras o con Activar rama, lo guarda la cola (<code>cola.py foco N</code>; sin número lo dice, con <code>--quitar</code> lo quita) y se va solo cuando esa tarea se cierra, se elimina o se descarta; en observación sigue. Si la cierras o la descartas desde el panel, el siguiente aviso se lo dice a Claude: «Te has quedado sin foco: era la N «título»». Si propones otra tarea, Claude fija el foco en ella antes de nada. Con foco, cada respuesta de Claude empieza con la línea 🅵🅾🅲🆄🆂 y el título corto de la tarea, y lo de otras tareas va al final, como off-topic («Reglas del foco y del off-topic»). Para respetarlo, el mod da a Claude el foco guardado al empezar la sesión, tras <code>/clear</code> y tras compactar; cuando sus avisos traen algo de otras tareas, le recuerda que eso va como off-topic y sin menús de otras tareas; y mientras pruebas, no le pide lanzar subagentes de otras. Sin foco guardado no recuerda nada. Y pone dos ayudas para no interrumpirte: tras 10 minutos sin escribir, deja en la caja del prompt, sin enviarla, la pregunta «¿Seguimos con …?»; y con texto a medio escribir, no deja que Claude abra un menú.</p>
 <p><strong>Una sola sesión con la SF por proyecto.</strong> Solo una sesión de cada proyecto lleva la SF: el panel, la cola, los subagentes, sus avisos y las órdenes <code>/sf_*</code> («Una sola sesión con la SF por proyecto»). La que la tiene deja un latido cada minuto en <code>~/.claude/sf/latido-&lt;carpeta&gt;.json</code>; las demás arrancan con la SF apagada y lo dicen antes del primer mensaje, en un aviso y en una línea del historial: son Claude Code sin más, sin panel, sin reglas de la SF y sin <code>/color</code> ni <code>/rename</code>. <code>/sf_forzar_activa</code> trae la SF a una sesión aunque otra la tenga, y <code>/sf_forzar_inactiva</code> la apaga en la suya.</p></div></details><details class="seccion" id="el-panel-de-la-sf"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">08</span> El panel de la SF</h2></summary><div class="seccion-cuerpo"><p class="entradilla">El <strong>panel</strong> es el mod de estado del plugin <code>sf</code>: una columna a la derecha de la conversación que enseña en qué se trabaja, qué espera y qué se ha cerrado. Es el centro de control de la SF dentro de Claude Code, el mismo en todos los proyectos. En la pantalla completa se abre solo al empezar la sesión; <code>/sf</code> lo vuelve a abrir, y en la app de escritorio <code>/sf:panel</code> sale en el menú desde antes del primer mensaje. Sin sitio para el panel, el mod se enseña en una caja pequeña sobre el prompt. Fuera de la pantalla completa del terminal los clics no llegan: el panel lo dice y Claude ofrece activarla.</p>
 <figure class="diagrama d-gen d-motor d-no-carriles d-no-chips d-no-recuento d-no-letra d-no-tarjeta" id="sf-panel"><script type="application/json" class="d-modelo">{"id": "sf-panel", "tipo": "proceso", "titulo": "Qué hace el panel solo y qué le pide a Claude", "descripcion": "Lo que se resuelve con una orden lo hace el panel; lo que pide criterio, se lo pide a Claude.", "antetitulo": "PROCESO", "pie": [], "flechas": [{"de": "inicio", "a": "panel", "etiqueta": "", "clases": [], "estado": "", "cauce": "", "color": ""}, {"de": "panel", "a": "solo", "etiqueta": "ÓRDENES", "clases": [], "estado": "", "cauce": "", "color": ""}, {"de": "panel", "a": "claude", "etiqueta": "PIDE", "clases": ["discontinua"], "estado": "", "cauce": "", "color": ""}], "notas": [], "fichas": {"panel": ["La cabecera, las tareas en curso y las secciones de tareas, con sus botones.", []], "solo": ["Activar rama, Cerrar, A observación, Descartar, Revertir o Eliminar: órdenes que se resuelven sin criterio, con cola.py y git.", []], "claude": ["El «?» de un paso, Redescribir, Paso +, TURBO, Poner en curso (que lanza el subagente) y los cierres que fallan: piden criterio.", []]}, "recorrido": [], "puntos_clave": [{"texto": "Activar rama, Cerrar, Descartar y similares los hace el panel solo.", "donde": [["panel", "solo"]]}, {"texto": "El «?» de un paso, Redescribir, Paso +, TURBO y Poner en curso se los pide a Claude.", "donde": [["panel", "claude"]]}], "opciones": {"tarjeta": true, "color": true, "notas": true, "foco": true, "resaltado": true, "fichas": true, "carriles": false, "chips": false, "recuento": false, "regla": true, "letra": false, "estilos": true, "cajas": "plegadas", "forma": "redondeada", "borde": "fino", "fondo": "papel", "orientacion": "auto", "antetitulo": "oculto", "titulo": "sans", "desc": "linea", "pie": "dos", "ayuda": "encima", "recorrido": "segundo", "lienzo": "papel", "grosor": "fino", "punta": "llena", "esquinas": "redondeadas", "recuadro": "sin", "fondo-nota": "tintado", "tamano-nota": "normal", "lugar-nota": "hueco", "cabecera-nota": "mono", "detalle": "sans"}, "abiertas": [], "exterior": [], "zonas": [], "carriles": [], "nodos": [{"id": "panel", "nombre": "Pulsar un botón", "sub": "tú, en el panel · /sf", "clases": ["foco"], "chip": ""}, {"id": "solo", "nombre": "Resolver sin Claude", "sub": "Activar rama, Cerrar…", "clases": ["fin"], "chip": ""}, {"id": "claude", "nombre": "Pedirlo a Claude", "sub": "«?», Redescribir, Paso +, TURBO", "clases": ["fin"], "chip": ""}]}</script></figure>
@@ -1897,16 +1898,16 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <p><strong>El control.</strong> El mod controla que cada sesión modifique un solo proyecto: bloquea, con el motivo, la escritura de archivos en otro («Sin registro ni mejoras de la SF desde otros proyectos»). Un worktree cuenta como su repositorio, y un clon con el mismo remoto <code>origin</code>, como el mismo proyecto. Y no deja que un subagente escriba la cola.</p>
 <p><strong>El color de la sesión.</strong> Al arrancar, el mod pone a la sesión el color y el nombre del proyecto, con <code>/color</code> y <code>/rename</code>. El color sale del primario del estilo del proyecto, el más cercano de los de <code>/color</code>, sin reservar el amarillo de la SF («El color de sesión se deriva del color primario del estilo del proyecto»); sin estilo, el <code>color</code> de <code>.sf/proyecto.json</code>.</p>
 <p>El detalle de cada parte, el control, el código y el historial de versiones están en <a href="como-funciona-el-panel.html">Cómo funciona el panel</a>.</p></div></details><details class="seccion" id="flujo-de-trabajo-en-un-proyecto"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">09</span> Flujo de trabajo en un proyecto</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Al abrir una sesión en el proyecto, el mod lee <code>.sf/</code>, abre el panel y entrega las reglas y la orquestación. Si el proyecto sigue la metodología, Claude usa la skill <code>sf:metodologia</code>, que le indica qué sección del método leer según el momento, y en cada fase trabaja con la skill que toca.</p>
-<p><strong>La cola y las tareas.</strong> Toda petición del propietario, y todo bug que se detecte, va a la cola en cuanto llega, con <code>cola.py</code>. Se trabaja siempre bajo una tarea en curso. El principal habla con el propietario y lleva la cola; cada tarea en curso tiene su subagente, que hace todo su trabajo en su worktree, con una rama auxiliar <code>sub-NN</code>. Al acabar cada vuelta, el subagente comprueba con una sola llamada a la orden de comprobar, con plazo de 10 minutos, y pasa su línea «Comprobado: …» tal cual a su informe; saca capturas solo si el cambio es visual o la orden avisa. Un paso nuevo que se puede hacer ya va a su subagente en el momento; si está parado, se relanza con todos los pendientes de una vez. Una tarea en curso solo se queda con el subagente parado si espera a otra tarea o al propietario (paso «Esperar al propietario: …») («Cada subagente recibe de una vez todos los pasos que puede hacer»). Las reglas, en <code>sf:orquestacion</code>; los estados y las órdenes, en <code>sf:flujo_tareas</code>.</p>
+<p><strong>La cola y las tareas.</strong> Toda petición del propietario, y todo bug que se detecte, va a la cola en cuanto llega, con <code>cola.py</code>. Se trabaja siempre bajo una tarea en curso. El principal habla con el propietario y lleva la cola; cada tarea en curso tiene su subagente, que hace todo su trabajo en su worktree, con una rama auxiliar <code>sub-NN</code>. Al acabar cada vuelta, el subagente comprueba con una sola llamada a la orden de comprobar, con plazo de 10 minutos, y pasa su línea «Comprobado: …» tal cual a su informe; saca capturas solo si el cambio es visual o la orden avisa. Un paso nuevo que se puede hacer ya va a su subagente en el momento; si está parado, se relanza con todos los pendientes de una vez. Una tarea en curso solo se queda con el subagente parado si espera a otra tarea o al propietario (paso «Esperar al propietario: …») («Cada subagente recibe de una vez todos los pasos que puede hacer»). Cada subagente se lanza con el modelo que encaja con su trabajo: Sonnet para pruebas, arreglos y documentos, Opus para diseño y fallos de causa desconocida, Haiku para búsquedas simples. El mod deniega crear uno sin indicar el modelo, y también un «fork», que no lo admite, y el chat dice siempre con cuál se crea («Prohibido crear un subagente sin especificar el modelo» y «Al crear un subagente, el chat muestra siempre su modelo»). Las reglas, en <code>sf:orquestacion</code>; los estados y las órdenes, en <code>sf:flujo_tareas</code>.</p>
 <p><strong>La SF guía.</strong> Además de hacer lo que se le pide, el principal observa las tareas, el proyecto y al propietario, y sugiere cómo avanzar mejor, en una línea y con la orden lista («La SF guía el desarrollo: observa y sugiere cómo avanzar»). Sugerir no es hacer: nada se parte, se cierra ni se reordena sin el OK del propietario.</p>
-<p><strong>Tipos de tarea.</strong> Cada tarea tiene un tipo, uno de siete, en tres familias: <strong>código</strong> (implementar y corregir), <strong>deliberativas</strong> (investigar, deliberar y diseñar) y <strong>documentales</strong> (especificar y documentar). El tipo da el prefijo del squash cuando los commits son conventional o propios: <code>feat</code>, <code>fix</code> o <code>docs</code>; sin tipo, <code>chore</code>. Las deliberativas no tienen rama, worktree ni rama auxiliar: su subagente solo escribe su documento, que va directo a <code>develop</code> en cada vuelta con su respaldo, y su único paso de cierre es «Cerrar la tarea», sin observación («Una deliberativa solo escribe su documento, sin rama; lo demás va a tareas propias con rama»).</p>
+<p><strong>Tipos de tarea.</strong> Cada tarea tiene un tipo, uno de siete, en tres familias: <strong>código</strong> (implementar y corregir), <strong>deliberativas</strong> (investigar, deliberar y diseñar) y <strong>documentales</strong> (especificar y documentar). El tipo da el prefijo del squash cuando los commits son conventional o propios: <code>feat</code>, <code>fix</code> o <code>docs</code>; sin tipo, <code>chore</code>. Las deliberativas no tienen rama, worktree ni rama auxiliar: su subagente solo escribe su documento, que va a <code>develop</code> en cada vuelta con una sola orden (<code>cola.py documento N RUTA</code>: respalda la versión de <code>develop</code>, regenera el HTML, hace el commit solo con él y, si la tarea es el foco, dice a Claude que lo abra), y su único paso de cierre es «Cerrar la tarea», sin observación («Una deliberativa solo escribe su documento, sin rama; lo demás va a tareas propias con rama»).</p>
 <p><strong>Los pasos de cierre.</strong> Las demás llevan dos desde que entran en curso: «Activar rama para poder probar» y «Cerrar la tarea». No se quitan, y los pasos nuevos van antes de ellos. Si se añade trabajo con la rama ya activada, «Activar rama» vuelve a pendiente, para probar otra vez.</p>
 <p><strong>La prueba.</strong> «Activar rama» integra <code>develop</code> en la rama de la tarea y la activa, para probar con lo último. Si choca, no la activa y dice qué archivos chocan. Detrás puede haber ayudas de prueba, que salen como «(opcional)» y no cuentan para cerrar.</p>
 <p><strong>El cierre.</strong> Cerrar entra la rama en <code>develop</code> por squash, con su commit, y lo sube al remoto con la revisión de lo que sale. Una rama sin cambios respecto a <code>develop</code> se cierra sin commit: se borra y la tarea sale de la cola. «A observación» cierra igual, pero deja la tarea en observación, que después se cierra, si va bien, o se revierte. Cerrar se niega si el subagente tiene trabajo sin traer; al cerrar, <code>cola.py</code> quita su worktree y borra su rama auxiliar, sin forzar. Descartar, en cambio, lo borra todo.</p>
 <p>El trabajo de una tarea avanza por ramas locales, y lo mueven los botones del panel y, para el subagente, Claude. Al repositorio solo suben dos cosas: Cerrar, que sube <code>develop</code>, y RELEASE, que sube <code>main</code> y su tag.</p>
 <figure class="diagrama d-gen d-motor d-no-carriles d-no-chips d-no-recuento d-no-letra d-no-tarjeta" id="sf-flujo"><script type="application/json" class="d-modelo">{"id": "sf-flujo", "tipo": "arquitectura", "titulo": "Cómo avanza el trabajo de una tarea", "descripcion": "Todo el movimiento entre ramas es local y lo mueven los botones del panel; solo Cerrar y RELEASE suben al repositorio.", "antetitulo": "ARQUITECTURA", "pie": [], "flechas": [{"de": "sub", "a": "tarea", "etiqueta": "TRAER", "clases": ["discontinua"], "estado": "", "cauce": "", "color": ""}, {"de": "tarea", "a": "dev", "etiqueta": "CERRAR", "clases": ["principal"], "estado": "", "cauce": "", "color": ""}, {"de": "dev", "a": "tarea", "etiqueta": "ACTIVAR RAMA", "clases": [], "estado": "", "cauce": "", "color": ""}, {"de": "dev", "a": "main", "etiqueta": "RELEASE", "clases": ["principal"], "estado": "", "cauce": "", "color": ""}, {"de": "dev", "a": "repo", "etiqueta": "SUBE", "clases": [], "estado": "", "cauce": "", "linea": "segundo", "color": ""}, {"de": "main", "a": "repo", "etiqueta": "SUBE", "clases": [], "estado": "", "cauce": "", "linea": "segundo", "color": ""}], "notas": [], "zona_desc": {"PROYECTO EN LOCAL": "Las ramas de tu equipo", "REPOSITORIO": "El remoto del proyecto, en GitHub"}, "fichas": {"sub": ["El subagente trabaja y commitea aquí, en su worktree. Si su trabajo no está en la rama de la tarea, ni Activar rama ni Cerrar siguen.", []], "tarea": ["Se crea desde develop. Se borra al cerrar: no llega al repositorio.", []], "dev": ["Recibe cada tarea cerrada, con su squash. Es la rama de trabajo del proyecto.", []], "main": ["Lo publicado, solo avanza con RELEASE y por fast-forward.", []], "repo": ["Recibe develop con Cerrar y main y el tag con RELEASE. Nada más sube solo.", []]}, "recorrido": [], "puntos_clave": [{"texto": "El subagente trabaja en su rama y Claude lo trae a la de la tarea.", "donde": [["sub", "tarea"]]}, {"texto": "Activar rama integra develop en la rama de la tarea para probar.", "donde": [["dev", "tarea"]]}, {"texto": "Cerrar entra la tarea en develop.", "donde": [["tarea", "dev"]]}, {"texto": "RELEASE pasa develop a main.", "donde": [["dev", "main"]]}, {"texto": "Solo develop y main suben al repositorio.", "donde": [["dev", "repo"]]}, {"texto": "La rama de la tarea no llega al repositorio.", "donde": [["tarea"]]}], "opciones": {"tarjeta": true, "color": true, "notas": true, "foco": true, "resaltado": true, "fichas": true, "carriles": false, "chips": false, "recuento": false, "regla": true, "letra": false, "estilos": true, "cajas": "plegadas", "forma": "redondeada", "borde": "fino", "fondo": "papel", "orientacion": "auto", "antetitulo": "oculto", "titulo": "sans", "desc": "linea", "pie": "dos", "ayuda": "encima", "recorrido": "segundo", "lienzo": "papel", "grosor": "fino", "punta": "llena", "esquinas": "redondeadas", "recuadro": "sin", "fondo-nota": "tintado", "tamano-nota": "normal", "lugar-nota": "hueco", "cabecera-nota": "mono", "detalle": "sans"}, "abiertas": [0], "exterior": [], "zonas": [["local", "PROYECTO EN LOCAL", ["sub", "tarea", "dev", "main"]], ["remoto", "REPOSITORIO", ["repo"]]], "carriles": [], "nodos": [{"id": "sub", "nombre": "Rama del subagente", "sub": "sub-NN, en su worktree", "clases": [], "chip": ""}, {"id": "tarea", "nombre": "Rama de la tarea", "sub": "feature/NN, solo en local", "clases": [], "chip": ""}, {"id": "dev", "nombre": "develop", "sub": "donde se junta el trabajo", "clases": ["foco"], "chip": ""}, {"id": "main", "nombre": "main", "sub": "lo publicado, con su tag", "clases": [], "chip": ""}, {"id": "repo", "nombre": "Repositorio", "sub": "develop, main y tags", "clases": [], "chip": ""}]}</script></figure>
 
-<p>Lo que hace el subagente, en su rama <code>sub-NN</code>, lo trae Claude a la rama de la tarea al recogerlo (<code>git merge --ff-only</code>); mientras falte, ni Activar rama ni Cerrar siguen. Las ramas de tarea no llegan al repositorio: se borran al cerrar.</p>
+<p>Al poner la tarea en curso, <code>cola.py en-curso N --rama nombre</code> lo hace todo de una vez: el estado, la rama sin activar, el worktree con su rama <code>sub-NN</code> y el subagente anotado. Lo que hace el subagente, en su rama <code>sub-NN</code>, lo trae Claude a la rama de la tarea al recogerlo, con una sola orden (<code>cola.py recoger N</code>, que solo trae con <code>--ff-only</code>, anota el informe y marca los pasos); mientras falte, ni Activar rama ni Cerrar siguen. Las ramas de tarea no llegan al repositorio: se borran al cerrar.</p>
 <p><strong>Las decisiones.</strong> Lo que decide el propietario se registra en cuanto se toma: Claude le da número, lo guarda en un archivo de <code>sf/decisiones/</code>, rehace el índice y hace el commit «Decisión NNN: Título» en <code>develop</code>, aunque la rama activa sea otra, sin cambiarla. No toca la cola.</p>
 <p><strong>Publicar una versión del proyecto.</strong> Se desarrolla en <code>develop</code>; <code>main</code>, o la rama de publicación que diga la configuración, es lo que se publica. <strong>RELEASE</strong> ofrece con el primer clic las tres versiones siguientes y confirma la elegida con el segundo, avisando de las tareas que quedan en observación. Antes de tocar nada revisa lo que sale: con el remoto público, algo nuevo con un secreto, un dato personal o un archivo interno para la publicación; lo ya subido se enseña y se publica si se vuelve a pulsar en 10 minutos. Después sube la versión de los manifiestos en un commit «vX.Y.Z» en <code>develop</code>, pasa <code>develop</code> a <code>main</code> por fast-forward, la marca con el tag y hace push de las dos ramas y el tag. Si algo no está en orden, no publica y dice cómo arreglarlo. Cómo se llevan las ramas, los commits y las versiones, con sus porqués, está en <a href="como-maneja-el-repositorio-la-software-factory.html">Cómo maneja el repositorio la Software Factory</a>.</p>
 <p><strong>Lo que es de la SF.</strong> En un proyecto solo se anotan propuestas de ese proyecto («Un proyecto solo anota propuestas suyas»). Si algo de la SF falla, sobra o falta, Claude lo dice en una línea y no lo anota en el proyecto: la mejora se lleva a la SF aparte, como se cuenta en <a href="como-se-desarrolla-la-software-factory.html">Cómo se desarrolla la Software Factory</a>.</p></div></details><details class="seccion" id="retocar-una-aplicacion-web-en-marcha"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">10</span> Retocar una aplicación web en marcha</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Con la aplicación funcionando en tu equipo, la abres desde Claude, señalas lo que quieres cambiar, escribes qué, y Claude lo cambia en el código: la pantalla se pone al día sola. Sirve para una aplicación web con <strong>Vite</strong>, su servidor de desarrollo, y React. Lo de esta sección lo hace <code>sf_proxy</code> con el kit de comentarios (el mismo servidor local de los documentos) y la orquestación.</p>
@@ -1933,6 +1934,12 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </div>
 </details>
 <details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
+<summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg><h4 class="tarjeta-titulo">Verla en el móvil</h4></summary>
+<div class="tarjeta-cuerpo">
+<p>Al pie del panel, <strong>«Ver en el móvil»</strong> abre otra entrada de <code>sf_proxy</code> en tu red local, por https y con un código QR. En el móvil se ve y se usa la aplicación, con cada retoque al momento, pero no se comenta ni se da ninguna orden a Claude: esa entrada no lleva el kit ni nada de la SF. Se apaga con el mismo botón, al cerrar la sesión o tras una hora sin uso.</p>
+</div>
+</details>
+<details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="7" r="2.2"/><path d="M6 7.2v9.6M18 9.2c0 5-12 3-12 7.6"/></svg><h4 class="tarjeta-titulo">Todos los retoques, en una tarea</h4></summary>
 <div class="tarjeta-cuerpo">
 <p>Los retoques se acumulan en <strong>una sola tarea</strong>: cada comentario es un paso suyo, con su referencia (c3). Claude no la cierra ni la parte: la cierras tú cuando quieras, y el siguiente retoque crea otra. Pasa igual con los cambios que pides comentando un documento abierto.</p>
@@ -1955,6 +1962,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </div>
 </article>
 </div>
+<p>Al pie del panel del kit, una línea dice de qué carpeta, rama y tarea es la pantalla y a qué dirección va la API, y se despliega para ver el detalle. Si la API no está en <code>localhost</code>, el kit lo avisa al abrir, antes de que guardes nada.</p>
 <p><strong>Si el retoque toca también la API</strong>, la rama de la tarea se publica en la instalación de prueba antes de probarlo: Vite solo sirve la pantalla.</p>
 </details><details id="preparar-vite" class="subseccion" open><summary class="subseccion-summary">Preparar Vite</summary>
 <ul>
@@ -2009,19 +2017,22 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="7" r="2.2"/><path d="M6 7.2v9.6M18 9.2c0 5-12 3-12 7.6"/></svg><h4 class="tarjeta-titulo">Diagramas: cómo se dibujan</h4></summary>
 <div class="tarjeta-cuerpo">
 <p>El generador solo dibuja lo concretado: cada carpeta, caja y flecha una vez y en su carpeta; si no lo consigue, es un fallo de la skill, no se cambian los datos. Las carpetas empiezan cerradas y cada una se abre en su sitio sin mover las demás. La horizontal sale siempre que hay ancho; con carpetas, vista a vista, y si pasa de 960 px, con scroll lateral y la vertical por defecto. Lo exterior va junto a su caja, con flecha corta, y la entrada que arranca el flujo, encima de la primera. Una decisión lleva el «sí» recto o sus dos salidas centradas debajo. Las cajas de un tipo miden lo mismo, y las flechas no comparten tramo ni pasan bajo otra caja, con aire hasta los bordes.</p>
+<p>Python solo lee los datos, los valida y los incrusta en la página. La colocación y el trazado los hace el motor en JS de la propia página, al abrirla, y los repite al abrir o cerrar una carpeta.</p>
+<p>Además de los tipos de proceso, estados, arquitectura, secuencia y fases, hay tres esquemas: de <strong>red</strong> (por dónde entra cada petición y por qué puerto), de <strong>infraestructura</strong> (qué corre dónde y dónde quedan los datos) y de <strong>sistemas de información</strong> (qué datos van de un sistema a otro). Cada uno tiene sus <strong>vistas</strong>, que salen como pestañas: técnica, topológica, lógica y de flujo en la red; de negocio y de caso de uso en los sistemas. Todo lo que tiene caja se <strong>pliega</strong> a su icono al pulsarlo, y el motor recoloca y traza de nuevo las flechas sin que nadie mueva nada a mano.</p>
 </div>
 </details>
 <details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg><h4 class="tarjeta-titulo">Diagramas: lectura y recorrido</h4></summary>
 <div class="tarjeta-cuerpo">
-<p>Al acabar, un subagente que solo ve el dibujo en texto lo explica en dos frases: la lectura en frío. Si no coincide con el concepto, se rehacen los rótulos. El comprobador mira solapes, flechas cortadas, contraste y letra mínima, a 375 y a 1440 px. En la página, cada nodo abre su ficha al pulsarlo, y «Recorrer paso a paso» lleva por el flujo con ← y →, contando qué pasa en cada paso.</p>
+<p>Al acabar, un subagente que solo ve el dibujo en texto lo explica en dos frases: la lectura en frío. Si no coincide con el concepto, se rehacen los rótulos. El comprobador mira solapes, flechas cortadas, contraste y letra mínima, a 375 y a 1440 px. En la página, cada nodo abre su ficha al pulsarlo, y «Recorrer paso a paso» lleva por el flujo con ← y →, contando qué pasa en cada paso. El buscador del documento también mira dentro de los diagramas: señala lo encontrado con rectángulos, sin tocar el texto, cuenta una sola vez lo que se repite y abre la carpeta o la pestaña de la vista donde está. Anotar un texto de un diagrama, o citarlo desde una referencia, lo señala igual y no lo hace desaparecer.</p>
 </div>
 </details>
 </div>
-<p><strong>Respaldar y comprobar.</strong> Antes de sustituir un documento por una versión nueva, la anterior se copia a <code>_respaldo/</code>. Cada cambio del <code>.md</code> regenera su HTML. Antes de entregar, se abre el HTML en escritorio y en móvil, en claro y en oscuro, lo imprime en A4 y pasa la comprobación de los diagramas: desbordes, errores de JS, contraste, restos de sintaxis y enlaces internos rotos. Sale con error si encuentra alguno. La orden de comprobar lo hace en la misma llamada que los tests: comprueba cada documento y cada página de diagramas cambiados con su comprobador, y da una línea por grupo. <strong>Cada subagente la lanza</strong> al acabar su vuelta y saca la <strong>captura de lo cambiado solo si cambia un documento o un diagrama</strong> (486). Si el documento abre en la historia, la comprobación lo mide también después de salir de ella, no solo al abrirlo.</p>
+<p><strong>Respaldar y comprobar.</strong> Antes de sustituir un documento por una versión nueva, la anterior se copia a <code>_respaldo/</code>, con <code>-2</code>, <code>-3</code>… si el nombre ya existe; en una tarea de la cola, lo hace <code>cola.py documento</code>, que también lleva la vuelta a <code>develop</code>. Un documento nuevo de una tarea documental no tiene rama: se trabaja en un worktree desprendido de <code>develop</code>. Cada cambio del <code>.md</code> regenera su HTML. Antes de entregar, se abre el HTML en escritorio y en móvil, en claro y en oscuro, lo imprime en A4 y pasa la comprobación de los diagramas: desbordes, errores de JS, contraste, restos de sintaxis y enlaces internos rotos. Sale con error si encuentra alguno. La orden de comprobar lo hace en la misma llamada que los tests: comprueba cada documento y cada página de diagramas cambiados con su comprobador, y da una línea por grupo. <strong>Cada subagente la lanza</strong> al acabar su vuelta y saca la <strong>captura de lo cambiado solo si cambia un documento o un diagrama</strong> (486). Si el documento abre en la historia, la comprobación lo mide también después de salir de ella, no solo al abrirlo.</p>
 <p><strong>Abrir, contestar y comentar.</strong> Todo documento que crea la SF se abre por <strong><code>sf_proxy</code></strong>, el servidor local de la sesión, nunca desde el disco («Todo documento que crea la SF se abre por sf_proxy»). Escucha solo en tu equipo y da a cada apertura un token nuevo. Claude abre la página con una herramienta del mod, <code>mcp__sf__abrir_pagina</code>, que solo tiene el agente principal; tú, con <code>/sf_abrir</code>. <strong>Abrir y Activar rama</strong>, en el panel, abren así todo documento, conectado. Si la página es antigua y le falta algo, <code>sf_proxy</code> <strong>añade el kit que falte</strong> al servirla: se puede comentar aunque su HTML sea viejo (decisiones 488 y 494). Desde el disco se lee, pero dice «Para contestar, ábrela desde Claude».</p>
-<p><strong>Comentar.</strong> Con <strong>Ctrl+Mayús+clic</strong> sobre cualquier punto de la página (en el móvil, seleccionando un texto y pulsando «Comentar»), el comentario llega al chat con su sitio. Cada uno es una <strong>tarjeta plegable</strong> con su estado y la respuesta de Claude: <strong>las resueltas salen plegadas</strong>. Un comentario queda <strong>«En curso»</strong> mientras Claude cambia la página, hasta que aplicas la versión nueva (decisión 492); un resalte con <strong>aura circular dorada que respira en ondas</strong> (decisión 493) enseña lo que cambió. Lo que pide un comentario, el orquestador lo resuelve en el momento. Hay mejoras decididas y aún por hacer, en el informe «Atención en tiempo real a las páginas» (516): que el aviso de Claude diga cuánto tardará, que un cambio pequeño lo aplique un subagente rápido si el de la tarea no está libre, que un comentario pase por delante de lo que Claude esté haciendo, que se regenere antes de comprobar y que una página abierta desde otra copia vaya al archivo que se regenera.</p>
-<p><strong>Preguntas y versión nueva.</strong> Si la página tiene preguntas abiertas, lleva también la herramienta de respuestas: eliges, matizas y «Enviar todas» lo manda al chat como mensaje tuyo, y Claude lo registra en el documento. Está decidido, y por hacer, que la tarjeta de una pregunta desaparezca cuando esté decidida y su respuesta ya aplicada en el documento: solo se verán las abiertas y las decididas aún sin aplicar (decisión 511). Con la misma herramienta, Claude manda avisos a la página ya abierta, que también enseña cuándo está con lo que enviaste. Cuando Claude regenera la página, sale <strong>«Hay una versión nueva»</strong> con la <strong>lista de lo que trae</strong>, con un enlace a cada sección cambiada, y no se aplica sola. Si tras aplicarla hay cambios fuera de la vista, una <strong>pastilla en el borde</strong> («2 cambios ↓») lleva al siguiente.</p>
+<p>Una página abierta desde una copia (la del panel, o la carpeta de la tarea) llega al archivo que se regenera: si el mismo documento se regenera en otra carpeta de trabajo del repositorio, <code>sf_proxy</code> pasa a servir ese, en la misma pestaña, dirección y token, y la página se pone al día sin perder lo escrito. Al cerrar la tarea, el documento pasa a <code>develop</code> y la página lo sigue. Si el documento deja de existir (se descartó la tarea o se borró), la página lo dice y sigue conectada.</p>
+<p><strong>Comentar.</strong> Con <strong>Ctrl+Mayús+clic</strong> sobre cualquier punto de la página (en el móvil, seleccionando un texto y pulsando «Comentar»), el comentario llega al chat con su sitio. Cada uno es una <strong>tarjeta plegable</strong> que dice en qué va, y las resueltas salen plegadas. <strong>Anotado</strong>: dónde está (enviado, llegado al chat de Claude o esperando a que lo tome). <strong>En curso</strong>: lo que Claude calcula que tardará y, si se pasa, «Tarda más de lo previsto»; y, mientras un subagente lo atiende, en qué anda (leyendo, haciendo el cambio, regenerando o comprobando), que el mod deduce de lo que hace el subagente y no dice si no sabe con seguridad cuál lo atiende. <strong>Resuelto</strong>: con la respuesta de Claude. El estado de cada comentario lo lleva <code>sf_proxy</code> mientras dura la sesión: al recargar o volver a abrir la página, cada tarjeta sale como va. Un comentario sigue en curso hasta que la página enseña la versión que le responde, la que Claude cita en su aviso; si la página se pone al día por otra causa, lo dice («Otra puesta al día») y no cierra ninguno. Un resalte con <strong>aura circular dorada que respira en ondas</strong> (decisión 493) enseña lo que cambió. Lo que pide un comentario, el orquestador lo resuelve en el momento.</p>
+<p><strong>Preguntas y versión nueva.</strong> Si la página tiene preguntas abiertas, lleva también la herramienta de respuestas: eliges, matizas y «Enviar todas» lo manda al chat como mensaje tuyo, y Claude lo registra en el documento. Está decidido, y por hacer, que la tarjeta de una pregunta desaparezca cuando esté decidida y su respuesta ya aplicada en el documento: solo se verán las abiertas y las decididas aún sin aplicar (decisión 511). Con la misma herramienta, Claude manda avisos a la página ya abierta, que también enseña cuándo está con lo que enviaste. Cuando Claude regenera la página, sale <strong>«Hay una versión nueva»</strong> con la <strong>lista de lo que trae</strong>, con un enlace a cada sección cambiada, y no se aplica sola, salvo la que responde a un comentario que acabas de enviar. Si tras aplicarla hay cambios fuera de la vista, una <strong>pastilla en el borde</strong> («2 cambios ↓») lleva al siguiente.</p>
 <p><strong>Documentos interactivos.</strong> Lo que sabe hacer toda página abierta así (comentarios, preguntas, al día sola, conexión a la vista) está reunido en la sección «Documentos interactivos» de <code>sf:crear_documentos</code>, y la figura que se explica por partes, en el recurso <strong>«Figura explicada»</strong>: la explicación a un lado y la figura al otro, <strong>centrada en lo visible de su columna</strong> mientras se lee (<code>figura.js</code>, decisiones 491 y 520).</p></div></details><details class="seccion" id="actualizar-la-sf"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">12</span> Actualizar la SF</h2></summary><div class="seccion-cuerpo"><p class="entradilla"><strong>Actualizar la SF.</strong> La versión publicada del plugin se mira al empezar, cada 5 minutos, con <code>/sf</code> y tras publicar; la instalada, cada minuto. <strong>ACTUALIZAR</strong>, en rojo, sale cuando hay una versión publicada sin instalar: refresca el catálogo, actualiza el plugin en cada scope que usa el proyecto e instala las dependencias que falten, una orden por plugin. <strong>REFRESCAR</strong> sale cuando la instalada es más nueva que la que corre la sesión, porque la actualizó otra: recarga el plugin sin reiniciar, con un aviso que lo explica («ACTUALIZAR y REFRESCAR: dos botones para dos casos»). Si hay dependencias nuevas, pide reiniciar Claude Code. Se apaga con <code>"automatizaciones": {"dependencias_al_actualizar": false}</code>: entonces solo da las órdenes. Tras recargar, el siguiente mensaje lleva a Claude las reglas y la orquestación nuevas, si han cambiado (en «Lo que recibe la sesión»).</p></div></details><details class="seccion" id="indice-de-consulta"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">13</span> Índice de consulta</h2></summary><div class="seccion-cuerpo"><dl class="faq">
 <dt>¿Cómo se hace algo en un proyecto?</dt><dd>Metodología (skill <code>sf:metodologia</code>)</dd>
 <dt>¿Qué hace el principal con cada mensaje?</dt><dd>Skill <code>sf:orquestacion</code></dd>
@@ -2041,7 +2052,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <dt>¿Cómo se dibuja un diagrama?</dt><dd>La skill <code>sf:diagramas</code>; nunca ASCII ni mermaid</dd>
 <dt>¿Cómo se desarrolla la propia SF?</dt><dd><a href="como-se-desarrolla-la-software-factory.html">Cómo se desarrolla la Software Factory</a></dd>
 </dl></div></details></main>
-  <footer class="pie"><p>SoftwareFactory · Documento explicativo · 29-11-2026 · sf 2.0.3</p><p class="procedencia">Generado el 19/12/2026 15:24 · fuente como-funciona-la-software-factory.md · huella 51bbf8219916 · dibujos 45e15234cfff · commit 8a95cc4 · estilo v8</p></footer>
+  <footer class="pie"><p>SoftwareFactory · Documento explicativo · 29-11-2026 · sf 2.0.3</p><p class="procedencia">Generado el 19/12/2026 15:53 · fuente como-funciona-la-software-factory.md · huella a1b2249a7c35 · dibujos 45e15234cfff · estilo v8</p></footer>
 </div>
 <script data-kit="skills/crear_documentos/assets/plegado.js">
 /* Secciones y tarjetas plegables de los documentos del generador común (skill crear_documentos).
@@ -4044,7 +4055,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   window.addEventListener('beforeprint', () => document.querySelectorAll('.sf-aura').forEach(e => e.remove()));
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
-  const VERSION = '1.7.0', CADA = 1500, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
+  const VERSION = '1.8.0', CADA = 1500, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
   const CLAVE_POS = 'sf-posicion:' + SF.ruta, CLAVE_REC = 'sf-recargada:' + SF.ruta, CLAVE_COM = 'sf-comentario-enviado:' + SF.ruta;
   // Lo que no se puede reinicializar sin más (scripts propios, lector de libros, escenas, lienzos): recarga entera.
   // Los datos de una figura (el modelo que dibujan motor.js y esquemas.js) no son un script: esas piezas la reinicializan.
@@ -4339,7 +4350,10 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   function guardarTrab() { try { if (trab) sessionStorage.setItem(CLAVE_TRAB, JSON.stringify(trab)); else sessionStorage.removeItem(CLAVE_TRAB); } catch (_) {} }
   function esperar(resto) {
     clearTimeout(tTrab);
-    tTrab = setTimeout(() => emitirTrabajo('sin-respuesta', 'Sin respuesta todavía.'), Math.max(0, resto));
+    tTrab = setTimeout(() => {   // en curso, lo que se espera lo dice su tarjeta (tarea 528)
+      const enCurso = trab && trab.origen === 'comentarios' && window.comentariosDocumento && window.comentariosDocumento.espera().enCurso;
+      emitirTrabajo('sin-respuesta', enCurso ? 'Sigue en curso: mira su tarjeta.' : 'Sin respuesta todavía.');
+    }, Math.max(0, resto));
   }
   const trabajo = {
     espera: ESPERA_TRAB,   // lo que se espera antes de «Sin respuesta todavía» (se puede cambiar en una prueba)
@@ -4349,6 +4363,11 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     },
     terminar(motivo, texto) {
       if (!trab) return;
+      // Claude acaba su turno, o llega una versión, con un comentario aún en curso (lo lleva un subagente): no ha terminado.
+      if (motivo === 'listo' && window.comentariosDocumento && window.comentariosDocumento.sigue()) {
+        trab.origen = 'comentarios'; guardarTrab();
+        emitirTrabajo('trabajando', 'Claude sigue con ello: mira su tarjeta.'); esperar(trabajo.espera); return;
+      }
       clearTimeout(tTrab); trab = null; guardarTrab();
       emitirTrabajo(motivo === 'aviso' ? 'aviso' : 'listo', texto || 'Claude ha terminado.');
       clearTimeout(tFin); tFin = setTimeout(() => emitirTrabajo('', ''), motivo === 'aviso' ? 5 * VISTO_TRAB : VISTO_TRAB);
@@ -4586,7 +4605,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   window.sfActualizar = { VERSION, trabajo, piezas, planear, cambios, aplicar: ejecutar, ofrecer, aviso, irA, get porVer() { return porVer.length; }, get conectada() { return conectada; }, get pendiente() { return pendiente; } };
 })();
 </script>
-<script type="application/json" id="sf-documento">{"titulo": "Cómo funciona la Software Factory", "tipo": "Documento explicativo", "version": "2.0.3", "tarea": "", "fuente": "como-funciona-la-software-factory.md", "huella": "51bbf8219916", "skill": "documento_vision", "alResponder": ""}</script>
+<script type="application/json" id="sf-documento">{"titulo": "Cómo funciona la Software Factory", "tipo": "Documento explicativo", "version": "2.0.3", "tarea": "", "fuente": "como-funciona-la-software-factory.md", "huella": "a1b2249a7c35", "skill": "documento_vision", "alResponder": ""}</script>
 <script data-kit="tools/kit_documentos/comentarios.js">
 /* Comentarios en la página (kit de la SF, tarea 475): en una página conectada, Ctrl+Mayús+clic (o Cmd+Mayús+clic) sobre cualquier punto
  * abre una ventana para escribir un comentario; al enviarlo, llega a Claude por sf_proxy como un mensaje del propietario
@@ -4599,6 +4618,8 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
  * El estado de cada comentario lo lleva sf_proxy (tarea 530): lo da en SF.comentarios al cargar la página y, después, en el evento
  * «sf-comentarios» de quien consulta SF.estado; aquí solo se aplica lo más nuevo que lo que ya se tiene. También decide él cuándo
  * una versión nueva resuelve un comentario en curso: solo si lo cita (tarea 529); si no, la tarjeta dice por qué sigue en curso.
+ * La tarjeta dice en qué va (tarea 528): «Anotado», «En curso» o «Resuelto» y, debajo, porQue(c): dónde ha quedado, desde cuándo y lo que
+ * calcula Claude. Solo se reescribe ese texto al pasar el tiempo (ponerNota); la lista no se vuelve a pintar si no cambia un estado.
  * En una aplicación en marcha (tarea 558: window.SF.aplicacion, la dirección de la aplicación) no pinta nada de documento: solo
  * deja en window.sfComentariosNucleo el envío con numeración, el borrador en el navegador y el reintento al reconectar,
  * que usa aplicacion.js con su ventanita propia. */
@@ -4606,7 +4627,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
   const APP = !!SF.aplicacion;   // una aplicación en marcha, no un documento
-  const VERSION = '1.8.0', REINTENTO = 5000, MAX = 4000;
+  const VERSION = '1.10.0', REINTENTO = 5000, CADA_NOTA = 10000, MAX = 4000;
   const limpio = s => String(s || '').replace(/\s+/g, ' ').trim();
   const corto = (s, n) => { s = limpio(s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
   let meta = {};
@@ -4621,12 +4642,15 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   let enviados = (() => { try { const v = JSON.parse(localStorage.getItem(CLAVE_ENV)); return Array.isArray(v) ? v : []; } catch (_) { return []; } })();
   const guardarEnviados = () => { try { localStorage.setItem(CLAVE_ENV, JSON.stringify(enviados.slice(-30))); } catch (_) {} };
   const alCambiar = [];  // lo que se repinta al cambiar los comentarios (la herramienta «Comentarios»)
+  let notas = [];        // [comentario, elemento] de la lista pintada, para reescribir su nota sin volver a pintarla
+  const nuevos = new Set();   // las referencias enviadas desde aquí que sf_proxy aún no ha devuelto: no son de otra sesión
+  let sinConexion = false;
   const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(pendientes)); } catch (_) {} };
   const plegado = new Map();   // ref (o ts) → plegada, si el lector la ha tocado
   const claveDe = c => c.ref || String(c.ts);
   // Lo que dice sf_proxy de cada comentario, por su referencia: su estado, «t», «id», la respuesta y, en curso, «cita» (una versión le
   // responde y aún no se enseña) u «otra» (se ha enseñado una que no lo cita). Sin cambios desde su «t», manda lo de aquí. Otro
-  // «id» es el comentario de otro navegador con la misma referencia. Uno en curso que sf_proxy no conoce es de otra sesión:
+  // «id» es el comentario de otro navegador con la misma referencia. Uno sin resolver que sf_proxy no conoce es de otra sesión:
   // nadie lo va a resolver («perdida»).
   let conocidos = {};
   function suyo(c) {
@@ -4637,17 +4661,20 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     let cambia = false, resuelto = false;
     conocidos = mapa || {};
     for (const c of enviados) {
-      const s = suyo(c), perdida = !s && c.estado === 'en-curso';
+      const s = suyo(c);
+      if (s) nuevos.delete(c.ref);
+      const perdida = !s && !nuevos.has(c.ref) && (c.estado === 'en-curso' || !c.respuesta);
       if (perdida !== !!c.perdida) { if (perdida) c.perdida = true; else delete c.perdida; cambia = true; }
       if (!s || !(s.t > (c.t || 0))) continue;
       c.t = s.t; cambia = true;
       if (s.estado === 'anotado') continue;   // así empieza: no borra una respuesta que ya esté aquí
       const antes = c.respuesta ? c.estado || 'resuelto' : '';
       if (s.respuesta) c.respuesta = s.respuesta;
-      if (s.estado === 'en-curso') { c.estado = 'en-curso'; c.cita = !!s.cita; c.otra = !!s.otra; } else delete c.estado;
+      if (s.estado === 'en-curso') { c.estado = 'en-curso'; c.cita = !!s.cita; c.otra = !!s.otra; c.desde = s.desde; c.estimacion = s.estimacion; }
+      else { delete c.estado; delete c.desde; delete c.estimacion; }
       if (antes !== s.estado) { plegado.delete(claveDe(c)); if (s.estado === 'resuelto') resuelto = true; }
     }
-    if (!cambia) return;
+    if (!cambia) { repasarNotas(); return; }   // el acuse puede haber cambiado
     guardarEnviados(); alCambiar.forEach(f => f());
     // La respuesta llegó mientras la página se recargaba: se apaga «Claude está con ello…».
     if (resuelto && window.sfTrabajo && window.sfTrabajo.estado.origen === 'comentarios') window.sfTrabajo.terminar('aviso', 'Claude ha respondido.');
@@ -4655,15 +4682,70 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   document.addEventListener('sf-comentarios', ev => ponerAlDia(ev.detail));
   ponerAlDia(SF.comentarios);
   // Por qué sigue en curso, en su tarjeta: que nunca se quede así sin explicación.
-  const porQue = c => c.estado !== 'en-curso' ? ''
-    : c.perdida ? 'Es de una sesión anterior de Claude, que ya no lo sigue: si el cambio no está, vuelve a comentarlo.'
-    : c.cita ? 'El cambio ya está en el documento: se resuelve cuando esta página enseñe la versión nueva.'
-    : c.otra ? 'La página se ha puesto al día, pero Claude no ha dicho (todavía) que sea por este comentario.' : '';
+  // Sin cuenta atrás: cuándo lo dijo Claude y cuánto calculaba; si se pasa, se dice y ya.
+  function hace(t) {
+    const m = Math.max(0, Math.floor((Date.now() - t) / 60000));
+    return m < 1 ? 'hace un momento' : m < 60 ? 'hace ' + m + ' min' : m < 1440 ? 'hace ' + Math.floor(m / 60) + ' h' : 'hace más de un día';
+  }
+  function reloj(c) {
+    if (!c.desde) return '';
+    if (!Array.isArray(c.estimacion)) return 'Claude lo tomó ' + hace(c.desde) + ', sin decir cuánto tardará.';
+    const [a, b] = c.estimacion, rango = a === b ? (a === 1 ? '1 min' : 'unos ' + a + ' min') : 'de ' + a + ' a ' + b + ' min';
+    return Math.floor((Date.now() - c.desde) / 60000) > b ? 'Tarda más de lo previsto: Claude calculó ' + rango + ', ' + hace(c.desde) + '. Sigue en curso.'
+      : 'Claude calcula ' + rango + ' (lo dijo ' + hace(c.desde) + ').';
+  }
+  // En qué anda el subagente que lo atiende (tarea 535): lo deduce el mod y sf_proxy da solo la clave.
+  const PASOS = { leyendo: 'leyendo lo que necesita', cambiando: 'haciendo el cambio', regenerando: 'regenerando la página', comprobando: 'comprobando el resultado' };
+  function paso(c) {
+    const p = (suyo(c) || {}).paso;
+    return typeof p === 'string' && Object.prototype.hasOwnProperty.call(PASOS, p) ? 'Ahora está ' + PASOS[p] + '.' : '';
+  }
+  const SIN_SABER = 'Sin conexión con la sesión de Claude: no se sabe cómo va.';
+  function anotado(c) {
+    const s = suyo(c) || {}, cuando = s.enviado ? ' ' + hace(s.enviado) : '';
+    return s.acuse === 'no-entregada' ? 'No ha llegado al chat de Claude: díselo allí o vuelve a comentarlo.'
+      : s.acuse === 'en-el-prompt' ? 'Está escrito en el prompt de Claude, sin enviar: envíalo allí con Intro.'
+      : s.acuse === 'enviada' ? 'Enviado' + cuando + ': aún no consta en el chat de Claude.'
+      : s.acuse ? 'Ha llegado a Claude' + cuando + ' y espera a que lo tome.' : 'Enviado' + cuando + ': espera a que Claude lo tome.';
+  }
+  function porQue(c) {
+    if (pendientes.includes(c)) return '';
+    if (c.estado !== 'en-curso') return c.respuesta ? '' : c.perdida ? 'Es de una sesión anterior de Claude, que no llegó a contestarlo: si aún hace falta, vuelve a comentarlo.' : sinConexion ? SIN_SABER : anotado(c);
+    if (c.perdida) return 'Es de una sesión anterior de Claude, que ya no lo sigue: si el cambio no está, vuelve a comentarlo.';
+    if (c.cita) return 'El cambio ya está en el documento: se resuelve cuando esta página enseñe la versión nueva.';
+    if (sinConexion) return SIN_SABER;
+    return [paso(c), reloj(c), c.otra ? 'La página se ha puesto al día, pero Claude no ha dicho (todavía) que sea por este comentario.' : ''].filter(Boolean).join(' ');
+  }
+  const enQueVa = c => pendientes.includes(c) ? 'Sin enviar' : c.estado === 'en-curso' ? 'En curso' : c.respuesta ? 'Resuelto' : 'Anotado';
+  const CLASES = { 'Sin enviar': 'sin-enviar', Anotado: 'enviado', 'En curso': 'en-curso', Resuelto: 'resuelto' };
+  function ponerNota(c, el) {
+    const t = porQue(c);
+    if (el.textContent !== t) el.textContent = t;
+    if (el.hidden !== !t) el.hidden = !t;
+  }
+  function repasarNotas() { for (const [c, el] of notas) ponerNota(c, el); }
+  // Cambia las tarjetas de una vez (así la lista no se queda vacía ni salta lo desplazado) y deja el foco donde estaba.
+  function ponerFilas(lista, filas) {
+    const el = lista.getRootNode().activeElement, li = el && lista.contains(el) ? el.closest('li') : null;
+    notas = filas.map(f => [f.c, f.nota]);
+    filas.forEach(f => { f.li.dataset.clave = claveDe(f.c); ponerNota(f.c, f.nota); });
+    lista.replaceChildren(...filas.map(f => f.li));
+    const fila = li && filas.find(f => f.li.dataset.clave === li.dataset.clave);
+    if (!fila) return;
+    const botones = [...fila.li.querySelectorAll('button')], mismo = botones.find(b => b.className === el.className);
+    if (mismo) mismo.focus({ preventScroll: true });
+    if (lista.getRootNode().activeElement !== mismo) botones[0].focus({ preventScroll: true });   // se ha plegado con la respuesta
+  }
+  setInterval(repasarNotas, CADA_NOTA);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) repasarNotas(); });
+  document.addEventListener('sf-conexion', ev => { sinConexion = ev.detail.conectada === false; repasarNotas(); });
   // Para actualizar.js: cuántos comentarios tuyos esperan algo de esta sesión, y el texto de los que cita una versión por enseñar.
   function espera() {
     const abiertos = enviados.filter(c => suyo(c) && (!c.respuesta || c.estado === 'en-curso'));
-    return { abiertos: abiertos.length, citados: abiertos.filter(c => c.estado === 'en-curso' && c.cita).map(c => corto(c.texto, 60)) };
+    return { abiertos: abiertos.length, enCurso: abiertos.some(c => c.estado === 'en-curso'), citados: abiertos.filter(c => c.estado === 'en-curso' && c.cita).map(c => corto(c.texto, 60)) };
   }
+  // Si Claude sigue con alguno: en curso en esta sesión y sin versión que le responda. La cabecera no dice entonces que ha terminado.
+  const sigue = () => enviados.some(c => c.estado === 'en-curso' && !c.cita && !c.perdida);
   let numero = SF.ultimo || 0, abierta = null, enviando = false, temporizador = null;
 
   // ── Dónde se ha comentado ──
@@ -4763,7 +4845,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       c.texto, ''];
     if (s.cerca) lineas.push('Texto cercano: «' + s.cerca + '»');
     lineas.push('Es un comentario del propietario sobre ese punto de la página (referencia ' + (c.ref || '?') + '): respóndele o, si pide un cambio, aplícalo (los cambios van como pasos de una sola tarea, según la orquestación).');
-    if (c.ref) lineas.push('Para contestarle en la página, usa mcp__sf__abrir_pagina con la ruta «' + SF.ruta + '», un «aviso» corto, «para» = comentario y «ref» = ' + c.ref + '. Si pide un cambio, mándalo ya con «estado» = en-curso y, en cuanto se regenere el documento, manda otro sin «estado» con lo cambiado: es lo que dice a la página que esa versión responde a este comentario.');
+    if (c.ref) lineas.push('Para contestarle en la página, usa mcp__sf__abrir_pagina con la ruta «' + SF.ruta + '», un «aviso» corto, «para» = comentario y «ref» = ' + c.ref + '. Si pide un cambio, mándalo ya con «estado» = en-curso y «estimacion» = los minutos que calculas («2», «5-10») y, en cuanto se regenere el documento, manda otro sin «estado» con lo cambiado: es lo que dice a la página que esa versión responde a este comentario.');
     return lineas.join('\n');
   }
 
@@ -4773,10 +4855,10 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     try {
       r = await fetch(SF.api + 'comentarios', { method: 'POST', cache: 'no-store',
         headers: { 'Content-Type': 'application/json', 'X-SF-Token': SF.token, 'X-SF-N': String(numero + 1) },
-        body: JSON.stringify({ texto: mensaje(c), documento: titulo, ruta: RUTA, sitio: c.sitio, comentario: c.texto, ref: c.ref }) });
+        body: JSON.stringify({ texto: mensaje(c), documento: titulo, ruta: RUTA, sitio: c.sitio, comentario: c.texto, ref: c.ref, tarea: meta.tarea || undefined }) });
       try { datos = await r.json(); } catch (_) {}
     } catch (_) { return 'sin-conexion'; }
-    if (r.status === 202) { numero = datos.n || numero + 1; c.id = datos.id; try { sessionStorage.setItem('sf-comentario-enviado:' + RUTA, String(Date.now())); } catch (_) {} if (window.sfTrabajo) window.sfTrabajo.empezar('comentarios'); return 'ok'; }
+    if (r.status === 202) { numero = datos.n || numero + 1; c.id = datos.id; if (c.ref) nuevos.add(c.ref); try { sessionStorage.setItem('sf-comentario-enviado:' + RUTA, String(Date.now())); } catch (_) {} if (window.sfTrabajo) window.sfTrabajo.empezar('comentarios'); return 'ok'; }
     if (r.status === 409 && !otraVez) { numero = Math.max(numero, datos.ultimo || 0); return enviarUno(c, true); }
     if (r.status === 401) return 'caducada';
     return r.status === 429 ? 'sin-conexion' : 'error';
@@ -4974,10 +5056,9 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     // una línea; desplegada, su sitio (se pulsa para ir a él) y la respuesta de Claude. Los resueltos (con respuesta de Claude)
     // salen plegados, también al recargar o al llegar su respuesta; lo que el lector abra o pliegue se recuerda mientras dure la página.
     function pintarLista() {
-      lista.replaceChildren();
-      const todos = [...pendientes.map(c => ({ c, estado: 'Sin enviar' })), ...enviados.slice().reverse().map(c => ({ c, estado: !c.respuesta ? 'Enviado' : c.estado === 'en-curso' ? 'En curso' : 'Resuelto' }))];
+      const todos = [...pendientes, ...enviados.slice().reverse()], filas = [];
       ayuda.hidden = todos.length > 0;
-      for (const { c, estado } of todos) {
+      for (const c of todos) {
         const li = document.createElement('li'), cab = document.createElement('button'), cuerpo = document.createElement('div');
         li.className = 'sf-cm-fila';
         const clave = claveDe(c), plegada = plegado.has(clave) ? plegado.get(clave) : !!c.respuesta && c.estado !== 'en-curso';
@@ -4987,7 +5068,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
         cab.title = 'Plegar o desplegar este comentario';
         cab.innerHTML = '<span class="sf-cm-item-linea"><span class="sf-cm-item-estado"></span><span class="nt-flecha" aria-hidden="true"></span></span><span class="sf-cm-item-texto"></span>';
         const chip = cab.querySelector('.sf-cm-item-estado');
-        chip.textContent = estado; chip.classList.add(estado === 'Sin enviar' ? 'sin-enviar' : estado === 'Resuelto' ? 'resuelto' : estado === 'En curso' ? 'en-curso' : 'enviado');
+        chip.textContent = enQueVa(c); chip.classList.add(CLASES[enQueVa(c)]);
         cab.querySelector('.sf-cm-item-texto').textContent = corto(c.texto, 90);
         cab.addEventListener('click', () => {
           const v = li.classList.toggle('plegada'); plegado.set(clave, v); cab.setAttribute('aria-expanded', String(!v));
@@ -4999,14 +5080,14 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
         ir.setAttribute('aria-label', 'Ir a ' + donde(c));
         ir.addEventListener('click', () => irA(c));
         resp.textContent = c.respuesta ? 'Claude: ' + c.respuesta : ''; resp.hidden = !c.respuesta;
-        nota.textContent = porQue(c); nota.hidden = !nota.textContent;
         const x = document.createElement('button');
         x.type = 'button'; x.className = 'sf-cm-quitar'; x.textContent = '×';
         x.title = 'Quitar este comentario de la lista (no deshace nada en Claude)';
         x.setAttribute('aria-label', 'Quitar el comentario: ' + corto(c.texto, 60));
         x.addEventListener('click', () => quitar([c]));
-        li.append(cab, cuerpo, x); lista.appendChild(li);
+        li.append(cab, cuerpo, x); filas.push({ c, li, nota });
       }
+      ponerFilas(lista, filas);
       pie.hidden = todos.length === 0 && deshacerEl.hidden;
       limpiarB.hidden = todos.length === 0;
     }
@@ -5038,7 +5119,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   }
 
   if (APP) {   // sin la interfaz de documento: solo el núcleo del envío (lo usa aplicacion.js)
-    Object.assign(nucleo, { VERSION, alCambiar, guardar, guardarEnviados, nuevaRef, enviarUno, copiar, titulo,
+    Object.assign(nucleo, { VERSION, alCambiar, guardar, guardarEnviados, nuevaRef, enviarUno, copiar, titulo, enQueVa, CLASES, ponerFilas,
       get pendientes() { return pendientes; }, get enviados() { return enviados; },
       reanudar() { pintarPendientes(); if (pendientes.length) temporizador = setTimeout(vaciar, 1500); },
       reintentar: vaciar,
@@ -5063,7 +5144,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 
   pintarPendientes();
   if (pendientes.length) temporizador = setTimeout(vaciar, 1500);
-  window.comentariosDocumento = { VERSION, abrir, enviar: vaciar, mensaje, espera, get pendientes() { return pendientes; } };
+  window.comentariosDocumento = { VERSION, abrir, enviar: vaciar, mensaje, espera, sigue, get pendientes() { return pendientes; } };
 })();
 </script>
 <script type="application/json" id="diagramas-temas">[["colorido", "Colorido"], ["morado", "Morado"], ["pool", "Pool"], ["rojo", "Rojo"], ["teal", "Teal"], ["tinta", "Tinta"]]</script>

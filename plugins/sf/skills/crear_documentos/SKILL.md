@@ -162,7 +162,7 @@ Un SVG en el propio `.md`, dentro de `<figure class="vertical">` y con un `<figc
 - colores y letra del tema con `style`: `fill:var(--primario)`, `var(--oscuro)`, `var(--texto-suave)`, `var(--linea)`, `var(--fondo)`, y `style="font-family:var(--fuente-texto)"` en el `<svg>`. Sin fondo propio: en modo oscuro toma los colores oscuros de los roles (el blanco, `#fff` o `white`, pasa a `var(--superficie)`);
 - lo que existe, con trazo continuo y el primario; lo previsto o futuro, con trazo discontinuo y gris;
 - `role="img"` y `aria-label` (o `<title>`) con lo que dice el esquema;
-- **nada que no esté también en el texto**: el buscador de las herramientas no entra en los SVG, así que una cifra, un nombre o una condición que solo esté en el esquema no se encuentra. El esquema muestra lo que el texto ya dice.
+- **nada que no esté también en el texto**: el buscador de las herramientas encuentra los rótulos de un SVG, pero no lo que solo dice una forma o un color. El esquema muestra lo que el texto ya dice.
 
 Dentro de un bloque HTML del `.md` no se dejan líneas en blanco: el conversor de Markdown lo cortaría.
 
@@ -370,7 +370,7 @@ Todo vive en la biblioteca de la SF `tools/kit_documentos/` (`herramientas.js`, 
 
 - columna de herramientas anclable y despegable, con ancho ajustable, asa visible y plegado de cada herramienta, recordados por documento;
 - tarjetas de herramienta con franja de color, fondo tintado y sombra del tema;
-- buscador sin tildes ni mayúsculas, F3 / Ctrl+G y Mayús para el anterior, «/» enfoca y selecciona, resultado activo marcado en la lista, «Sin resultados» en rojo, destello de la sección al saltar;
+- buscador sin tildes ni mayúsculas, F3 / Ctrl+G y Mayús para el anterior, «/» enfoca y selecciona, resultado activo marcado en la lista, «Sin resultados» en rojo, destello de la sección al saltar; dentro de un diagrama señala lo encontrado con rectángulos, sin tocar su texto, cuenta una vez lo repetido y abre la carpeta o la pestaña de la vista del resultado;
 - enlaces internos y `#ancla` en la dirección que abren la sección de destino; impresión con todo abierto y sin herramientas;
 - una sola convención de flechas: ▸ plegado, ▾ abierto; foco visible en todo lo que se pulsa;
 - enlaces externos que se abren aparte y lo dicen con ↗;
@@ -430,6 +430,8 @@ Todo documento que genera la SF es una página interactiva cuando Claude la abre
 ## Abrir el documento
 
 Un documento generado se abre con la herramienta del mod `mcp__sf__abrir_pagina` (sf_proxy), nunca desde el disco ni con un navegador suelto: así lleva la herramienta de comentarios (el generador ya pone `#sf-documento` en todo documento con secciones) y, con preguntas abiertas, la de respuestas (434, 476).
+
+La página abierta desde una copia (la del panel, o la de otra carpeta de trabajo) llega sola al archivo que se regenera: si el mismo documento (su misma ruta en el proyecto) se regenera en otro worktree del repositorio, `sf_proxy` pasa a servir ese, en la misma pestaña, dirección y token (507). No hace falta abrirla otra vez, y un aviso a la página vale con la ruta en cualquiera de los dos sitios. Al cerrar la tarea, el documento pasa a `develop` y la página lo sigue; si el documento deja de existir, la página lo dice y sigue conectada. Una copia de `_respaldo/` no sigue a nadie.
 
 ## Comprobación
 

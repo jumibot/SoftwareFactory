@@ -134,3 +134,11 @@ Tarea 301. El generador común, la hoja de estilo, `plegado.js`, `fichas.js`, lo
 ## 1.9.2 · Comentarios sin nombres de proyectos (2026-11-02)
 
 Tarea 317. Los comentarios de `herramientas.js`, `herramientas.css`, `lectura.js`, `edicion.js` y `actualizar_copia.py` ya no nombran el proyecto de origen: remiten a este archivo, que desde esta tarea vive en el repositorio y no en el plugin. El código no cambia.
+
+## 1.11.2 · El buscador mira dentro de los diagramas (2026-12-19)
+
+Tarea 569. Dentro de un SVG un `<mark>` no se pinta y se lleva el texto. Lo encontrado se señala con rectángulos en una capa aparte, añadida al final del propio SVG y quitada al limpiar; el texto no se toca. Un resultado repetido en varias combinaciones de carpetas cuenta una vez, y el resultado actual abre la carpeta o la pestaña de la vista donde está.
+
+## 1.12.0 · Anotar o citar un texto de un diagrama (2026-12-19)
+
+Tarea 573. La misma capa de rectángulos sirve a las notas sobre un texto y a la fuente de una referencia: lo anotado o citado se ve sin tocar el texto del diagrama, se puede pulsar y guardar, y se conserva al plegar otras carpetas del mismo diagrama. Un documento guardado con el kit anterior, que traía un `<mark>` dentro del SVG, se limpia al cargar.

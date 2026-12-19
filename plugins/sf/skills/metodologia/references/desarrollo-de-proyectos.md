@@ -82,9 +82,9 @@ Las órdenes de Python de la SF usan el intérprete que el mod detecta en la má
 
 El tipo decide cómo se maneja el repositorio. Una tarea de código tiene su rama, el worktree de su subagente, el squash en `develop` al cerrar y la observación.
 
-Una deliberativa no tiene rama, y su subagente trabaja sin worktree ni rama auxiliar: solo escribe su documento (su informe y, si la hay, su visión), que va directo a `develop` en cada vuelta, con el respaldo de la versión anterior. Lo demás que haga falta cambiar, como realimentar una skill con lo aprendido, va a una tarea propia, con rama. Su único paso de cierre es «Cerrar la tarea»: se cierra sin squash ni observación (acuerdos del propietario, 2026-11-04).
+Una deliberativa no tiene rama, y su subagente trabaja sin worktree ni rama auxiliar: solo escribe su documento (su informe y, si la hay, su visión), que va a `develop` en cada vuelta con una sola orden, `cola.py documento N RUTA`: respalda la versión de `develop`, regenera el HTML, hace el commit solo con ese documento y, si la tarea es el foco, dice a Claude que lo abra. Lo demás que haga falta cambiar, como realimentar una skill con lo aprendido, va a una tarea propia, con rama. Su único paso de cierre es «Cerrar la tarea»: se cierra sin squash ni observación (acuerdos del propietario, 2026-11-04).
 
-En una documental, un documento nuevo no tiene rama: cada vuelta se copia a `develop`, con su respaldo previo, y se cierra con la aprobación del propietario, sin observación. Un cambio de documentos existentes tiene su rama y su squash, con la aprobación del propietario.
+En una documental, un documento nuevo no tiene rama: trabaja en un worktree desprendido de `develop`, cada vuelta se lleva a `develop` con esa misma orden y se cierra con la aprobación del propietario, sin observación. Un cambio de documentos existentes tiene su rama y su squash, con la aprobación del propietario.
 
 Una deliberativa da un informe y las tareas que salgan de él; sus dilemas viven en el informe (skill `informe_deliberativa`).
 
@@ -111,7 +111,7 @@ Una deliberativa da un informe y las tareas que salgan de él; sus dilemas viven
 
 **Documentos compartidos** (acuerdos del propietario, 2026-10-31). Los documentos que describen la SF se actualizan cada uno en su tarea, «Actualizar <documento>».
 
-Una tarea que necesita cambiar uno de ellos no lo cambia: añade a la tarea del documento un solo paso, «Reflejar «<título de la tarea>» (NN)», al ponerse en curso o en cuanto se ve que le afecta. Quien actualiza el documento mira lo que hizo la tarea.
+Una tarea que necesita cambiar uno de ellos no lo cambia: anota cuál toca (`cola.py documentos N`), al ponerse en curso o en cuanto se ve que le afecta. Al entrar la tarea en `develop` (cerrar o pasar a observación), `cola.py` añade a la tarea del documento un solo paso, «Reflejar «<título de la tarea>» (NN)», y lo quita si la tarea se descarta o se revierte. Quien actualiza el documento mira lo que hizo la tarea. Las «Actualizar…» con pasos pendientes avisan al publicar (RELEASE), y con la cola libre se proponen primero las que pasan de diez pasos o de una semana.
 
 Una tarea de código (implementar, corregir) no lleva pasos de documentación ni crea documentos, sea cual sea el documento: lo que haga falta crear, escribir o cambiar por lo que hace (también un catálogo o un informe generado) va a una tarea documental (especificar, documentar), la de su documento si existe o una nueva. Los comentarios del código y la documentación técnica que va con él (docstrings, README del módulo) son de la tarea de código (acuerdo del propietario, 2026-11-02; decisión 369).
 
@@ -145,7 +145,7 @@ Toda tarea en curso tiene su subagente desde que se pone en curso, también las 
 
 El principal lanza el subagente sin preguntar, avisando en una línea. El botón TURBO del panel pone en curso, cada una con su subagente, las tareas de la cola que no necesitan al propietario; las demás esperan a que él las ponga en curso (acuerdo del propietario, 2026-10-31).
 
-El subagente trabaja en su propio worktree, en una rama auxiliar desde la de la tarea; el de una deliberativa, sin ninguno de los dos («Tareas y cola»). El principal trae sus commits con `git merge --ff-only`. Solo el principal escribe la cola: el mod bloquea que lo haga un subagente.
+El subagente trabaja en su propio worktree, en una rama auxiliar desde la de la tarea; el de una deliberativa, sin ninguno de los dos («Tareas y cola»). El principal trae sus commits con `cola.py recoger N`, que solo admite `--ff-only`. Solo el principal escribe la cola: el mod bloquea que lo haga un subagente.
 
 Las reglas completas, en la skill `sf:orquestacion`.
 
@@ -405,7 +405,7 @@ El índice no se escribe a mano: lo regenera `tools/indice_decisiones.py` del pl
 
 Un proyecto con decisiones en otro sitio (el antiguo `docs/decisiones/`, un `docs/decisiones.md` u otro registro propio) las pasa a `sf/decisiones/` al incorporarlo o ponerlo al día, con el OK del propietario. Si un archivo mezcla decisiones con otras cosas, sus decisiones pasan a `sf/decisiones/` y su sección se cambia por un enlace a ellas. La skill `definicion_tecnica` trae la plantilla de una decisión.
 
-**Diagramas en SVG, nunca en ASCII** (norma del propietario, 2026-10-27). Todo diagrama de un documento del proyecto o de la SF (un flujo, un recorrido, una estructura, dependencias, arquitectura) se dibuja como SVG inline en el propio `.md`, dentro de `<figure>` y con un `<figcaption>` breve. Se dibuja con la skill `sf:diagramas`, para los diagramas de cualquier documento: los datos van en un archivo `.diagrama` y su generador dibuja la figura (vertical y, si es ancha, también horizontal, con la ficha de cada nodo) y la comprueba. Lo común a todo diagrama (cuándo dibujar, datos reales, color estable, letra del tema, accesibilidad y pie) está en la [guía de diagramas en SVG](diagramas-svg.md). No se usan diagramas en ASCII (flechas y cajas hechas con caracteres) ni en mermaid: el HTML de la SF no los dibuja y se leen peor. Los árboles de carpetas no son diagramas y siguen en un bloque de texto.
+**Diagramas en SVG, nunca en ASCII** (norma del propietario, 2026-10-27). Todo diagrama de un documento del proyecto o de la SF (un flujo, un recorrido, una estructura, dependencias, arquitectura) se dibuja como SVG inline en el propio `.md`, dentro de `<figure>` y con un `<figcaption>` breve. Se dibuja con la skill `sf:diagramas`, para los diagramas de cualquier documento: los datos van en un archivo `.diagrama`; Python los valida y los incrusta, y el motor de la página dibuja la figura al abrirla (vertical y, si es ancha, también horizontal, con la ficha de cada nodo) y un script la comprueba. Sirve también para los esquemas de red, de infraestructura y de sistemas de información, con sus vistas y sus cajas plegables. Lo común a todo diagrama (cuándo dibujar, datos reales, color estable, letra del tema, accesibilidad y pie) está en la [guía de diagramas en SVG](diagramas-svg.md). No se usan diagramas en ASCII (flechas y cajas hechas con caracteres) ni en mermaid: el HTML de la SF no los dibuja y se leen peor. Los árboles de carpetas no son diagramas y siguen en un bloque de texto.
 
 **Forma de los documentos** (acuerdos del propietario, 2026-10-27):
 
@@ -424,7 +424,7 @@ Encima va la skill de cada tipo de documento, que dice para quién es, qué secc
 
 Cada cambio de un `.md` regenera su HTML. Al generarlo se dice para quién es y qué herramientas de lectura lleva: el generador no lo elige por el autor, y al autor se le ofrecen siempre las opciones de lectura (norma del propietario, 2026-10-26).
 
-Antes de sustituir un documento por una versión nueva, la anterior se copia a `_respaldo/`, en la misma carpeta, con el nombre `<nombre>_antes-<motivo>.<ext>`. Volver atrás es copiarla de vuelta, sin tocar git.
+Antes de sustituir un documento por una versión nueva, la anterior se copia a `_respaldo/`, en la misma carpeta, con el nombre `<nombre>_antes-<motivo>.<ext>` (con `-2`, `-3`… si el nombre ya existe). En una tarea de la cola lo hace `cola.py documento`. Volver atrás es copiarla de vuelta, sin tocar git.
 
 Usar nombres descriptivos, por ejemplo `crear-registro`, sin códigos visibles como `DS001`. Crear carpetas cuando tengan contenido; las estructuras siguientes son plantillas, no un mandato de crear directorios vacíos.
 

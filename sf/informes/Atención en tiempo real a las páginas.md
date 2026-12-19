@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de investigación · Noviembre 2026
 lema: Comentas y la página se queda muda minutos; // que cuente en qué va, cuánto falta, y que el cambio llegue antes.
 subtitulo: Qué pasa hoy entre enviar un comentario desde una página y verla cambiada, dónde se espera a ciegas y qué mejorar en el kit, el mod, la orquestación y las skills.
-version: Versión 1.4 · 29/11/2026
+version: Versión 1.5 · 19/12/2026
 estado: Seis decididas · Tarea 516
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
@@ -121,6 +121,8 @@ Matizado. En las skills, regenerar va antes de comprobar (comprobar_documento.py
 ### 7 · Página de otra copia {color=turquesa icono=carpeta} {: #f7}
 
 Confirmado, y más amplio. sf_proxy vigila el archivo exacto que se abrió. Abrir y Activar rama del panel abren una copia temporal; un subagente con worktree regenera en el suyo; y la carpeta del proyecto puede estar en la rama de otra tarea (hoy lo está). En esos casos **la página no cambia nunca**. Además, el aviso del principal se busca por la ruta del proyecto, no por la de la copia: no llega (a confirmar con una prueba).
+
+Resuelto: `sf_proxy` lleva la página al archivo que se regenera, en la misma pestaña, dirección y token, y el aviso de Claude vale con la ruta del documento en cualquier carpeta de trabajo del repositorio (decisión 507). Al cerrar la tarea, la página sigue el documento hasta `develop`; si el documento deja de existir, lo dice y sigue conectada.
 
 ### 8 · La ventana de diez minutos {color=turquesa icono=documento} {: #f8}
 

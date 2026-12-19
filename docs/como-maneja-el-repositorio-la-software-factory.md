@@ -88,7 +88,7 @@ Con una sola no basta, porque git no deja tener la misma rama abierta en dos car
 
 Eso importa porque el subagente sigue vivo hasta el cierre. Si la prueba pide ajustes, los hace él, sin parar ni volver a lanzar nada, y el principal queda libre.
 
-La separación da además un filtro. El trabajo del subagente solo pasa a la rama de la tarea cuando el principal lo revisa y lo trae (`git merge --ff-only`): la rama solo avanza, sin commit de mezcla. Activar rama no se hace si la auxiliar tiene commits sin traer, y Cerrar tampoco: no se prueba ni se cierra sin ellos. Al cerrar, la auxiliar y su worktree se borran. Si queda en ellos algo sin guardar o sin llevar a `develop`, no se borran, y el cierre avisa.
+La separación da además un filtro. El trabajo del subagente solo pasa a la rama de la tarea cuando el principal lo revisa y lo trae (`cola.py recoger N`, que solo admite `--ff-only`): la rama solo avanza, sin commit de mezcla. Activar rama no se hace si la auxiliar tiene commits sin traer, y Cerrar tampoco: no se prueba ni se cierra sin ellos. Al cerrar, la auxiliar y su worktree se borran. Si queda en ellos algo sin guardar o sin llevar a `develop`, no se borran, y el cierre avisa.
 
 ### Una rama activa por carpeta
 
@@ -170,9 +170,9 @@ Una tarea entra en `develop` solo de una forma: al cerrarla, por squash. El squa
 El recorrido completo tiene seis pasos:
 
 1. El propietario pone la tarea en curso. Antes, Claude mira si choca con otra en curso por los archivos que tocan.
-2. Claude crea la rama de la tarea desde `develop`, y la auxiliar del subagente desde ella.
+2. Con una sola orden, `cola.py en-curso N --rama nombre`, Claude crea la rama de la tarea desde `develop`, y la auxiliar del subagente desde ella, con su worktree.
 3. El subagente trabaja en su worktree y hace sus commits en la auxiliar.
-4. Cuando termina, el principal revisa el cambio y trae sus commits con `git merge --ff-only`: la rama de la tarea solo avanza, sin commit de mezcla.
+4. Cuando termina, el principal revisa el cambio y trae sus commits con `cola.py recoger N`: la rama de la tarea solo avanza (`--ff-only`), sin commit de mezcla.
 5. El propietario pulsa Activar rama. El panel integra `develop` en la rama (un merge), la activa y adelanta la auxiliar. Ahora se prueba.
 6. El propietario da el OK: pulsa Cerrar o lo dice en el chat. `cola.py` hace el squash en `develop`, sube `develop` a GitHub, borra la rama y quita el worktree y la auxiliar.
 
@@ -292,9 +292,9 @@ Cada movimiento de un cambio tiene su disparador: un botón del panel, una orden
 
 | Movimiento | Botón | Orden | Quién la da |
 | --- | --- | --- | --- |
-| Crear la rama de la tarea y la auxiliar | Poner en curso, que avisa al principal | `cola.py rama N nombre --sin-activar`; la auxiliar, con su worktree, y `cola.py subagente N` la anota | El propietario pulsa; el principal las lanza |
+| Crear la rama de la tarea y la auxiliar | Poner en curso, que avisa al principal | `cola.py en-curso N --rama nombre`: la rama sin activar, la auxiliar con su worktree y el subagente anotado | El propietario pulsa; el principal las lanza |
 | Commits de trabajo | — | `git commit`, en `sub-NN` | El subagente |
-| Traer el trabajo a la rama de la tarea | — | `git merge --ff-only sub-NN` | El principal |
+| Traer el trabajo a la rama de la tarea | — | `cola.py recoger N "informe"` (trae `sub-NN` con `--ff-only`) | El principal |
 | Integrar `develop` y activar la rama | Activar rama | `cola.py probar N` | El propietario, o el principal si se lo pide |
 | Squash en `develop`, subida y rama borrada | Cerrar o A observación | `cola.py cerrar N` o `cola.py a-observacion N` | El propietario: su clic o su OK en el chat |
 | Deshacer una tarea cerrada | Revertir | `cola.py revertir N` | El propietario |
