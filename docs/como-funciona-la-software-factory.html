@@ -1553,8 +1553,8 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   <main id="contenido" tabindex="-1"><div class="avisos-globales"><aside class="recuadro"><p class="recuadro-etiqueta">Dónde está lo demás</p><p>No contiene reglas: están en la metodología y en las decisiones, y aquí solo se dice dónde buscarlas. Cómo se escribe, se publica y se mejora la propia SF está en <a href="como-se-desarrolla-la-software-factory.html">Cómo se desarrolla la Software Factory</a>.</p></aside></div><details class="seccion" id="la-sf-es-un-plugin" open><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">01</span> La SF es un plugin</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Un <strong>plugin de Claude Code</strong> es un paquete que amplía Claude Code con piezas que se instalan juntas: skills, órdenes con barra, hooks y mods de la interfaz. Se publica por versiones y se instala entero.</p>
 <p>La SF llega a los proyectos de una sola forma: el plugin <code>sf</code>. Lleva el método de trabajo, las skills, las plantillas, el generador de documentos, las herramientas de la cola y el panel. Se instala una vez, para el usuario, y desde ese momento está en todas las sesiones, en cualquier proyecto, con el prefijo <code>sf:</code>.</p>
 <p>La SF no vive dentro de tus proyectos: el plugin está instalado en tu equipo. Al incorporar un proyecto, la SF le añade dos carpetas suyas, <code>.sf/</code> (su configuración, su estado y su cola de tareas) y <code>sf/</code> (sus propuestas, sus decisiones y sus informes), y deja lo demás como está: «Incorporación de un proyecto a la SF» dice exactamente qué añade, qué cambia y qué no toca. El kanban es opcional.</p>
-<p>Las mejoras de la SF llegan en versiones nuevas del plugin: el panel avisa cuando hay una más nueva que la instalada, y ACTUALIZAR la instala (en «Actualizar la SF»).</p></div></details><details class="seccion" id="la-sf-el-claudemd-y-las-memorias"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">02</span> La SF, el CLAUDE.md y las memorias</h2></summary><div class="seccion-cuerpo"><p class="entradilla">La SF no interfiere en tu proyecto. Esto es lo que no toca, lo que solo añade y cómo se las apaña para no estorbar.</p>
-<h3>Lo que no hace</h3>
+<p>Las mejoras de la SF llegan en versiones nuevas del plugin: el panel avisa cuando hay una más nueva que la instalada, y ACTUALIZAR la instala (en «Actualizar la SF»).</p></div></details><details class="seccion" id="la-sf-el-claude-md-y-las-memorias"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">02</span> La SF, el CLAUDE.md y las memorias</h2></summary><div class="seccion-cuerpo"><p class="entradilla">La SF no interfiere en tu proyecto. Esto es lo que no toca, lo que solo añade y cómo se las apaña para no estorbar.</p>
+<details id="lo-que-no-hace" class="subseccion" open><summary class="subseccion-summary">Lo que no hace</summary>
 <div class="tarjetas cols-2">
 <article class="tarjeta con-cabecera con-color" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><h4 class="tarjeta-titulo">No añade nada de la SF a tu CLAUDE.md</h4></div>
@@ -1582,10 +1582,10 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </article>
 </div>
 <p>En resumen, hay dos sitios: tu proyecto y tu equipo. Tu proyecto se desarrolla en local, en tu carpeta: ahí están lo que ya tenías, intacto, lo que añade la SF y lo que solo vale en tu máquina, y ahí escribe Claude, así que los cambios llegan primero ahí. Las ramas de cada tarea y todo el movimiento entre ramas son locales; al repositorio, en GitHub, solo suben <code>develop</code>, con Cerrar, y <code>main</code> y los tags, con RELEASE. En tu equipo, fuera del proyecto, viven el plugin y su estado, y tu CLAUDE.md global y tus memorias quedan intactos.</p>
-<figure class="diagrama d-gen d-motor d-no-carriles d-no-chips d-no-recuento d-no-letra d-no-tarjeta" id="sf-dos-sitios"><script type="application/json" class="d-modelo">{"id": "sf-dos-sitios", "tipo": "arquitectura", "titulo": "Dos sitios: tu proyecto y tu equipo", "descripcion": "Tu proyecto se desarrolla en local; al repositorio solo suben develop y main, con Cerrar y RELEASE. En tu equipo viven el plugin y su estado.", "antetitulo": "ARQUITECTURA", "pie": [], "flechas": [{"de": "ramas", "a": "repo", "etiqueta": "CERRAR/RELEASE", "clases": [], "estado": "", "cauce": "", "color": ""}, {"de": "plug", "a": "sesion", "etiqueta": "REGLAS", "clases": ["principal"], "estado": "", "cauce": "", "color": ""}, {"de": "sesion", "a": "anade", "etiqueta": "ESCRIBE", "clases": [], "estado": "", "cauce": "", "color": ""}], "notas": [], "zona_desc": {"TU EQUIPO · FUERA DEL PROYECTO": "El plugin, la sesión y lo global", "PROYECTO EN LOCAL": "Tu carpeta: lo tuyo, lo de la SF y lo local", "REPO EN GITHUB": "El remoto del proyecto"}, "fichas": {"tenias": ["La SF no renombra ni mueve nada de esto. Si no hay CLAUDE.md, crea uno solo con el título y la descripción.", []], "anade": ["Lo escribe Claude en tu carpeta, en un commit propio y con tu OK, junto a unas líneas de .gitattributes y .gitignore. Viaja al repositorio con develop.", []], "ramas": ["develop y main suben al repositorio, develop con Cerrar y main y los tags con RELEASE. Las ramas de tarea, feature/NN, se quedan en local y se borran al cerrar.", []], "solo": ["Dentro de tu carpeta pero fuera del repositorio, por el .gitignore: no sube.", []], "repo": ["En GitHub. Solo recibe lo que suben Cerrar y RELEASE.", []], "plug": ["Instalado en tu equipo; sus reglas viven aquí, no en tu proyecto. En ~/.claude/sf/ guarda su estado local: el latido de la sesión, el progreso de una incorporación y las copias de cola.py.", []], "sesion": ["El mod le entrega las reglas desde el plugin al empezar cada sesión.", []], "global": ["La SF no los toca ni escribe en ellos sin tu OK.", []]}, "recorrido": [], "puntos_clave": [{"texto": "Lo que ya tenías queda intacto.", "donde": [["tenias"]]}, {"texto": "La SF añade .sf/ y sf/ a tu proyecto.", "donde": [["anade"]]}, {"texto": "Al repositorio solo suben develop y main, con Cerrar y RELEASE.", "donde": [["ramas", "repo"]]}, {"texto": "La cola, el historial y los worktrees no suben.", "donde": [["solo"]]}, {"texto": "El plugin vive en tu equipo y da las reglas a la sesión.", "donde": [["plug", "sesion"]]}, {"texto": "Claude escribe en tu proyecto.", "donde": [["sesion", "anade"]]}, {"texto": "Tu CLAUDE.md global y tus memorias quedan intactos.", "donde": [["global"]]}], "opciones": {"tarjeta": true, "color": true, "notas": true, "foco": true, "resaltado": true, "fichas": true, "carriles": false, "chips": false, "recuento": false, "regla": true, "letra": false, "estilos": true, "cajas": "desplegadas", "forma": "redondeada", "borde": "fino", "fondo": "papel", "orientacion": "auto", "antetitulo": "oculto", "titulo": "sans", "desc": "linea", "pie": "dos", "ayuda": "encima", "recorrido": "segundo", "lienzo": "papel", "grosor": "fino", "punta": "llena", "esquinas": "redondeadas", "recuadro": "sin", "fondo-nota": "tintado", "tamano-nota": "normal", "lugar-nota": "hueco", "cabecera-nota": "mono", "detalle": "sans"}, "abiertos": false, "exterior": [], "zonas": [["equipo", "TU EQUIPO · FUERA DEL PROYECTO", ["plug", "sesion", "global"]], ["local", "PROYECTO EN LOCAL", ["tenias", "anade", "ramas", "solo"]], ["remoto", "REPO EN GITHUB", ["repo"]]], "carriles": [], "nodos": [{"id": "tenias", "nombre": "Código, documentos y CLAUDE.md", "sub": "lo que ya tenías, intacto", "clases": [], "chip": ""}, {"id": "anade", "nombre": ".sf/proyecto.json y sf/", "sub": "lo que añade la SF", "clases": ["foco"], "chip": ""}, {"id": "ramas", "nombre": "develop, main y feature/", "sub": "feature/, solo en local", "clases": ["foco"], "chip": ""}, {"id": "solo", "nombre": "Cola, historial y worktrees", "sub": "solo en local, no sube", "clases": ["foco"], "chip": ""}, {"id": "repo", "nombre": "Repositorio", "sub": "develop, main y tags", "clases": [], "chip": ""}, {"id": "plug", "nombre": "Plugin sf y ~/.claude/sf/", "sub": "instalado, con su estado", "clases": ["foco"], "chip": ""}, {"id": "sesion", "nombre": "Tu sesión de Claude", "sub": "recibe las reglas", "clases": [], "chip": ""}, {"id": "global", "nombre": "CLAUDE.md global y memorias", "sub": "intactos", "clases": [], "chip": ""}]}</script></figure>
+<figure class="diagrama d-gen d-motor d-no-carriles d-no-chips d-no-recuento d-no-letra d-no-tarjeta" id="sf-dos-sitios"><script type="application/json" class="d-modelo">{"id": "sf-dos-sitios", "tipo": "arquitectura", "titulo": "Dos sitios: tu proyecto y tu equipo", "descripcion": "Tu proyecto se desarrolla en local; al repositorio solo suben develop y main, con Cerrar y RELEASE. En tu equipo viven el plugin y su estado.", "antetitulo": "ARQUITECTURA", "pie": [], "flechas": [{"de": "ramas", "a": "repo", "etiqueta": "CERRAR/RELEASE", "clases": [], "estado": "", "cauce": "", "color": ""}, {"de": "plug", "a": "sesion", "etiqueta": "REGLAS", "clases": ["principal"], "estado": "", "cauce": "", "color": ""}, {"de": "sesion", "a": "anade", "etiqueta": "ESCRIBE", "clases": [], "estado": "", "cauce": "", "color": ""}], "notas": [], "zona_desc": {"TU EQUIPO · FUERA DEL PROYECTO": "El plugin, la sesión y lo global", "PROYECTO EN LOCAL": "Tu carpeta: lo tuyo, lo de la SF y lo local", "REPO EN GITHUB": "El remoto del proyecto"}, "fichas": {"tenias": ["La SF no renombra ni mueve nada de esto. Si no hay CLAUDE.md, crea uno solo con el título y la descripción.", []], "anade": ["Lo escribe Claude en tu carpeta, en un commit propio y con tu OK, junto a unas líneas de .gitattributes y .gitignore. Viaja al repositorio con develop.", []], "ramas": ["develop y main suben al repositorio, develop con Cerrar y main y los tags con RELEASE. Las ramas de tarea, feature/NN, se quedan en local y se borran al cerrar.", []], "solo": ["Dentro de tu carpeta pero fuera del repositorio, por el .gitignore: no sube.", []], "repo": ["En GitHub. Solo recibe lo que suben Cerrar y RELEASE.", []], "plug": ["Instalado en tu equipo; sus reglas viven aquí, no en tu proyecto. En ~/.claude/sf/ guarda su estado local: el latido de la sesión, el progreso de una incorporación y las copias de cola.py.", []], "sesion": ["El mod le entrega las reglas desde el plugin al empezar cada sesión.", []], "global": ["La SF no los toca ni escribe en ellos sin tu OK.", []]}, "recorrido": [], "puntos_clave": [{"texto": "Lo que ya tenías queda intacto.", "donde": [["tenias"]]}, {"texto": "La SF añade .sf/ y sf/ a tu proyecto.", "donde": [["anade"]]}, {"texto": "Al repositorio solo suben develop y main, con Cerrar y RELEASE.", "donde": [["ramas", "repo"]]}, {"texto": "La cola, el historial y los worktrees no suben.", "donde": [["solo"]]}, {"texto": "El plugin vive en tu equipo y da las reglas a la sesión.", "donde": [["plug", "sesion"]]}, {"texto": "Claude escribe en tu proyecto.", "donde": [["sesion", "anade"]]}, {"texto": "Tu CLAUDE.md global y tus memorias quedan intactos.", "donde": [["global"]]}], "opciones": {"tarjeta": true, "color": true, "notas": true, "foco": true, "resaltado": true, "fichas": true, "carriles": false, "chips": false, "recuento": false, "regla": true, "letra": false, "estilos": true, "cajas": "plegadas", "forma": "redondeada", "borde": "fino", "fondo": "papel", "orientacion": "auto", "antetitulo": "oculto", "titulo": "sans", "desc": "linea", "pie": "dos", "ayuda": "encima", "recorrido": "segundo", "lienzo": "papel", "grosor": "fino", "punta": "llena", "esquinas": "redondeadas", "recuadro": "sin", "fondo-nota": "tintado", "tamano-nota": "normal", "lugar-nota": "hueco", "cabecera-nota": "mono", "detalle": "sans"}, "abiertas": [0, 1], "exterior": [], "zonas": [["equipo", "TU EQUIPO · FUERA DEL PROYECTO", ["plug", "sesion", "global"]], ["local", "PROYECTO EN LOCAL", ["tenias", "anade", "ramas", "solo"]], ["remoto", "REPO EN GITHUB", ["repo"]]], "carriles": [], "nodos": [{"id": "tenias", "nombre": "Código, documentos y CLAUDE.md", "sub": "lo que ya tenías, intacto", "clases": [], "chip": ""}, {"id": "anade", "nombre": ".sf/proyecto.json y sf/", "sub": "lo que añade la SF", "clases": ["foco"], "chip": ""}, {"id": "ramas", "nombre": "develop, main y feature/", "sub": "feature/, solo en local", "clases": ["foco"], "chip": ""}, {"id": "solo", "nombre": "Cola, historial y worktrees", "sub": "solo en local, no sube", "clases": ["foco"], "chip": ""}, {"id": "repo", "nombre": "Repositorio", "sub": "develop, main y tags", "clases": [], "chip": ""}, {"id": "plug", "nombre": "Plugin sf y ~/.claude/sf/", "sub": "instalado, con su estado", "clases": ["foco"], "chip": ""}, {"id": "sesion", "nombre": "Tu sesión de Claude", "sub": "recibe las reglas", "clases": [], "chip": ""}, {"id": "global", "nombre": "CLAUDE.md global y memorias", "sub": "intactos", "clases": [], "chip": ""}]}</script></figure>
 
 <p>En el esquema, las tres piezas son el proyecto en local, tu equipo y el repo del proyecto, en GitHub. <strong>Lo que aporta la SF va resaltado en color</strong> (sus carpetas y ramas, lo local, el plugin, su estado en <code>~/.claude/sf/</code> y la flecha de las reglas); lo tuyo, en neutro.</p>
-<h3>Cómo se las apaña</h3>
+</details><details id="como-se-las-apa-a" class="subseccion" open><summary class="subseccion-summary">Cómo se las apaña</summary>
 <p><strong>Sus reglas llegan por el mod, no por tu CLAUDE.md.</strong> Al empezar cada sesión, el mod entrega a Claude las reglas de la SF desde el plugin. Si actualizas el plugin, llegan las nuevas sin tocar el proyecto.</p>
 <p><strong>Lo suyo tiene sitios propios.</strong> Dentro del proyecto, en <code>.sf/</code> y <code>sf/</code>, con lo local (la cola y los worktrees) marcado como solo de tu máquina; fuera, en <code>~/.claude/sf/</code>. Qué va en cada sitio y quién lo pone está en la tabla de «Estructura de un proyecto bajo la SF».</p>
 <p><strong>Ante un choque con tus reglas, pregunta, y manda la tuya.</strong> Antes de preguntar nada, Claude lee tus reglas y te dice qué choca con la SF, una por línea.</p>
@@ -1609,15 +1609,15 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <p>Se borra la copia <code>.sf/claude-sf.md</code> y se quita del <code>CLAUDE.md</code> su línea de importación <code>@.sf/claude-sf.md</code>, sin tocar lo demás. Mientras la línea siga, el mod entrega solo las reglas del agente principal, para no dar las reglas dos veces, y el panel avisa de que el proyecto va atrasado.</p>
 </div>
 </details>
-</div></div></details><details class="seccion" id="instalación-del-plugin"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">03</span> Instalación del plugin</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Los proyectos usan la <strong>copia instalada</strong>: la versión publicada, que Claude Code descarga en su caché y que no se edita nunca, porque la siguiente actualización la sobrescribe.</p>
+</div></details></div></details><details class="seccion" id="instalacion-del-plugin"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">03</span> Instalación del plugin</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Los proyectos usan la <strong>copia instalada</strong>: la versión publicada, que Claude Code descarga en su caché y que no se edita nunca, porque la siguiente actualización la sobrescribe.</p>
 <p>El plugin se instala una sola vez por equipo, para el usuario, desde el catálogo de la SF en GitHub:</p>
 <div class="codigo" data-lenguaje="bash"><div class="codigo-barra"><span class="codigo-lenguaje">Bash</span></div><pre><code class="language-bash"><span class="sx-f">claude</span> plugin marketplace add jumibot/SoftwareFactory
 <span class="sx-f">claude</span> plugin install sf@softwarefactory <span class="sx-a">--scope</span> user
 </code></pre></div>
 <p><strong>Dependencias.</strong> <code>sf</code> necesita tres plugins más, <code>gsap-skills</code>, <code>threejs-skills</code> y <code>oklch-skill</code>, del mismo catálogo: instalar <code>sf</code> los trae sin añadir otro catálogo. <code>dataviz</code> no es dependencia: es un requisito del entorno para crear series de color. Sin una de ellas, <code>sf</code> no carga, ni su panel; <code>claude plugin update</code> no instala las nuevas, y por eso, a mano, va una orden por plugin.</p>
 <p><strong>Comprobar la instalación.</strong> La skill <code>sf:comprobar_instalacion</code>, la única de la SF que sale en el menú <code>/</code>, revisa el catálogo, el plugin y sus dependencias (instalados, activos y en la versión publicada) y los requisitos: git con nombre y correo, <code>gh</code> con la sesión iniciada y Python 3.9 o posterior. Dice en pocas líneas qué está bien y qué falta, y propone el arreglo con un menú. La orden <code>/sf:panel</code> la ofrece también si el mod no está cargado.</p>
-<p><strong>Python.</strong> La SF necesita Python 3.9 o posterior. El mod prueba <code>python</code>, <code>python3</code> y <code>py</code>, por este orden, y usa el primero que responde, así que arranca igual en un Mac, donde solo hay <code>python3</code>.</p></div></details><details class="seccion" id="qué-lleva-el-plugin"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">04</span> Qué lleva el plugin</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Sus piezas son de dos tipos, con finalidades distintas: skills y mod.</p>
-<h3>Skills</h3>
+<p><strong>Python.</strong> La SF necesita Python 3.9 o posterior. El mod prueba <code>python</code>, <code>python3</code> y <code>py</code>, por este orden, y usa el primero que responde, así que arranca igual en un Mac, donde solo hay <code>python3</code>.</p></div></details><details class="seccion" id="que-lleva-el-plugin"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">04</span> Qué lleva el plugin</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Sus piezas son de dos tipos, con finalidades distintas: skills y mod.</p>
+<details id="skills" class="subseccion" open><summary class="subseccion-summary">Skills</summary>
 <p><strong>Finalidad común: que Claude trabaje según el método.</strong> Son conocimiento e instrucciones que Claude carga cuando la tarea lo pide: qué hacer en cada fase, cómo hacerlo y con qué plantillas y herramientas. No hacen nada por sí solas; actúan a través del trabajo de Claude. Salvo <code>sf:comprobar_instalacion</code>, son internas: no salen en el menú <code>/</code>, para no llenarlo, y Claude las carga cuando tocan.</p>
 <div class="tarjetas cols-2">
 <details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
@@ -1659,8 +1659,8 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </div>
 <p><strong>Las plantillas.</strong> Las reglas que reciben los proyectos van partidas en dos: las comunes y las del método, solo si el proyecto lo sigue. No se copian al proyecto: las entrega el mod. Además, el plugin trae las estructuras de carpetas por perfil técnico y el <code>propuestas.md</code> vacío que crea la incorporación.</p>
 <p><strong>Las herramientas.</strong> Son órdenes en Python que lanzan Claude o el panel, no tú. La principal es <code>cola.py</code>, la única vía para escribir la cola de tareas (<code>.sf/peticiones.json</code>): la bloquea mientras escribe y guarda antes una copia y después lo que cambia en su historial. <strong><code>comprobar.py</code></strong> comprueba cualquier proyecto en una sola orden: elige los tests que toca lo cambiado frente a <code>develop</code>, los lanza a la vez, salta lo que ya pasó con los mismos archivos y resume en pocas líneas, con el log aparte (en «Respaldar y comprobar»). <code>sf_proxy.py</code> es el servidor local con que las páginas de la SF hablan con la sesión (en «Abrir, contestar y comentar»).</p>
-<h3>El mod de estado</h3>
-<p><strong>Finalidad común: que el propietario vea y controle el proyecto desde Claude Code.</strong> Un mod cambia la interfaz o el comportamiento de Claude Code y actúa solo, en respuesta a eventos de la sesión, sin que Claude tenga que acordarse. El de la SF reúne el panel lateral (<code>/sf</code>), la caja sobre el prompt, el control de la sesión y lo que entrega a Claude. Se resume en «El panel de la SF» y se detalla en <a href="como-funciona-el-panel.html">Cómo funciona el panel</a>.</p></div></details><details class="seccion" id="incorporación-de-un-proyecto-a-la-sf"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">05</span> Incorporación de un proyecto a la SF</h2></summary><div class="seccion-cuerpo"><p class="entradilla">La vía es pedírselo a Claude en una sesión abierta en el proyecto. En una carpeta sin SF, el panel da la bienvenida con la orden para empezar y, con el primer mensaje, Claude ofrece incorporarla («En una carpeta sin SF, Claude ofrece incorporarla»). Lo hace la skill <code>sf:incorporar_proyecto_a_sf</code>, en cuatro casos: proyecto nuevo, existente, actualizar uno ya incorporado y diagnosticar sin cambiar nada.</p>
+</details><details id="el-mod-de-estado" class="subseccion" open><summary class="subseccion-summary">El mod de estado</summary>
+<p><strong>Finalidad común: que el propietario vea y controle el proyecto desde Claude Code.</strong> Un mod cambia la interfaz o el comportamiento de Claude Code y actúa solo, en respuesta a eventos de la sesión, sin que Claude tenga que acordarse. El de la SF reúne el panel lateral (<code>/sf</code>), la caja sobre el prompt, el control de la sesión y lo que entrega a Claude. Se resume en «El panel de la SF» y se detalla en <a href="como-funciona-el-panel.html">Cómo funciona el panel</a>.</p></details></div></details><details class="seccion" id="incorporacion-de-un-proyecto-a-la-sf"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">05</span> Incorporación de un proyecto a la SF</h2></summary><div class="seccion-cuerpo"><p class="entradilla">La vía es pedírselo a Claude en una sesión abierta en el proyecto. En una carpeta sin SF, el panel da la bienvenida con la orden para empezar y, con el primer mensaje, Claude ofrece incorporarla («En una carpeta sin SF, Claude ofrece incorporarla»). Lo hace la skill <code>sf:incorporar_proyecto_a_sf</code>, en cuatro casos: proyecto nuevo, existente, actualizar uno ya incorporado y diagnosticar sin cambiar nada.</p>
 <p><strong>Una operación, sin tarea.</strong> Incorporar y poner al día no pasan por la cola y no crean tarea ni rama («Incorporar un proyecto es una operación sin tarea, guiada por menús»). Claude la guía con menús en la línea de prompts: dice qué va a crear o cambiar, en palabras llanas, pide el OK y lo aplica en <code>develop</code>, con su commit. Lo que salga mal se deshace con git.</p>
 <p><strong>Lo mínimo no se elige: las tareas, el repositorio y el registro de decisiones</strong> (decisión «Lo mínimo de todo proyecto SF son las tareas, el repositorio y el registro de decisiones; la metodología se elige»). La metodología sí se elige. Del repositorio: las ramas <code>develop</code> y <code>main</code>, una rama por tarea, el remoto en GitHub, los commits de Claude y la versión con su tag son fijos. Claude lo explica una sola vez, en palabras llanas, y pregunta si se trabaja así; con un no, para sin cambiar nada. Lo demás se detecta y se confirma (idioma, formato y firma de los commits, remoto, rama de publicación y manifiestos) o se elige (metodología y kanban). Sin metodología, el panel no enseña fase. El color no se pregunta.</p>
 <p><strong>Los pasos, en el panel.</strong> Mientras dura, el panel enseña bajo la bienvenida cada paso con su respuesta, el actual resaltado y los que faltan atenuados, desde «Plugin» hasta «Comprobación». Claude lo anota fuera del proyecto. Lo respondido no se pierde: si el turno acaba, queda en pausa con «Continuar» y «Abandonar»; si se borra a medias, se guarda aparte para recuperarlo.</p>
@@ -1860,8 +1860,8 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </tr>
 </tbody>
 </table>
-<p>Los documentos del proyecto se quedan donde ya están: la SF no los mueve ni los mapea («Sin mapa de documentos: o se sigue la estructura de la SF, o no se mapea»). Lo que no es del repositorio, además de en esa tabla, va al <code>.gitignore</code>.</p></div></details><details class="seccion" id="lo-que-recibe-la-sesión"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">07</span> Lo que recibe la sesión</h2></summary><div class="seccion-cuerpo"><p class="entradilla">En un proyecto incorporado, el mod da a Claude lo que necesita para trabajar según la SF, siempre de la versión instalada del plugin, sin depender de que Claude se acuerde de cargarlo ni de una copia en el proyecto («El panel entrega las reglas y la orquestación en los proyectos»).</p>
-<figure class="diagrama d-gen d-motor d-no-carriles d-no-chips d-no-recuento d-no-letra d-no-tarjeta" id="sf-sesion"><script type="application/json" class="d-modelo">{"id": "sf-sesion", "tipo": "proceso", "titulo": "Lo que el mod da a Claude en tu sesión", "descripcion": "Tres momentos; nada de esto vive en tu proyecto, sino en el plugin.", "antetitulo": "PROCESO", "pie": [], "flechas": [{"de": "inicio", "a": "empezar", "etiqueta": "", "clases": [], "estado": "", "cauce": "", "color": ""}, {"de": "empezar", "a": "arrancar", "etiqueta": "", "clases": [], "estado": "", "cauce": "", "color": ""}, {"de": "arrancar", "a": "mensaje", "etiqueta": "", "clases": [], "estado": "", "cauce": "", "color": ""}], "notas": [], "fichas": {"empezar": ["Las reglas comunes y las del método, las convenciones del proyecto (idioma, commits, remoto y rama de publicación), las reglas del agente principal y, si lo hay, el foco guardado. También tras /clear y tras compactar.", []], "arrancar": ["Con tareas en curso sin subagente o subagentes terminados sin recoger, Claude toma un turno propio para lanzarlos o recogerlos, sin esperar a tu primer mensaje.", []], "mensaje": ["La lista de tareas en curso, o «sin cambios» si no varió; lo que cambiaste desde el panel y lo que falta por hacer; y, con foco, el recordatorio de que lo de otras tareas va como off-topic.", []]}, "recorrido": [], "puntos_clave": [], "opciones": {"tarjeta": true, "color": true, "notas": true, "foco": true, "resaltado": true, "fichas": true, "carriles": false, "chips": false, "recuento": false, "regla": true, "letra": false, "estilos": true, "cajas": "desplegadas", "forma": "redondeada", "borde": "fino", "fondo": "papel", "orientacion": "auto", "antetitulo": "oculto", "titulo": "sans", "desc": "linea", "pie": "dos", "ayuda": "encima", "recorrido": "segundo", "lienzo": "papel", "grosor": "fino", "punta": "llena", "esquinas": "redondeadas", "recuadro": "sin", "fondo-nota": "tintado", "tamano-nota": "normal", "lugar-nota": "hueco", "cabecera-nota": "mono", "detalle": "sans"}, "abiertos": false, "exterior": [], "zonas": [], "carriles": [], "nodos": [{"id": "empezar", "nombre": "Al empezar", "sub": "reglas y foco", "clases": ["foco"], "chip": ""}, {"id": "arrancar", "nombre": "Al arrancar", "sub": "subagentes", "clases": [], "chip": ""}, {"id": "mensaje", "nombre": "Cada mensaje", "sub": "tareas y avisos", "clases": [], "chip": ""}]}</script></figure>
+<p>Los documentos del proyecto se quedan donde ya están: la SF no los mueve ni los mapea («Sin mapa de documentos: o se sigue la estructura de la SF, o no se mapea»). Lo que no es del repositorio, además de en esa tabla, va al <code>.gitignore</code>.</p></div></details><details class="seccion" id="lo-que-recibe-la-sesion"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">07</span> Lo que recibe la sesión</h2></summary><div class="seccion-cuerpo"><p class="entradilla">En un proyecto incorporado, el mod da a Claude lo que necesita para trabajar según la SF, siempre de la versión instalada del plugin, sin depender de que Claude se acuerde de cargarlo ni de una copia en el proyecto («El panel entrega las reglas y la orquestación en los proyectos»).</p>
+<figure class="diagrama d-gen d-motor d-no-carriles d-no-chips d-no-recuento d-no-letra d-no-tarjeta" id="sf-sesion"><script type="application/json" class="d-modelo">{"id": "sf-sesion", "tipo": "proceso", "titulo": "Lo que el mod da a Claude en tu sesión", "descripcion": "Tres momentos; nada de esto vive en tu proyecto, sino en el plugin.", "antetitulo": "PROCESO", "pie": [], "flechas": [{"de": "inicio", "a": "empezar", "etiqueta": "", "clases": [], "estado": "", "cauce": "", "color": ""}, {"de": "empezar", "a": "arrancar", "etiqueta": "", "clases": [], "estado": "", "cauce": "", "color": ""}, {"de": "arrancar", "a": "mensaje", "etiqueta": "", "clases": [], "estado": "", "cauce": "", "color": ""}], "notas": [], "fichas": {"empezar": ["Las reglas comunes y las del método, las convenciones del proyecto (idioma, commits, remoto y rama de publicación), las reglas del agente principal y, si lo hay, el foco guardado. También tras /clear y tras compactar.", []], "arrancar": ["Con tareas en curso sin subagente o subagentes terminados sin recoger, Claude toma un turno propio para lanzarlos o recogerlos, sin esperar a tu primer mensaje.", []], "mensaje": ["La lista de tareas en curso, o «sin cambios» si no varió; lo que cambiaste desde el panel y lo que falta por hacer; y, con foco, el recordatorio de que lo de otras tareas va como off-topic.", []]}, "recorrido": [], "puntos_clave": [{"texto": "Al empezar, Claude recibe las reglas y el foco.", "donde": [["empezar"]]}, {"texto": "Al arrancar, toma un turno propio para lanzar o recoger subagentes.", "donde": [["empezar", "arrancar"]]}, {"texto": "Con cada mensaje recibe las tareas en curso y los avisos.", "donde": [["arrancar", "mensaje"]]}], "opciones": {"tarjeta": true, "color": true, "notas": true, "foco": true, "resaltado": true, "fichas": true, "carriles": false, "chips": false, "recuento": false, "regla": true, "letra": false, "estilos": true, "cajas": "plegadas", "forma": "redondeada", "borde": "fino", "fondo": "papel", "orientacion": "auto", "antetitulo": "oculto", "titulo": "sans", "desc": "linea", "pie": "dos", "ayuda": "encima", "recorrido": "segundo", "lienzo": "papel", "grosor": "fino", "punta": "llena", "esquinas": "redondeadas", "recuadro": "sin", "fondo-nota": "tintado", "tamano-nota": "normal", "lugar-nota": "hueco", "cabecera-nota": "mono", "detalle": "sans"}, "abiertas": [], "exterior": [], "zonas": [], "carriles": [], "nodos": [{"id": "empezar", "nombre": "Al empezar", "sub": "reglas y foco", "clases": ["foco"], "chip": ""}, {"id": "arrancar", "nombre": "Al arrancar", "sub": "subagentes", "clases": [], "chip": ""}, {"id": "mensaje", "nombre": "Cada mensaje", "sub": "tareas y avisos", "clases": [], "chip": ""}]}</script></figure>
 
 <p><strong>Las reglas y la orquestación.</strong> Al empezar la sesión, tras <code>/clear</code> y tras compactar, Claude recibe las reglas comunes, las del método si el proyecto lo sigue, las convenciones del proyecto (idioma, commits, remoto y rama de publicación) y las reglas del agente principal (<code>sf:orquestacion</code>). Se apaga esto último con <code>"automatizaciones": {"orquestacion": false}</code>; entonces las carga el propio Claude. Los subagentes no las reciben. Si actualizas o recargas el plugin y han cambiado, tu siguiente mensaje las lleva otra vez, con una línea que dice a qué versión se ha actualizado la SF.</p>
 <p><strong>El arranque.</strong> Al abrir o reanudar la sesión, tras <code>/clear</code> y tras compactar, si hay tareas en curso sin subagente o subagentes terminados sin recoger, Claude no espera a tu primer mensaje: toma un turno propio para lanzarlos o recogerlos. Solo con alguien delante y con los avisos de subagentes encendidos.</p>
@@ -1871,7 +1871,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <p><strong>Las esperas.</strong> Si una tarea no puede seguir hasta que otra se cierre, la cola lo guarda como dato (<code>cola.py espera M N</code>), no como un paso de texto. Mientras la otra siga abierta, Claude no lanza el subagente de la que espera y el panel pone tras su título, atenuado, « · espera a la N». Cuando la otra se cierra o pasa a observación, la espera se libera sola, y Claude lanza el subagente. Al fusionar tareas, quien esperaba a una absorbida espera a la que queda.</p>
 <p><strong>El foco.</strong> El foco es la tarea en la que estás: lo fijas con tus palabras o con Activar rama, lo guarda la cola (<code>cola.py foco N</code>; sin número lo dice, con <code>--quitar</code> lo quita) y se va solo cuando esa tarea se cierra, se elimina o se descarta; en observación sigue. Si la cierras o la descartas desde el panel, el siguiente aviso se lo dice a Claude: «Te has quedado sin foco: era la N «título»». Si propones otra tarea, Claude fija el foco en ella antes de nada. Con foco, cada respuesta de Claude empieza con la línea 🅵🅾🅲🆄🆂 y el título corto de la tarea, y lo de otras tareas va al final, como off-topic («Reglas del foco y del off-topic»). Para respetarlo, el mod da a Claude el foco guardado al empezar la sesión, tras <code>/clear</code> y tras compactar; cuando sus avisos traen algo de otras tareas, le recuerda que eso va como off-topic y sin menús de otras tareas; y mientras pruebas, no le pide lanzar subagentes de otras. Sin foco guardado no recuerda nada. Y pone dos ayudas para no interrumpirte: tras 10 minutos sin escribir, deja en la caja del prompt, sin enviarla, la pregunta «¿Seguimos con …?»; y con texto a medio escribir, no deja que Claude abra un menú.</p>
 <p><strong>Una sola sesión con la SF por proyecto.</strong> Solo una sesión de cada proyecto lleva la SF: el panel, la cola, los subagentes, sus avisos y las órdenes <code>/sf_*</code> («Una sola sesión con la SF por proyecto»). La que la tiene deja un latido cada minuto en <code>~/.claude/sf/latido-&lt;carpeta&gt;.json</code>; las demás arrancan con la SF apagada y lo dicen antes del primer mensaje, en un aviso y en una línea del historial: son Claude Code sin más, sin panel, sin reglas de la SF y sin <code>/color</code> ni <code>/rename</code>. <code>/sf_forzar_activa</code> trae la SF a una sesión aunque otra la tenga, y <code>/sf_forzar_inactiva</code> la apaga en la suya.</p></div></details><details class="seccion" id="el-panel-de-la-sf"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">08</span> El panel de la SF</h2></summary><div class="seccion-cuerpo"><p class="entradilla">El <strong>panel</strong> es el mod de estado del plugin <code>sf</code>: una columna a la derecha de la conversación que enseña en qué se trabaja, qué espera y qué se ha cerrado. Es el centro de control de la SF dentro de Claude Code, el mismo en todos los proyectos. En la pantalla completa se abre solo al empezar la sesión; <code>/sf</code> lo vuelve a abrir, y en la app de escritorio <code>/sf:panel</code> sale en el menú desde antes del primer mensaje. Sin sitio para el panel, el mod se enseña en una caja pequeña sobre el prompt. Fuera de la pantalla completa del terminal los clics no llegan: el panel lo dice y Claude ofrece activarla.</p>
-<figure class="diagrama d-gen d-motor d-no-carriles d-no-chips d-no-recuento d-no-letra d-no-tarjeta" id="sf-panel"><script type="application/json" class="d-modelo">{"id": "sf-panel", "tipo": "proceso", "titulo": "Qué hace el panel solo y qué le pide a Claude", "descripcion": "Lo que se resuelve con una orden lo hace el panel; lo que pide criterio, se lo pide a Claude.", "antetitulo": "PROCESO", "pie": [], "flechas": [{"de": "panel", "a": "solo", "etiqueta": "ÓRDENES", "clases": [], "estado": "", "cauce": "", "color": ""}, {"de": "panel", "a": "claude", "etiqueta": "PIDE", "clases": ["discontinua"], "estado": "", "cauce": "", "color": ""}], "notas": [], "fichas": {"panel": ["La cabecera, las tareas en curso y las secciones de tareas, con sus botones.", []], "solo": ["Activar rama, Cerrar, A observación, Descartar, Revertir o Eliminar: órdenes que se resuelven sin criterio, con cola.py y git.", []], "claude": ["El «?» de un paso, Redescribir, Paso +, TURBO, Poner en curso (que lanza el subagente) y los cierres que fallan: piden criterio.", []]}, "recorrido": [], "puntos_clave": [], "opciones": {"tarjeta": true, "color": true, "notas": true, "foco": true, "resaltado": true, "fichas": true, "carriles": false, "chips": false, "recuento": false, "regla": true, "letra": false, "estilos": true, "cajas": "desplegadas", "forma": "redondeada", "borde": "fino", "fondo": "papel", "orientacion": "auto", "antetitulo": "oculto", "titulo": "sans", "desc": "linea", "pie": "dos", "ayuda": "encima", "recorrido": "segundo", "lienzo": "papel", "grosor": "fino", "punta": "llena", "esquinas": "redondeadas", "recuadro": "sin", "fondo-nota": "tintado", "tamano-nota": "normal", "lugar-nota": "hueco", "cabecera-nota": "mono", "detalle": "sans"}, "abiertos": false, "exterior": [], "zonas": [], "carriles": [], "nodos": [{"id": "panel", "nombre": "Panel · /sf", "sub": "tus clics", "clases": ["foco"], "chip": ""}, {"id": "solo", "nombre": "Lo hace el panel solo", "sub": "Activar rama, Cerrar, Descartar", "clases": [], "chip": ""}, {"id": "claude", "nombre": "Se lo pide a Claude", "sub": "«?», Redescribir, Paso +, TURBO", "clases": [], "chip": ""}]}</script></figure>
+<figure class="diagrama d-gen d-motor d-no-carriles d-no-chips d-no-recuento d-no-letra d-no-tarjeta" id="sf-panel"><script type="application/json" class="d-modelo">{"id": "sf-panel", "tipo": "proceso", "titulo": "Qué hace el panel solo y qué le pide a Claude", "descripcion": "Lo que se resuelve con una orden lo hace el panel; lo que pide criterio, se lo pide a Claude.", "antetitulo": "PROCESO", "pie": [], "flechas": [{"de": "panel", "a": "solo", "etiqueta": "ÓRDENES", "clases": [], "estado": "", "cauce": "", "color": ""}, {"de": "panel", "a": "claude", "etiqueta": "PIDE", "clases": ["discontinua"], "estado": "", "cauce": "", "color": ""}], "notas": [], "fichas": {"panel": ["La cabecera, las tareas en curso y las secciones de tareas, con sus botones.", []], "solo": ["Activar rama, Cerrar, A observación, Descartar, Revertir o Eliminar: órdenes que se resuelven sin criterio, con cola.py y git.", []], "claude": ["El «?» de un paso, Redescribir, Paso +, TURBO, Poner en curso (que lanza el subagente) y los cierres que fallan: piden criterio.", []]}, "recorrido": [], "puntos_clave": [{"texto": "Activar rama, Cerrar, Descartar y similares los hace el panel solo.", "donde": [["panel", "solo"]]}, {"texto": "El «?» de un paso, Redescribir, Paso +, TURBO y Poner en curso se los pide a Claude.", "donde": [["panel", "claude"]]}], "opciones": {"tarjeta": true, "color": true, "notas": true, "foco": true, "resaltado": true, "fichas": true, "carriles": false, "chips": false, "recuento": false, "regla": true, "letra": false, "estilos": true, "cajas": "plegadas", "forma": "redondeada", "borde": "fino", "fondo": "papel", "orientacion": "auto", "antetitulo": "oculto", "titulo": "sans", "desc": "linea", "pie": "dos", "ayuda": "encima", "recorrido": "segundo", "lienzo": "papel", "grosor": "fino", "punta": "llena", "esquinas": "redondeadas", "recuadro": "sin", "fondo-nota": "tintado", "tamano-nota": "normal", "lugar-nota": "hueco", "cabecera-nota": "mono", "detalle": "sans"}, "abiertas": [], "exterior": [], "zonas": [], "carriles": [], "nodos": [{"id": "panel", "nombre": "Panel · /sf", "sub": "tus clics", "clases": ["foco"], "chip": ""}, {"id": "solo", "nombre": "Lo hace el panel solo", "sub": "Activar rama, Cerrar, Descartar", "clases": [], "chip": ""}, {"id": "claude", "nombre": "Se lo pide a Claude", "sub": "«?», Redescribir, Paso +, TURBO", "clases": [], "chip": ""}]}</script></figure>
 
 <p><strong>La cabecera.</strong> Arriba van RELEASE, que publica una versión del proyecto; TURBO, que pide a Claude poner en curso las tareas que no necesitan al propietario y lanzar sus subagentes. A la derecha, <code>SF</code> con la versión que corre, en el color de las sesiones del proyecto. ACTUALIZAR o REFRESCAR salen a la izquierda cuando hacen falta. Debajo, la duración de la sesión, los prompts y la rama activa.</p>
 <p><strong>En curso y Tareas.</strong> En amarillo, las tareas en curso con sus pasos; un ● verde dice que su subagente trabaja. Debajo, un solo bloque de secciones plegables, en el orden del ciclo: <strong>Pendientes</strong>, <strong>En observación</strong>, <strong>Cerradas</strong>, <strong>Documentos</strong>, el árbol por temas de los <code>.html</code> del proyecto que hay en <code>develop</code>, y <strong>Propuestas</strong>, que son las de <code>sf/propuestas.md</code>.</p>
@@ -1888,12 +1888,12 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <p><strong>La prueba.</strong> «Activar rama» integra <code>develop</code> en la rama de la tarea y la activa, para probar con lo último. Si choca, no la activa y dice qué archivos chocan. Detrás puede haber ayudas de prueba, que salen como «(opcional)» y no cuentan para cerrar.</p>
 <p><strong>El cierre.</strong> Cerrar entra la rama en <code>develop</code> por squash, con su commit, y lo sube al remoto con la revisión de lo que sale. Una rama sin cambios respecto a <code>develop</code> se cierra sin commit: se borra y la tarea sale de la cola. «A observación» cierra igual, pero deja la tarea en observación, que después se cierra, si va bien, o se revierte. Cerrar se niega si el subagente tiene trabajo sin traer; al cerrar, <code>cola.py</code> quita su worktree y borra su rama auxiliar, sin forzar. Descartar, en cambio, lo borra todo.</p>
 <p>El trabajo de una tarea avanza por ramas locales, y lo mueven los botones del panel y, para el subagente, Claude. Al repositorio solo suben dos cosas: Cerrar, que sube <code>develop</code>, y RELEASE, que sube <code>main</code> y su tag.</p>
-<figure class="diagrama d-gen d-motor d-no-carriles d-no-chips d-no-recuento d-no-letra d-no-tarjeta" id="sf-flujo"><script type="application/json" class="d-modelo">{"id": "sf-flujo", "tipo": "arquitectura", "titulo": "Cómo avanza el trabajo de una tarea", "descripcion": "Todo el movimiento entre ramas es local y lo mueven los botones del panel; solo Cerrar y RELEASE suben al repositorio.", "antetitulo": "ARQUITECTURA", "pie": [], "flechas": [{"de": "sub", "a": "tarea", "etiqueta": "TRAER", "clases": ["discontinua"], "estado": "", "cauce": "", "color": ""}, {"de": "tarea", "a": "dev", "etiqueta": "CERRAR", "clases": ["principal"], "estado": "", "cauce": "", "color": ""}, {"de": "dev", "a": "tarea", "etiqueta": "ACTIVAR RAMA", "clases": [], "estado": "", "cauce": "", "color": ""}, {"de": "dev", "a": "main", "etiqueta": "RELEASE", "clases": ["principal"], "estado": "", "cauce": "", "color": ""}, {"de": "dev", "a": "repo", "etiqueta": "SUBE", "clases": [], "estado": "", "cauce": "", "linea": "segundo", "color": ""}, {"de": "main", "a": "repo", "etiqueta": "SUBE", "clases": [], "estado": "", "cauce": "", "linea": "segundo", "color": ""}], "notas": [], "zona_desc": {"PROYECTO EN LOCAL": "Las ramas de tu equipo", "REPOSITORIO": "El remoto del proyecto, en GitHub"}, "fichas": {"sub": ["El subagente trabaja y commitea aquí, en su worktree. Si su trabajo no está en la rama de la tarea, ni Activar rama ni Cerrar siguen.", []], "tarea": ["Se crea desde develop. Se borra al cerrar: no llega al repositorio.", []], "dev": ["Recibe cada tarea cerrada, con su squash. Es la rama de trabajo del proyecto.", []], "main": ["Lo publicado, solo avanza con RELEASE y por fast-forward.", []], "repo": ["Recibe develop con Cerrar y main y el tag con RELEASE. Nada más sube solo.", []]}, "recorrido": [], "puntos_clave": [{"texto": "El subagente trabaja en su rama y Claude lo trae a la de la tarea.", "donde": [["sub", "tarea"]]}, {"texto": "Activar rama integra develop en la rama de la tarea para probar.", "donde": [["dev", "tarea"]]}, {"texto": "Cerrar entra la tarea en develop.", "donde": [["tarea", "dev"]]}, {"texto": "RELEASE pasa develop a main.", "donde": [["dev", "main"]]}, {"texto": "Solo develop y main suben al repositorio.", "donde": [["dev", "repo"]]}, {"texto": "La rama de la tarea no llega al repositorio.", "donde": [["tarea"]]}], "opciones": {"tarjeta": true, "color": true, "notas": true, "foco": true, "resaltado": true, "fichas": true, "carriles": false, "chips": false, "recuento": false, "regla": true, "letra": false, "estilos": true, "cajas": "desplegadas", "forma": "redondeada", "borde": "fino", "fondo": "papel", "orientacion": "auto", "antetitulo": "oculto", "titulo": "sans", "desc": "linea", "pie": "dos", "ayuda": "encima", "recorrido": "segundo", "lienzo": "papel", "grosor": "fino", "punta": "llena", "esquinas": "redondeadas", "recuadro": "sin", "fondo-nota": "tintado", "tamano-nota": "normal", "lugar-nota": "hueco", "cabecera-nota": "mono", "detalle": "sans"}, "abiertos": false, "exterior": [], "zonas": [["local", "PROYECTO EN LOCAL", ["sub", "tarea", "dev", "main"]], ["remoto", "REPOSITORIO", ["repo"]]], "carriles": [], "nodos": [{"id": "sub", "nombre": "Rama del subagente", "sub": "sub-NN, en su worktree", "clases": [], "chip": ""}, {"id": "tarea", "nombre": "Rama de la tarea", "sub": "feature/NN, solo en local", "clases": [], "chip": ""}, {"id": "dev", "nombre": "develop", "sub": "donde se junta el trabajo", "clases": ["foco"], "chip": ""}, {"id": "main", "nombre": "main", "sub": "lo publicado, con su tag", "clases": [], "chip": ""}, {"id": "repo", "nombre": "Repositorio", "sub": "develop, main y tags", "clases": [], "chip": ""}]}</script></figure>
+<figure class="diagrama d-gen d-motor d-no-carriles d-no-chips d-no-recuento d-no-letra d-no-tarjeta" id="sf-flujo"><script type="application/json" class="d-modelo">{"id": "sf-flujo", "tipo": "arquitectura", "titulo": "Cómo avanza el trabajo de una tarea", "descripcion": "Todo el movimiento entre ramas es local y lo mueven los botones del panel; solo Cerrar y RELEASE suben al repositorio.", "antetitulo": "ARQUITECTURA", "pie": [], "flechas": [{"de": "sub", "a": "tarea", "etiqueta": "TRAER", "clases": ["discontinua"], "estado": "", "cauce": "", "color": ""}, {"de": "tarea", "a": "dev", "etiqueta": "CERRAR", "clases": ["principal"], "estado": "", "cauce": "", "color": ""}, {"de": "dev", "a": "tarea", "etiqueta": "ACTIVAR RAMA", "clases": [], "estado": "", "cauce": "", "color": ""}, {"de": "dev", "a": "main", "etiqueta": "RELEASE", "clases": ["principal"], "estado": "", "cauce": "", "color": ""}, {"de": "dev", "a": "repo", "etiqueta": "SUBE", "clases": [], "estado": "", "cauce": "", "linea": "segundo", "color": ""}, {"de": "main", "a": "repo", "etiqueta": "SUBE", "clases": [], "estado": "", "cauce": "", "linea": "segundo", "color": ""}], "notas": [], "zona_desc": {"PROYECTO EN LOCAL": "Las ramas de tu equipo", "REPOSITORIO": "El remoto del proyecto, en GitHub"}, "fichas": {"sub": ["El subagente trabaja y commitea aquí, en su worktree. Si su trabajo no está en la rama de la tarea, ni Activar rama ni Cerrar siguen.", []], "tarea": ["Se crea desde develop. Se borra al cerrar: no llega al repositorio.", []], "dev": ["Recibe cada tarea cerrada, con su squash. Es la rama de trabajo del proyecto.", []], "main": ["Lo publicado, solo avanza con RELEASE y por fast-forward.", []], "repo": ["Recibe develop con Cerrar y main y el tag con RELEASE. Nada más sube solo.", []]}, "recorrido": [], "puntos_clave": [{"texto": "El subagente trabaja en su rama y Claude lo trae a la de la tarea.", "donde": [["sub", "tarea"]]}, {"texto": "Activar rama integra develop en la rama de la tarea para probar.", "donde": [["dev", "tarea"]]}, {"texto": "Cerrar entra la tarea en develop.", "donde": [["tarea", "dev"]]}, {"texto": "RELEASE pasa develop a main.", "donde": [["dev", "main"]]}, {"texto": "Solo develop y main suben al repositorio.", "donde": [["dev", "repo"]]}, {"texto": "La rama de la tarea no llega al repositorio.", "donde": [["tarea"]]}], "opciones": {"tarjeta": true, "color": true, "notas": true, "foco": true, "resaltado": true, "fichas": true, "carriles": false, "chips": false, "recuento": false, "regla": true, "letra": false, "estilos": true, "cajas": "plegadas", "forma": "redondeada", "borde": "fino", "fondo": "papel", "orientacion": "auto", "antetitulo": "oculto", "titulo": "sans", "desc": "linea", "pie": "dos", "ayuda": "encima", "recorrido": "segundo", "lienzo": "papel", "grosor": "fino", "punta": "llena", "esquinas": "redondeadas", "recuadro": "sin", "fondo-nota": "tintado", "tamano-nota": "normal", "lugar-nota": "hueco", "cabecera-nota": "mono", "detalle": "sans"}, "abiertas": [0], "exterior": [], "zonas": [["local", "PROYECTO EN LOCAL", ["sub", "tarea", "dev", "main"]], ["remoto", "REPOSITORIO", ["repo"]]], "carriles": [], "nodos": [{"id": "sub", "nombre": "Rama del subagente", "sub": "sub-NN, en su worktree", "clases": [], "chip": ""}, {"id": "tarea", "nombre": "Rama de la tarea", "sub": "feature/NN, solo en local", "clases": [], "chip": ""}, {"id": "dev", "nombre": "develop", "sub": "donde se junta el trabajo", "clases": ["foco"], "chip": ""}, {"id": "main", "nombre": "main", "sub": "lo publicado, con su tag", "clases": [], "chip": ""}, {"id": "repo", "nombre": "Repositorio", "sub": "develop, main y tags", "clases": [], "chip": ""}]}</script></figure>
 
 <p>Lo que hace el subagente, en su rama <code>sub-NN</code>, lo trae Claude a la rama de la tarea al recogerlo (<code>git merge --ff-only</code>); mientras falte, ni Activar rama ni Cerrar siguen. Las ramas de tarea no llegan al repositorio: se borran al cerrar.</p>
 <p><strong>Las decisiones.</strong> Lo que decide el propietario se registra en cuanto se toma: Claude le da número, lo guarda en un archivo de <code>sf/decisiones/</code>, rehace el índice y hace el commit «Decisión NNN: Título» en <code>develop</code>, aunque la rama activa sea otra, sin cambiarla. No toca la cola.</p>
 <p><strong>Publicar una versión del proyecto.</strong> Se desarrolla en <code>develop</code>; <code>main</code>, o la rama de publicación que diga la configuración, es lo que se publica. <strong>RELEASE</strong> ofrece con el primer clic las tres versiones siguientes y confirma la elegida con el segundo, avisando de las tareas que quedan en observación. Antes de tocar nada revisa lo que sale: con el remoto público, algo nuevo con un secreto, un dato personal o un archivo interno para la publicación; lo ya subido se enseña y se publica si se vuelve a pulsar en 10 minutos. Después sube la versión de los manifiestos en un commit «vX.Y.Z» en <code>develop</code>, pasa <code>develop</code> a <code>main</code> por fast-forward, la marca con el tag y hace push de las dos ramas y el tag. Si algo no está en orden, no publica y dice cómo arreglarlo. Cómo se llevan las ramas, los commits y las versiones, con sus porqués, está en <a href="como-maneja-el-repositorio-la-software-factory.html">Cómo maneja el repositorio la Software Factory</a>.</p>
-<p><strong>Lo que es de la SF.</strong> En un proyecto solo se anotan propuestas de ese proyecto («Un proyecto solo anota propuestas suyas»). Si algo de la SF falla, sobra o falta, Claude lo dice en una línea y no lo anota en el proyecto: la mejora se lleva a la SF aparte, como se cuenta en <a href="como-se-desarrolla-la-software-factory.html">Cómo se desarrolla la Software Factory</a>.</p></div></details><details class="seccion" id="retocar-una-aplicación-web-en-marcha"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">10</span> Retocar una aplicación web en marcha</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Con la aplicación funcionando en tu equipo, la abres desde Claude, señalas lo que quieres cambiar, escribes qué, y Claude lo cambia en el código: la pantalla se pone al día sola. Sirve para una aplicación web con <strong>Vite</strong>, su servidor de desarrollo, y React. Lo de esta sección lo hace <code>sf_proxy</code> con el kit de comentarios (el mismo servidor local de los documentos) y la orquestación.</p>
+<p><strong>Lo que es de la SF.</strong> En un proyecto solo se anotan propuestas de ese proyecto («Un proyecto solo anota propuestas suyas»). Si algo de la SF falla, sobra o falta, Claude lo dice en una línea y no lo anota en el proyecto: la mejora se lleva a la SF aparte, como se cuenta en <a href="como-se-desarrolla-la-software-factory.html">Cómo se desarrolla la Software Factory</a>.</p></div></details><details class="seccion" id="retocar-una-aplicacion-web-en-marcha"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">10</span> Retocar una aplicación web en marcha</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Con la aplicación funcionando en tu equipo, la abres desde Claude, señalas lo que quieres cambiar, escribes qué, y Claude lo cambia en el código: la pantalla se pone al día sola. Sirve para una aplicación web con <strong>Vite</strong>, su servidor de desarrollo, y React. Lo de esta sección lo hace <code>sf_proxy</code> con el kit de comentarios (el mismo servidor local de los documentos) y la orquestación.</p>
 <div class="tarjetas cols-2">
 <details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg><h4 class="tarjeta-titulo">Abrirla y comentar</h4></summary>
@@ -1924,7 +1924,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </div>
 </details>
 </div>
-<h3>De dónde sale cada cosa</h3>
+<details id="de-donde-sale-cada-cosa" class="subseccion" open><summary class="subseccion-summary">De dónde sale cada cosa</summary>
 <div class="tarjetas cols-2">
 <article class="tarjeta con-cabecera con-color" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <div class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><h4 class="tarjeta-titulo">La pantalla</h4></div>
@@ -1940,7 +1940,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </article>
 </div>
 <p><strong>Si el retoque toca también la API</strong>, la rama de la tarea se publica en la instalación de prueba antes de probarlo: Vite solo sirve la pantalla.</p>
-<h3>Preparar Vite</h3>
+</details><details id="preparar-vite" class="subseccion" open><summary class="subseccion-summary">Preparar Vite</summary>
 <ul>
 <li><strong>Las llamadas a la API pasan por Vite.</strong> La aplicación llama a <code>/api</code> en su propio origen y Vite las reenvía con <code>server.proxy</code>:</li>
 </ul>
@@ -1957,13 +1957,13 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <li><strong>La API recibe el <code>Origin</code> de <code>sf_proxy</code></strong> (<code>http://127.0.0.1:&lt;puerto&gt;</code>), no el de Vite. Si comprueba orígenes (CORS, CSRF), tiene que admitirlo.</li>
 <li><strong>La aplicación comparte <code>localStorage</code> con los documentos</strong> que sirve <code>sf_proxy</code>: mismo origen. No pises sus claves.</li>
 </ul>
-<h3>El detalle técnico</h3>
+</details><details id="el-detalle-tecnico" class="subseccion" open><summary class="subseccion-summary">El detalle técnico</summary>
 <ul>
 <li>Con una aplicación registrada, <code>sf_proxy</code> le reenvía todo, salvo lo suyo: <code>/p/</code>, <code>/sf/</code>, <code>/_mod/</code>, <code>/__sf/</code> y <code>/api/</code> con la cabecera <code>X-SF-Token</code>. A su HTML le añade <code>&lt;script src="/__sf/kit.js"&gt;</code>; el websocket de Vite pasa por un túnel.</li>
 <li>Es para anotar, no para usar la aplicación entera: los envíos de más de 64 KB y los eventos en directo (SSE) no pasan; para eso, su dirección de siempre.</li>
 <li><code>abrir_pagina</code> abre la aplicación con <code>url</code> en vez de <code>ruta</code>, y contesta con el nombre y la dirección. Su <code>aviso</code> (con <code>para</code> = comentario, <code>ref</code> y <code>estado</code>) sale junto al comentario.</li>
 <li>El kit va en un shadow DOM, para no chocar con los estilos de la aplicación, y recoge del elemento varias pistas: pantalla, papel, atributos estables, selector, texto cercano y, en React en desarrollo, la cadena de componentes y su archivo.</li>
-</ul></div></details><details class="seccion" id="documentos-del-proyecto"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">11</span> Documentos del proyecto</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Todos los documentos de un proyecto bajo la SF salen de un <strong>generador único</strong> y determinista, con el <strong>estilo del proyecto</strong> («Un solo generador determinista con el estilo del proyecto»). Cada tipo de documento pone solo lo suyo en su skill: un <code>perfil.json</code> con los recursos que usa y un envoltorio de pocas líneas. También el índice de las decisiones sale de él.</p>
+</ul></details></div></details><details class="seccion" id="documentos-del-proyecto"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">11</span> Documentos del proyecto</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Todos los documentos de un proyecto bajo la SF salen de un <strong>generador único</strong> y determinista, con el <strong>estilo del proyecto</strong> («Un solo generador determinista con el estilo del proyecto»). Cada tipo de documento pone solo lo suyo en su skill: un <code>perfil.json</code> con los recursos que usa y un envoltorio de pocas líneas. También el índice de las decisiones sale de él.</p>
 <div class="tarjetas cols-2">
 <details class="tarjeta con-cabecera con-color plegable" open="open" style="--c:rgb(47 85 151);--c-oscuro:#1f3762;--c-borde:#c1cce0;--c-suave:#eaeef5;--c-oscuro-o:#92a6c8;--c-borde-o:#5c6882;--c-suave-o:#353a51">
 <summary class="tarjeta-cabecera"><svg class="tarjeta-icono" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg><h4 class="tarjeta-titulo">El estilo del proyecto</h4></summary>
@@ -2006,7 +2006,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <p><strong>Abrir, contestar y comentar.</strong> Todo documento que crea la SF se abre por <strong><code>sf_proxy</code></strong>, el servidor local de la sesión, nunca desde el disco («Todo documento que crea la SF se abre por sf_proxy»). Escucha solo en tu equipo y da a cada apertura un token nuevo. Claude abre la página con una herramienta del mod, <code>mcp__sf__abrir_pagina</code>, que solo tiene el agente principal; tú, con <code>/sf_abrir</code>. <strong>Abrir y Activar rama</strong>, en el panel, abren así todo documento, conectado. Si la página es antigua y le falta algo, <code>sf_proxy</code> <strong>añade el kit que falte</strong> al servirla: se puede comentar aunque su HTML sea viejo (decisiones 488 y 494). Desde el disco se lee, pero dice «Para contestar, ábrela desde Claude».</p>
 <p><strong>Comentar.</strong> Con <strong>Ctrl+Mayús+clic</strong> sobre cualquier punto de la página (en el móvil, seleccionando un texto y pulsando «Comentar»), el comentario llega al chat con su sitio. Cada uno es una <strong>tarjeta plegable</strong> con su estado y la respuesta de Claude: <strong>las resueltas salen plegadas</strong>. Un comentario queda <strong>«En curso»</strong> mientras Claude cambia la página, hasta que aplicas la versión nueva (decisión 492); un resalte con <strong>aura circular dorada que respira en ondas</strong> (decisión 493) enseña lo que cambió. Lo que pide un comentario, el orquestador lo resuelve en el momento. Hay mejoras decididas y aún por hacer, en el informe «Atención en tiempo real a las páginas» (516): que el aviso de Claude diga cuánto tardará, que un cambio pequeño lo aplique un subagente rápido si el de la tarea no está libre, que un comentario pase por delante de lo que Claude esté haciendo, que se regenere antes de comprobar y que una página abierta desde otra copia vaya al archivo que se regenera.</p>
 <p><strong>Preguntas y versión nueva.</strong> Si la página tiene preguntas abiertas, lleva también la herramienta de respuestas: eliges, matizas y «Enviar todas» lo manda al chat como mensaje tuyo, y Claude lo registra en el documento. Está decidido, y por hacer, que la tarjeta de una pregunta desaparezca cuando esté decidida y su respuesta ya aplicada en el documento: solo se verán las abiertas y las decididas aún sin aplicar (decisión 511). Con la misma herramienta, Claude manda avisos a la página ya abierta, que también enseña cuándo está con lo que enviaste. Cuando Claude regenera la página, sale <strong>«Hay una versión nueva»</strong> con la <strong>lista de lo que trae</strong>, con un enlace a cada sección cambiada, y no se aplica sola. Si tras aplicarla hay cambios fuera de la vista, una <strong>pastilla en el borde</strong> («2 cambios ↓») lleva al siguiente.</p>
-<p><strong>Documentos interactivos.</strong> Lo que sabe hacer toda página abierta así (comentarios, preguntas, al día sola, conexión a la vista) está reunido en la sección «Documentos interactivos» de <code>sf:crear_documentos</code>, y la figura que se explica por partes, en el recurso <strong>«Figura explicada»</strong>: la explicación a un lado y la figura al otro, <strong>centrada en lo visible de su columna</strong> mientras se lee (<code>figura.js</code>, decisiones 491 y 520).</p></div></details><details class="seccion" id="actualizar-la-sf"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">12</span> Actualizar la SF</h2></summary><div class="seccion-cuerpo"><p class="entradilla"><strong>Actualizar la SF.</strong> La versión publicada del plugin se mira al empezar, cada 5 minutos, con <code>/sf</code> y tras publicar; la instalada, cada minuto. <strong>ACTUALIZAR</strong>, en rojo, sale cuando hay una versión publicada sin instalar: refresca el catálogo, actualiza el plugin en cada scope que usa el proyecto e instala las dependencias que falten, una orden por plugin. <strong>REFRESCAR</strong> sale cuando la instalada es más nueva que la que corre la sesión, porque la actualizó otra: recarga el plugin sin reiniciar, con un aviso que lo explica («ACTUALIZAR y REFRESCAR: dos botones para dos casos»). Si hay dependencias nuevas, pide reiniciar Claude Code. Se apaga con <code>"automatizaciones": {"dependencias_al_actualizar": false}</code>: entonces solo da las órdenes. Tras recargar, el siguiente mensaje lleva a Claude las reglas y la orquestación nuevas, si han cambiado (en «Lo que recibe la sesión»).</p></div></details><details class="seccion" id="índice-de-consulta"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">13</span> Índice de consulta</h2></summary><div class="seccion-cuerpo"><dl class="faq">
+<p><strong>Documentos interactivos.</strong> Lo que sabe hacer toda página abierta así (comentarios, preguntas, al día sola, conexión a la vista) está reunido en la sección «Documentos interactivos» de <code>sf:crear_documentos</code>, y la figura que se explica por partes, en el recurso <strong>«Figura explicada»</strong>: la explicación a un lado y la figura al otro, <strong>centrada en lo visible de su columna</strong> mientras se lee (<code>figura.js</code>, decisiones 491 y 520).</p></div></details><details class="seccion" id="actualizar-la-sf"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">12</span> Actualizar la SF</h2></summary><div class="seccion-cuerpo"><p class="entradilla"><strong>Actualizar la SF.</strong> La versión publicada del plugin se mira al empezar, cada 5 minutos, con <code>/sf</code> y tras publicar; la instalada, cada minuto. <strong>ACTUALIZAR</strong>, en rojo, sale cuando hay una versión publicada sin instalar: refresca el catálogo, actualiza el plugin en cada scope que usa el proyecto e instala las dependencias que falten, una orden por plugin. <strong>REFRESCAR</strong> sale cuando la instalada es más nueva que la que corre la sesión, porque la actualizó otra: recarga el plugin sin reiniciar, con un aviso que lo explica («ACTUALIZAR y REFRESCAR: dos botones para dos casos»). Si hay dependencias nuevas, pide reiniciar Claude Code. Se apaga con <code>"automatizaciones": {"dependencias_al_actualizar": false}</code>: entonces solo da las órdenes. Tras recargar, el siguiente mensaje lleva a Claude las reglas y la orquestación nuevas, si han cambiado (en «Lo que recibe la sesión»).</p></div></details><details class="seccion" id="indice-de-consulta"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">13</span> Índice de consulta</h2></summary><div class="seccion-cuerpo"><dl class="faq">
 <dt>¿Cómo se hace algo en un proyecto?</dt><dd>Metodología (skill <code>sf:metodologia</code>)</dd>
 <dt>¿Qué hace el principal con cada mensaje?</dt><dd>Skill <code>sf:orquestacion</code></dd>
 <dt>¿Por qué se hizo así?</dt><dd><code>sf/decisiones/</code></dd>
@@ -2025,7 +2025,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <dt>¿Cómo se dibuja un diagrama?</dt><dd>La skill <code>sf:diagramas</code>; nunca ASCII ni mermaid</dd>
 <dt>¿Cómo se desarrolla la propia SF?</dt><dd><a href="como-se-desarrolla-la-software-factory.html">Cómo se desarrolla la Software Factory</a></dd>
 </dl></div></details></main>
-  <footer class="pie"><p>SoftwareFactory · Documento explicativo · 29-11-2026 · sf 2.0.3</p><p class="procedencia">Generado el 19/12/2026 13:29 · fuente como-funciona-la-software-factory.md · huella 51bbf8219916 · dibujos b6adc90b1cc1 · commit 76d03d3 · estilo v8</p></footer>
+  <footer class="pie"><p>SoftwareFactory · Documento explicativo · 29-11-2026 · sf 2.0.3</p><p class="procedencia">Generado el 19/12/2026 14:15 · fuente como-funciona-la-software-factory.md · huella 51bbf8219916 · dibujos b0ce37ea1ab9 · commit 8a95cc4 · estilo v8</p></footer>
 </div>
 <script data-kit="skills/crear_documentos/assets/plegado.js">
 /* Secciones y tarjetas plegables de los documentos del generador común (skill crear_documentos).
@@ -2354,7 +2354,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       }
     }
   }
-  function ensenarSvg(g) {  // abre la pestaña o la combinación de carpetas del dibujo de la capa y la vuelve a colocar
+  function ensenarSvg(g) {  // abre la pestaña, la combinación de carpetas o la caja del dibujo de la capa y la vuelve a colocar
     const panel = g.closest('.vistas-panel[hidden]');
     const pestana = panel && document.getElementById(panel.getAttribute('aria-labelledby'));
     if (pestana) pestana.click();
@@ -2364,6 +2364,9 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       if (window.sfDiagramas && window.sfDiagramas.ensenar && fig.id) window.sfDiagramas.ensenar(`#${CSS.escape(fig.id)} > .d-vista[data-vista="${v.dataset.vista}"]`);
       else if (fig._ver) fig._ver(v.dataset.vista);
     }
+    const nodo = g._texto.matches('.d-plegado') && g._texto.closest('[data-nodo]');      // el detalle de una caja plegada: se despliega
+    const mas = nodo && nodo.ownerSVGElement.querySelector(`[data-plegar="${CSS.escape(nodo.dataset.nodo)}"]`);
+    if (mas) mas.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     (g._grupo || [g]).forEach(colocarHit);
   }
   // Un documento guardado con el kit anterior puede traer un <mark> dentro de un <text>: no se pinta y se lleva el texto.
@@ -4023,7 +4026,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   window.addEventListener('beforeprint', () => document.querySelectorAll('.sf-aura').forEach(e => e.remove()));
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
-  const VERSION = '1.5.0', CADA = 1500, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
+  const VERSION = '1.6.0', CADA = 1500, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
   const CLAVE_POS = 'sf-posicion:' + SF.ruta, CLAVE_REC = 'sf-recargada:' + SF.ruta, CLAVE_COM = 'sf-comentario-enviado:' + SF.ruta;
   // Lo que no se puede reinicializar sin más (scripts propios, lector de libros, escenas, lienzos): recarga entera.
   // Los datos de una figura (el modelo que dibujan motor.js y esquemas.js) no son un script: esas piezas la reinicializan.
@@ -4032,7 +4035,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   const piezas = window.sfAlActualizar = window.sfAlActualizar || [];
   const principal = document.querySelector('main, .report-body') || document.body;
   const suave = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-  let urlRecarga = '', versionVista = SF.version || '', firmas = null, temporizador = null, enCurso = false, pendiente = null, marca = null, dialogo = null;
+  let urlRecarga = '', versionVista = SF.version || '', versionPuesta = SF.version || '', firmas = null, temporizador = null, enCurso = false, pendiente = null, marca = null, dialogo = null;
 
   // ── Firmas de lo que hay en el servidor ──
   const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return String(h); };
@@ -4471,7 +4474,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       recargarEntera();
       return;
     }
-    firmas = firmasDe(plan.doc);
+    firmas = firmasDe(plan.doc); versionPuesta = versionDe(plan.doc) || versionPuesta;
     volverAlAncla(a);
     vigilar(nuevas);
     ensenarHechos(lista);
@@ -4518,7 +4521,8 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     conectada = c;
     document.dispatchEvent(new CustomEvent('sf-conexion', { detail: { conectada: c, motivo: motivo || '' } }));
   }
-  const preguntar = () => fetch(SF.estado || '/sf/estado', { headers: { 'X-SF-Token': SF.token }, cache: 'no-store' });
+  // Con la versión que se enseña (no la última vista): sf_proxy resuelve con ella lo que estaba en curso (tarea 530).
+  const preguntar = () => fetch(SF.estado || '/sf/estado', { headers: { 'X-SF-Token': SF.token, 'X-SF-Version': versionPuesta }, cache: 'no-store' });
   async function consultar() {
     clearTimeout(temporizador);
     let espera = CADA;
@@ -4528,6 +4532,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       const e = r.ok ? await r.json() : {};
       emitir(true);
       avisosNuevos(e.avisos);
+      document.dispatchEvent(new CustomEvent('sf-comentarios', { detail: e.comentarios }));
       // Sin documento en dos preguntas seguidas (no por un hueco de un instante: se reescribe o git cambia de rama): se avisa una vez.
       if (e.sinDocumento) { sinDocumento++; if (sinDocumento === 2) aviso('Este documento ya no existe en el proyecto (se descartó su tarea o se borró). Lo que ves es lo último cargado; comentar sigue conectado.', 10000); }
       else sinDocumento = 0;
@@ -4545,7 +4550,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   window.sfActualizar = { VERSION, trabajo, piezas, planear, cambios, aplicar: ejecutar, ofrecer, aviso, irA, get porVer() { return porVer.length; }, get conectada() { return conectada; }, get pendiente() { return pendiente; } };
 })();
 </script>
-<script type="application/json" id="sf-documento">{"titulo": "Cómo funciona la Software Factory", "tipo": "Documento explicativo", "version": "2.0.3", "tarea": "", "fuente": "como-funciona-la-software-factory.md", "huella": "51bbf8219916", "skill": "", "alResponder": ""}</script>
+<script type="application/json" id="sf-documento">{"titulo": "Cómo funciona la Software Factory", "tipo": "Documento explicativo", "version": "2.0.3", "tarea": "", "fuente": "como-funciona-la-software-factory.md", "huella": "51bbf8219916", "skill": "documento_vision", "alResponder": ""}</script>
 <script data-kit="tools/kit_documentos/comentarios.js">
 /* Comentarios en la página (kit de la SF, tarea 475): en una página conectada, Ctrl+Mayús+clic (o Cmd+Mayús+clic) sobre cualquier punto
  * abre una ventana para escribir un comentario; al enviarlo, llega a Claude por sf_proxy como un mensaje del propietario
@@ -4555,6 +4560,8 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
  * reconectar; también se puede copiar. Desde el disco (sin window.SF) no hace nada. No sale al imprimir.
  * Usa los datos del documento de #sf-documento si están (título, tipo, versión) y la numeración de peticiones de sf_proxy
  * (X-SF-N): si coincide con la de las respuestas, reintenta con el número que le dice el servidor.
+ * El estado de cada comentario lo lleva sf_proxy (tarea 530): lo da en SF.comentarios al cargar la página y, después, en el evento
+ * «sf-comentarios» de quien consulta SF.estado; aquí solo se aplica lo más nuevo que lo que ya se tiene.
  * En una aplicación en marcha (tarea 558: window.SF.aplicacion, la dirección de la aplicación) no pinta nada de documento: solo
  * deja en window.sfComentariosNucleo el envío con numeración, el borrador en el navegador y el reintento al reconectar,
  * que usa aplicacion.js con su ventanita propia. */
@@ -4562,7 +4569,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
   const APP = !!SF.aplicacion;   // una aplicación en marcha, no un documento
-  const VERSION = '1.6.0', REINTENTO = 5000, MAX = 4000;
+  const VERSION = '1.7.0', REINTENTO = 5000, MAX = 4000;
   const limpio = s => String(s || '').replace(/\s+/g, ' ').trim();
   const corto = (s, n) => { s = limpio(s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
   let meta = {};
@@ -4578,6 +4585,29 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   const guardarEnviados = () => { try { localStorage.setItem(CLAVE_ENV, JSON.stringify(enviados.slice(-30))); } catch (_) {} };
   const alCambiar = [];  // lo que se repinta al cambiar los comentarios (la herramienta «Comentarios»)
   const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(pendientes)); } catch (_) {} };
+  const plegado = new Map();   // ref (o ts) → plegada, si el lector la ha tocado
+  const claveDe = c => c.ref || String(c.ts);
+  // Lo que dice sf_proxy de cada comentario, por su referencia: su estado, «t», «id» y la respuesta. Sin cambios desde su «t», manda lo de aquí (una versión
+  // nueva aplicada se sabe antes en la página). Otro «id» es el comentario de otro navegador con la misma referencia.
+  function ponerAlDia(mapa) {
+    let cambia = false, resuelto = false;
+    for (const c of enviados) {
+      const s = mapa && c.ref && Object.prototype.hasOwnProperty.call(mapa, c.ref) ? mapa[c.ref] : null;
+      if (!s || !(s.t > (c.t || 0)) || (s.id && c.id && s.id !== c.id)) continue;
+      c.t = s.t; cambia = true;
+      if (s.estado === 'anotado') continue;   // así empieza: no borra una respuesta que ya esté aquí
+      const antes = c.respuesta ? c.estado || 'resuelto' : '';
+      if (s.respuesta) c.respuesta = s.respuesta;
+      if (s.estado === 'en-curso') { c.estado = 'en-curso'; c.tCurso = s.t; } else delete c.estado;
+      if (antes !== s.estado) { plegado.delete(claveDe(c)); if (s.estado === 'resuelto') resuelto = true; }
+    }
+    if (!cambia) return;
+    guardarEnviados(); alCambiar.forEach(f => f());
+    // La respuesta llegó mientras la página se recargaba: se apaga «Claude está con ello…».
+    if (resuelto && window.sfTrabajo && window.sfTrabajo.estado.origen === 'comentarios') window.sfTrabajo.terminar('aviso', 'Claude ha respondido.');
+  }
+  document.addEventListener('sf-comentarios', ev => ponerAlDia(ev.detail));
+  ponerAlDia(SF.comentarios);
   let numero = SF.ultimo || 0, abierta = null, enviando = false, temporizador = null;
 
   // ── Dónde se ha comentado ──
@@ -4687,10 +4717,10 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     try {
       r = await fetch(SF.api + 'comentarios', { method: 'POST', cache: 'no-store',
         headers: { 'Content-Type': 'application/json', 'X-SF-Token': SF.token, 'X-SF-N': String(numero + 1) },
-        body: JSON.stringify({ texto: mensaje(c), documento: titulo, ruta: RUTA, sitio: c.sitio, comentario: c.texto }) });
+        body: JSON.stringify({ texto: mensaje(c), documento: titulo, ruta: RUTA, sitio: c.sitio, comentario: c.texto, ref: c.ref }) });
       try { datos = await r.json(); } catch (_) {}
     } catch (_) { return 'sin-conexion'; }
-    if (r.status === 202) { numero = datos.n || numero + 1; try { sessionStorage.setItem('sf-comentario-enviado:' + RUTA, String(Date.now())); } catch (_) {} if (window.sfTrabajo) window.sfTrabajo.empezar('comentarios'); return 'ok'; }
+    if (r.status === 202) { numero = datos.n || numero + 1; c.id = datos.id; try { sessionStorage.setItem('sf-comentario-enviado:' + RUTA, String(Date.now())); } catch (_) {} if (window.sfTrabajo) window.sfTrabajo.empezar('comentarios'); return 'ok'; }
     if (r.status === 409 && !otraVez) { numero = Math.max(numero, datos.ultimo || 0); return enviarUno(c, true); }
     if (r.status === 401) return 'caducada';
     return r.status === 429 ? 'sin-conexion' : 'error';
@@ -4895,8 +4925,6 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     // Cada comentario es una tarjeta plegable por su cabecera (estado y texto), como las de las notas: plegada, deja el texto en
     // una línea; desplegada, su sitio (se pulsa para ir a él) y la respuesta de Claude. Los resueltos (con respuesta de Claude)
     // salen plegados, también al recargar o al llegar su respuesta; lo que el lector abra o pliegue se recuerda mientras dure la página.
-    const plegado = new Map();   // ref (o ts) → plegada, si el lector la ha tocado
-    const claveDe = c => c.ref || String(c.ts);
     function pintarLista() {
       lista.replaceChildren();
       const todos = [...pendientes.map(c => ({ c, estado: 'Sin enviar' })), ...enviados.slice().reverse().map(c => ({ c, estado: !c.respuesta ? 'Enviado' : c.estado === 'en-curso' ? 'En curso' : 'Resuelto' }))];
@@ -5460,7 +5488,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     bloque(nid, n, rc) {
       this.radio.set(nid, 6);
       const [wt, T] = this.tabBloque(n.nombre);
-      if (rc.h < this.alto + T - 1) {
+      if (rc.h < (this.alto_b || this.alto) + T - 1) {     // la carpeta no lleva chip: su alto, el de una caja sin él
         rc = new R(rc.x, rc.y - T, rc.w, rc.h + T);
         this.cajas.set(nid, rc);
         this.tope = Math.min(this.tope, rc.y - 4);
@@ -5538,8 +5566,8 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       const nn = this.m.nodos[nid];
       if (c && nn && nn.clases.has('dec') && q[1] === y && q[0] !== x) {
         const k = 18 * Math.min(1, Math.abs(y - c.cy) / (c.h / 2));
-        if (q[0] < x && Math.abs(x - (c.x - hueco)) <= 1) return [c.x + k - hueco, y];
-        if (q[0] > x && Math.abs(x - (c.r + hueco)) <= 1) return [c.r - k + hueco, y];
+        if (q[0] < x && x >= c.x - hueco - 1 && x <= c.x + 1) return [c.x + k - hueco, y];      // (puede venir ya en el borde)
+        if (q[0] > x && x <= c.r + hueco + 1 && x >= c.r - 1) return [c.r - k + hueco, y];
         return p;
       }
       if (!c || r <= 0) return p;
@@ -5658,7 +5686,9 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       const claude = fl.clases.has('cursiva');
       const w = this.anchoEtq(fl), h = this.fe + 8;
       // junto a su flecha y, si puede ser, sin tapar el borde de una zona (decisión 591)
-      const junto = sitiosEtiqueta(puntos, w, h).filter(c => this.libre(c)), sitio_ = junto.find(c => !this.tapaBorde(c)) || junto[0];
+      // (si no hay otro sitio, más cerca de un borde: los de las flechas ya son obstáculos)
+      const todos = sitiosEtiqueta(puntos, w, h), holgados = todos.filter(c => this.libre(c));
+      const junto = holgados.length ? holgados : todos.filter(c => this.libre(c, 2)), sitio_ = junto.find(c => !this.tapaBorde(c)) || junto[0];
       if (sitio_) { this.tapados = (this.tapados || 0) + (this.tapaBorde(sitio_) ? 1 : 0); this.ponEtiqueta(fl, t, sitio_, claude); return; }
       const cerca = [];
       for (const [a, b] of pares(puntos)) {
@@ -5692,10 +5722,10 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       return anchoTexto(fl.etiqueta, claude ? this.fc : this.fe, claude ? K_SANS : K_MONO) + 8;
     }
 
-    libre(c) {
+    libre(c, aire = 5.5) {
       if (c.x < 4 || c.r > this.W - 4 || c.y < 4 || c.b > this.H - 4) return false;
       for (const o of this.obst) if (c.corta(o.mas(4))) return false;
-      for (const [a, b] of this.segs) if (c.corta(segRect(a, b, 5.5))) return false;
+      for (const [a, b] of this.segs) if (c.corta(segRect(a, b, aire))) return false;
       return true;
     }
 
@@ -6058,6 +6088,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     const usados = usados0.slice(), caminos = [];
     const hechas = [];                 // los puntos ya puestos en las cajas: [flecha, caja|lado, dónde]
     const reservas = con ? con.reservas : [], reservadas = reservas.map(n => [n.x, n.y, n.r, n.b]);
+    const cruzan = [];
     let coste = 0, forzadas = 0;       // (570) forzadas: las que no tienen ruta sin cruzar una caja
     const calles = callesDe(cajas), clCalles = tope ? [...calles.medio].join() : '';
     const cajasL = [...cajas.values()];
@@ -6105,14 +6136,14 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
         pts = porFuera.find(p => rutaLibre(p, otros, usados)) || porFuera.find(p => rutaLibre(p, otros, usados, true)) || null;
         k = pts ? largo(pts) + 300 : 0;
       }
-      if (pts === null) { pts = cands.length ? cands[cands.length - 1] : [[ca.cx, ca.b], [cb.cx, cb.y - 2]]; k = 2000; forzadas++; }
+      if (pts === null) { pts = cands.length ? cands[cands.length - 1] : [[ca.cx, ca.b], [cb.cx, cb.y - 2]]; k = 2000; forzadas++; cruzan.push(f); }
       for (const s of pares(pts)) usados.push(s);
       if (definitivo) for (const [c, v] of anclasDe(f, pts)) hechas.push([f, c, v]);
       caminos.push(pts);
       coste += k;
       if (tope && coste + tope.mas > tope.max) return [caminos, Infinity, forzadas];      // ya es peor que las que hay
     }
-    return [caminos, coste, forzadas];
+    return [caminos, coste, forzadas, cruzan];
   }
 
   function trozos(m, ids) {
@@ -6311,6 +6342,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     for (const [sub, rc] of subs) L.carpetaDentro(rc, sub, T_SUB, minKey(primero.get(sub).map(n => L.cajas.get(n)), c => [c.y, c.x]));
     flechas = aCarpeta(m, L, flechas, bandas);
     const rutas = enrutarV(flechas, L.cajas, L.W, etq, [], [], () => false, con, true);
+    L.cruzan = rutas[3];
     if (rutas[2]) L.cruza = rutas[2];
     zip(flechas, rutas[0]).forEach(([f, pts]) => L.flecha(f, pts));
     // lo que queda por mejorar con más sitio (dibujarUno)
@@ -6698,9 +6730,14 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     };
     const h = new Map([...colDe.keys()].map(n => [n, altoDe(n)]));
     // entre dos nodos seguidos de una columna: 16 sin flecha, 28 con flecha y 60 con etiqueta
+    // y, si la flecha entre una caja de al lado de una de las dos filas y la otra tiene que girar ahí, 32 desde esa caja, aunque sobresalga (576)
+    const deLado = (a, b) => maxL(flechas.flatMap(f => [[f.de, f.a], [f.a, f.de]]).map(([l, n]) => {
+      const suya = ancla.get(l);
+      return (suya === a && n === b) || (suya === b && n === a) ? 32 + Math.max(0, (h.get(l) - h.get(suya)) / 2) : 0;
+    }).concat([0]));
     const hueco = (a, b) => {
       const fs = flechas.filter(f => (f.de === a && f.a === b) || (f.de === b && f.a === a));
-      return fs.some(f => f.etiqueta) ? 60 : fs.length ? 28 : 16;
+      return Math.max(fs.some(f => f.etiqueta) ? 60 : fs.length ? 28 : 16, deLado(a, b));
     };
     const y = new Map();
     const y0 = 16 + (m.flechas.some(f => f.de === 'inicio') ? 44 : 0);
@@ -6784,7 +6821,8 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     const resto = flechas.filter(f => !hechas.has(f));
     if (resto.length) {
       const etq = f => [L.anchoEtq(f), L.fe + 8];
-      const [rutas] = enrutarV(resto, L.cajas, L.W, etq, usados, [], esVuelta);
+      const [rutas, , , cruzan] = enrutarV(resto, L.cajas, L.W, etq, usados, [], esVuelta);
+      L.cruzan = cruzan;
       resto.forEach((f, i) => L.flecha(f, rutas[i]));
     }
     L.acabar();
@@ -8916,6 +8954,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     const cam = trazadas(L), out = [], flecha = f => `«${nombreDe(m, f.de)} → ${nombreDe(m, f.a)}»`;
     const n = cruces(L).cruces;
     if (n) out.push(`en la vertical, ${n} ${n > 1 ? 'cruces' : 'cruce'} de flechas: ¿sobra alguna o va a una carpeta?`);
+    for (const f of L.cruzan || []) out.push(`en la vertical, la flecha ${flecha(f)} cruza una caja: no hay sitio para rodearla`);
     const ida = cam.filter(([f]) => !esVuelta(f) && !f.de_fuera);
     const encima = f => L.cajas.has(f.de) && L.cajas.has(f.a) && L.cajas.get(f.a).b <= L.cajas.get(f.de).y;
     const suben = CON_CAMINO.has(m.tipo) ? ida.filter(([f]) => encima(f)).map(([f]) => flecha(f)) : [];
@@ -9011,6 +9050,12 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     return [['cerrado', []]].concat(cs.map(c => ['b' + c.join('-'), c]), [['todo', todas]]);
   }
 
+  // La vista con que empieza la figura (597): con las carpetas de m.abiertas; con demasiadas para tener esa vista, todas.
+  function vistaInicial(m) {
+    const ab = m.abiertas || [], v = !ab.length ? 'cerrado' : ab.length === m.zonas.length ? 'todo' : 'b' + ab.join('-');
+    return vistasNiveles(m).some(([nombre]) => nombre === v) ? v : 'todo';
+  }
+
   // Con carpetas, por niveles (483): una vista por cada combinación de carpetas abiertas, todas del mismo esqueleto: abrir
   // una la despliega en su sitio, sin mover las demás, y cada flujo va por el lado de su carril. Cada vista, en la variante
   // elegida; la horizontal, la que quepa. Al imprimir, todas abiertas.
@@ -9047,7 +9092,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     const op = m.opciones, cajas = op.cajas !== 'desplegadas' ? 'plegadas' : 'desplegadas';
     m = Object.assign({}, m, { _medidas: new Map(), _justo: justo, _estrecha: estrecha });
     const aria = m.descripcion || m.titulo, todas = vistasNiveles(m);
-    const inicial = m.abiertos ? 'todo' : 'cerrado', conCarpetas = m.zonas.length > 0;
+    const inicial = vistaInicial(m), conCarpetas = m.zonas.length > 0;
     // la horizontal, desde donde empieza la cerrada y con sus huecos: abrir una no mueve las de antes
     const modeloDe = (nombre, x, extra) => Object.assign({}, m, { id: `${m.id}-${nombre}`, _x_h: x, _extra_h: extra });
     const dibuja = (mx, o, ab) => esqueleto(mx, o, cajas, op.forma, ab);
@@ -9281,7 +9326,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     const nuevo = m.orden.some(n => m.nodos[n].clases.has('nuevo')) || m.flechas.some(f => f.clases.has('nuevo'));
     let attr = hayFichas || pasos.length || nuevo || conVistas ? ' data-diagrama' : '';
     // cuántas carpetas: todas abiertas es «todo»; y la vista con que empieza
-    if (conVistas) attr += ` data-carpetas="${m.zonas.length}"` + (m.abiertos ? ' data-vista-inicial="todo"' : '');
+    if (conVistas) attr += ` data-carpetas="${m.zonas.length}" data-vista-inicial="${vistaInicial(m)}"`;
     if (pasos.length) attr += ' data-modo="recorrer"';
     let no = Object.keys(CASILLAS).filter(k => !op[k]).map(k => `d-no-${k}`).join(' ');
     let datos = SELECTORES.map(k => ` data-d-${k}="${op[k]}"`).join('');
@@ -9935,7 +9980,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       tapa.addEventListener('click', e => { e.stopPropagation(); pon(false); g.focus({ preventScroll: true }); });
     });
   }
-  // Carpetas (por niveles, tarea 483): la figura empieza con las carpetas cerradas; pulsar una la abre en su sitio, con
+  // Carpetas (por niveles, tarea 483): la figura empieza con las que dicen sus datos (597); pulsar una la abre en su sitio, con
   // las que ya estén abiertas (la vista «b0-2»; todas, «todo»), y su nombre la cierra sola. «Abrir todas», el dibujo
   // entero; «Recorrer» también lo abre entero.
   function bloques(fig) {
@@ -9963,7 +10008,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
         if (Math.abs(d) > 1) window.scrollBy(0, d);
       }
       fig.dataset.bloque = e;
-      barra.querySelectorAll('.d-bloques-b').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ver === e || (b.dataset.ver === 'cerrado' && e !== 'todo'))));
+      barra.querySelectorAll('.d-bloques-b').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ver === e)));
       if (foco) { const n = [...fig.querySelectorAll(foco)].find(x => x.getBoundingClientRect().width); if (n) n.focus({ preventScroll: true }); }
     };
     bt('Carpetas cerradas', 'cerrado');
@@ -10033,9 +10078,8 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
  * tema como data-d-tema (los colores de cada tema los trae el documento, en .diagrama[data-d-tema]). Lo que cambia el
  * lector se recuerda en su navegador, por documento; la copia guardada lleva lo del autor.
  * Grupos de lo general a lo fino: Aspecto general, Cabecera, Cajas, Flechas y etiquetas, Notas, Interacción y Pie;
- * empiezan plegados y se recuerda cuáles abre el lector. «Por defecto» pone los
- * favoritos del propietario (decisión 302) y el tema con que se generó cada figura (decisión 307); «Como el
- * original», lo que hace diagram-design, con tinta. */
+ * empiezan plegados y se recuerda cuáles abre el lector. «Por defecto» olvida lo que cambió el lector y deja cada figura
+ * como la dejó su autor (tarea 576); «Como el original», lo que hace diagram-design, con tinta. */
 (function () {
   const api = window.herramientasDocumento;
   if (!api || !api.ACTIVAS.has('diagramas')) return;
@@ -10044,50 +10088,50 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   const { ruta, leer, escribir, alCopiar, herramienta, aplicar } = api;
   const temas = (() => { try { return JSON.parse(document.getElementById('diagramas-temas').textContent); } catch (_) { return []; } })();
 
-  // [clave, texto, grupo, por defecto, como el original]; los selectores llevan además sus opciones. Las etiquetas de los
+  // [clave, texto, grupo, como el original]; los selectores llevan además sus opciones. Las etiquetas de los
   // selectores, cortas y de una línea (el grupo ya dice de qué son); las opciones, sin cortar en el ancho de la barra.
   // Solo ajustes que valen en cualquier diagrama: el color y el estilo de cada flecha y etiqueta los dan sus datos.
   const CASILLAS = [
-    ['tarjeta', 'Tarjeta: fondo claro, borde fino y esquinas', 'aspecto', true, true],
-    ['letra', 'Letra más grande', 'aspecto', false, false],
-    ['foco', 'Acento de foco', 'aspecto', true, true],
-    ['carriles', 'Carriles con nombre', 'aspecto', false, true],
-    ['chips', 'Chips de tipo', 'cajas', false, true],
-    ['color', 'Colores de los datos', 'flechas', true, false],
-    ['estilos', 'Estilos de los datos (cursiva y discontinua)', 'flechas', true, true],
-    ['notas', 'Notas', 'notas', true, false],
-    ['resaltado', 'Resaltado del recorrido al pasar', 'interaccion', true, false],
-    ['fichas', 'Fichas y HUD al pulsar', 'interaccion', true, false],
-    ['regla', 'Línea sobre el pie', 'pie', true, true],
-    ['recuento', 'Recuento de nodos y flechas', 'pie', false, true],
+    ['tarjeta', 'Tarjeta: fondo claro, borde fino y esquinas', 'aspecto', true],
+    ['letra', 'Letra más grande', 'aspecto', false],
+    ['foco', 'Acento de foco', 'aspecto', true],
+    ['carriles', 'Carriles con nombre', 'aspecto', true],
+    ['chips', 'Chips de tipo', 'cajas', true],
+    ['color', 'Colores de los datos', 'flechas', false],
+    ['estilos', 'Estilos de los datos (cursiva y discontinua)', 'flechas', true],
+    ['notas', 'Notas', 'notas', false],
+    ['resaltado', 'Resaltado del recorrido al pasar', 'interaccion', false],
+    ['fichas', 'Fichas y HUD al pulsar', 'interaccion', false],
+    ['regla', 'Línea sobre el pie', 'pie', true],
+    ['recuento', 'Recuento de nodos y flechas', 'pie', true],
   ];
   const SELECTORES = [
-    ['tema', 'Tema', 'aspecto', [['documento', 'El del documento']].concat(temas), null, 'tinta'],   // por defecto: el de cada figura
-    ['lienzo', 'Fondo', 'aspecto', [['ninguno', 'Sin fondo'], ['papel', 'Claro'], ['tintado', 'Tintado']], 'papel', 'papel'],
-    ['orientacion', 'Orientación', 'aspecto', [['auto', 'Automática'], ['vertical', 'Vertical'], ['horizontal', 'Horizontal']], 'auto', 'horizontal'],
-    ['antetitulo', 'Antetítulo', 'cabecera', [['oculto', 'Oculto'], ['encima', 'Encima del título'], ['lado', 'Al lado del título']], 'oculto', 'encima'],
-    ['titulo', 'Título', 'cabecera', [['sans', 'Sans'], ['serifa', 'Serifa grande'], ['serifa-p', 'Serifa pequeña'], ['mono', 'Mono'], ['oculto', 'Oculto']], 'sans', 'serifa'],
-    ['desc', 'Descripción', 'cabecera', [['linea', 'En una línea'], ['completa', 'Completa'], ['corta', 'Primera frase'], ['oculta', 'Oculta']], 'linea', 'completa'],
-    ['forma', 'Forma', 'cajas', [['redondeada', 'Redondeada'], ['croqueta', 'Croqueta']], 'redondeada', 'redondeada'],
-    ['borde', 'Borde', 'cajas', [['fino', 'Fino'], ['ninguno', 'Sin borde'], ['grueso', 'Grueso']], 'fino', 'fino'],
-    ['fondo', 'Fondo', 'cajas', [['ninguno', 'Sin fondo'], ['papel', 'Claro'], ['tintado', 'Tintado']], 'papel', 'papel'],
-    ['detalle', 'Detalle', 'cajas', [['sans', 'Sans'], ['mono', 'Mono']], 'sans', 'mono'],
-    ['grosor', 'Grosor', 'flechas', [['fino', 'Fino'], ['normal', 'Normal'], ['grueso', 'Grueso']], 'fino', 'fino'],
-    ['punta', 'Punta', 'flechas', [['llena', 'Triángulo lleno'], ['abierta', 'Abierta'], ['ninguna', 'Ninguna']], 'llena', 'llena'],
-    ['esquinas', 'Esquinas', 'flechas', [['redondeadas', 'Redondeadas'], ['rectas', 'En ángulo recto']], 'redondeadas', 'redondeadas'],
-    ['recuadro', 'Recuadro', 'notas', [['sin', 'Sin borde'], ['fino', 'Borde fino'], ['barra', 'Barra de acento']], 'sin', 'sin'],
-    ['fondo-nota', 'Fondo', 'notas', [['ninguno', 'Sin fondo'], ['papel', 'Claro'], ['tintado', 'Tintado']], 'tintado', 'tintado'],
-    ['tamano-nota', 'Tamaño', 'notas', [['compacto', 'Compacto'], ['normal', 'Normal'], ['amplio', 'Amplio']], 'normal', 'normal'],
-    ['lugar-nota', 'Ubicación', 'notas', [['hueco', 'En el hueco libre'], ['debajo', 'Debajo'], ['lado', 'Al lado']], 'hueco', 'hueco'],
-    ['cabecera-nota', 'Cabecera', 'notas', [['mono', 'Mono'], ['negrita', 'Negrita']], 'mono', 'mono'],
-    ['ayuda', 'Ayuda', 'interaccion', [['encima', 'Encima'], ['debajo', 'Debajo'], ['discreta', 'Debajo, discreta'], ['oculta', 'Oculta']], 'encima', 'oculta'],
-    ['cajas', 'Plegado', 'interaccion', [['desplegadas', 'Todas desplegadas'], ['plegadas', 'Todas plegadas'], ['acordeon', 'Máximo una desplegada']], 'desplegadas', 'desplegadas'],
-    ['recorrido', 'Recorrido', 'interaccion', [['segundo', 'Segundo color'], ['acento', 'Acento'], ['grueso', 'Más grueso']], 'segundo', 'acento'],
-    ['pie', 'Pie', 'pie', [['dos', 'A dos lados'], ['izquierda', 'Todo a la izquierda'], ['derecha', 'Todo a la derecha'], ['centrado', 'Centrado'], ['oculto', 'Oculto']], 'dos', 'dos'],
+    ['tema', 'Tema', 'aspecto', [['documento', 'El del documento']].concat(temas), 'tinta'],
+    ['lienzo', 'Fondo', 'aspecto', [['ninguno', 'Sin fondo'], ['papel', 'Claro'], ['tintado', 'Tintado']], 'papel'],
+    ['orientacion', 'Orientación', 'aspecto', [['auto', 'Automática'], ['vertical', 'Vertical'], ['horizontal', 'Horizontal']], 'horizontal'],
+    ['antetitulo', 'Antetítulo', 'cabecera', [['oculto', 'Oculto'], ['encima', 'Encima del título'], ['lado', 'Al lado del título']], 'encima'],
+    ['titulo', 'Título', 'cabecera', [['sans', 'Sans'], ['serifa', 'Serifa grande'], ['serifa-p', 'Serifa pequeña'], ['mono', 'Mono'], ['oculto', 'Oculto']], 'serifa'],
+    ['desc', 'Descripción', 'cabecera', [['linea', 'En una línea'], ['completa', 'Completa'], ['corta', 'Primera frase'], ['oculta', 'Oculta']], 'completa'],
+    ['forma', 'Forma', 'cajas', [['redondeada', 'Redondeada'], ['croqueta', 'Croqueta']], 'redondeada'],
+    ['borde', 'Borde', 'cajas', [['fino', 'Fino'], ['ninguno', 'Sin borde'], ['grueso', 'Grueso']], 'fino'],
+    ['fondo', 'Fondo', 'cajas', [['ninguno', 'Sin fondo'], ['papel', 'Claro'], ['tintado', 'Tintado']], 'papel'],
+    ['detalle', 'Detalle', 'cajas', [['sans', 'Sans'], ['mono', 'Mono']], 'mono'],
+    ['grosor', 'Grosor', 'flechas', [['fino', 'Fino'], ['normal', 'Normal'], ['grueso', 'Grueso']], 'fino'],
+    ['punta', 'Punta', 'flechas', [['llena', 'Triángulo lleno'], ['abierta', 'Abierta'], ['ninguna', 'Ninguna']], 'llena'],
+    ['esquinas', 'Esquinas', 'flechas', [['redondeadas', 'Redondeadas'], ['rectas', 'En ángulo recto']], 'redondeadas'],
+    ['recuadro', 'Recuadro', 'notas', [['sin', 'Sin borde'], ['fino', 'Borde fino'], ['barra', 'Barra de acento']], 'sin'],
+    ['fondo-nota', 'Fondo', 'notas', [['ninguno', 'Sin fondo'], ['papel', 'Claro'], ['tintado', 'Tintado']], 'tintado'],
+    ['tamano-nota', 'Tamaño', 'notas', [['compacto', 'Compacto'], ['normal', 'Normal'], ['amplio', 'Amplio']], 'normal'],
+    ['lugar-nota', 'Ubicación', 'notas', [['hueco', 'En el hueco libre'], ['debajo', 'Debajo'], ['lado', 'Al lado']], 'hueco'],
+    ['cabecera-nota', 'Cabecera', 'notas', [['mono', 'Mono'], ['negrita', 'Negrita']], 'mono'],
+    ['ayuda', 'Ayuda', 'interaccion', [['encima', 'Encima'], ['debajo', 'Debajo'], ['discreta', 'Debajo, discreta'], ['oculta', 'Oculta']], 'oculta'],
+    ['cajas', 'Plegado', 'interaccion', [['plegadas', 'Todas plegadas'], ['desplegadas', 'Todas desplegadas'], ['acordeon', 'Máximo una desplegada']], 'desplegadas'],
+    ['recorrido', 'Recorrido', 'interaccion', [['segundo', 'Segundo color'], ['acento', 'Acento'], ['grueso', 'Más grueso']], 'acento'],
+    ['pie', 'Pie', 'pie', [['dos', 'A dos lados'], ['izquierda', 'Todo a la izquierda'], ['derecha', 'Todo a la derecha'], ['centrado', 'Centrado'], ['oculto', 'Oculto']], 'dos'],
   ];
   const GRUPOS = [['aspecto', 'Aspecto general'], ['cabecera', 'Cabecera'], ['cajas', 'Cajas'], ['flechas', 'Flechas y etiquetas'],
     ['notas', 'Notas'], ['interaccion', 'Interacción'], ['pie', 'Pie']];
-  if (!temas.some(t => t[0] === 'tinta')) SELECTORES[0][5] = 'documento';
+  if (!temas.some(t => t[0] === 'tinta')) SELECTORES[0][4] = 'documento';
 
   // Lo que eligió el autor en cada figura, para la copia guardada.
   let autor = figs.map(f => ({ clase: f.className, tema: f.getAttribute('data-d-tema'),
@@ -10097,6 +10141,13 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     if (typeof v === 'boolean') f.classList.toggle('d-no-' + k, !v);
     else if (k === 'tema') { if (v === 'documento') f.removeAttribute('data-d-tema'); else f.setAttribute('data-d-tema', v); }
     else f.setAttribute('data-d-' + k, v);
+  }
+  // Una figura, como la dejó su autor; las clases que no son ajustes (las que pone la página al usarla) no se tocan.
+  function comoElAutor(f, a) {
+    const de = new Set(a.clase.split(/\s+/));
+    CASILLAS.forEach(([k]) => f.classList.toggle('d-no-' + k, de.has('d-no-' + k)));
+    poner(f, 'tema', a.tema || 'documento');
+    Object.entries(a.datos).forEach(([k, v]) => { if (v == null) f.removeAttribute('data-d-' + k); else if (f.getAttribute('data-d-' + k) !== v) f.setAttribute('data-d-' + k, v); });
   }
   const CLAVE = 'documento-diagramas:' + ruta;
   let pref = leer(CLAVE, {}) || {};
@@ -10114,7 +10165,10 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   // Carriles y chips solo existen si los datos de la figura los pidieron: si ninguna los lleva, la casilla no se usa.
   // (Los chips de una carpeta cerrada aún no están dibujados: lo dice su data-chips.)
   const hay = { carriles: !!document.querySelector('.diagrama .d-carril-g'), chips: !!document.querySelector('.diagrama .d-chip, .diagrama .d-vista[data-chips]'),
-    fichas: !!document.querySelector('.diagrama [data-ficha]') };
+    fichas: !!document.querySelector('.diagrama [data-ficha]'),
+    foco: !!document.querySelector('.diagrama .foco, .diagrama .d-principal') || [...document.querySelectorAll('.diagrama script.esq-spec')].some(conFoco) };
+  // Un esquema dibuja su foco al desplegarse: lo dicen sus datos.
+  function conFoco(s) { try { const d = JSON.parse(s.textContent); return !!d.foco || d.cajas.some(c => c.estilo === 'foco'); } catch (_) { return false; } }
   const fila = ([k, texto]) => {
     const falta = k in hay && !hay[k];
     return `<label class="lc-fila"${falta ? ' title="Ninguna figura los lleva: se piden en sus datos"' : ''}><input type="checkbox" data-dg="${k}"${falta ? ' disabled' : ''}> ${texto}</label>`;
@@ -10164,13 +10218,11 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     escribir(CLAVE, pref); todo(); pintar();
   }));
   t.el.querySelectorAll('[data-dg-poner]').forEach(b => b.addEventListener('click', () => {
-    const orig = b.dataset.dgPoner === 'orig';
     pref = {};
-    CASILLAS.forEach(x => { if (!(x[0] in hay) || hay[x[0]]) pref[x[0]] = x[orig ? 4 : 3]; });
-    SELECTORES.forEach(x => { pref[x[0]] = x[orig ? 5 : 4]; });
-    // «Por defecto», el tema con que se generó cada figura (el del documento si no lleva ninguno: decisión 307);
-    // «Como el original», tinta, la piel de diagram-design.
-    if (!orig) { delete pref.tema; figs.forEach((f, i) => poner(f, 'tema', autor[i].tema || 'documento')); }
+    if (b.dataset.dgPoner === 'orig') {       // tinta, la piel de diagram-design
+      CASILLAS.forEach(x => { if (!(x[0] in hay) || hay[x[0]]) pref[x[0]] = x[3]; });
+      SELECTORES.forEach(x => { pref[x[0]] = x[4]; });
+    } else figs.forEach((f, i) => comoElAutor(f, autor[i]));
     escribir(CLAVE, pref); todo(); pintar();
   }));
   pintar();

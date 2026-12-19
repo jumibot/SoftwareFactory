@@ -2,6 +2,11 @@ tipo: proceso
 titulo: Qué hace el panel solo y qué le pide a Claude
 descripcion: Lo que se resuelve con una orden lo hace el panel; lo que pide criterio, se lo pide a Claude.
 foco: panel
+objetivo: Que quien usa la SF vea, en «El panel de la SF», qué hace el panel solo con tus clics y qué le pide a Claude.
+concepto: Cada clic del panel va por uno de dos caminos: lo que se resuelve con una orden, con cola.py y git, lo hace el panel solo; lo que pide criterio, se lo pide a Claude.
+puntos-clave:
+  Activar rama, Cerrar, Descartar y similares los hace el panel solo. | panel > solo
+  El «?» de un paso, Redescribir, Paso +, TURBO y Poner en curso se los pide a Claude. | panel > claude
 nodos:
   panel: Panel · /sf | tus clics
   solo: Lo hace el panel solo | Activar rama, Cerrar, Descartar

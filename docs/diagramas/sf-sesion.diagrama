@@ -2,6 +2,12 @@ tipo: proceso
 titulo: Lo que el mod da a Claude en tu sesión
 descripcion: Tres momentos; nada de esto vive en tu proyecto, sino en el plugin.
 foco: empezar
+objetivo: Que quien usa la SF vea, en «Lo que recibe la sesión», en qué tres momentos el mod da a Claude lo que necesita para trabajar según la SF.
+concepto: El mod da a Claude lo que necesita para trabajar según la SF, siempre de la versión instalada del plugin: al empezar la sesión (y tras /clear y tras compactar) las reglas y el foco; al arrancar, un turno propio para lanzar o recoger subagentes; y con cada mensaje, las tareas en curso y los avisos.
+puntos-clave:
+  Al empezar, Claude recibe las reglas y el foco. | empezar
+  Al arrancar, toma un turno propio para lanzar o recoger subagentes. | empezar > arrancar
+  Con cada mensaje recibe las tareas en curso y los avisos. | arrancar > mensaje
 nodos:
   empezar: Al empezar | reglas y foco
   arrancar: Al arrancar | subagentes
