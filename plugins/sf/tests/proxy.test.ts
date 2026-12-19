@@ -22,11 +22,11 @@ type Peticion = { tipo: 'peticion'; id: number; pagina: string; ruta: string; me
 // python: si responde a la prueba del intérprete; listo: si el hijo dice que escucha; drop: el motor no admite el
 // encargo (tras Esc); guardado: lo que hay en $.store; navegador: si abre lo que se le da; avisadas: cuántas páginas
 // reciben un aviso.
-type Opciones = { python?: boolean; listo?: boolean; drop?: boolean; guardado?: Record<string, unknown>; navegador?: boolean; avisadas?: number; reutilizada?: boolean; kitAnadido?: string[]; registro?: Record<string, unknown>; proyecto?: string; git?: Record<string, string>; ensena?: string }
+type Opciones = { python?: boolean; listo?: boolean; drop?: boolean; guardado?: Record<string, unknown>; navegador?: boolean; avisadas?: number; reutilizada?: boolean; kitAnadido?: string[]; sinCitar?: string[]; registro?: Record<string, unknown>; proyecto?: string; git?: Record<string, string>; ensena?: string }
 
 // Un sf_proxy de mentira: cada $.process.spawn es un hijo cuyas líneas manda el caso (escribir), que dice que escucha
 // si listo, y que sabe si el mod lo ha cerrado. $.http.fetch responde como sus rutas /_mod/.
-function preparar([, on]: Motor, { python = true, listo = true, drop = false, guardado = {}, navegador = true, avisadas = 1, reutilizada = false, kitAnadido = [], registro, proyecto, git = {}, ensena }: Opciones = {}) {
+function preparar([, on]: Motor, { python = true, listo = true, drop = false, guardado = {}, navegador = true, avisadas = 1, reutilizada = false, kitAnadido = [], sinCitar, registro, proyecto, git = {}, ensena }: Opciones = {}) {
   const reloj = mock.clock(on, { now: Date.parse('2026-11-27T12:00:00Z') })
   mock.env(on, { OS: 'Windows_NT', USERPROFILE: 'C:/home' })
   on('store.get', (_, e) => ({ value: guardado[e.key] as never }))
@@ -101,7 +101,7 @@ function preparar([, on]: Motor, { python = true, listo = true, drop = false, gu
     const cuerpo = JSON.parse(typeof e.init?.body === 'string' ? e.init.body : '{}') as Record<string, unknown>
     pedidos.push({ url: e.url, cabeceras: { ...(e.init?.headers as Record<string, string>) }, cuerpo })
     if (e.url.endsWith('/_mod/parar')) for (const h of hijos) h.acabar()
-    const datos = e.url.endsWith('/_mod/registrar') ? (registro ?? { url: URL_PAGINA, token: 'tok', reutilizada, kitAnadido, ...(ensena ? { ensena } : {}) }) : e.url.endsWith('/_mod/aviso') ? { paginas: avisadas } : { ok: true }
+    const datos = e.url.endsWith('/_mod/registrar') ? (registro ?? { url: URL_PAGINA, token: 'tok', reutilizada, kitAnadido, ...(ensena ? { ensena } : {}) }) : e.url.endsWith('/_mod/aviso') ? { paginas: avisadas, ...(sinCitar ? { sinCitar } : {}) } : { ok: true }
     return { value: { status: 200, ok: true, headers: {}, text: JSON.stringify(datos) } as never }
   })
   const prompts: string[] = []
@@ -514,6 +514,14 @@ test('herramienta: un aviso a un comentario con estado en-curso lo lleva a sf_pr
   const antes = a.pedidos.length
   expect((await herramienta(m, { ruta: INFORME, aviso: 'x', estado: 'hecho' })).isError).toBe(true)
   expect(a.pedidos).toHaveLength(antes)
+  await cerrarSesion(m)
+})
+
+test('herramienta: un aviso que cita un comentario recuerda los que siguen en curso sin citar (tarea 529)', async (...m) => {
+  preparar(m, { sinCitar: ['c4', 'c5'] })
+  await herramienta(m, { ruta: INFORME })
+  const r = await herramienta(m, { ruta: INFORME, aviso: 'Hecho.', para: 'comentario', ref: 'c3' })
+  expect(r.result).toContain('Siguen en curso sin citar: c4, c5;')
   await cerrarSesion(m)
 })
 

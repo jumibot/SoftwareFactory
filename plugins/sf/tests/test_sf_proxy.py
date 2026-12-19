@@ -522,13 +522,71 @@ class EstadoDeCadaComentario(Base):
         self.assertEqual(self.estados(self.consultar(r['token'], nueva)), {'c1': 'resuelto'})
         self.assertEqual(self.fotos[-1]['comentarios']['sf/informes/Un informe.html']['c1']['estado'], 'resuelto')
 
-    def test_un_comentario_posterior_a_la_version_no_se_resuelve_con_ella(self):
+    def test_una_version_solo_resuelve_los_que_cita_y_la_cita_puede_llegar_despues(self):
+        r = self.registrar()
+        for n, ref in enumerate(('c1', 'c2', 'c3'), 1):
+            self.comentar(r['token'], n, ref)
+            self.avisar('Lo cambio.', ref=ref, estado='en-curso')
+        ajena = self.regenerar()
+        c = self.consultar(r['token'], ajena)   # la pestaña la enseña antes de que llegue ninguna cita
+        self.assertEqual(self.estados(c), dict.fromkeys(('c1', 'c2', 'c3'), 'en-curso'))
+        self.assertTrue(all(x['otra'] for x in c.values()))
+        self.assertEqual(self.consultar(r['token'], ajena), c)   # no vuelve a cambiar en cada consulta
+        st, d = self.mod('aviso', {'archivo': str(self.html), 'texto': 'Hecho.', 'para': 'comentario', 'ref': 'c1'})
+        self.assertEqual((st, d), (200, {'paginas': 1, 'sinCitar': ['c2', 'c3']}))
+        self.mod('aviso', {'archivo': str(self.html), 'texto': 'Hecho.', 'ref': 'c2'})   # con «ref», «para» sobra
+        c = self.consultar(r['token'], ajena)
+        self.assertEqual(self.estados(c), {'c1': 'resuelto', 'c2': 'resuelto', 'c3': 'en-curso'})
+        self.assertFalse({'cita', 'otra'} & set(c['c1']))
+        self.assertTrue(c['c3']['otra'])
+
+    def test_la_cita_espera_a_que_se_ensene_su_version_y_no_vale_una_anterior(self):
         r = self.registrar()
         self.comentar(r['token'], 1, 'c1')
+        self.avisar('Lo cambio.', ref='c1', estado='en-curso')
+        ajena, suya = self.regenerar(), self.regenerar()
+        self.avisar('Hecho.', ref='c1')
+        c = self.consultar(r['token'], ajena)['c1']
+        self.assertEqual((c['estado'], c['cita'], 'otra' in c), ('en-curso', suya, False))
+        # La cita pasa a otro sf_proxy, y por JSON, sin perder precisión; y vale con la página cerrada y abierta otra vez.
+        nuevo = sp.Estado()
+        nuevo.restaurar(json.loads(json.dumps(self.srv.estado.instantanea())))
+        pagina = nuevo.pagina(r['token'])
+        self.assertTrue(nuevo.ensena(pagina, suya))
+        self.assertEqual(nuevo.comentarios_de(pagina)['comentarios']['c1']['estado'], 'resuelto')
+        self.reloj.t += 1000
+        self.assertEqual(self.estados(self.consultar(self.registrar()['token'], suya)), {'c1': 'resuelto'})
+
+    def test_vale_la_version_escrita_antes_del_aviso_de_en_curso_y_otro_en_curso_retira_la_cita(self):
+        r = self.registrar()
+        self.comentar(r['token'], 1, 'c1')
+        nueva = self.regenerar()   # un subagente rápido, antes de que el principal avise
+        self.avisar('Lo cambio.', ref='c1', estado='en-curso')
+        self.avisar('Hecho.', ref='c1')
+        self.avisar('Falta un arreglo.', ref='c1', estado='en-curso')
+        self.assertEqual(self.estados(self.consultar(r['token'], nueva)), {'c1': 'en-curso'})
+        self.avisar('Hecho.', ref='c1')
+        self.assertEqual(self.estados(self.consultar(r['token'], nueva)), {'c1': 'resuelto'})
+
+    def test_sin_referencia_y_con_varios_abiertos_pide_cual(self):
+        r = self.registrar()
+        self.comentar(r['token'], 1, 'c1')
+        self.avisar('Lo cambio.', estado='en-curso')   # uno solo: no hay duda
+        self.comentar(r['token'], 2, 'c2')
+        st, d = self.mod('aviso', {'archivo': str(self.html), 'texto': 'Hecho.', 'para': 'comentario'})
+        self.assertEqual(st, 409)
+        self.assertIn('(c1, c2)', d['error'])
+        self.assertEqual(self.estados(self.consultar(r['token'])), {'c1': 'en-curso', 'c2': 'anotado'})
+
+    def test_un_comentario_posterior_a_la_version_no_se_resuelve_con_ella(self):
+        r = self.registrar()
         nueva = self.regenerar()
         time.sleep(0.05)
+        self.comentar(r['token'], 1, 'c1')
         self.avisar('Lo cambio.', ref='c1', estado='en-curso')
+        self.avisar('Hecho.', ref='c1')   # la cita, antes de regenerar: vale la versión siguiente
         self.assertEqual(self.estados(self.consultar(r['token'], nueva)), {'c1': 'en-curso'})
+        self.assertEqual(self.estados(self.consultar(r['token'], self.regenerar())), {'c1': 'resuelto'})
 
     def test_una_copia_temporal_no_resuelve_porque_se_escribe_al_abrirla(self):
         r = self.registrar()
@@ -536,7 +594,10 @@ class EstadoDeCadaComentario(Base):
         self.avisar('Lo cambio.', ref='c1', estado='en-curso')
         pagina = self.srv.estado.pagina(r['token'])
         pagina.copia = pagina.raiz
+        self.avisar('Hecho.', ref='c1')
         self.assertEqual(self.estados(self.consultar(r['token'], self.regenerar())), {'c1': 'en-curso'})
+        pagina.copia = None   # pasa a servir el regenerado
+        self.assertEqual(self.estados(self.consultar(r['token'], self.regenerar())), {'c1': 'resuelto'})
 
     def test_lo_da_al_abrirla_y_sigue_con_un_token_nuevo(self):
         r = self.registrar()

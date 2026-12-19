@@ -52,7 +52,8 @@
 .sf-cm-item-estado.resuelto { background: var(--fondo); color: var(--texto-suave); border: 1px solid var(--borde); }
 .sf-cm-item-estado.sin-enviar { background: var(--superficie); color: var(--error, #b3261e); border: 1.5px dashed var(--error, #b3261e); }
 .sf-cm-item-resp { font-size: .75rem; line-height: 1.35; font-weight: 700; color: var(--primario-texto, var(--primario)); overflow-wrap: anywhere; border-left: 3px solid var(--primario); padding-left: .45rem; }
-.sf-cm-item-resp[hidden] { display: none; }
+.sf-cm-item-nota { font-size: .75rem; line-height: 1.35; overflow-wrap: anywhere; }
+.sf-cm-item-resp[hidden], .sf-cm-item-nota[hidden] { display: none; }
 .sf-cm-fila .sf-cm-quitar { position: absolute; top: .3rem; right: .3rem; width: 1.5rem; height: 1.5rem; padding: 0; display: grid; place-items: center; font-size: 1rem; line-height: 1;
   background: transparent; color: var(--texto-suave); border: 0; border-radius: 50%; }
 .sf-cm-fila .sf-cm-quitar:hover { background: var(--fondo); color: var(--error, #b3261e); }

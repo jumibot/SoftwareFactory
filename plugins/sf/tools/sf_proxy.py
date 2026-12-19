@@ -47,7 +47,8 @@ Rutas:
                                página registrada de ese archivo (vale su ruta en cualquier carpeta de trabajo del
                                repositorio: destinataria) o para la aplicación de esa dirección (sin ninguno, para
                                todas), que la página enseña al consultar su estado (decisión 419). → {"paginas": cuántas
-                               lo reciben}.
+                               lo reciben, "sinCitar": las referencias que siguen en curso sin citar, tras un aviso que cita}.
+                               409 si va a un comentario sin «ref» y no se sabe a cuál.
   POST /_mod/parar      (mod)  para el servidor.
   GET  /p/<token>/<ruta>       la página registrada, con window.SF dentro (el archivo no cambia) y, si es un
                                documento antiguo sin comentarios, con lo que le falta del kit (con_kit), y los recursos
@@ -94,9 +95,17 @@ recargarla, y en cada /sf/estado: {"c3": {"estado", "t", "id", "enviado", "respu
 comentario; «estado», uno de ESTADOS_COMENTARIO; «t», cuándo cambió por última vez (milisegundos, siempre creciente, también
 entre un sf_proxy y el siguiente: la página solo hace caso de lo más nuevo que lo suyo); «id», el de su petición; «enviado»,
 cuándo llegó; «respuesta», el último aviso de Claude. Lo anota el envío (POST /api/comentarios con «ref»); un aviso a ese
-comentario lo pone en curso o resuelto (sin estado, resuelto, salvo que ya esté en curso); y lo que está en curso se resuelve
-cuando la pestaña enseña una versión del documento escrita después. Va por el nombre de la página, como lo que guarda el
-navegador, así que sigue con un token nuevo y en otra carpeta de trabajo. Vive en memoria y en la instantánea: pasa a un
+comentario lo pone en curso o resuelto (sin estado, resuelto, salvo que ya esté en curso).
+
+A qué comentario responde cada versión (tarea 529): lo dice el aviso que Claude manda al regenerar, con «ref» y sin
+«estado», a un comentario en curso. Esa es la cita: se guarda en «cita» la versión que tenía entonces el documento, y el
+comentario se resuelve cuando la pestaña enseña esa versión o una posterior, escrita después de enviarlo. Da igual qué llega
+antes, el aviso o la versión, y si la página está cerrada: se mira en cada consulta. Una versión que no lo cita no lo
+resuelve: deja en él «otra» (la página se ha puesto al día sin citarlo), y la tarjeta lo explica; una cita posterior lo
+resuelve. No va en el documento, que no sabe de comentarios. En una aplicación, sin versiones, resuelve el aviso con
+«estado» = resuelto.
+
+El estado va por el nombre de la página, como lo que guarda el navegador, así que sigue con un token nuevo y en otra carpeta de trabajo. Vive en memoria y en la instantánea: pasa a un
 sf_proxy relanzado en la misma sesión, y se olvida con ella. El texto y el sitio del comentario solo los guarda el navegador.
 
 Protección (la de la entrada del móvil, que es aparte y solo se abre al pedirla, en entrada_movil.py): escucha solo en 127.0.0.1; sin token válido no atiende; peticiones numeradas (un número repetido o
@@ -195,6 +204,9 @@ class Pagina:
     def clave(self) -> str:
         """Cómo se la conoce: la ruta real del archivo con el que se abrió o, si es una aplicación, su dirección."""
         return self.destino if self.destino is not None else str(self.abierta)
+
+
+VERSION = re.compile(r'(\d{1,20})-\d{1,20}')  # la de version_de: cuándo se escribió (nanosegundos) y su tamaño
 
 
 def version_de(archivo: Path) -> str:
@@ -641,10 +653,10 @@ class Estado:
             return id_
 
     def _cambiar(self, pagina: Pagina, ref: str, previo: dict, **cambios) -> None:
-        """Deja el comentario `ref` como `previo` con esos cambios y su «t» nuevo. Con el cerrojo tomado."""
+        """Deja el comentario `ref` como `previo` con esos cambios (None quita el dato) y su «t» nuevo. Con el cerrojo tomado."""
         self.ultimo_t = max(int(time.time() * 1000), self.ultimo_t + 1)
         suyos = self.comentarios.setdefault(pagina.nombre, {})
-        suyos[ref] = {**previo, **cambios, 't': self.ultimo_t}
+        suyos[ref] = {c: v for c, v in {**previo, **cambios, 't': self.ultimo_t}.items() if v is not None}
         if len(suyos) > MAX_COMENTARIOS:
             del suyos[min(suyos, key=lambda r: suyos[r]['t'])]
 
@@ -665,17 +677,45 @@ class Estado:
         return None
 
     def ensena(self, pagina: Pagina, version: str | None) -> bool:
-        """La pestaña enseña esa versión (version_de): lo que estaba en curso desde antes de escribirse queda resuelto. Una
-        copia temporal no cuenta: se escribe al abrirla, no al regenerar. Si ha cambiado algo."""
-        m = re.fullmatch(r'(\d{1,20})-\d{1,20}', version or '')
+        """La pestaña enseña esa versión (version_de): de lo que está en curso, enviado antes de escribirse, queda resuelto lo que
+        la cita (a ella o a una anterior); lo demás, marcado con «otra». Una copia temporal no cuenta: se escribe al
+        abrirla, no al regenerar. Si ha cambiado algo."""
+        m = VERSION.fullmatch(version or '')
         with self.cerrojo:
-            if not m or (pagina.copia is not None and pagina.raiz == pagina.copia):
+            if not m or es_copia(pagina):
                 return False
-            hechos = [(r, c) for r, c in self.comentarios.get(pagina.nombre, {}).items()
-                      if c['estado'] == 'en-curso' and int(m[1]) > c['t'] * 1_000_000]
-            for ref, c in hechos:
-                self._cambiar(pagina, ref, c, estado='resuelto')
-            return bool(hechos)
+            escrita, cambia = int(m[1]), False
+            for ref, c in list(self.comentarios.get(pagina.nombre, {}).items()):
+                if c['estado'] != 'en-curso' or escrita <= c.get('enviado', 0) * 1_000_000:
+                    continue
+                cita = VERSION.fullmatch(str(c.get('cita', '')))
+                if cita and escrita >= int(cita[1]):
+                    self._cambiar(pagina, ref, c, estado='resuelto', cita=None, otra=None)
+                elif cita or c.get('otra'):
+                    continue
+                else:
+                    self._cambiar(pagina, ref, c, otra=True)
+                cambia = True
+            return cambia
+
+    def _responder(self, pagina: Pagina, ref: str, texto: str, estado: str | None) -> None:
+        """Un aviso de Claude a ese comentario. Sin estado y en curso, es la cita de la versión que tiene ahora el documento: se
+        resuelve al enseñarla. Con el cerrojo tomado."""
+        previo = self.comentarios.get(pagina.nombre, {}).get(ref, {})
+        if not estado and previo.get('estado') == 'en-curso':
+            cita = {}  # una aplicación no tiene versiones
+            if pagina.archivo is not None:  # sin versión que citar, la próxima
+                cita = {'cita': (not es_copia(pagina) and version_de(pagina.archivo)) or '0-0', 'otra': None}
+            self._cambiar(pagina, ref, previo, respuesta=texto, **cita)
+        else:
+            self._cambiar(pagina, ref, previo, respuesta=texto, estado=estado or 'resuelto', cita=None, otra=None)
+
+    def sin_citar(self, archivo: Path) -> list[str]:
+        """Los comentarios en curso de la página de ese archivo que ninguna versión cita, por orden de llegada."""
+        documento = documento_de(archivo)
+        with self.cerrojo:
+            suyos = {r: c for p in self.destinataria(archivo, documento) for r, c in self.comentarios.get(p.nombre, {}).items()}
+        return sorted((r for r, c in suyos.items() if c['estado'] == 'en-curso' and not c.get('cita')), key=lambda r: suyos[r].get('enviado', 0))
 
     def comentarios_de(self, pagina: Pagina) -> dict:
         """{'comentarios': el estado de cada uno}, o nada si la página no tiene: para window.SF y /sf/estado."""
@@ -714,7 +754,8 @@ class Estado:
     def avisar(self, texto: str, id_: int | None = None, archivo: Path | str | None = None, para: str | None = None,
                ref: str | None = None, estado: str | None = None) -> int:
         """Apunta un aviso para la página de la petición id_, o para la del archivo o la aplicación (su ruta real o su
-        dirección; sin ninguno, para todas). Cuántas páginas lo reciben."""
+        dirección; sin ninguno, para todas). Cuántas páginas lo reciben. SinReferencia si va a un comentario, no dice a
+        cuál y hay varios abiertos con alguno en curso: adivinarlo resolvería el que no es."""
         documento = documento_de(archivo) if isinstance(archivo, Path) else None
         with self.cerrojo:
             if archivo is not None:
@@ -724,6 +765,10 @@ class Estado:
                 paginas = [self.paginas[destino[0]]] if destino and destino[0] in self.paginas else []
             else:
                 paginas = list(self.paginas.values())
+            for pagina in paginas if para == 'comentario' and not ref and id_ is None else ():
+                abiertos = {r: c['estado'] for r, c in self.comentarios.get(pagina.nombre, {}).items() if c['estado'] != 'resuelto'}
+                if len(abiertos) > 1 and 'en-curso' in abiertos.values():
+                    raise SinReferencia(f'hay varios comentarios abiertos ({", ".join(abiertos)}): di a cuál va con «ref»')
             for pagina in paginas:
                 aviso = {'id': self.siguiente_aviso, 'texto': texto}
                 if para:
@@ -732,8 +777,7 @@ class Estado:
                 if suya:
                     aviso['ref'] = suya    # y, para un comentario, cuál (su ref)
                 if suya and para == 'comentario':
-                    previo = self.comentarios.get(pagina.nombre, {}).get(suya, {})
-                    self._cambiar(pagina, suya, previo, respuesta=texto, estado=estado or ('en-curso' if previo.get('estado') == 'en-curso' else 'resuelto'))
+                    self._responder(pagina, suya, texto, estado)
                 if estado:
                     aviso['estado'] = estado   # en-curso: el comentario pide un cambio que viene; resuelto, por omisión
                 pagina.avisos.append(aviso)
@@ -749,6 +793,15 @@ class Estado:
         version = version_de(pagina.archivo)
         # Sin archivo (se descartó la tarea y el documento no existe en develop, o se borró): la página lo dice (tarea 524).
         return {'acuses': acuses, 'avisos': avisos, 'version': version, **comentarios, **({} if version else {'sinDocumento': True})}
+
+
+def es_copia(pagina: Pagina) -> bool:
+    """Si lo que sirve ahora es la copia temporal con la que se abrió."""
+    return pagina.copia is not None and pagina.raiz == pagina.copia
+
+
+class SinReferencia(ValueError):
+    """Un aviso a un comentario que no dice a cuál, y no se puede saber."""
 
 
 def ref_de(cuerpo: str) -> str | None:
@@ -1162,6 +1215,8 @@ class Atender(Reenvio):
                 return self.error(400, 'Hace falta el texto del aviso (y, si va a una página, el id de su petición o su archivo).')
             if para is not None and para not in PARAS:
                 return self.error(400, 'El destino del aviso («para») es comentario o respuestas.')
+            if ref and para is None:
+                para = 'comentario'  # la referencia es siempre la de un comentario
             if ref is not None and (not isinstance(ref, str) or len(ref) > MAX_REF):
                 return self.error(400, 'La referencia del aviso («ref») es un texto corto.')
             if estado is not None and estado not in ESTADOS_AVISO:
@@ -1169,12 +1224,16 @@ class Atender(Reenvio):
             texto = texto.strip()[:MAX_AVISO]
             # El archivo, resuelto como al registrarlo: la página se conoce por su ruta real.
             ruta = destino or (Path(archivo).resolve() if archivo else None)
-            paginas = s.estado.avisar(texto, id_, ruta, para, ref or None, estado)
+            try:
+                paginas = s.estado.avisar(texto, id_, ruta, para, ref or None, estado)
+            except SinReferencia as err:
+                return self.error(409, str(err))
             s.registro.apuntar(tipo='aviso', texto=texto, id=id_, archivo=archivo, aplicacion=destino, para=para, ref=ref, estado=estado, paginas=paginas)
             # En la instantánea viajan los avisos de la aplicación y el estado de los comentarios.
             if paginas and (para == 'comentario' or s.estado.aplicacion()):
                 s.salida({'tipo': 'paginas', **s.estado.instantanea()})
-            return self.enviar_json(200, {'paginas': paginas})
+            sin_citar = s.estado.sin_citar(ruta) if paginas and para == 'comentario' and not estado and ruta and not destino else []
+            return self.enviar_json(200, {'paginas': paginas, **({'sinCitar': sin_citar} if sin_citar else {})})
         if orden == 'parar':
             self.enviar_json(200, {'parado': True})
             s.salida({'tipo': 'parado'})

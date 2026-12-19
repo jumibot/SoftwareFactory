@@ -150,11 +150,11 @@ class RegeneradoEnOtraCarpeta(Navegador):
         self.assertTrue(p.evaluate('window.sinRecargar === true'))
         self.assertIn(r['token'], p.url)
         self.assertEqual(p.locator('.sf-toast-pregunta').count(), 0)
-        p.wait_for_function("document.querySelector('.sf-cm-lista').textContent.includes('Resuelto')", timeout=4000)
-        # Sigue conectada: otro aviso, ahora con la ruta nueva, llega a su comentario; y otro comentario se envía.
+        # Sigue conectada: otro aviso, ahora con la ruta nueva, llega a su comentario y lo resuelve; y otro comentario se envía.
         self.assertTrue(p.evaluate('window.sfActualizar.conectada'))
         self.assertEqual(self.srv.estado.avisar('Ya está.', archivo=self.raiz / 'wt' / 'informe.html', para='comentario', ref='c1'), 1)
         p.wait_for_function("document.querySelector('.sf-cm-lista').textContent.includes('Ya está.')", timeout=8000)
+        p.wait_for_function("document.querySelector('.sf-cm-lista').textContent.includes('Resuelto')", timeout=4000)
         self.ventana(p, 'Otro.')
         p.keyboard.press('Control+Enter')
         self.assertTrue(self.esperar(lambda: len(self.peticiones()) == 2))
@@ -303,14 +303,17 @@ class ClaudeEstaConEllo(ConHerramientas):
         p.wait_for_function("document.querySelector('.herr-comentarios .sf-trabajo-texto').textContent === 'Sin respuesta todavía.'", timeout=6000)
         self.assertFalse(p.locator('.herr-comentarios .sf-trabajo-barra').is_visible())
 
-    def test_acaba_cuando_la_pagina_se_pone_al_dia(self):
+    def test_otra_puesta_al_dia_no_lo_acaba_y_la_que_cita_el_comentario_si(self):
         p, _ = self.abrir()
         p.wait_for_selector('.herr-comentarios')
         self.comentar(p)
         time.sleep(0.05)
         generar(self.md, MD_CON_HERRAMIENTAS.replace('version: Versión 1.2', 'version: Versión 1.3').replace('Contexto.', 'Contexto cambiado.', 1))
-        p.wait_for_function("document.querySelector('.herr-comentarios .sf-trabajo-texto').textContent.includes('página actualizada')", timeout=12000)
-        self.assertIn('Contexto cambiado', p.locator('#p7 .tarjeta-cuerpo').inner_text())
+        p.wait_for_function("document.querySelector('#p7 .tarjeta-cuerpo').textContent.includes('Contexto cambiado')", timeout=12000)
+        texto = "document.querySelector('.herr-comentarios .sf-trabajo-texto').textContent"
+        self.assertEqual(p.evaluate(texto), 'Claude está con ello…')
+        self.srv.estado.avisar('Hecho.', para='comentario', ref='c1')
+        p.wait_for_function(f"{texto} === 'Claude ha respondido.'", timeout=10000)
 
     def test_las_respuestas_tambien_lo_enseñan_en_su_herramienta(self):
         p, _ = self.abrir()
@@ -587,8 +590,78 @@ class TarjetasPlegables(ConHerramientas):
         self.sin_pestana_viva()
         time.sleep(0.05)
         generar(self.md, MD_CON_HERRAMIENTAS.replace('Contexto.', 'Contexto corto.', 1))
+        self.srv.estado.avisar('Hecho.', para='comentario', ref='c2')
         p, _ = self.abrir()
         p.wait_for_function(f"{self.CHIPS} === 'Resuelto,Resuelto'", timeout=10000)
+
+    NOTAS = "[...document.querySelectorAll('.herr-comentarios .sf-cm-item-nota')].map(e => e.textContent)"
+
+    def regenerar(self, texto):
+        time.sleep(0.05)
+        generar(self.md, MD_CON_HERRAMIENTAS.replace('Contexto.', texto, 1))
+
+    def test_otra_puesta_al_dia_no_resuelve_y_la_cita_que_llega_despues_si(self):
+        p, _ = self.abrir()
+        p.wait_for_selector('.herr-comentarios')
+        for i, ref in enumerate(('c1', 'c2'), 1):
+            self.comentar(p, f'Cambio {i}.')
+            self.assertTrue(self.esperar(lambda: ref in self.srv.estado.comentarios.get('informe.html', {})))
+            self.srv.estado.avisar('Lo cambio.', para='comentario', ref=ref, estado='en-curso')
+        p.wait_for_function(f"{self.CHIPS} === 'En curso,En curso'", timeout=10000)
+        p.evaluate('window.sinRecargar = true')
+        self.regenerar('Contexto ajeno.')
+        p.wait_for_function("(document.querySelector('.sf-cambios-hechos-titulo') || {}).textContent === 'Otra puesta al día'", timeout=12000)
+        self.assertIn('siguen pendientes', p.locator('.sf-cambios-hechos .sf-toast-cita').inner_text())
+        p.wait_for_function(f"{self.NOTAS}.every(t => t.includes('no ha dicho (todavía) que sea por este comentario'))", timeout=10000)
+        self.assertEqual(p.evaluate(self.CHIPS), 'En curso,En curso')
+        self.assertEqual(p.evaluate('window.sfTrabajo.estado.estado'), 'trabajando')   # tampoco cierra «Claude está con ello…»
+        # La cita llega después de enseñarse: resuelve solo el suyo, y deja de ser «otra».
+        self.srv.estado.avisar('Hecho.', para='comentario', ref='c1')
+        p.wait_for_function(f"{self.CHIPS} === 'En curso,Resuelto'", timeout=10000)
+        self.srv.estado.avisar('Hecho también.', para='comentario', ref='c2')
+        p.wait_for_function(f"{self.CHIPS} === 'Resuelto,Resuelto'", timeout=10000)
+        p.wait_for_function("document.querySelector('.sf-cambios-hechos-titulo').textContent === 'Lo que ha cambiado'", timeout=10000)
+        self.assertFalse(p.locator('.sf-cambios-hechos .sf-toast-cita').is_visible())
+        self.assertTrue(p.evaluate('window.sinRecargar === true'))
+
+    def test_el_aviso_de_la_version_nueva_dice_a_que_comentario_responde(self):
+        p, _ = self.abrir()
+        p.wait_for_selector('.herr-comentarios')
+        p.wait_for_function('window.sfActualizar && window.sfActualizar.conectada === true')
+        self.comentar(p, 'Más corto.')
+        self.srv.estado.avisar('Lo cambio.', para='comentario', ref='c1', estado='en-curso')
+        p.wait_for_function(f"{self.CHIPS} === 'En curso'", timeout=10000)
+        p.evaluate("sessionStorage.removeItem('sf-comentario-enviado:informe.html')")   # sin comentario reciente, se ofrece
+        self.regenerar('Contexto corto.')
+        p.wait_for_selector('.sf-toast-pregunta .sf-toast-cita', state='visible', timeout=12000)
+        self.assertIn('Otra puesta al día', p.locator('.sf-toast-pregunta .sf-toast-cita').inner_text())
+        self.srv.estado.avisar('Hecho.', para='comentario', ref='c1')
+        p.wait_for_function("document.querySelector('.sf-toast-pregunta .sf-toast-cita').textContent === 'Responde a tu comentario «Más corto.».'", timeout=10000)
+        self.assertEqual(p.evaluate(self.CHIPS), 'En curso')   # citada, pero aún no se enseña
+        self.assertIn('ya está en el documento', p.evaluate(self.NOTAS)[0])
+        p.locator('.sf-toast-si').click()
+        p.wait_for_function(f"{self.CHIPS} === 'Resuelto'", timeout=10000)
+
+    def test_una_version_citada_que_se_ve_igual_tambien_resuelve(self):
+        p, _ = self.abrir()
+        p.wait_for_selector('.herr-comentarios')
+        p.wait_for_function('window.sfActualizar && window.sfActualizar.conectada === true')
+        self.comentar(p, 'Un cambio.')
+        self.srv.estado.avisar('Lo cambio.', para='comentario', ref='c1', estado='en-curso')
+        p.wait_for_function(f"{self.CHIPS} === 'En curso'", timeout=10000)
+        self.regenerar('Contexto.')   # el mismo HTML, escrito otra vez
+        self.srv.estado.avisar('Ya estaba.', para='comentario', ref='c1')
+        p.wait_for_function(f"{self.CHIPS} === 'Resuelto'", timeout=12000)
+
+    def test_en_curso_de_una_sesion_anterior_lo_dice(self):
+        p, _ = self.abrir()
+        p.wait_for_selector('.herr-comentarios')
+        self.comentar(p, 'Un cambio.')
+        self.srv.estado.avisar('Lo cambio.', para='comentario', ref='c1', estado='en-curso')
+        p.wait_for_function(f"{self.CHIPS} === 'En curso'", timeout=10000)
+        self.srv.estado.comentarios.clear()   # lo que sabe un sf_proxy de otra sesión
+        p.reload()
+        p.wait_for_function(f"{self.NOTAS}[0].includes('sesión anterior')", timeout=10000)
 
     def test_sigue_igual_tras_relanzar_sf_proxy_y_lo_resuelto_aqui_no_vuelve_atras(self):
         p, _ = self.abrir()

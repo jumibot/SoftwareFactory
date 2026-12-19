@@ -13,7 +13,8 @@
 .sf-toast-pregunta { width: min(760px, 92vw); max-width: 92vw; }
 .sf-toast-pregunta p:first-child { text-align: center; text-wrap: balance; }
 .sf-toast-pregunta .sf-toast-cambios { max-height: 55vh; }
-.sf-toast-cambios[hidden] { display: none; }
+.sf-toast-cita { margin: 0 0 .4rem !important; font-size: .9375rem !important; font-weight: 400 !important; line-height: 1.4; }
+.sf-toast-cambios[hidden], .sf-toast-cita[hidden] { display: none; }
 .sf-toast-cambios li + li { margin-top: .3rem; }
 .sf-toast-cambios strong { font-weight: 700; }
 .sf-toast-cambios .sf-cambios-mas { list-style: none; margin-left: -1.1rem; opacity: .85; }

@@ -7,7 +7,8 @@
  * Usa los datos del documento de #sf-documento si están (título, tipo, versión) y la numeración de peticiones de sf_proxy
  * (X-SF-N): si coincide con la de las respuestas, reintenta con el número que le dice el servidor.
  * El estado de cada comentario lo lleva sf_proxy (tarea 530): lo da en SF.comentarios al cargar la página y, después, en el evento
- * «sf-comentarios» de quien consulta SF.estado; aquí solo se aplica lo más nuevo que lo que ya se tiene.
+ * «sf-comentarios» de quien consulta SF.estado; aquí solo se aplica lo más nuevo que lo que ya se tiene. También decide él cuándo
+ * una versión nueva resuelve un comentario en curso: solo si lo cita (tarea 529); si no, la tarjeta dice por qué sigue en curso.
  * En una aplicación en marcha (tarea 558: window.SF.aplicacion, la dirección de la aplicación) no pinta nada de documento: solo
  * deja en window.sfComentariosNucleo el envío con numeración, el borrador en el navegador y el reintento al reconectar,
  * que usa aplicacion.js con su ventanita propia. */
@@ -15,7 +16,7 @@
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
   const APP = !!SF.aplicacion;   // una aplicación en marcha, no un documento
-  const VERSION = '1.7.0', REINTENTO = 5000, MAX = 4000;
+  const VERSION = '1.8.0', REINTENTO = 5000, MAX = 4000;
   const limpio = s => String(s || '').replace(/\s+/g, ' ').trim();
   const corto = (s, n) => { s = limpio(s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
   let meta = {};
@@ -33,18 +34,27 @@
   const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(pendientes)); } catch (_) {} };
   const plegado = new Map();   // ref (o ts) → plegada, si el lector la ha tocado
   const claveDe = c => c.ref || String(c.ts);
-  // Lo que dice sf_proxy de cada comentario, por su referencia: su estado, «t», «id» y la respuesta. Sin cambios desde su «t», manda lo de aquí (una versión
-  // nueva aplicada se sabe antes en la página). Otro «id» es el comentario de otro navegador con la misma referencia.
+  // Lo que dice sf_proxy de cada comentario, por su referencia: su estado, «t», «id», la respuesta y, en curso, «cita» (una versión le
+  // responde y aún no se enseña) u «otra» (se ha enseñado una que no lo cita). Sin cambios desde su «t», manda lo de aquí. Otro
+  // «id» es el comentario de otro navegador con la misma referencia. Uno en curso que sf_proxy no conoce es de otra sesión:
+  // nadie lo va a resolver («perdida»).
+  let conocidos = {};
+  function suyo(c) {
+    const s = c.ref && Object.prototype.hasOwnProperty.call(conocidos, c.ref) ? conocidos[c.ref] : null;
+    return s && !(s.id && c.id && s.id !== c.id) ? s : null;
+  }
   function ponerAlDia(mapa) {
     let cambia = false, resuelto = false;
+    conocidos = mapa || {};
     for (const c of enviados) {
-      const s = mapa && c.ref && Object.prototype.hasOwnProperty.call(mapa, c.ref) ? mapa[c.ref] : null;
-      if (!s || !(s.t > (c.t || 0)) || (s.id && c.id && s.id !== c.id)) continue;
+      const s = suyo(c), perdida = !s && c.estado === 'en-curso';
+      if (perdida !== !!c.perdida) { if (perdida) c.perdida = true; else delete c.perdida; cambia = true; }
+      if (!s || !(s.t > (c.t || 0))) continue;
       c.t = s.t; cambia = true;
       if (s.estado === 'anotado') continue;   // así empieza: no borra una respuesta que ya esté aquí
       const antes = c.respuesta ? c.estado || 'resuelto' : '';
       if (s.respuesta) c.respuesta = s.respuesta;
-      if (s.estado === 'en-curso') { c.estado = 'en-curso'; c.tCurso = s.t; } else delete c.estado;
+      if (s.estado === 'en-curso') { c.estado = 'en-curso'; c.cita = !!s.cita; c.otra = !!s.otra; } else delete c.estado;
       if (antes !== s.estado) { plegado.delete(claveDe(c)); if (s.estado === 'resuelto') resuelto = true; }
     }
     if (!cambia) return;
@@ -54,6 +64,16 @@
   }
   document.addEventListener('sf-comentarios', ev => ponerAlDia(ev.detail));
   ponerAlDia(SF.comentarios);
+  // Por qué sigue en curso, en su tarjeta: que nunca se quede así sin explicación.
+  const porQue = c => c.estado !== 'en-curso' ? ''
+    : c.perdida ? 'Es de una sesión anterior de Claude, que ya no lo sigue: si el cambio no está, vuelve a comentarlo.'
+    : c.cita ? 'El cambio ya está en el documento: se resuelve cuando esta página enseñe la versión nueva.'
+    : c.otra ? 'La página se ha puesto al día, pero Claude no ha dicho (todavía) que sea por este comentario.' : '';
+  // Para actualizar.js: cuántos comentarios tuyos esperan algo de esta sesión, y el texto de los que cita una versión por enseñar.
+  function espera() {
+    const abiertos = enviados.filter(c => suyo(c) && (!c.respuesta || c.estado === 'en-curso'));
+    return { abiertos: abiertos.length, citados: abiertos.filter(c => c.estado === 'en-curso' && c.cita).map(c => corto(c.texto, 60)) };
+  }
   let numero = SF.ultimo || 0, abierta = null, enviando = false, temporizador = null;
 
   // ── Dónde se ha comentado ──
@@ -153,7 +173,7 @@
       c.texto, ''];
     if (s.cerca) lineas.push('Texto cercano: «' + s.cerca + '»');
     lineas.push('Es un comentario del propietario sobre ese punto de la página (referencia ' + (c.ref || '?') + '): respóndele o, si pide un cambio, aplícalo (los cambios van como pasos de una sola tarea, según la orquestación).');
-    if (c.ref) lineas.push('Para contestarle en la página, usa mcp__sf__abrir_pagina con la ruta «' + SF.ruta + '», un «aviso» corto, «para» = comentario y «ref» = ' + c.ref + '.');
+    if (c.ref) lineas.push('Para contestarle en la página, usa mcp__sf__abrir_pagina con la ruta «' + SF.ruta + '», un «aviso» corto, «para» = comentario y «ref» = ' + c.ref + '. Si pide un cambio, mándalo ya con «estado» = en-curso y, en cuanto se regenere el documento, manda otro sin «estado» con lo cambiado: es lo que dice a la página que esa versión responde a este comentario.');
     return lineas.join('\n');
   }
 
@@ -355,17 +375,9 @@
       if (!c) return;
       c.respuesta = d.texto; plegado.delete(claveDe(c));   // resuelto: sale plegado; en curso, abierto
       // en-curso: viene un cambio; resuelto, o sin estado, resuelto, salvo que ya esté en curso (el aviso con la lista de
-      // cambios no lo resuelve: lo resuelve aplicar la versión nueva).
-      if (d.estado === 'en-curso') { c.estado = 'en-curso'; c.tCurso = Date.now(); } else if (d.estado === 'resuelto' || c.estado !== 'en-curso') delete c.estado;
+      // cambios cita la versión nueva: lo resuelve enseñarla, y lo dice sf_proxy).
+      if (d.estado === 'en-curso') c.estado = 'en-curso'; else if (d.estado === 'resuelto' || c.estado !== 'en-curso') delete c.estado;
       guardar(); guardarEnviados(); pintarLista();
-    });
-    // Una versión nueva aplicada (actualizar.js, «sf-actualizada»): lo que estaba «En curso» desde antes de verse esa
-    // versión pasa a «Resuelto». Si llegó y aún no se ha aplicado, sigue «En curso» (tarea 517).
-    document.addEventListener('sf-actualizada', ev => {
-      const vista = (ev.detail && ev.detail.vista) || Date.now();
-      let cambia = false;
-      for (const c of [...enviados, ...pendientes]) if (c.estado === 'en-curso' && (c.tCurso || 0) <= vista) { delete c.estado; plegado.delete(claveDe(c)); cambia = true; }
-      if (cambia) { guardar(); guardarEnviados(); pintarLista(); }
     });
     const donde = c => (c.sitio.seccion.titulo ? c.sitio.seccion.titulo + ' › ' : '') + c.sitio.elemento.tipo + (c.sitio.elemento.texto ? ': ' + corto(c.sitio.elemento.texto, 40) : '');
     // Cada comentario es una tarjeta plegable por su cabecera (estado y texto), como las de las notas: plegada, deja el texto en
@@ -391,12 +403,13 @@
           const v = li.classList.toggle('plegada'); plegado.set(clave, v); cab.setAttribute('aria-expanded', String(!v));
         });
         cuerpo.className = 'sf-cm-item-cuerpo';
-        cuerpo.innerHTML = '<button type="button" class="sf-cm-item-donde"></button><span class="sf-cm-item-resp"></span>';
-        const ir = cuerpo.children[0], resp = cuerpo.children[1];
+        cuerpo.innerHTML = '<button type="button" class="sf-cm-item-donde"></button><span class="sf-cm-item-resp"></span><span class="sf-cm-item-nota"></span>';
+        const ir = cuerpo.children[0], resp = cuerpo.children[1], nota = cuerpo.children[2];
         ir.textContent = donde(c); ir.title = 'Ir a este punto de la página';
         ir.setAttribute('aria-label', 'Ir a ' + donde(c));
         ir.addEventListener('click', () => irA(c));
         resp.textContent = c.respuesta ? 'Claude: ' + c.respuesta : ''; resp.hidden = !c.respuesta;
+        nota.textContent = porQue(c); nota.hidden = !nota.textContent;
         const x = document.createElement('button');
         x.type = 'button'; x.className = 'sf-cm-quitar'; x.textContent = '×';
         x.title = 'Quitar este comentario de la lista (no deshace nada en Claude)';
@@ -460,5 +473,5 @@
 
   pintarPendientes();
   if (pendientes.length) temporizador = setTimeout(vaciar, 1500);
-  window.comentariosDocumento = { VERSION, abrir, enviar: vaciar, mensaje, get pendientes() { return pendientes; } };
+  window.comentariosDocumento = { VERSION, abrir, enviar: vaciar, mensaje, espera, get pendientes() { return pendientes; } };
 })();

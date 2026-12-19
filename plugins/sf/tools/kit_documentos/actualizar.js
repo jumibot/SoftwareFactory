@@ -14,6 +14,8 @@
  * mientras haya una ventana de comentario o un campo a medio escribir. Las secciones cambiadas llevan un aura dorada en ondas unos 9 s (esperan a verse).
  * Antes de actualizar, el aviso lista lo que trae la versión nueva: las secciones que se añaden, se quitan o cambian, por su
  * título, y en las cambiadas, qué partes (un título, un párrafo, una tabla, una tarjeta…), con un máximo y «y N más».
+ * Con comentarios tuyos pendientes, dice a cuál responde la versión nueva o que es «otra puesta al día» (tarea 529): lo sabe sf_proxy
+ * por el aviso de Claude que los cita, y una versión que no cita ninguno tampoco cierra «Claude está con ello…».
  * También avisa del estado de la conexión (evento «sf-conexion» en document, con detail.conectada) y guarda el
  * «Página actualizada» que se enseña tras recargar.
  * Cada pieza del kit se registra en window.sfAlActualizar con {nombre, bloquea?, antes?(viva), reiniciar(nueva, ctx)}:
@@ -48,7 +50,7 @@
   window.addEventListener('beforeprint', () => document.querySelectorAll('.sf-aura').forEach(e => e.remove()));
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
-  const VERSION = '1.6.0', CADA = 1500, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
+  const VERSION = '1.7.0', CADA = 1500, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
   const CLAVE_POS = 'sf-posicion:' + SF.ruta, CLAVE_REC = 'sf-recargada:' + SF.ruta, CLAVE_COM = 'sf-comentario-enviado:' + SF.ruta;
   // Lo que no se puede reinicializar sin más (scripts propios, lector de libros, escenas, lienzos): recarga entera.
   // Los datos de una figura (el modelo que dibujan motor.js y esquemas.js) no son un script: esas piezas la reinicializan.
@@ -220,6 +222,25 @@
     marca.onclick = () => ejecutar();
     return marca;
   }
+  // ── A qué comentario responde la versión nueva (tarea 529): null si no hay ninguno pendiente, o si lo último enviado son
+  // respuestas (la regeneración es por ellas); si no, el texto, y «otra» si no cita ninguno. ──
+  function queEs() {
+    const c = window.comentariosDocumento && window.comentariosDocumento.espera ? window.comentariosDocumento.espera() : null;
+    if (!c || !c.abiertos || (trab && trab.origen === 'respuestas')) return null;
+    if (!c.citados.length) return { otra: true, texto: 'Claude no ha dicho (todavía) que responda a ninguno de tus comentarios: siguen pendientes.' };
+    return { otra: false, texto: (c.citados.length === 1 ? 'Responde a tu comentario ' : 'Responde a tus comentarios ') + c.citados.map(t => '«' + t + '»').join(', ') + '.' };
+  }
+  function pintarCita(el, que) {
+    const t = que ? (el === hechos || !que.otra ? '' : 'Otra puesta al día. ') + que.texto : '', p = el.querySelector('.sf-toast-cita');
+    if (p.textContent !== t) p.textContent = t;
+    p.hidden = !t;
+    if (el === hechos) { el.dataset.otra = que && que.otra ? '1' : ''; el.querySelector('.sf-cambios-hechos-titulo').textContent = que && que.otra ? 'Otra puesta al día' : 'Lo que ha cambiado'; }
+  }
+  // En cada consulta: la cita puede llegar después que la versión.
+  function repintarCitas() {
+    if (dialogo) pintarCita(dialogo.el, queEs());
+    if (hechos && hechos.dataset.otra) { const q = queEs(); if (!q || !q.otra) pintarCita(hechos, q); }
+  }
   function cerrarDialogo() { if (!dialogo) return; dialogo.el.remove(); document.removeEventListener('keydown', dialogo.tecla); dialogo = null; }
   // «lista»: los cambios que trae la versión nueva (cambios(doc)); sin ella, el aviso no enseña ninguno.
   function ofrecer(modo, lista) {
@@ -233,9 +254,10 @@
     el.className = 'sf-toast sf-toast-grande sf-toast-pregunta sf-resp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Hay una versión nueva de esta página');
     const l = logo(); if (l) el.appendChild(l);
     const nota = modo === 'secciones' ? 'Se cambian solo las secciones que han cambiado; lo que has elegido se conserva.' : 'Se recarga la página; lo que has elegido se conserva.';
-    el.insertAdjacentHTML('beforeend', '<p>Hay una versión nueva de esta página.</p><ul class="sf-toast-cambios" aria-label="Qué cambia"></ul><p class="sf-toast-nota"></p><div class="sf-toast-botones"><button type="button" class="sf-toast-si"></button><button type="button" class="sf-toast-luego">Más tarde</button></div>');
+    el.insertAdjacentHTML('beforeend', '<p>Hay una versión nueva de esta página.</p><p class="sf-toast-cita" hidden></p><ul class="sf-toast-cambios" aria-label="Qué cambia"></ul><p class="sf-toast-nota"></p><div class="sf-toast-botones"><button type="button" class="sf-toast-si"></button><button type="button" class="sf-toast-luego">Más tarde</button></div>');
     el.querySelector('.sf-toast-nota').textContent = nota;
     pintarCambios(el.querySelector('.sf-toast-cambios'), lista, ir);
+    pintarCita(el, queEs());
     el.querySelector('.sf-toast-si').textContent = modo === 'recargar' ? 'Recargar' : 'Actualizar';
     const luego = () => { cerrarDialogo(); m.hidden = false; };
     const tecla = ev => { if (ev.key === 'Escape') luego(); };
@@ -279,17 +301,16 @@
     const a = ancla();
     try {
       sessionStorage.setItem(CLAVE_POS, JSON.stringify({ ancla: a, abiertas: [...document.querySelectorAll('details[id]')].filter(d => d.open).map(d => d.id), t: Date.now() }));
-      sessionStorage.setItem(CLAVE_REC, '1');
-      if (vistaNueva) sessionStorage.setItem(CLAVE_VISTA, String(vistaNueva));
+      sessionStorage.setItem(CLAVE_REC, versionPuesta || '1');
     } catch (_) {}
     if (url) location.replace(url); else location.reload();
   }
   // Tras recargar: las secciones que estaban abiertas, el sitio donde se leía y «Página actualizada».
   (function alCargar() {
-    let pos = null, recargada = false;
+    let pos = null, recargada = '';
     try {
       pos = JSON.parse(sessionStorage.getItem(CLAVE_POS)); sessionStorage.removeItem(CLAVE_POS);
-      recargada = !!sessionStorage.getItem(CLAVE_REC); sessionStorage.removeItem(CLAVE_REC);
+      recargada = sessionStorage.getItem(CLAVE_REC) || ''; sessionStorage.removeItem(CLAVE_REC);
     } catch (_) {}
     const hacer = () => {
       if (pos && Date.now() - pos.t < 60000) {
@@ -297,11 +318,13 @@
         if (pos.ancla) requestAnimationFrame(() => volverAlAncla(pos.ancla));
       }
       if (recargada) {
-        let t = 0; try { t = Number(sessionStorage.getItem(CLAVE_VISTA)) || 0; sessionStorage.removeItem(CLAVE_VISTA); } catch (_) {}
-        actualizada(t);
-        aviso('Página actualizada', 3500); if (window.sfTrabajo) window.sfTrabajo.terminar('listo', 'Claude ha terminado: página actualizada.'); }
+        const que = queEs(), otra = !!que && que.otra;
+        // Recargada con la misma versión (Claude volvió a abrirla): no es otra puesta al día, pero tampoco responde a nada.
+        if (otra && recargada !== SF.version) aviso('Página actualizada: otra puesta al día. ' + que.texto, 8000); else aviso('Página actualizada', 3500);
+        if (!otra) trabajo.terminar('listo', 'Claude ha terminado: página actualizada.');
+      }
     };
-    if (pos || recargada) { if (document.readyState === 'complete') hacer(); else addEventListener('load', hacer, { once: true }); }
+    if (pos || recargada) { if (document.readyState === 'complete') setTimeout(hacer, 0); else addEventListener('load', hacer, { once: true }); }
   })();
 
 
@@ -379,11 +402,7 @@
   }
 
   // ── Aplicar la versión nueva ──
-  // vistaNueva: cuándo se vio la versión que espera a aplicarse. Al aplicarla (por secciones o recargando), «sf-actualizada»
-  // lo dice con esa hora: comentarios.js resuelve lo que estaba «En curso» desde antes (tarea 517).
-  let vistaNueva = 0;
-  const CLAVE_VISTA = 'sf-version-vista:' + SF.ruta;
-  function actualizada(t) { document.dispatchEvent(new CustomEvent('sf-actualizada', { detail: { vista: t || Date.now() } })); }
+  // La versión puesta se le dice a sf_proxy en cada consulta (X-SF-Version), y él resuelve los comentarios que cita (tarea 529).
   const reciente = () => { try { return Date.now() - Number(sessionStorage.getItem(CLAVE_COM) || 0) < RECIENTE; } catch (_) { return false; } };
   const ocupado = () => {
     if (document.querySelector('.sf-cm-ventana')) return true;
@@ -463,13 +482,14 @@
   }
   addEventListener('scroll', () => { if (porVer.length) pintarPastilla(); }, { passive: true });
   // La lista de lo que ha cambiado, tras aplicar: discreta, abajo a la derecha, con un enlace a cada sección; se cierra con ×.
-  function ensenarHechos(lista) {
+  function ensenarHechos(lista, que) {
     if (hechos) { hechos.remove(); hechos = null; }
-    if (!lista || !lista.length) return;
+    if (!lista || !lista.length) { if (que && que.otra) aviso('Otra puesta al día. ' + que.texto, 8000); return; }
     hechos = document.createElement('div');
     hechos.className = 'sf-cambios-hechos sf-resp'; hechos.setAttribute('role', 'region'); hechos.setAttribute('aria-label', 'Lo que ha cambiado');
-    hechos.innerHTML = '<p class="sf-cambios-hechos-titulo">Lo que ha cambiado</p><button type="button" class="sf-cambios-cerrar" aria-label="Cerrar">×</button><ul class="sf-toast-cambios"></ul>';
+    hechos.innerHTML = '<p class="sf-cambios-hechos-titulo">Lo que ha cambiado</p><button type="button" class="sf-cambios-cerrar" aria-label="Cerrar">×</button><p class="sf-toast-cita" hidden></p><ul class="sf-toast-cambios"></ul>';
     pintarCambios(hechos.querySelector('ul'), lista, irA);
+    pintarCita(hechos, que);
     hechos.querySelector('.sf-cambios-cerrar').addEventListener('click', () => { hechos.remove(); hechos = null; });
     document.body.appendChild(hechos);
   }
@@ -499,9 +519,9 @@
     firmas = firmasDe(plan.doc); versionPuesta = versionDe(plan.doc) || versionPuesta;
     volverAlAncla(a);
     vigilar(nuevas);
-    ensenarHechos(lista);
-    actualizada(vistaNueva); vistaNueva = 0;
-    trabajo.terminar('listo', 'Claude ha terminado: página actualizada.');
+    const que = queEs();
+    ensenarHechos(lista, que);
+    if (!que || !que.otra) trabajo.terminar('listo', 'Claude ha terminado: página actualizada.');
   }
   // Lo que hace el botón «Actualizar» (o el aviso solo): baja lo que hay ahora y lo aplica por secciones o entero.
   async function ejecutar(porAviso) {
@@ -511,7 +531,7 @@
       if (pendiente === 'recargar') { await recargarEntera(); return; }
       const doc = await bajar();
       const plan = planear(doc);
-      if (plan.modo === 'nada') { firmas = firmasDe(doc); if (marca) marca.hidden = true; pendiente = null; return; }
+      if (plan.modo === 'nada') { firmas = firmasDe(doc); versionPuesta = versionDe(doc) || versionPuesta; if (marca) marca.hidden = true; pendiente = null; return; }
       if (plan.modo === 'entera') { await recargarEntera(); return; }
       aplicarSecciones(plan, cambios(doc));
       if (marca) marca.hidden = true;
@@ -524,13 +544,12 @@
   // escribir, espera: ni se aplica (una recarga entera lo borraría) ni se ofrece (el aviso se llevaría el foco).
   let tOcupado = null;
   async function hayVersionNueva() {
-    vistaNueva = vistaNueva || Date.now();
     clearTimeout(tOcupado);
     if (ocupado()) { tOcupado = setTimeout(hayVersionNueva, 1000); return; }
     try {
       const doc = await bajar();
       const plan = planear(doc);
-      if (plan.modo === 'nada') { firmas = firmasDe(doc); return; }
+      if (plan.modo === 'nada') { firmas = firmasDe(doc); versionPuesta = versionDe(doc) || versionPuesta; return; }   // ya se ve igual
       if (reciente()) { pendiente = plan.modo; await ejecutar(true); return; }
       ofrecer(plan.modo, cambios(doc));
     } catch (_) { ofrecer('entera'); }
@@ -543,7 +562,7 @@
     conectada = c;
     document.dispatchEvent(new CustomEvent('sf-conexion', { detail: { conectada: c, motivo: motivo || '' } }));
   }
-  // Con la versión que se enseña (no la última vista): sf_proxy resuelve con ella lo que estaba en curso (tarea 530).
+  // Con la versión que se enseña (no la última vista): sf_proxy resuelve con ella los comentarios que cita (tareas 530 y 529).
   const preguntar = () => fetch(SF.estado || '/sf/estado', { headers: { 'X-SF-Token': SF.token, 'X-SF-Version': versionPuesta }, cache: 'no-store' });
   async function consultar() {
     clearTimeout(temporizador);
@@ -554,11 +573,12 @@
       const e = r.ok ? await r.json() : {};
       emitir(true);
       avisosNuevos(e.avisos);
-      document.dispatchEvent(new CustomEvent('sf-comentarios', { detail: e.comentarios }));
+      if (r.ok) document.dispatchEvent(new CustomEvent('sf-comentarios', { detail: e.comentarios }));
+      repintarCitas();
       // Sin documento en dos preguntas seguidas (no por un hueco de un instante: se reescribe o git cambia de rama): se avisa una vez.
       if (e.sinDocumento) { sinDocumento++; if (sinDocumento === 2) aviso('Este documento ya no existe en el proyecto (se descartó su tarea o se borró). Lo que ves es lo último cargado; comentar sigue conectado.', 10000); }
       else sinDocumento = 0;
-      if (e.recargar) { const nuevo = e.recargar !== urlRecarga; urlRecarga = e.recargar; if (nuevo) { vistaNueva = vistaNueva || Date.now(); if (dialogo) pendiente = 'recargar'; else ofrecer('recargar'); } }
+      if (e.recargar) { const nuevo = e.recargar !== urlRecarga; urlRecarga = e.recargar; if (nuevo) { if (dialogo) pendiente = 'recargar'; else ofrecer('recargar'); } }
       else if (e.version && versionVista && e.version !== versionVista) { versionVista = e.version; await hayVersionNueva(); }
     } catch (_) { emitir(false); espera = REINTENTO; }
     temporizador = setTimeout(consultar, espera);

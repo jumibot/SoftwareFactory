@@ -704,7 +704,7 @@
       if (!c) continue;
       c.respuesta = av.texto;
       // Como en los documentos: sin estado, resuelto, salvo que ya esté en curso; ese lo resuelve el aviso de Claude al acabar.
-      if (av.estado === 'en-curso') { c.estado = 'en-curso'; c.tCurso = Date.now(); } else if (av.estado === 'resuelto' || c.estado !== 'en-curso') delete c.estado;
+      if (av.estado === 'en-curso') { c.estado = 'en-curso'; } else if (av.estado === 'resuelto' || c.estado !== 'en-curso') delete c.estado;
       cambia = true;
     }
     try { localStorage.setItem(CLAVE_AVISO, String(ultimoAviso)); } catch (_) {}
