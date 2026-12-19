@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 598 | 2026-12-19 | [La figura del Resumen de «Comentar una aplicación web en marcha» es el ejemplo para depurar el motor en los diagramas de comunicaciones](598-2026-12-19-la-figura-del-resumen-de-comentar-una-aplicacion-web-en-marcha-es-el-ejemplo-para-depurar-el-motor-en-los-diagramas-de-comunicaciones.md) |
 | 597 | 2026-12-19 | [En los diagramas, las cajas que no contienen nada y las carpetas con un solo elemento empiezan plegadas](597-2026-12-19-en-los-diagramas-las-cajas-que-no-contienen-nada-y-las-carpetas-con-un-solo-elemento-empiezan-plegadas.md) |
 | 596 | 2026-12-19 | [Al crear un subagente, el chat muestra siempre su modelo](596-2026-12-19-al-crear-un-subagente-el-chat-muestra-siempre-su-modelo.md) |
 | 595 | 2026-12-19 | [Los diagramas pillan la idea al vuelo: Claude saca el objetivo del contexto del proyecto y de la tarea](595-2026-12-19-los-diagramas-pillan-la-idea-al-vuelo-claude-saca-el-objetivo-del-contexto-del-proyecto-y-de-la-tarea.md) |
