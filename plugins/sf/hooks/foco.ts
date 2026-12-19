@@ -1,10 +1,10 @@
 import { atom, read } from 'claude-code'
 import type { Estado } from '../types'
-import { enCursoRecientes } from './cola'
+import { enCursoRecientes, ordenCola } from './cola'
 import { focoGuardado, leerPeticiones, raizSesion } from './lectura'
 import type { $ } from './lectura'
 import { sfApagada } from './latido'
-import { lineaFoco, numeroTarea, recordatorioFoco } from './recordatorio'
+import { CIRCULOS, lineaFoco, numeroTarea, recordatorioFoco } from './recordatorio'
 
 // No interrumpir al propietario (tarea 372). El mod pone la sugerencia tras un rato sin escribir (decisión 332), el
 // freno a los menús con texto a medio escribir (333) y, con el foco guardado en la cola («cola.py foco N», tarea 436),
@@ -79,4 +79,46 @@ export const MENU_CON_BORRADOR =
 // El principal no abre un menú con texto a medio escribir en la caja del prompt (decisión 333): el motivo, o null.
 export async function frenarMenu($: $): Promise<string | null> {
   return (await borrador($)) ? MENU_CON_BORRADOR : null
+}
+
+// ── El foco, puesto por el mod (tarea 579, decisión 588) ──
+// Sin foco, el foco es la primera tarea abierta que el propietario nombra por su número. Claude lo hace por la regla,
+// pero depende de que la recuerde: el mod lo guarda antes de que conteste, con la misma orden («cola.py foco N»).
+// Nombra una tarea: «la 550», «tarea 550», «T550», «#550» y los dígitos en círculo («T❺ ❺ ⓿ », «❺ ❺ ⓿ »). Con un
+// número pegado a otro (un puerto, 5173:80), una fecha, una versión (1.2), una ruta o dirección, una medida (550 MB) o
+// letras detrás, no. Las decisiones («la decisión 588») no llevan «la» pegado al número: no cuentan.
+const UNIDADES = '%|°|€|\\$|px|ms|seg|kb|mb|gb|tb|hz|khz|mhz|ghz|km|cm|mm|kg|fps|rpm|mins?|minutos?|horas?|d[ií]as?|segundos?|euros?|p[ií]xeles|bytes?'
+const CIRC = `[${CIRCULOS}](?:\\s?[${CIRCULOS}])*`
+const MENCION = new RegExp(
+  `(?<![\\p{L}\\p{N}_/\\\\.:#&?=@-])(?:(?:(?:la|tareas?)\\s+(?:T|#)?|T|#)(?:(${CIRC})|(\\d{1,6}))|(${CIRC}))`,
+  'giu',
+)
+// Detrás del número: otro dígito unido por un signo (versión, fecha, hora, puerto, ruta), letras, o una medida.
+const DESPUES = new RegExp(`^(?:[.,:;/\\\\-][\\d${CIRCULOS}]|[\\p{L}\\p{N}_]|\\s*(?:${UNIDADES})(?![\\p{L}\\p{N}]))`, 'iu')
+export function tareasNombradas(texto: string): number[] {
+  const r: number[] = []
+  for (const m of texto.matchAll(MENCION)) {
+    // La «T» sola va en mayúscula: «t5» no es una tarea.
+    if (m[0][0] === 't' && m[0][1] !== 'a') continue
+    const circulos = m[1] ?? m[3]
+    const crudo = circulos ? [...circulos.replace(/\s/g, '')].map(c => [...CIRCULOS].indexOf(c)).join('') : m[2]!
+    if (DESPUES.test(texto.slice((m.index ?? 0) + m[0].length))) continue
+    r.push(Number(crudo))
+  }
+  return r
+}
+
+// Un mensaje del propietario sin foco guardado: pone el foco en la primera tarea abierta que nombra y devuelve la línea
+// para el contexto del turno. Con foco, sin nada que nombrar o con la cola sin poder escribirse, null: el turno sigue igual.
+const ABIERTAS = new Set(['en-cola', 'en-curso', 'en-observacion'])
+export async function ponerFocoNombrado($: $, texto: string): Promise<string | null> {
+  const nombradas = tareasNombradas(texto)
+  if (!nombradas.length) return null
+  const { peticiones, foco } = await leerPeticiones($, await raizSesion($))
+  if (foco !== null) return null
+  const p = nombradas.map(n => peticiones.find(x => x.id === n && ABIERTAS.has(x.estado))).find(x => x !== undefined)
+  if (!p) return null
+  const r = await ordenCola($, ['foco', String(p.id)]).catch(() => null)
+  if (!r?.ok) return null
+  return `Foco puesto por el mod, porque el propietario nombra la tarea y no había foco: ${lineaFoco(p)}. Es el foco hasta que el propietario lo cambie (cola.py foco).`
 }

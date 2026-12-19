@@ -3,7 +3,7 @@
 
 // El número de una tarea en el chat (tarea 417): dígitos en círculo negro pegados a la T y un espacio detrás de cada uno,
 // porque el terminal los pinta más anchos y sin espacio se montan: 392 → «T❸ ❾ ❷ ».
-const CIRCULOS = '⓿❶❷❸❹❺❻❼❽❾'
+export const CIRCULOS = '⓿❶❷❸❹❺❻❼❽❾'
 export function numeroTarea(id: number | string): string {
   return 'T' + [...String(id)].map(d => (/[0-9]/.test(d) ? `${[...CIRCULOS][Number(d)]} ` : d)).join('')
 }

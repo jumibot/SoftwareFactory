@@ -5,7 +5,7 @@ import { abreviarRutas, duracionEmergente, pareceError, textoEmergente } from '.
 import { avisoComprobacion, avisoDependencias, esperaAlPropietario, listaParaProbar, proximaComprobacion, subirManifiesto, textoTurbo, PROMPT_TURBO } from '../hooks/cola'
 import { claveIncorporacion, colorDelEstilo, tareasEnDevelop } from '../hooks/lectura'
 import { colorDeSesion } from '../hooks/constantes'
-import { numeroTarea } from '../hooks/foco'
+import { numeroTarea, tareasNombradas } from '../hooks/foco'
 import { PRUEBA_PYTHON } from '../hooks/python'
 import { AVISO_ARRANQUE_EN_MARCHA, ESPERA_ARRANQUE, FILA_LOGO, descripcionConModelo, motivoModeloAgente, pasosPorPasar, textoArranque } from '../hooks/subagentes'
 import { CABECERA_EN_CURSO, NINGUNA, SIN_CAMBIOS, bloqueEnCurso, tituloCorto } from '../hooks/encurso'
@@ -321,6 +321,12 @@ async function preparar([$, on]: Motor, { sinDecisiones = false, sinGenerador = 
     const no = (mensaje: string): Respuesta => ({ ok: false, mensaje })
     const pasos = (x: Pet) => (x.pasos as Pet[] | undefined) ?? []
     switch (orden) {
+      // El foco (tarea 579): lo guarda en la cola.
+      case 'foco':
+        if (!t || !['en-cola', 'en-curso', 'en-observacion'].includes(t.estado as string)) return no(`No hay la ${String(n)} abierta.`)
+        ;(datos as { foco?: number }).foco = n
+        guardar()
+        return { ok: true, mensaje: `Foco: la ${String(n)}, «${t.texto as string}».` }
       // Sube develop (tarea 355): la referencia remota local pasa a su commit, como tras un push.
       case 'subir':
         archivos['/sf/.git/refs/remotes/origin/develop'] = archivos['/sf/.git/refs/heads/develop'] ?? ''
@@ -9079,4 +9085,72 @@ test('TURBO dice cuántas tareas hay en curso y en cola y pide confirmación ant
   expect(t).toContain('pasar de 6')
   expect(t).toContain('espera mi confirmación')
   expect(textoTurbo(lista(0, 0))).toContain('Hay 0 en curso y 0 en cola.')
+})
+
+
+// ── El foco lo pone el mod al nombrar el propietario una tarea por su número (tarea 579) ──
+test('Foco (579): reconoce «la 550», «tarea 550», «T550», «#550» y los dígitos en círculo', () => {
+  for (const t of ['¿Qué pide la 550?', 'mira la tarea 550', 'La Tarea 550 falla', 'sigue con T550', 'la T550', 'ver #550', '(#550)', 'T❺ ❺ ⓿ ', '❺ ❺ ⓿ ', 'la 550.', 'la 550, y la 3'])
+    expect(tareasNombradas(t)[0], t).toBe(550)
+  expect(tareasNombradas('la 4 y la 2 o la 7')).toEqual([4, 2, 7])
+  expect(tareasNombradas('tareas 3 y 2')).toEqual([3])
+})
+
+test('Foco (579): sin falsos positivos con puertos, fechas, versiones, medidas, rutas, direcciones ni decisiones', () => {
+  for (const t of [
+    'en el puerto localhost:5173', 'http://localhost:8080/#550', 'la 5.2 versión', 'la 12/12/2026', 'el 2026-12-19T13:01', 'a las T12:30',
+    'la 550 MB de memoria', 'la 80% de CPU', 'la 5 km', 'la 3 horas', 'docs/tarea 550.md', 'C:\\tareas\\#550', 'ruta /la 550/x', 'la decisión 588',
+    'las decisiones 382 y 588', 'la 550abc', 'v1.2.3', 'ip 192.168.1.5', 'la 1,5 veces', 'a#550', 'user@T550', 't550', 'la 5-3',
+    'T❺.❺', 'tarea', 'la tarea', 'sin número',
+  ])
+    expect(tareasNombradas(t), t).toEqual([])
+})
+
+test('Foco (579): sin foco, un mensaje del propietario que nombra una tarea abierta la pone en foco y lo dice en el contexto', async (...m) => {
+  const { contextos, colas, archivos } = await preparar(m)
+  await escribe(m, '¿Qué pide la 2?')
+  expect(colas).toEqual(['foco 2'])
+  expect((JSON.parse(archivos[COLA]!) as { foco?: number }).foco).toBe(2)
+  expect(contextos.at(-1)).toEqual([
+    'Foco puesto por el mod, porque el propietario nombra la tarea y no había foco: 🅵🅾🅲🆄🆂 `SECCIONES PLEGABLES (T❷ )`. Es el foco hasta que el propietario lo cambie (cola.py foco).',
+  ])
+})
+
+test('Foco (579): nombra primero una que no existe y luego una abierta: la primera abierta; si ninguna lo es, nada', async (...m) => {
+  const { contextos, colas } = await preparar(m, { cola: [...INICIAL, { id: 9, texto: 'Vieja', estado: 'cerrada' }] })
+  await escribe(m, 'la 9 y la 77 y la 4')
+  expect(colas).toEqual(['foco 4'])
+  expect(contextos.at(-1)?.[0]).toContain('FONDOS POR BLOQUE')
+})
+
+test('Foco (579): sin tarea abierta con ese número o sin nombrar ninguna, el turno sigue igual', async (...m) => {
+  const { contextos, colas } = await preparar(m)
+  await escribe(m, 'la 77')
+  await escribe(m, 'el puerto 5173, la decisión 2, v1.4 y localhost:80')
+  await escribe(m, 'hola')
+  expect(colas).toEqual([])
+  expect(contextos.every(c => c === undefined)).toBe(true)
+})
+
+test('Foco (579): con foco no lo mueve', async (...m) => {
+  const { contextos, colas } = await preparar(m, { extra: { [COLA]: JSON.stringify({ foco: 4, peticiones: INICIAL }) } })
+  await escribe(m, 'mira la 2')
+  expect(colas).toEqual([])
+  expect(contextos.at(-1)).toBe(undefined)
+})
+
+test('Foco (579): no cuentan las órdenes «/…», lo que no escribe el propietario ni los subagentes', async (...m) => {
+  const { colas } = await preparar(m)
+  await m[0].prompt.submit({ text: '/sf_paso la 2', origin: { kind: 'composer' }, wait: false })
+  await m[0].prompt.submit({ text: 'la 2', origin: { kind: 'composer' }, isMeta: true, wait: false } as never)
+  await m[0].prompt.submit({ text: 'la 2', origin: { kind: 'task-notification' }, wait: false } as never)
+  await m[0].prompt.submit({ text: 'la 2', origin: { kind: 'system' }, wait: false } as never)
+  expect(colas).toEqual([])
+})
+
+test('Foco (579): si la cola no se puede escribir, el turno sigue igual y sin línea de foco', async (...m) => {
+  const { contextos, colas } = await preparar(m, { respuestas: { foco: { ok: false, mensaje: 'cola bloqueada' } } })
+  await escribe(m, 'la 2')
+  expect(colas).toEqual(['foco 2'])
+  expect(contextos.at(-1)).toBe(undefined)
 })

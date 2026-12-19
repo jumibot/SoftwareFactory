@@ -18,7 +18,7 @@ import { registrarPanel, turnarAvisos } from './panel'
 import { registrarLogoArranque } from './logoarranque'
 import { leerTema, registrarTema } from './tema'
 import { AVISO_ARRANQUE_EN_MARCHA, ESPERA_ARRANQUE, FUENTES_ARRANQUE, arranqueEnMarcha, arranqueTurnoAcabado, encargarArranque, descripcionConModelo, leerAvisoSubagentes, motivoModeloAgente, rearmarAvisosSubagentes, recuperarSubagentes, SIN_AVISO } from './subagentes'
-import { armarSugerencia, cancelarSugerencia, contextoFoco, frenarMenu, recordatorioFoco } from './foco'
+import { armarSugerencia, cancelarSugerencia, contextoFoco, frenarMenu, ponerFocoNombrado, recordatorioFoco } from './foco'
 import { olvidarEnCurso, tomarEnCurso } from './encurso'
 import { asegurarSesion, decidirSesion, forzarActiva, forzarInactiva, latirSesion, sesionSfActual, sfApagada, soltarAlCerrar, tomarAvisoSesion } from './latido'
 
@@ -475,6 +475,8 @@ export const register: Register = on => {
     // La carpeta se acaba de incorporar en esta conversación: las reglas y la orquestación, una vez (decisión 242). Sin
     // SF, el encargo de ofrecer la incorporación, una vez por conversación (decisión 243). Si no, y lo que se entregó ha
     // cambiado (el plugin se actualizó y recargó, o cambió la configuración), otra vez, con la versión (tarea 378).
+    // Sin foco, el mensaje que nombra una tarea por su número la pone en foco antes de que Claude conteste (tarea 579).
+    const focoNombrado = delPropietario && !e.agentId && !e.text.trimStart().startsWith('/') ? await ponerFocoNombrado($, e.text).catch(() => null) : null
     const reglas = delPropietario ? ((await reglasAlIncorporar($).catch(() => null)) ?? (await reglasAlActualizar($).catch(() => null))) : null
     const incorporar = delPropietario ? await ofrecerIncorporar($).catch(() => null) : null
     const tomado = delPropietario ? await tomarAvisoPanel($).catch(() => null) : null
@@ -492,7 +494,7 @@ export const register: Register = on => {
     const enCurso = delPropietario ? await tomarEnCurso($).catch(() => null) : null
     // Con el foco guardado, una línea si los avisos traen algo de otras tareas: va como off-topic (tarea 436).
     const foco = recordatorioFoco(aviso.foco ?? tomado?.foco, [...(panel ? (tomado?.tareas ?? []) : []), ...(aviso.tareas ?? [])])
-    const avisos = [avisoSesion, lanzar, pasar, reglas, incorporar, panel, enCurso?.texto, pantalla, recoger, foco].filter((x): x is string => !!x)
+    const avisos = [avisoSesion, lanzar, pasar, reglas, incorporar, panel, enCurso?.texto, pantalla, recoger, foco, focoNombrado].filter((x): x is string => !!x)
     if (!avisos.length) return next(e)
     // Si el mensaje no llega a entrar (otro hook lo descarta), el aviso del panel y la lista quedan pendientes para el siguiente.
     const r = await next({ ...e, context: [...(e.context ?? []), ...avisos] }).catch(async (err: unknown) => {
