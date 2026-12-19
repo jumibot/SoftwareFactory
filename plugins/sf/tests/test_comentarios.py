@@ -6,6 +6,7 @@ python -I -X utf8 -m pytest plugins/sf/tests/test_comentarios.py
 """
 import http.client
 import json
+import re
 import tempfile
 import time
 import unittest
@@ -326,6 +327,14 @@ DIAGRAMA = (Path(__file__).resolve().parents[1] / 'skills' / 'diagramas' / 'asse
 SECCION_DIAGRAMA = '\n## Arquitectura | La arquitectura | Arquitectura {#arquitectura}\n\nUn diagrama.\n\n![](diagramas/a.diagrama)\n'
 
 
+def diagrama_cambiado():
+    """El diagrama de ejemplo con el texto de un nodo cambiado; falla al momento si ese texto ya no está."""
+    texto = DIAGRAMA.read_text(encoding='utf-8')
+    if 'Tienda web | instalada' not in texto:
+        raise AssertionError('el diagrama de ejemplo ya no contiene «Tienda web | instalada»: elegir otro nodo en diagrama_cambiado()')
+    return texto.replace('Tienda web | instalada', 'Tienda web | instalada y cambiada')
+
+
 class ConDiagramas(Navegador):
     """Un diagrama nuevo o cambiado, puesto al día en la página abierta, se ve igual que en una carga entera."""
 
@@ -365,14 +374,14 @@ class ConDiagramas(Navegador):
         p.evaluate('window.sinRecargar = true')
         p.evaluate("sessionStorage.setItem('sf-comentario-enviado:informe.html', String(Date.now()))")
         time.sleep(0.05)
-        texto = DIAGRAMA.read_text(encoding='utf-8').replace('Tienda web | instalada', 'Tienda web | instalada y cambiada')
+        texto = diagrama_cambiado()
         (self.raiz / 'diagramas' / 'a.diagrama').write_text(texto, encoding='utf-8')
         generar(self.md, MD + SECCION_DIAGRAMA)
         p.wait_for_function("document.querySelector('figure.diagrama').textContent.includes('instalada y cambiada')", timeout=15000)
         self.assertTrue(p.evaluate('window.sinRecargar === true'), 'se sustituye la sección, sin recargar')
         self.assertEqual(self.relleno(p), antes)
         hechos = p.locator('.sf-cambios-hechos').text_content()
-        self.assertIn('diagrama «Arquitectura de la tienda»', hechos)      # la figura, por su título y no por sus datos
+        self.assertIn('diagrama «%s»' % re.search(r'^titulo:\s*(.+)$', DIAGRAMA.read_text(encoding='utf-8'), re.M).group(1).strip(), hechos)      # la figura, por su título y no por sus datos
         self.assertNotIn('{', hechos)
         # La figura nueva funciona: pulsar una caja abre su ficha en el HUD (diagramas.js la reinicializó).
         p.evaluate("[...document.querySelectorAll('figure.diagrama [data-nodo]')].find(e => e.getBoundingClientRect().width > 0).dispatchEvent(new MouseEvent('click', { bubbles: true }))")
@@ -387,7 +396,7 @@ class ConDiagramas(Navegador):
         p.wait_for_function('window.sfActualizar && window.sfActualizar.conectada === true')
         time.sleep(0.05)
         (self.raiz / 'diagramas' / 'a.diagrama').write_text(
-            DIAGRAMA.read_text(encoding='utf-8').replace('Tienda web | instalada', 'Tienda web | instalada y cambiada'), encoding='utf-8')
+            diagrama_cambiado(), encoding='utf-8')
         generar(self.md, MD + SECCION_DIAGRAMA)
         nueva, reutilizada = self.srv.estado.registrar(self.html, self.raiz, 'Un informe · Informe', 'informe.html')
         self.assertTrue(reutilizada)
