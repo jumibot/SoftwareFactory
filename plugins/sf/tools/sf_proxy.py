@@ -60,8 +60,12 @@ Rutas:
                                consulta cada pocos segundos para ponerse al día en su sitio (decisión 419). «version»
                                cambia al regenerar el archivo; la de la página servida va en window.SF.version. Una
                                aplicación no lleva «version»: la pone al día su servidor de desarrollo.
+  GET  /sf/procedencia         con el X-SF-Token de una aplicación: de qué carpeta (en corto), rama y tarea es la pantalla, y a
+                               qué dirección va la API (procedencia.py, tarea 577): {"pantalla": {"carpeta", "rama", "commit",
+                               "tarea", "git"} o {"motivo"}, "api": {"archivo", "destinos", "motivo"}}. Solo lee; lo que no se
+                               sabe, con su motivo.
   GET  /__sf/kit.js            con una aplicación registrada: window.SF (token, pagina, ruta, aplicacion, api, acuses,
-                               estado, ultimo), comentarios.js y el kit de aplicación (kit_aplicacion/kit.js).
+                               estado, procedencia, ultimo), comentarios.js y el kit de aplicación (kit_aplicacion/kit.js).
   *    lo demás                con una aplicación registrada, se reenvía a ella (cuerpo hasta MAX_CUERPO, 64 KB, y respuesta
                                entera, sin eventos en directo: es para anotarla): con su Host, Location de vuelta a sf_proxy, Vary sin Origin, el HTML pedido sin comprimir y con
                                <script src="/__sf/kit.js"> al principio de <head>, y el websocket (Upgrade) por un túnel
@@ -104,6 +108,9 @@ from collections import deque
 from pathlib import Path
 from typing import Callable
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # con «python -I», la carpeta del script no está
+from procedencia import LOCALES, procedencia  # noqa: E402
+
 MAX_CUERPO = 64 * 1024
 # Peticiones por página y en total, en una ventana de VENTANA segundos: una página con un fallo no llena el chat.
 RITMO_PAGINA = 10
@@ -120,6 +127,7 @@ ESTADOS_AVISO = ('en-curso', 'resuelto')  # el de un aviso a un comentario: en-c
 MAX_REF = 40
 MAX_ACUSES = 200  # los últimos acuses que viajan en la instantánea
 VIVA = 10.0  # una pestaña que consultó /sf/estado hace menos de estos segundos está viva: abrir la página otra vez la recarga
+CADA_PROCEDENCIA = 2.0  # segundos mínimos entre dos miradas a de dónde sale una aplicación
 CADA_MIRADA = 1.0  # segundos mínimos entre dos miradas al documento en las demás carpetas de trabajo
 ATENTA = 90.0  # una pestaña en segundo plano consulta una vez por minuto: hasta aquí, sigue abierta
 RESPALDO = '_respaldo'
@@ -150,6 +158,9 @@ class Pagina:
         self.mirado: float | None = None
         self.mirado_en = self.desde
         self.mirando = threading.Lock()
+        self.procedencia: dict | None = None  # de dónde sale una aplicación, lo último visto (tarea 577)
+        self.procedencia_en = 0.0
+        self.hallada: tuple | None = None  # la carpeta que se reconoció, para no buscarla otra vez
         self.enviado = 0.0  # cuándo envió algo por última vez
         self.relativa = archivo.relative_to(raiz).as_posix() if archivo is not None and raiz is not None else ''
         self.titulo = titulo
@@ -463,6 +474,20 @@ class Estado:
         with self.cerrojo:
             return next((p for p in self.paginas.values() if p.destino is not None), None)
 
+    def procedencia_de(self, pagina: Pagina, proyecto: str | None) -> dict:
+        """De dónde salen la pantalla y la API de una aplicación (tarea 577): entre las carpetas de trabajo del repositorio
+        del proyecto de la sesión. Una mirada cada CADA_PROCEDENCIA segundos, y de una en una."""
+        with pagina.mirando:
+            ahora = self.reloj()
+            if pagina.procedencia is None or ahora - pagina.procedencia_en >= CADA_PROCEDENCIA:
+                raiz = Path(proyecto) if proyecto else None
+                # El proyecto puede ser una subcarpeta de su repositorio.
+                git = next((g for g in map(carpeta_git, (raiz, *raiz.parents)) if g), None) if raiz else None
+                carpetas = carpetas_de(git[1]) if git else []
+                pagina.procedencia, pagina.hallada = procedencia(pagina.destino or '', carpetas or ([(raiz, None)] if raiz else []), pagina.hallada)
+                pagina.procedencia_en = self.reloj()
+            return pagina.procedencia
+
     def anterior(self, token: str | None) -> Pagina | None:
         """La página nueva de una pestaña que se recarga, si `token` es el viejo y aún vale."""
         if not token:
@@ -749,7 +774,6 @@ def con_sf(contenido: str, datos: dict) -> str:
 # ── Una aplicación en marcha (tarea 557, decisión 537): sf_proxy la reenvía desde la raíz de su puerto y le mete el kit ──
 # Solo destinos de esta máquina; la aplicación ve su propio Host, las redirecciones vuelven a sf_proxy, el HTML se pide
 # sin comprimir y lleva <script src="/__sf/kit.js">, y el websocket de la recarga en caliente pasa por un túnel.
-LOCALES = ('localhost', '127.0.0.1', '::1')
 KIT_APLICACION = Path(__file__).resolve().parent / 'kit_aplicacion' / 'kit.js'
 ETIQUETA_KIT = '<script src="/__sf/kit.js"></script>'
 ESPERA_APLICACION = 60.0  # segundos que se espera a la aplicación en cada petición (Vite tarda en el primer módulo)
@@ -1001,6 +1025,14 @@ class Atender(http.server.BaseHTTPRequestHandler):
             if recargar:
                 datos['recargar'] = recargar  # la pestaña navega a la dirección con el token nuevo (decisión 462)
             return self.enviar_json(200, datos)
+        if camino == '/sf/procedencia':
+            if self.command != 'GET':
+                return self.error(405, 'Solo GET.')
+            if not pagina:
+                return self.error(401, MENSAJE_TOKEN, motivo='token')
+            if pagina.destino is None:
+                return self.error(404, 'Solo de una aplicación.')
+            return self.enviar_json(200, s.estado.procedencia_de(pagina, s.registro.proyecto))
         if es_api:
             return self.peticion(pagina, camino, origen)
         self.error(404, 'No existe.')
@@ -1014,7 +1046,7 @@ class Atender(http.server.BaseHTTPRequestHandler):
             return self.error(404, 'No hay ninguna aplicación registrada.')
         datos = {'token': aplicacion.token, 'pagina': aplicacion.titulo, 'ruta': aplicacion.nombre,
                  'aplicacion': aplicacion.destino, 'api': '/api/', 'acuses': '/sf/acuses', 'estado': '/sf/estado',
-                 'ultimo': aplicacion.ultimo}
+                 'procedencia': '/sf/procedencia', 'ultimo': aplicacion.ultimo}
         js = json.dumps(datos, ensure_ascii=True).replace('</', '<\\/')
         try:  # el núcleo de comentarios de los documentos (en una aplicación no pinta nada) y el kit de aplicación
             cuerpo = (KIT / 'comentarios.js').read_text(encoding='utf-8') + '\n' + KIT_APLICACION.read_text(encoding='utf-8')

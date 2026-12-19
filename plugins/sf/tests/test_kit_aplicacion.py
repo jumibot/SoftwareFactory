@@ -20,6 +20,7 @@ import time
 import unittest
 from pathlib import Path
 
+from test_procedencia import proyecto, servir
 from test_respuestas import PLUGIN, Navegador, sp
 
 KIT = PLUGIN / 'tools' / 'kit_aplicacion' / 'kit.js'
@@ -629,6 +630,77 @@ class Comodidad(Aplicacion):
         p.locator('.lanzador').focus()
         p.keyboard.press('Home')
         self.assertEqual(round(p.locator('.lanzador').bounding_box()['x'] + p.locator('.lanzador').bounding_box()['width']), 1500 - 16)
+
+
+class Procedencia(Aplicacion):
+    """De dónde salen la pantalla y la API (tarea 577): la aplicación, en la carpeta de trabajo de la tarea 12."""
+    FUERA = "export default { server: { proxy: { '/api': 'http://192.0.2.7:8000' } } }\n"
+
+    def de_una_tarea(self, config=None):
+        self.principal, self.tarea = proyecto(self.raiz, *([config] if config else []))
+        for archivo in self.web.iterdir():
+            shutil.copy(archivo, self.tarea / 'web' / archivo.name)
+        self.srv.registro.proyecto = str(self.principal)
+        _, self.direccion = servir(self, self.tarea / 'web')
+        p, pagina = self.abrir_app()
+        p.wait_for_selector('.origen:not([hidden])', state='attached')
+        return p, pagina
+
+    def resumen(self, p):
+        return p.locator('.origen summary').text_content()
+
+    def test_al_pie_del_panel_y_al_dia_al_cambiar_de_rama(self):
+        p, _ = self.de_una_tarea()
+        self.assertTrue(p.locator('.origen').is_hidden())   # no estorba: está en el panel
+        self.assertTrue(p.locator('.fuera-aviso').is_hidden())   # localhost: sin aviso
+        p.locator('.lanzador').click()
+        self.assertEqual(self.resumen(p), 'Pantalla: sub-12 (tarea 12) · API: http://localhost:8000')
+        p.locator('.origen summary').click()
+        detalle = p.locator('.origen dl').inner_text()
+        for x in ('demo-wt-12/web', '/api → http://localhost:8000', 'puerto reenviado', 'según vite.config.ts'):
+            self.assertIn(x, detalle)
+        self.assertNotIn(self.raiz.name, detalle)
+        subprocess.run(['git', 'checkout', '-q', '-b', 'feature/34-otra'], cwd=self.tarea, check=True)
+        self.assertTrue(self.esperar(lambda: 'feature/34-otra (tarea 34)' in self.resumen(p) or p.wait_for_timeout(100)))
+        self.assertTrue(p.locator('.origen dl').is_visible())   # ponerse al día no lo cierra
+        self.assertEqual(self.errores, [])
+
+    def test_avisa_al_abrir_si_la_api_esta_fuera_una_vez_y_sin_parar_la_aplicacion(self):
+        p, _ = self.de_una_tarea(self.FUERA)
+        aviso = p.locator('.fuera-aviso')
+        aviso.wait_for(state='visible')
+        self.assertIn('http://192.0.2.7:8000', aviso.inner_text())
+        p.locator('[data-testid=guardar]').click()   # la aplicación sigue funcionando
+        self.assertEqual(p.evaluate('window.__pulsaciones'), 1)
+        p.reload(); aviso.wait_for(state='visible')   # una recarga antes de leerlo no se lo come
+        aviso.locator('button').click()
+        self.assertTrue(aviso.is_hidden())
+        p.reload(); p.wait_for_selector('.origen:not([hidden])', state='attached')
+        self.assertTrue(aviso.is_hidden())
+        p.locator('.lanzador').click()
+        self.assertEqual(p.locator('.origen .fuera').inner_text(), 'API: http://192.0.2.7:8000')   # y se puede consultar
+        guardado = p.evaluate('JSON.stringify([{ ...localStorage }, { ...sessionStorage }, Object.keys(window.sfAplicacion)])')
+        self.assertNotIn('192.0.2.7', guardado)
+        self.assertNotIn('demo-wt-12', guardado)
+
+    def test_abrir_el_panel_vale_por_el_aviso_y_si_la_api_cambia_avisa_otra_vez(self):
+        p, _ = self.de_una_tarea(self.FUERA)
+        aviso = p.locator('.fuera-aviso')
+        aviso.wait_for(state='visible')
+        p.locator('.lanzador').click()
+        self.assertTrue(aviso.is_hidden())
+        self.assertIn('lo que guardes se guarda allí', p.locator('.origen dl').inner_text())
+        p.locator('.cerrar').click()
+        (self.tarea / 'web' / 'vite.config.ts').write_text(self.FUERA.replace('2.7', '2.8'), encoding='utf-8')
+        aviso.wait_for(state='visible')
+        self.assertIn('http://192.0.2.8:8000', aviso.inner_text())
+
+    def test_sin_saberlo_lo_dice(self):
+        p, _ = self.abrir_app()   # un servidor que no es Vite
+        p.locator('.lanzador').click()
+        p.locator('.origen summary').wait_for(state='visible')
+        self.assertEqual(self.resumen(p), 'Pantalla: no se sabe · API: no se sabe')
+        self.assertTrue(p.locator('.fuera-aviso').is_hidden())
 
 
 class Prudencia(Aplicacion):

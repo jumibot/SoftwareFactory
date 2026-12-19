@@ -1,6 +1,7 @@
 /* Kit de comentarios para una aplicación web en marcha (tareas 557 y 558, decisiones 537 y 567; informe «Comentar una aplicación web
  * en marcha»). sf_proxy lo sirve en /__sf/kit.js: primero la línea que pone window.SF (congelado)
- *   { token, pagina, ruta, aplicacion, api: '/api/', acuses: '/sf/acuses', estado: '/sf/estado', ultimo },
+ *   { token, pagina, ruta, aplicacion, api: '/api/', acuses: '/sf/acuses', estado: '/sf/estado',
+ *   procedencia: '/sf/procedencia', ultimo },
  * después kit_documentos/comentarios.js (en una aplicación solo deja window.sfComentariosNucleo: el envío con numeración, el
  * borrador en el navegador y el reintento al reconectar, los mismos de los documentos) y, al final, este archivo. El proxy mete
  * <script src="/__sf/kit.js"> al principio de <head>: corre antes que la aplicación y antes de que exista <body>, así que lo que
@@ -13,13 +14,14 @@
  * recuerdan su sitio. De cada elemento recoge varias pistas: la pantalla, el elemento y su papel accesible, atributos
  * estables, selector, texto cercano y, con React en desarrollo, la cadena de componentes y el archivo, con su línea si se sabe la
  * del original (tarea 566: con React 19, por el mapa de fuentes del módulo, al elegir el elemento). Los avisos de Claude
- * (para = comentario, ref, estado) los lee de SF.estado cada pocos segundos. No sale al imprimir. Expone window.sfAplicacion. */
+ * (para = comentario, ref, estado) los lee de SF.estado cada pocos segundos. Al pie del panel dice de qué carpeta, rama y tarea es la
+ * pantalla y a dónde va la API (SF.procedencia, tarea 577), y avisa una vez por sesión si la API no está en localhost. No sale al imprimir. Expone window.sfAplicacion. */
 (function () {
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && window.SF.aplicacion && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF || window.sfAplicacion) return;
   const N = window.sfComentariosNucleo;
   if (!N) { try { console.warn('[SF] El kit de la aplicación necesita comentarios.js antes que él.'); } catch (_) {} return; }
-  const VERSION = '1.3.0', MAX = 4000, CADA = 3000, CADA_OCULTA = 10000, ESPERA_LINEAS = 1500, RECIENTE = 3 * 60 * 1000;
+  const VERSION = '1.4.0', MAX = 4000, CADA = 3000, CADA_OCULTA = 10000, ESPERA_LINEAS = 1500, CADA_ORIGEN = 5000, AVISO_LEIDO = 8000, RECIENTE = 3 * 60 * 1000;
   const RUTA = SF.ruta || SF.pagina || '';
   const limpio = s => String(s || '').replace(/\s+/g, ' ').trim();
   const corto = (s, n) => { s = limpio(s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
@@ -344,6 +346,15 @@
     .nota { margin: 0; font-size: 12px; font-weight: 700; color: #ffd6a8; overflow-wrap: anywhere; }
     .resp, .general { margin: .3rem 0 0; font-size: 12px; color: #b9f3d6; overflow-wrap: anywhere; }
     .quitar { position: absolute; top: .2rem; right: .25rem; padding: 0 .4rem; border: 0; font-size: 16px; line-height: 1.2; opacity: .7; }
+    .origen { flex: none; font-size: 12px; border-top: 1px solid #34343f; }
+    .origen summary { padding: .4rem .75rem; cursor: pointer; overflow-wrap: anywhere; }
+    .origen summary:focus-visible { outline: 3px solid #ffb199; outline-offset: -3px; }
+    .origen .fuera { color: #ffc46b; font-weight: 700; }
+    .origen dl { margin: 0; padding: 0 .75rem .55rem; display: grid; grid-template-columns: auto 1fr; gap: .2rem .6rem; max-height: 11rem; overflow-y: auto; }
+    .origen dt { opacity: .7; } .origen dd { margin: 0; overflow-wrap: anywhere; } .origen small { display: block; font-size: 11px; opacity: .75; }
+    .fuera-aviso { position: fixed; width: min(21rem, calc(100vw - 16px)); padding: .6rem .75rem; pointer-events: auto; font: 13px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #f4f4f6;
+      background: #1c1c24; border: 1.5px solid #f5a524; border-radius: 10px; box-shadow: 0 10px 32px rgba(0, 0, 0, .4); }
+    .fuera-aviso p { margin: 0 0 .5rem; overflow-wrap: anywhere; } .fuera-aviso b { display: block; color: #ffc46b; }
     @media print { :host { display: none !important; } }
     @media (prefers-reduced-motion: no-preference) { .panel { animation: entra .18s ease-out; } @keyframes entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } } }
   ` + '</style>' +
@@ -358,11 +369,14 @@
         '<div class="botones"><button type="button" class="principal enviar">Enviar</button><button type="button" class="copiar" hidden>Copiar</button><button type="button" class="cancelar">Cancelar</button></div>' +
         '<p class="ayuda">Ctrl+Intro envía · Alt+↑ sube al contenedor · Esc cierra</p></div>' +
       '<p class="general" role="status" aria-live="polite" hidden></p><p class="nota" role="status" aria-live="polite" hidden></p>' +
-      '<ol class="lista" aria-label="Comentarios de esta aplicación"></ol><p class="vacio" hidden>Aún no hay comentarios.</p></div></section>';
+      '<ol class="lista" aria-label="Comentarios de esta aplicación"></ol><p class="vacio" hidden>Aún no hay comentarios.</p></div>' +
+      '<details class="origen" hidden><summary></summary><dl></dl></details></section>' +
+    '<div class="fuera-aviso" role="status" aria-live="polite" hidden></div>';
   const q = s => raiz.querySelector(s);
   const marco = q('.marco'), rotulo = q('.rotulo'), lanzador = q('.lanzador'), panel = q('.panel'), cuenta = q('.cuenta'), led = q('.led');
   const botonSenalar = q('.senalar'), form = q('.form'), donde = q('.donde'), area = q('textarea'), estadoEl = q('.estado');
   const enviarB = q('.enviar'), copiarB = q('.copiar'), lista = q('.lista'), vacio = q('.vacio'), avisoGeneral = q('.general'), nota = q('.nota'), agarre = q('.agarre'), cab = q('.cab'), ayudaSenalar = q('.ayuda-senalar');
+  const origen = q('.origen'), avisoFuera = q('.fuera-aviso');
 
   // ── Mover y cambiar de tamaño ──
   // Como la ventana del kit de documentos: el panel se mueve por su cabecera, con ratón o con el dedo, y no sale de la pantalla; su
@@ -383,7 +397,7 @@
     const ancho = innerWidth - 2 * MARGEN, alto = innerHeight - 2 * MARGEN;
     const w = Number.isFinite(s.w) && Number.isFinite(s.h) ? entre(s.w, Math.min(MIN_ANCHO, ancho), ancho) : 0, h = w ? entre(s.h, Math.min(MIN_ALTO, alto), alto) : 0;
     Object.assign(panel.style, { right: 'auto', bottom: 'auto', width: w ? w + 'px' : '', height: h ? h + 'px' : '', maxHeight: h ? 'none' : '' });
-    const x = entre(s.x, MARGEN, innerWidth - panel.offsetWidth - MARGEN), y = entre(s.y, MARGEN, innerHeight - panel.offsetHeight - MARGEN);
+    const r = panel.getBoundingClientRect(), x = entre(s.x, MARGEN, innerWidth - r.width - MARGEN), y = entre(s.y, MARGEN, innerHeight - r.height - MARGEN);   // con decimales, offsetHeight se queda corto
     panel.style.left = x + 'px'; panel.style.top = y + 'px';
     if (fijar) Object.assign(s, { x, y }, w ? { w, h } : {});
   }
@@ -393,6 +407,7 @@
     const x = entre(s.x, MARGEN, innerWidth - lanzador.offsetWidth - MARGEN), y = entre(s.y, MARGEN, innerHeight - lanzador.offsetHeight - MARGEN);
     Object.assign(lanzador.style, { right: 'auto', bottom: 'auto', left: x + 'px', top: y + 'px' });
     if (fijar) Object.assign(s, { x, y });
+    colocarAviso();
   }
   function ajustarPanel(c) {
     if (!sitioPanel) { const r = panel.getBoundingClientRect(); sitioPanel = { x: r.left, y: r.top }; }
@@ -688,17 +703,86 @@
     try {
       const r = await fetch(SF.estado || '/sf/estado', { headers: { 'X-SF-Token': SF.token }, cache: 'no-store' });
       if (r.status === 401) emitir(false, 'token');
-      else { const e = r.ok ? await r.json() : {}; emitir(true); avisos(e.avisos); }
+      else { const e = r.ok ? await r.json() : {}; emitir(true); avisos(e.avisos); mirarOrigen(); }
     } catch (_) { emitir(false); }
     reintentoTimer = setTimeout(consultar, espera);
   }
 
+  // ── De dónde salen la pantalla y la API (tarea 577) ──
+  // Lo dice sf_proxy por su ruta con token; aquí solo se enseña, dentro del shadow DOM: ni se guarda en el navegador ni sale por
+  // window.sfAplicacion. Lo que no se sabe se dice, con su motivo; «localhost» puede ser un puerto reenviado, y también se dice.
+  // El aviso de que la API está fuera va junto al botón, sin tapar la aplicación ni pararla; cuenta como visto al cerrarlo, al abrir
+  // el panel (que dice lo mismo) o tras AVISO_LEIDO: una recarga nada más abrir no se lo come.
+  const CLAVE_FUERA = 'sf-aplicacion-api-vista:' + RUTA;
+  let ultimoOrigen = 0, loDeOrigen = '', marcaFuera = '', tLeido = 0;
+  const nodo = (tipo, texto, clase) => { const e = document.createElement(tipo); e.textContent = texto; if (clase) e.className = clase; return e; };
+  const resumida = s => { let h = 5381; for (const c of s) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };   // sin guardar la dirección
+  const salvo = d => d.variables.length ? 'salvo que ' + (d.variables.length > 1 ? 'las variables ' : 'la variable ') + d.variables.join(', ') + ' diga' + (d.variables.length > 1 ? 'n' : '') + ' otra cosa al arrancar Vite' : '';
+  function vistoFuera() {
+    clearTimeout(tLeido); tLeido = 0; avisoFuera.hidden = true;
+    if (marcaFuera) { try { sessionStorage.setItem(CLAVE_FUERA, marcaFuera); } catch (_) {} }
+  }
+  function colocarAviso() {
+    if (avisoFuera.hidden) return;
+    const l = lanzador.getBoundingClientRect(), w = avisoFuera.offsetWidth, h = avisoFuera.offsetHeight;
+    const y = l.top - h - 10 >= 8 ? l.top - h - 10 : l.bottom + 10;
+    Object.assign(avisoFuera.style, { left: Math.max(8, Math.min(l.right - w, innerWidth - w - 8)) + 'px', top: Math.max(8, Math.min(y, innerHeight - h - 8)) + 'px' });
+  }
+  function avisarFuera(fuera, archivo) {
+    const marca = fuera.length ? resumida(SF.token + fuera.map(d => d.direccion).join(' ')) : '';
+    if (marca === marcaFuera) return;
+    marcaFuera = marca; clearTimeout(tLeido); tLeido = 0; avisoFuera.hidden = true;
+    let visto = '';
+    try { visto = sessionStorage.getItem(CLAVE_FUERA) || ''; } catch (_) {}
+    if (!marca || visto === marca) return;
+    if (!panel.hidden) { origen.open = true; vistoFuera(); return; }
+    const p = document.createElement('p'), b = nodo('button', 'Entendido');
+    const aparte = [...new Set(fuera.map(salvo).filter(Boolean))].join('; ');
+    p.append(nodo('b', 'La API no está en localhost'), 'Según ' + archivo + ', va a ' + [...new Set(fuera.map(d => d.direccion))].join(', ') + (aparte ? ' (' + aparte + ')' : '') + '. Lo que guardes en la aplicación se guardará allí.');
+    b.type = 'button'; b.addEventListener('click', vistoFuera);
+    avisoFuera.replaceChildren(p, b); avisoFuera.hidden = false; colocarAviso();
+    const contar = () => { tLeido = setTimeout(() => { if (document.hidden) contar(); else { try { sessionStorage.setItem(CLAVE_FUERA, marca); } catch (_) {} } }, AVISO_LEIDO); };
+    contar();
+  }
+  function pintarOrigen(o) {
+    const nuevo = JSON.stringify(o);
+    if (nuevo === loDeOrigen) return;
+    loDeOrigen = nuevo;
+    const { pantalla: s, api } = o, fuera = api.destinos.filter(d => d.local === false), sinSaber = !!api.motivo || api.destinos.some(d => !d.direccion);
+    const rama = s.motivo ? 'no se sabe' : s.rama || (s.commit ? 'sin rama (commit ' + s.commit + ')' : s.git ? 'no se sabe la rama' : 'sin git');
+    const direcciones = [...new Set(api.destinos.map(d => d.direccion || 'no se sabe'))];
+    const laApi = direcciones.length ? direcciones.join(', ') : sinSaber ? 'no se sabe' : 'sin reenvío en Vite';
+    const resumen = origen.querySelector('summary'), dl = origen.querySelector('dl');
+    resumen.replaceChildren('Pantalla: ' + rama + (s.tarea ? ' (tarea ' + s.tarea + ')' : '') + ' · ', nodo('span', 'API: ' + laApi, fuera.length ? 'fuera' : ''));
+    const fila = (t, texto, ...notas) => { const dd = nodo('dd', texto); for (const n of notas.filter(Boolean)) dd.append(nodo('small', n)); dl.append(nodo('dt', t), dd); };
+    dl.replaceChildren();
+    if (s.motivo) fila('Pantalla', 'No se sabe', s.motivo);
+    else { fila('Carpeta', s.carpeta); fila('Rama', rama); fila('Tarea', s.tarea ? String(s.tarea) : 'La rama no la dice'); }
+    const segun = api.archivo ? 'según ' + api.archivo : '';
+    for (const d of api.destinos) {
+      fila('API', d.rutas.join(', ') + ' → ' + (d.direccion || 'no se sabe'), d.motivo,
+        d.local === true ? 'localhost: este equipo, o un puerto reenviado a otro; no se distingue' : d.local === false ? 'fuera de localhost: lo que guardes se guarda allí' : '', d.direccion ? salvo(d) : '', segun);
+    }
+    if (!api.destinos.length) fila('API', sinSaber ? 'No se sabe' : 'Vite no la reenvía', api.motivo || 'si la aplicación la pide directamente, no se sabe a dónde', segun);
+    origen.hidden = false; colocarPanel();
+    avisarFuera(fuera, api.archivo);
+  }
+  async function mirarOrigen() {
+    if (!SF.procedencia || Date.now() - ultimoOrigen < CADA_ORIGEN) return;
+    ultimoOrigen = Date.now();
+    try {
+      const r = await fetch(SF.procedencia, { headers: { 'X-SF-Token': SF.token }, cache: 'no-store' });
+      if (r.ok) pintarOrigen(await r.json());
+    } catch (_) {}   // sin conexión: lo dice el punto del botón
+  }
+
   // ── Abrir y cerrar ──
-  function abrirPanel() { panel.hidden = false; lanzador.setAttribute('aria-expanded', 'true'); colocarPanel(); pintarLista(); }
+  function abrirPanel() { if (!avisoFuera.hidden) { origen.open = true; vistoFuera(); } panel.hidden = false; lanzador.setAttribute('aria-expanded', 'true'); colocarPanel(); pintarLista(); }
   function cerrarPanel() { if (elegido) return; senalar(false); panel.hidden = true; lanzador.setAttribute('aria-expanded', 'false'); }
 
   lanzador.addEventListener('click', () => { if (arrastrado()) return; if (panel.hidden) abrirPanel(); else cerrarPanel(); });
   q('.cerrar').addEventListener('click', cerrarPanel);
+  origen.addEventListener('toggle', () => colocarPanel());   // al desplegarlo, el panel puesto a mano no sale de la pantalla
   botonSenalar.addEventListener('click', () => { if (elegido) cerrarForm(); senalar(!senalando); });
   enviarB.addEventListener('click', enviar);
   q('.cancelar').addEventListener('click', () => { cerrarForm(); lanzador.focus({ preventScroll: true }); });
@@ -714,14 +798,15 @@
   for (const t of ['focusin', 'focusout', 'focus', 'blur']) window.addEventListener(t, aislaFoco, true);
   window.addEventListener('scroll', alDesplazar, true);
   window.addEventListener('resize', alDesplazar);
-  window.addEventListener('resize', () => { colocarPanel(); colocarLanzador(); });
+  window.addEventListener('resize', () => { colocarPanel(); colocarLanzador(); colocarAviso(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { ultimoOrigen = 0; mirarOrigen(); } });   // al volver a la pestaña, quizá tras cambiar de rama, al día ya
   window.addEventListener('blur', () => { tecla = false; quitarResalte(); });
 
   function montar() {
     document.documentElement.appendChild(host);
     colocarLanzador();
     N.reanudar(); pintarLista();
-    setTimeout(consultar, 400);
+    setTimeout(consultar, 400); mirarOrigen();
     const b = leerBorrador();   // lo que se estaba escribiendo cuando la página se recargó
     if (b) {
       let el = null;

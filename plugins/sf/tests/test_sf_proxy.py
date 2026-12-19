@@ -1068,7 +1068,7 @@ class Aplicacion(Base):
         primera, _, resto = t.decode('utf-8').partition('\n')
         sf = json.loads(primera[len('window.SF=Object.freeze('):-2])
         self.assertEqual(sf, {'token': r['token'], 'pagina': 'ReHuse web', 'ruta': self.dir_vite, 'aplicacion': self.dir_vite,
-                              'api': '/api/', 'acuses': '/sf/acuses', 'estado': '/sf/estado', 'ultimo': 0})
+                              'api': '/api/', 'acuses': '/sf/acuses', 'estado': '/sf/estado', 'procedencia': '/sf/procedencia', 'ultimo': 0})
         # Detrás: el núcleo de comentarios de los documentos (tarea 558) y el kit de aplicación.
         self.assertEqual(resto, (sp.KIT / 'comentarios.js').read_text(encoding='utf-8') + '\n' + sp.KIT_APLICACION.read_text(encoding='utf-8'))
         self.assertEqual(self.pedir('GET', '/__sf/kit.js', cabeceras={'Sec-Fetch-Site': 'cross-site'})[0], 403)
