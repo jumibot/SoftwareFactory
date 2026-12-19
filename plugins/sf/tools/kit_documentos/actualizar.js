@@ -537,7 +537,7 @@
   }
 
   // ── Preguntar a sf_proxy ──
-  let conectada = null;
+  let conectada = null, sinDocumento = 0;
   function emitir(c, motivo) {
     if (c === conectada) return;
     conectada = c;
@@ -553,6 +553,9 @@
       const e = r.ok ? await r.json() : {};
       emitir(true);
       avisosNuevos(e.avisos);
+      // Sin documento en dos preguntas seguidas (no por un hueco de un instante: se reescribe o git cambia de rama): se avisa una vez.
+      if (e.sinDocumento) { sinDocumento++; if (sinDocumento === 2) aviso('Este documento ya no existe en el proyecto (se descartó su tarea o se borró). Lo que ves es lo último cargado; comentar sigue conectado.', 10000); }
+      else sinDocumento = 0;
       if (e.recargar) { const nuevo = e.recargar !== urlRecarga; urlRecarga = e.recargar; if (nuevo) { vistaNueva = vistaNueva || Date.now(); if (dialogo) pendiente = 'recargar'; else ofrecer('recargar'); } }
       else if (e.version && versionVista && e.version !== versionVista) { versionVista = e.version; await hayVersionNueva(); }
     } catch (_) { emitir(false); espera = REINTENTO; }

@@ -645,7 +645,9 @@ class Estado:
             avisos = list(pagina.avisos)
         if pagina.archivo is None:  # una aplicación: sin versión, la pone al día Vite (tarea 557)
             return {'acuses': acuses, 'avisos': avisos}
-        return {'acuses': acuses, 'avisos': avisos, 'version': version_de(pagina.archivo)}
+        version = version_de(pagina.archivo)
+        # Sin archivo (se descartó la tarea y el documento no existe en develop, o se borró): la página lo dice (tarea 524).
+        return {'acuses': acuses, 'avisos': avisos, 'version': version, **({} if version else {'sinDocumento': True})}
 
 
 class Registro:
@@ -1268,7 +1270,7 @@ class Atender(http.server.BaseHTTPRequestHandler):
             try:
                 contenido = de_la_pagina.read_text(encoding='utf-8')
             except OSError:
-                return self.error(404, 'La página ya no está.')
+                return self.error(404, 'La página ya no está: se descartó su tarea o se borró el documento.')
             datos = {'token': pagina.token, 'pagina': pagina.titulo, 'ruta': pagina.nombre, 'api': '/api/',
                      'acuses': '/sf/acuses', 'estado': '/sf/estado', 'ultimo': pagina.ultimo,
                      'version': version}
