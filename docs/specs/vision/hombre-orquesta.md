@@ -19,7 +19,7 @@ No parte de cero. Integra todo lo que ya existe y te sirve, entero o en parte: t
 
 <figure class="vertical" style="margin:1.8rem 0 1.4rem;">
 <svg viewBox="0 46 560 454" width="100%" role="img" aria-label="Un día ordenado por tipo de trabajo con la SF" style="font-family:var(--fuente-texto);display:block">
-<line x1="34" y1="66" x2="34" y2="456" stroke="#b2deda" stroke-width="2"/>
+<line x1="34" y1="66" x2="34" y2="456" style="stroke:var(--borde-campo)" stroke-width="2"/>
 <circle cx="34" cy="66" r="7" fill="#00726b"/><text x="56" y="64" font-size="14.5" font-weight="700" fill="#004d47">Al empezar · la daily</text><text x="56" y="82" font-size="12.5" fill="#555">cómo va cada proyecto y qué espera de ti</text>
 <circle cx="34" cy="131" r="7" fill="#fff" stroke="#00726b" stroke-width="2"/><text x="56" y="129" font-size="14.5" font-weight="700" fill="#004d47">Lo fijo · lo que tiene fecha</text><text x="56" y="147" font-size="12.5" fill="#555">lo que marcan otros va primero; lo demás se coloca alrededor</text>
 <circle cx="34" cy="196" r="7" fill="#fff" stroke="#00726b" stroke-width="2"/><text x="56" y="194" font-size="14.5" font-weight="700" fill="#004d47">Un rato protegido · crear y aprender</text><text x="56" y="212" font-size="12.5" fill="#555">visiones, ideas y lo que quieres entender tú, sin avisos</text>
@@ -250,11 +250,11 @@ Alrededor hay tres familias, y en varias cosas van por delante:
 <text x="14" y="30" font-size="14.5" font-weight="700" fill="#004d47">Coordinar agentes<tspan font-size="12.5" font-weight="400" fill="#888">   Vibe Kanban, Conductor, Agent HQ, Codex</tspan></text>
 <text x="14" y="52" font-size="12.5" fill="#1a1a1a">muchos agentes en paralelo, cada uno en su rama</text>
 <text x="14" y="70" font-size="12.5" fill="#888">ven sesiones y agentes, no proyectos con su visión</text>
-<line x1="14" y1="88" x2="546" y2="88" style="stroke:var(--borde)" stroke-width="1.5"/>
+<line x1="14" y1="88" x2="546" y2="88" style="stroke:var(--borde-campo)" stroke-width="1.5"/>
 <text x="14" y="118" font-size="14.5" font-weight="700" fill="#004d47">Métodos de especificación<tspan font-size="12.5" font-weight="400" fill="#888">   Spec Kit, Kiro, BMAD, Superpowers</tspan></text>
 <text x="14" y="140" font-size="12.5" fill="#1a1a1a">especificar, planificar y verificar con rigor</text>
 <text x="14" y="158" font-size="12.5" fill="#888">cuidan el artefacto de un proyecto</text>
-<line x1="14" y1="176" x2="546" y2="176" style="stroke:var(--borde)" stroke-width="1.5"/>
+<line x1="14" y1="176" x2="546" y2="176" style="stroke:var(--borde-campo)" stroke-width="1.5"/>
 <text x="14" y="206" font-size="14.5" font-weight="700" fill="#004d47">Claude Code<tspan font-size="12.5" font-weight="400" fill="#888">   de Anthropic</tspan></text>
 <text x="14" y="228" font-size="12.5" fill="#1a1a1a">avisos, vista de sesiones, hooks, MCP y plugins</text>
 <text x="14" y="246" font-size="12.5" fill="#888">pone la mecánica para todos tus proyectos</text>
