@@ -211,7 +211,8 @@ def modelo(d):
             raise Error(f'línea {e["n"]}: flecha mal escrita («de > a: ETIQUETA | color | claude» o «de > a | marcas»)')
         de, a, resto, marcas = mm.groups()
         f = campos(resto or marcas or '')
-        f = f[:1] + [p for x in f[1:] for p in x.split()]
+        # un campo «estado=En curso» va entero (el estado puede llevar espacios); los demás se separan por espacios
+        f = f[:1] + [p for x in f[1:] for p in ([x] if x.startswith('estado=') else x.split())]
         fl = {'de': de, 'a': a, 'etiqueta': f[0] if f else '', 'clases': set(x for x in f[1:] if x and '=' not in x),
               'estado': next((x[7:] for x in f[1:] if x.startswith('estado=')), ''),
               'cauce': next((x[6:].replace('_', ' ') for x in f[1:] if x.startswith('cauce=')), '')}
@@ -662,7 +663,8 @@ def lectura(m):
         out.append('Flechas, en orden:' if orden else 'Flechas:')
     for k, f in enumerate(m['flechas'], 1):
         de = 'el inicio' if f['de'] == 'inicio' else nombre(f['de'])
-        out.append(f'{f"{k}." if orden else "-"} {de} → {nombre(f["a"])}' + (f': {f["etiqueta"]}' if f['etiqueta'] else ''))
+        out.append(f'{f"{k}." if orden else "-"} {de} → {nombre(f["a"])}' + (f': {f["etiqueta"]}' if f['etiqueta'] else '')
+                   + (f' (pasa a «{f["estado"]}»)' if f.get('estado') else ''))
     if m.get('exterior'):             # lo de fuera (447): quién o qué, y su flecha a su caja o desde ella
         out.append('De fuera:')
         for e in m['exterior']:

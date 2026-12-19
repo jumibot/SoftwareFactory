@@ -2306,9 +2306,11 @@
       const x1 = pos.get(f.de), x2 = pos.get(f.a), s = x2 > x1 ? 1 : -1;
       L.flecha(f, [[x1 + 4 * s, y], [x2 - 6 * s, y]], false);
       L.ponEtiqueta(f, f.etiqueta, new R(s === 1 ? x1 + 14 : x1 - 14 - w, yEt, w, L.fe + 8), f.clases.has('cursiva'));
-      if (f.estado) {
-        L.nodos.push(`<text class="d-sb d-estado" data-de="${f.de}" data-a="${f.a}" x="${fg(x2 + 12 * s)}" y="${fg(y + 6 + L.fs)}" `
-          + `font-size="${pf(L.fs)}" text-anchor="${s === 1 ? 'start' : 'end'}">→ ${esc(f.estado)}</text>`);
+      if (f.estado) {                      // un estado largo que no cabe fuera de la última columna se pone del otro lado de su línea
+        const we = anchoTexto(`→ ${f.estado}`, L.fs), fuera = s === 1 ? x2 + 12 + we > L.W - 8 : x2 - 12 - we < 8;
+        const lado = fuera ? -s : s;
+        L.nodos.push(`<text class="d-sb d-estado" data-de="${f.de}" data-a="${f.a}" x="${fg(x2 + 12 * lado)}" y="${fg(y + 6 + L.fs)}" `
+          + `font-size="${pf(L.fs)}" text-anchor="${lado === 1 ? 'start' : 'end'}">→ ${esc(f.estado)}</text>`);
       }
     });
     L.H = L.notas(H + 8) + 8;
@@ -2324,11 +2326,16 @@
       if (anchoTexto(linea, L.fs) > L.W - 72) throw new Error_(`«${linea}» no cabe en la vertical`);
       const y1 = y + pyRound(16 * L.escala), y2 = y + pyRound(34 * L.escala);
       const clase = (claude ? 'd-cl' : 'd-etiqueta') + (f.color ? ` d-b-${f.color}` : '');
+      // el estado, a la derecha de la etiqueta; si no cabe ahí, de la línea «de → a»; si tampoco, no cabe
+      const we = f.estado ? anchoTexto(`→ ${f.estado}`, L.fs) : 0;
+      const yEst = !f.estado ? y2 : anchoTexto(f.etiqueta, claude ? L.fc : L.fe) + we + 16 <= L.W - 72 ? y2
+        : anchoTexto(linea, L.fs) + we + 16 <= L.W - 72 ? y1 : null;
+      if (f.estado && yEst === null) throw new Error_(`«→ ${f.estado}» no cabe en la vertical`);
       L.etiquetas.push(`<g class="d-paso" data-de="${f.de}" data-a="${f.a}">`
         + `<text class="d-num d-etiqueta" x="16" y="${fg(y1)}" font-size="${pf(L.fe)}">${String(i + 1).padStart(2, '0')}</text>`
         + `<text class="d-sb" x="56" y="${fg(y1)}" font-size="${pf(L.fs)}">${esc(linea)}</text>`
         + `<text class="${clase}" x="56" y="${fg(y2)}" font-size="${pf(claude ? L.fc : L.fe)}">${esc(f.etiqueta)}</text>`
-        + (f.estado ? `<text class="d-sb" x="${fg(L.W - 16)}" y="${fg(y2)}" font-size="${pf(L.fs)}" text-anchor="end">→ ${esc(f.estado)}</text>` : '')
+        + (f.estado ? `<text class="d-sb" x="${fg(L.W - 16)}" y="${fg(yEst)}" font-size="${pf(L.fs)}" text-anchor="end">→ ${esc(f.estado)}</text>` : '')
         + '</g>');
       if (e) {                             // su bolita (o su icono), al final de la fila y sin nombre: ya va en ella
         const nd = L.m.nodos[e.id];

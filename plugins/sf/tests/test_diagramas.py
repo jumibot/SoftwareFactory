@@ -327,6 +327,29 @@ class Rotulos(unittest.TestCase):
                                                            '  a > b: PIDE', '  b > a: DA']))))
         self.assertIn('Flechas, en orden:' + chr(10) + '1. Uno → Dos: PIDE' + chr(10) + '2. Dos → Uno: DA', texto)
 
+    def test_un_estado_con_espacios_sale_entero_y_la_lectura_lo_dice(self):
+        datos = chr(10).join(['tipo: secuencia', 'nodos:', '  a: Uno', '  b: Dos', 'flechas:',
+                              '  a > b: PONER EN CURSO | estado=En curso', '  b > a: CERRAR | verde | estado=Cerradas por el dueño | discontinua'])
+        m = gd.modelo(gd.leer(datos))
+        self.assertEqual([f['estado'] for f in m['flechas']], ['En curso', 'Cerradas por el dueño'])
+        self.assertIn('verde', m['flechas'][1]['clases'])
+        self.assertIn('discontinua', m['flechas'][1]['clases'])
+        texto = gd.lectura(m)
+        self.assertIn('Uno → Dos: PONER EN CURSO (pasa a «En curso»)', texto)
+        self.assertIn('Dos → Uno: CERRAR (pasa a «Cerradas por el dueño»)', texto)
+
+    def test_un_estado_largo_se_dibuja_entero_y_dentro_del_dibujo(self):
+        datos = chr(10).join(['tipo: secuencia', 'nodos:', '  a: Uno', '  b: Dos', '  c: Tres', '  d: Cuatro', 'flechas:',
+                              '  a > b: PIDE | estado=En curso', '  a > d: CERRAR | estado=Cerradas por el propietario del proyecto'])
+        html = figura_dibujada(dict(gd.modelo(gd.leer(datos)), id='p'))
+        self.assertIn('→ En curso</text>', html)
+        self.assertIn('→ Cerradas por el propietario del proyecto</text>', html)
+        # en la horizontal, el que no cabe a la derecha de la última columna se pone a su izquierda
+        largo = re.search(r'<text[^>]*d-estado[^>]*text-anchor="(\w+)"[^>]*>→ Cerradas', html)
+        self.assertEqual(largo.group(1), 'end')
+        corto = re.search(r'<text[^>]*d-estado[^>]*text-anchor="(\w+)"[^>]*>→ En curso', html)
+        self.assertEqual(corto.group(1), 'start')
+
     def test_la_lectura_en_frio_trae_lo_de_fuera(self):
         texto = gd.lectura(gd.modelo(gd.leer((Path(__file__).parent / 'diagramas' / 'peticiones' / 'commits.diagrama').read_text(encoding='utf-8'))))
         de_fuera = texto.split('De fuera:')[1]

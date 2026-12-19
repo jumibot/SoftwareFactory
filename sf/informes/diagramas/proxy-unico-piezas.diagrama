@@ -8,14 +8,14 @@ puntos-clave:
   Un solo proxy para todo el equipo. | proxy
   El enrutador decide por la dirección. | rut
   El registro sabe de qué proyecto es cada cosa. | reg > rut
-  Cada mod recoge solo lo suyo. | moda > reg
+  Cada mod recoge solo lo suyo. | reg > moda
   Los clientes solo hablan con las sesiones por el proxy. | cli
 modulos-clave: cli, nav, cc, proxy, escr, rut, reg, moda, modb, isla, desk
 interconexiones-clave:
   rut > doc
   rut > app
   reg > rut
-  moda > reg
+  reg > moda
   reg > isla
 actores: navegador, sesiones de Claude Code, sf_proxy único, isla, SF desktop
 glosario:
@@ -45,8 +45,8 @@ flechas:
   rut > doc
   rut > app
   reg > rut
-  moda > reg | flujo
-  modb > reg
+  reg > moda: ENVÍOS | flujo
+  reg > modb: ENVÍOS
   reg > isla | previsto
   reg > desk | previsto
 fichas:

@@ -173,8 +173,8 @@
   "largo": 82526
  },
  "estados-quien.diagrama": {
-  "sha256": "f18439a62382e35db881733cf6b8f1be3da3938c21be3b11f3d98eac2b11425a",
-  "largo": 38527
+  "sha256": "06c3ed8a556c96999c9da666159697b6c3e112bb8e02b019ff55ce70c0a79719",
+  "largo": 38575
  },
  "estados-rastro.diagrama": {
   "sha256": "a49b9b9d6908e7b4fbbf9b44b26484ef3a2f58088f3d836334fb6eae9d803bbc",
@@ -433,8 +433,8 @@
   "largo": 25108
  },
  "sf01.diagrama": {
-  "sha256": "81f933207a0d8c81724194c783693614ec20ab138eff3e6f145807b2fca81f27",
-  "largo": 115751
+  "sha256": "02f3349785e5406aec4e2ead4be736f8cdd58d514ed9ec895a5b7578891599e2",
+  "largo": 115955
  },
  "sf02.diagrama": {
   "sha256": "5f246000cd5233edcf747f8874c76fea852311d90dd5b3369a5c5e71b0d9799a",
