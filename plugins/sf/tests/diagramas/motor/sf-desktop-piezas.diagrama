@@ -1,0 +1,51 @@
+tipo: arquitectura
+titulo: Las piezas de SF desktop
+descripcion: Tres capas: los clientes de escritorio, sf_proxy y las sesiones de Claude Code. SF desktop llega a las sesiones solo por sf_proxy.
+pie: SF · SF DESKTOP | TRES CAPAS
+objetivo: Que el propietario vea las tres capas, que SF desktop habla con las sesiones solo por sf_proxy y que sin sesión abierta solo se mira.
+concepto: Una acción de SF desktop va por sf_proxy a la sesión de su proyecto, cuyo mod la ejecuta en la cola. SF desktop lee la cola del disco; sin sesión abierta, solo la mira.
+puntos-clave:
+  La isla lanza SF desktop. | isla > desk
+  SF desktop habla con las sesiones solo por sf_proxy. | desk > proxy
+  El mod ejecuta la acción en la cola. | moda > cola
+  Sin sesión, solo se lee la cola. | desk > cola
+modulos-clave: cli, capa, ses, isla, desk, proxy, moda, cola
+interconexiones-clave:
+  isla > desk
+  desk > proxy
+  proxy > moda
+  moda > cola
+  desk > cola
+actores: propietario, isla, SF desktop, sf_proxy, sesiones de Claude Code
+glosario:
+  SF desktop | la aplicación de la gestión multiproyecto
+  isla | la píldora que da el pulso
+  sf_proxy | el proxy único, uno por equipo
+  mod | el de la SF en cada sesión
+  cola | las tareas de cada proyecto
+foco: desk
+nodos:
+  isla: Isla dinámica | el pulso
+  desk: SF desktop | todos los proyectos
+  proxy: sf_proxy | se diseña aparte
+  moda: Sesión del proyecto A | abierta, con su mod
+  cola: Cola de cada proyecto | en su carpeta
+zonas:
+  cli: CLIENTES DE ESCRITORIO | isla, desk | arrancan con Windows o desde la isla
+  capa: SF_PROXY | proxy | el único camino a las sesiones
+  ses: CLAUDE CODE | moda, cola | una sesión por proyecto
+flechas:
+  isla > desk: LANZA
+  isla > proxy
+  desk > proxy: ACCIÓN | flujo
+  proxy > moda: ENTREGA | flujo
+  moda > cola: EJECUTA | flujo
+  desk > cola: LEE | discontinua
+fichas:
+  isla: La píldora arriba en el centro: el pulso de los proyectos y el botón que abre SF desktop.
+  desk: La gestión de todos los proyectos fuera de las sesiones: la cola, el panel, las tareas y sus acciones.
+    - Lee la cola de cada proyecto del disco; sin sesión, solo la mira
+    - Manda cada acción a su sesión por sf_proxy
+  proxy: El proxy único de la SF. Se diseña aparte, en su propio informe.
+  moda: El mod recibe la acción, la ejecuta como el panel y devuelve el resultado.
+  cola: La cola de cada proyecto, que solo escribe su sesión; SF desktop la lee.

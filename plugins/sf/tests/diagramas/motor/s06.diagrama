@@ -1,0 +1,6 @@
+tipo: arquitectura
+nodos:
+  a: fundacional · informe | uno
+  b: Corto | dos
+zonas:
+  z: ZONA | a, b

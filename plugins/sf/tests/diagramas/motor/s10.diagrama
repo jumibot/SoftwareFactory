@@ -1,0 +1,16 @@
+tipo: arquitectura
+titulo: Flecha a una zona
+nodos:
+  x: Orquestador | manda
+  a: Uno | primero
+  b: Dos | segundo
+  c: Tres | tercero
+  y: Registro | anota
+zonas:
+  grupo: GRUPO | a, b, c
+  fuera: FUERA | x, y
+flechas:
+  x > grupo: LANZA
+  a > b
+  b > c
+  c > y: ANOTA

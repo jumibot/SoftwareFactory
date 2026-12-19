@@ -1,0 +1,25 @@
+tipo: estados
+titulo: Caso 780
+opciones: cajas=plegadas, lugar-nota=lado
+nodos:
+  n0: Cerrar | a/b/c
+  n1: Abrir caja | lo guarda en disco; una vez
+  n2: Validar datos | con su detalle
+  n3: Cerrar | lo guarda en disco; una vez
+  n4: Abrir caja | lo guarda en disco; una vez
+  n5: Guardar el resultado | src/paquete/archivo.py | previsto
+flechas:
+  inicio > n0
+  n0 > n1: ESC | principal | cauce=datos
+  n1 > n2: reintenta | segundo
+  n2 > n3
+  n3 > n4: ESC | discontinua | acento
+  n4 > n5: PEDIDO NUEVO, LUEGO | principal | gris
+  n2 > n0: AL TERMINAR | claude | discontinua | rojo | linea=segundo
+recorrido:
+  n0: Paso n0.
+  n1: Paso n1.
+  n2: Paso n2.
+  n3: Paso n3.
+  n0 > n1: Va.
+  n1 > n2: Va.

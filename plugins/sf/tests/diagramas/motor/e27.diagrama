@@ -1,0 +1,39 @@
+tipo: estados
+titulo: Caso 123
+descripcion: Una frase. Y otra más, con «comillas» & <signos>.
+pie: SOLO
+opciones: abiertos, lugar-nota=lado
+foco: n4
+nodos:
+  n0: Abrir caja | dec | fin
+  n1: Cobrar | src/paquete/archivo.py
+  n2: Enviar el aviso al cliente
+  n3: Cobrar | cada cinco minutos
+  n4: Abrir caja | fin
+flechas:
+  inicio > n2
+  n0 > n1 | cauce=audio
+  n1 > n2 | verde
+  n2 > n3: CON ERROR · OTRA VEZ
+  n3 > n4: SÍ | vuelta | discontinua
+  n2 > n1: CON ERROR · OTRA VEZ
+fichas:
+  n1: Resumen de n1.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n2: Resumen de n2.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n4: Resumen de n4.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+recorrido:
+  n0: Paso n0.
+  n1: Paso n1.
+  n2: Paso n2.
+  n3: Paso n3.
+  n0 > n1: Va.
+  n1 > n2: Va.

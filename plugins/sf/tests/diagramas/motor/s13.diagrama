@@ -1,0 +1,10 @@
+tipo: arquitectura
+nodos:
+  a: A
+  b: B
+  c: C
+  d: D
+flechas:
+  a > d: | flujo
+  b > c
+  d > a: VUELVE

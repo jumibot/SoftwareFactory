@@ -1,0 +1,26 @@
+tipo: proceso
+titulo: Caso 742
+descripcion: Una frase. 
+opciones: carriles, cajas=plegadas
+foco: n3
+nodos:
+  n0: Corregir | lo guarda en disco; una vez | previsto
+  n1: Áéí ñandú | cada cinco minutos | dec
+  n2: Guardar el resultado | a/b/c | externo | previsto
+  n3: Esperar respuesta | lo guarda en disco; una vez
+  n4: ¿Es válido? | con su detalle | fin | final
+flechas:
+  n0 > n1: SÍ | discontinua
+  n2 > n3: NO
+  n3 > n4: reintenta | principal | discontinua | previsto
+exterior:
+  n0 > f0: ESC | quien=Otro_sistema_de_fuera | persona
+  f1 > n4: LISTO | quien=Propietario
+  n1 > f2: NO | rojo
+  f3 > n1: ESC | quien=Otro_sistema_de_fuera | persona
+notas:
+  UNA VEZ: solo al empezar, con todo lo que haga falta.
+  Nota larga: texto que ocupa varias líneas texto que ocupa varias líneas texto que ocupa varias líneas 
+zonas:
+  z0: TALLER 0 | n4, n0
+  z1: ENTRADA 1 | n3, n2, n1 | Aquí se hace el trabajo de cada pedido y se deja listo

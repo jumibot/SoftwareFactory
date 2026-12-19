@@ -50,7 +50,9 @@
   const VERSION = '1.4.0', CADA = 4000, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
   const CLAVE_POS = 'sf-posicion:' + SF.ruta, CLAVE_REC = 'sf-recargada:' + SF.ruta, CLAVE_COM = 'sf-comentario-enviado:' + SF.ruta;
   // Lo que no se puede reinicializar sin más (scripts propios, lector de libros, escenas, lienzos): recarga entera.
-  const SIN_REINICIO = 'script, .lector, .escena, canvas, iframe, video';
+  // Los datos de una figura (el modelo que dibujan motor.js y esquemas.js) no son un script: esas piezas la reinicializan.
+  const DATOS_FIGURA = 'script.d-modelo, script.esq-spec';
+  const SIN_REINICIO = 'script:not(.d-modelo):not(.esq-spec), .lector, .escena, canvas, iframe, video';
   const piezas = window.sfAlActualizar = window.sfAlActualizar || [];
   const principal = document.querySelector('main, .report-body') || document.body;
   const suave = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -93,13 +95,15 @@
     if (t === 'p') return 'párrafo';
     if (/^(ul|ol|dl)$/.test(t)) return 'lista';
     if (t === 'pre' || cl.contains('codigo')) return 'código';
-    if (cl.contains('diagrama') || t === 'svg' || el.querySelector('svg')) return 'diagrama';
+    if (cl.contains('diagrama') || t === 'svg' || el.querySelector('svg, figure.diagrama')) return 'diagrama';
     if (cl.contains('fichas')) return 'fichas';
     if (t === 'blockquote') return 'cita';
     if (t === 'figure' || t === 'img') return 'figura';
     return 'bloque';
   }
   function nombreDe(el, tipo) {
+    const datos = tipo === 'diagrama' && el.querySelector(DATOS_FIGURA);
+    if (datos) { try { return corto(JSON.parse(datos.textContent).titulo || ''); } catch (e) { return ''; } }
     const sub = tipo === 'título' ? null : el.querySelector(tipo === 'tabla' ? 'th' : '.tarjeta-titulo, .recuadro-etiqueta');
     return corto(textoLimpio(sub || el));
   }

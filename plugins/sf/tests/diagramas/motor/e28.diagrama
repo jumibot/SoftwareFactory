@@ -1,0 +1,50 @@
+tipo: proceso
+titulo: Caso 320
+opciones: carriles
+nodos:
+  n0: Áéí ñandú | con su detalle | dec
+  n1: Validar datos | uno | dec
+  n2: Cerrar | uno
+  n3: Cobrar | src/paquete/archivo.py
+  n4: Enviar el aviso al cliente
+  n5: Abrir caja | lo guarda en disco; una vez
+  n6: Validar datos | lo guarda en disco; una vez | final
+  n7: Enviar el aviso al cliente
+  n8: Abrir caja | src/paquete/archivo.py | dec | chip=API
+flechas:
+  inicio > n2
+  n0 > n1: reintenta | linea=rojo | cauce=audio
+  n1 > n2: SÍ | principal | verde
+  n2 > n3: PEDIDO NUEVO, LUEGO
+  n3 > n4: NO
+  n4 > n5: SÍ
+  n5 > n6: reintenta
+  n6 > n7: NO
+fichas:
+  n0: Resumen de n0.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n2: Resumen de n2.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n4: Resumen de n4.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n6: Resumen de n6.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n7: Resumen de n7.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+recorrido:
+  n0: Paso n0.
+  n1: Paso n1.
+  n2: Paso n2.
+  n3: Paso n3.
+  n0 > n1: Va.
+  n1 > n2: Va.

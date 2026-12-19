@@ -1,0 +1,29 @@
+tipo: piezas
+titulo: Las piezas de la tienda web
+descripcion: Qué lleva la aplicación, cómo se usan entre sí y de qué depende.
+foco: hooks
+nodos:
+  cmd: Páginas | /tienda y /cesta
+  hooks: Servidor web | rutas · sesión
+  tools: Herramientas | lector · informes
+  tests: Pruebas | tests/ · unittest
+  tpl: Plantillas | correos y facturas
+  skills: Módulos | pagos y envíos
+  deps: Dependencias | pasarela · mapas | externo
+zonas:
+  plugin: APLICACIÓN · APP/ | web, tools, tests, tpl, skills
+  web: WEB · RUTAS/ | cmd, hooks
+flechas:
+  cmd > hooks: ABRE
+  hooks > tools: LANZA
+  hooks > tpl: ENTREGA
+  skills > tools: USAN
+  skills > deps: DEPENDEN DE
+fichas:
+  cmd: /tienda enseña el catálogo; /cesta, lo elegido.
+  hooks: rutas.py atiende cada página; sesion.py guarda la cesta; correo.py avisa.
+  tools: lector.py, informes.py y la copia de seguridad.
+  tests: Se pasan antes de cada versión.
+  tpl: El correo de confirmación y la factura, que envía el servidor.
+  skills: pagos, envíos, existencias, cupones…
+  deps: Servicios externos, tal cual, con su versión fijada.

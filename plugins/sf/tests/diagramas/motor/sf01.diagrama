@@ -1,0 +1,56 @@
+tipo: secuencia
+titulo: Caso 2883
+descripcion: Una frase. Y otra más, con «comillas» & <signos>.
+pie: SOLO
+opciones: cajas=plegadas, cajas=acordeon
+actores:
+  n0: Avisar | cada cinco minutos
+  n1: Validar datos | con su detalle | nuevo
+  n2: Abrir caja | lo guarda en disco; una vez | fin
+  n3: Validar datos | con su detalle
+  n4: Publicar
+  n5: Leer | src/paquete/archivo.py | dec | previsto | chip=BD
+  n6: Cobrar | lo guarda en disco; una vez | dec | externo | previsto
+flechas:
+  n0 > n1
+  n1 > n2: NO
+  n2 > n3: SÍ | vuelta | discontinua | cauce=audio
+  n3 > n4: ESC | flujo | segundo | estado=Muy largo & raro
+  n4 > n5 | linea=morado
+  n5 > n6: NO | vuelta
+  n2 > n5: NO | estado=En_curso
+  n0 > n6 | principal | claude
+  n0 > n5: CON ERROR · OTRA VEZ | flujo | segundo
+  n1 > n5: ESC | flujo
+  n0 > n0: SÍ | rojo
+notas:
+  UNA VEZ: solo al empezar, con todo lo que haga falta.
+  Nota larga: texto que ocupa varias líneas texto que ocupa varias líneas texto que ocupa varias líneas 
+zonas:
+  z0: PASOS 0 | z0s, n2
+  z1: ALMACÉN GENERAL 1 | n0 | Corto
+  z0s: DENTRO 0 | n1, n5 | Lo que entra
+carriles:
+  n4 > z0: LO QUE PASA
+  z1 > n6: LO QUE PASA
+fichas:
+  n1: Resumen de n1.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n2: Resumen de n2.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n3: Resumen de n3.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n4: Resumen de n4.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n5: Resumen de n5.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira

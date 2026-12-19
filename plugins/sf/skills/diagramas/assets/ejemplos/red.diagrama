@@ -1,0 +1,38 @@
+tipo: red
+vista: tecnica
+titulo: Red de la tienda en el equipo de desarrollo
+descripcion: El navegador entra por la NAT de la máquina virtual (8443 → 443) a nginx, que pasa a la API y esta a la base de datos; Vite, nuevo, entra por el 5173.
+pie: Petición de la web: navegador → NAT → nginx → API → base de datos.
+foco: nat
+vistas:
+  topologica: red-topologica.diagrama
+  logica: red-logica.diagrama
+  flujo: red-flujo.diagrama
+regiones:
+  inet: Internet | icono=nube | contiene=internet
+  casa: Red de casa | 192.168.1.0/24 | contiene=pc
+  nat-red: Red NAT | 10.0.2.0/24
+  docker: Docker | 172.18.0.0/16 | contiene=nginx, vite, api, bd
+zonas:
+  pc: Equipo de desarrollo | 2 programas | icono=equipo | contiene=nav, ide
+nodos:
+  internet: Internet | icono=nubered | externo
+  router: Router de casa | icono=enrutador | frontera=inet/casa | reglas=salida a Internet
+  nav: Navegador | del equipo | icono=navegador
+  ide: Editor | con su terminal | icono=terminal
+  nat: NAT | nat | frontera=casa/nat-red | reenvios=8443 → 443; 5173 → 5173 nuevo
+  vm: Linux | 10.0.2.15 | icono=vm | nat | dato=10.0.2.15 | frontera=nat-red/docker | reenvios=443 → nginx; 5173 → vite nuevo
+  nginx: nginx | sirve la web | icono=proxy
+  vite: Vite | en desarrollo | icono=contenedor | previsto
+  api: API | servicio web | icono=api
+  bd: Base de datos | los pedidos | icono=bd
+flechas:
+  router > internet
+  ide > router: :443
+  nav > nat: :8443 | principal
+  nat > vm | principal
+  vm > nginx | principal
+  vm > vite | nuevo
+  nginx > api: :8000 | principal
+  vite > api: :8000 | nuevo
+  api > bd: :3306 | principal

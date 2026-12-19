@@ -9,6 +9,8 @@ se sustituye, en cada generación, por la <figure> que dibuja el motor de la ski
 documento (decisión 307). La ruta es relativa a la carpeta del .md. El texto entre corchetes no se usa: el título,
 la descripción y el pie salen de los datos del diagrama. El id de la figura es el nombre del archivo.
 """
+import functools
+import importlib.util
 import re
 import subprocess
 import sys
@@ -16,6 +18,7 @@ import tempfile
 from pathlib import Path
 
 MOTOR = Path(__file__).resolve().parents[2] / "diagramas" / "scripts" / "generar_diagrama.py"
+COMPROBADOR = MOTOR.with_name("comprobar_diagramas.py")
 REFERENCIA = re.compile(r"^ {0,3}!\[[^\]\n]*\]\(\s*(?:<([^>\n]+\.diagrama)>|([^)\s]+\.diagrama))\s*\)\s*$")
 VALLA = re.compile(r"^\s*(```|~~~)")
 
@@ -54,6 +57,27 @@ def dibujar(ruta: Path) -> str:
         for a in avisos:  # p. ej. «sin horizontal»: el diagrama sale, solo en vertical
             print(f"Aviso ({ruta.name}): {a.lstrip('· ')}", file=sys.stderr)
         return salida.read_text(encoding="utf-8").strip()
+
+
+@functools.lru_cache(maxsize=None)
+def comprobador():
+    """comprobar_diagramas.py, la herramienta de la skill de diagramas que abre la página en el navegador."""
+    spec = importlib.util.spec_from_file_location("comprobar_diagramas", COMPROBADOR)
+    cd = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cd)
+    return cd
+
+
+def escribir(pagina: str, salida: Path) -> None:
+    """Escribe el documento. Si tiene figuras que dibuja el navegador, lo abre una vez (la herramienta de la skill de
+    diagramas): si una no se dibuja, ErrorDiagrama con cuál y por qué, sin dejar el documento nuevo ni tocar el de antes."""
+    cd = comprobador()
+    try:
+        avisos = cd.escribir_dibujada(pagina, salida)
+    except cd.FiguraSinDibujar as e:
+        raise ErrorDiagrama("No se pudo dibujar un diagrama del documento:\n  " + "\n  ".join(str(e).splitlines())) from e
+    for a in avisos or []:  # p. ej. «sin horizontal»: el diagrama sale, solo en vertical
+        print(f"Aviso: {a}", file=sys.stderr)
 
 
 def expandir(md: str, carpeta: Path, desplazamiento: int = 0) -> str:

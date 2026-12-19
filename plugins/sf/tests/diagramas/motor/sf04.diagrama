@@ -1,0 +1,41 @@
+tipo: fases
+titulo: Caso 1565
+descripcion: Una frase. Y otra más, con «comillas» & <signos>.
+opciones: forma=croqueta, lugar-nota=lado
+nodos:
+  n0: Cobrar
+  n1: Cerrar | a/b/c
+  n2: Enviar el aviso al cliente
+  n3: Fin
+  n4: Cobrar
+  n5: Cerrar | accion
+  n6: Validar datos | con su detalle
+  n7: ¿Es válido? | externo
+  n8: Corregir | uno | dec
+flechas:
+  n0 > n1: AL TERMINAR | estado=Muy largo & raro
+  n1 > n2: PEDIDO NUEVO, LUEGO
+  n2 > n3 | cauce=control_fino
+  n3 > n4: ESC | flujo | linea=gris
+  n4 > n5: ESC | estado=Recibido
+  n5 > n6: SÍ
+  n6 > n7: CON ERROR · OTRA VEZ | acento
+  n7 > n8: SÍ | cauce=audio
+  n8 > n4: SÍ
+  n4 > n8 | principal
+  n4 > n2: PEDIDO NUEVO, LUEGO | linea=morado
+  n5 > n0: LISTO
+  n3 > z1: LISTO
+zonas:
+  z0: ENTRADA 0 | n5 | Lo que entra
+  z1: TALLER 1 | z1s, n3, n7, n1, n6
+  z1s: DENTRO 1 | n2, n8 | Corto
+carriles:
+  z1 > n4: LO QUE PASA
+recorrido:
+  n0: Paso n0.
+  n1: Paso n1.
+  n2: Paso n2.
+  n3: Paso n3.
+  n0 > n1: Va.
+  n1 > n2: Va.

@@ -1,0 +1,16 @@
+tipo: piezas
+titulo: La SF en el equipo
+nodos:
+  main: main | lo publicado
+  act: Instalar | /plugin install | accion
+  sk1: diagramas | skill
+  sk2: documentos | skill
+  mod: Mod | el panel
+zonas:
+  repo: REPOSITORIO | main, act
+  equipo: EQUIPO | skills, mod
+  skills: SKILLS | sk1, sk2
+flechas:
+  main > act: VERSIÓN
+  act > skills: CAMBIA | discontinua linea=morado
+  sk2 > mod: USA

@@ -1,0 +1,61 @@
+tipo: arquitectura
+titulo: Las piezas de la isla
+descripcion: Tres capas: las sesiones de Claude Code con su mod, sf_proxy en medio y los dos clientes de escritorio, la isla dinámica y SF desktop, que hablan con las sesiones solo por sf_proxy.
+pie: SF · ISLA DE ESCRITORIO | TRES CAPAS
+objetivo: Que el propietario vea las tres capas y por dónde va un comentario hasta el chat de su sesión.
+concepto: Claude Code, sf_proxy y los clientes de escritorio. Las páginas y los clientes hablan con las sesiones solo por sf_proxy; el mod de cada sesión pone lo que llega en el chat y devuelve el estado y los datos.
+puntos-clave:
+  sf_proxy está en medio de todo. | proxy
+  Las páginas llegan por sf_proxy. | doc > proxy
+  La isla habla con las sesiones por sf_proxy. | proxy > isl
+  El mod lo pone en el chat. | mod > chat
+modulos-clave: nav, cli, med, cc, doc, app, isl, desk, proxy, mod, chat
+interconexiones-clave:
+  doc > proxy
+  app > proxy
+  isl > proxy
+  proxy > isl
+  desk > proxy
+  isl > desk
+  proxy > mod
+  mod > chat
+actores: propietario, navegador, clientes de escritorio, sesiones de Claude Code
+glosario:
+  isla | el cliente ligero: el pulso de los proyectos y el canal
+  SF desktop | el cliente de gestión, la SF multiproyecto
+  sf_proxy | el servidor local en medio de todo
+  mod | el de la SF en cada sesión: se conecta a sf_proxy
+  pulso | unas pocas cifras de todos los proyectos, de un vistazo
+foco: proxy
+nodos:
+  doc: Documento de la SF | informe o página
+  app: Aplicación | el frontal en marcha
+  isl: Isla dinámica | ventana y monitor
+  desk: SF desktop | se diseña aparte
+  proxy: sf_proxy | se diseña aparte
+  mod: Mod de la SF | uno por sesión
+  chat: Chat de Claude | como mensaje tuyo
+zonas:
+  nav: NAVEGADOR | doc, app | las páginas que comentas
+  cli: CLIENTES DE ESCRITORIO | isl, desk | hablan solo con sf_proxy
+  med: PROXY | proxy | en medio
+  cc: CLAUDE CODE | mod, chat | una sesión por proyecto activo
+flechas:
+  doc > proxy | flujo
+  app > proxy
+  isl > proxy
+  proxy > isl
+  desk > proxy
+  isl > desk
+  proxy > mod | flujo
+  mod > chat | flujo
+fichas:
+  doc: Un informe o una página de decisión, como hoy.
+  app: El frontal en marcha, servido por sf_proxy.
+  isl: La píldora arriba en el centro y su monitor: el pulso de los proyectos, cambios y bandeja. Arranca con Windows.
+  desk: SF desktop, la SF multiproyecto: la gestión fuera de las sesiones. La isla la lanza. Se diseña aparte.
+  proxy: Lo usan las páginas y los clientes para hablar con las sesiones; se diseña aparte.
+  mod: Cada sesión se conecta a sf_proxy por su mod y se desconecta al cerrarse.
+    - Manda acuses, turnos, tareas en curso, subagentes y foco
+    - Activar un proyecto trae su terminal al frente
+  chat: El mod lo pone en el chat como mensaje del propietario, con su origen.

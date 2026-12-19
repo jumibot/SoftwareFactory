@@ -1,0 +1,33 @@
+tipo: proceso
+titulo: Caso 2634
+opciones: chips, forma=croqueta
+nodos:
+  n0: Avisar | con su detalle
+  n1: Cobrar | nuevo
+  n2: Leer
+  n3: Avisar | con su detalle | accion
+  n4: Cobrar | a/b/c
+flechas:
+  n0 > n1
+  n1 > n2: NO
+  n2 > n3: LISTO | flujo
+  n3 > n4: CON ERROR · OTRA VEZ | principal | vuelta
+  n3 > n1: reintenta | flujo | cauce=control_fino
+  n2 > n1: ESC | principal
+exterior:
+  f0 > n4: PEDIDO NUEVO, LUEGO | persona
+  f1 > n0: AL TERMINAR | quien=Propietario
+  n0 > f2: AL TERMINAR | persona
+  n1 > f3: CON ERROR · OTRA VEZ
+zonas:
+  z0: ENTRADA 0 | n4 | Aquí se hace el trabajo de cada pedido y se deja listo
+  z1: PASOS 1 | n2, n1 | Lo que entra
+fichas:
+  n1: Resumen de n1.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n3: Resumen de n3.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira

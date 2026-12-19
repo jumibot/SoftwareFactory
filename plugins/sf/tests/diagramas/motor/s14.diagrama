@@ -1,0 +1,14 @@
+tipo: arquitectura
+titulo: Opciones
+opciones: cajas=plegadas, forma=croqueta, carriles, sin tarjeta, sin notas, antetitulo, desc=oculta
+nodos:
+  a: Uno | detalle uno
+  b: Dos | detalle dos
+  c: Tres | detalle tres
+zonas:
+  z: Z | a, b
+flechas:
+  a > b: X
+  b > c: Y
+notas:
+  N: una nota

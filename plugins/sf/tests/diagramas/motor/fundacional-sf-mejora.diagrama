@@ -1,0 +1,39 @@
+objetivo: En el fundacional de la SF, tras la vuelta de cada petición, ver que lo que sirve a todos vuelve a la SF y solo se publica con la aprobación del propietario.
+concepto: Lo aprendido que sirve a otros proyectos se propone como mejora de la SF. Si el propietario la aprueba, sale en una versión que reciben todos; si no, se descarta con su motivo.
+puntos-clave:
+  Lo que sirve a otros vuelve a la SF como propuesta. | mejora
+  Ninguna mejora se aplica sin la aprobación del propietario. | decide > publicar
+modulos-clave: mejora, decide, publicar
+interconexiones-clave:
+  decide > publicar
+decisiones: decide
+actores: propietario, principal
+glosario:
+  propuesta | una mejora de la SF aún sin decidir
+  versión | el plugin publicado, que los proyectos instalan
+  RELEASE | la orden del panel que publica una versión
+  principal | el Claude que habla con el propietario
+  descartada | una propuesta rechazada, con su motivo
+tipo: proceso
+titulo: La vuelta de cada mejora
+descripcion: Lo que sirve a todos los proyectos vuelve a la SF y solo se publica con la aprobación del propietario.
+foco: decide
+nodos:
+  mejora: Proponer la mejora a la SF | el principal, si sirve a todos
+  decide: ¿La aprueba el propietario? | dec
+  publicar: Publicar una versión | acaba en el plugin instalado
+  desc: Descartar la propuesta | acaba en las descartadas
+exterior:
+  apr > mejora: LO APRENDIDO | quien=Un_proyecto
+  publicar > todos: VERSIÓN NUEVA | quien=Todos_los_proyectos
+flechas:
+  inicio > mejora
+  mejora > decide | flujo
+  decide > publicar: SÍ | flujo
+  decide > desc: NO | rojo
+fichas:
+  mejora: Desde otro proyecto, Claude lo dice en una línea y el propietario lo lleva a una sesión de la SF.
+  decide: Aprobar, ajustar o descartar es del propietario; la decisión se registra con su porqué.
+  publicar: RELEASE sube la versión y pasa develop a main con su tag; ACTUALIZAR la instala.
+  desc: Queda en las propuestas descartadas, con el motivo.
+  todos: Cada proyecto recibe las reglas nuevas en su siguiente sesión, sin tocar su CLAUDE.md.

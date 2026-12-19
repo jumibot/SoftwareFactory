@@ -1,0 +1,113 @@
+objetivo: Que el propietario y quien desarrolle con la SF vean cada clase de commit, qué la dispara y en qué rama cae: sub-NN, la rama de la tarea, develop o main.
+concepto: Todos los commits los hace Claude o el panel. Mientras dura una tarea caen en sus ramas: el subagente hace los suyos en sub-NN, el principal los trae sin commit nuevo y Activar rama añade el merge de develop. En develop caen el squash al cerrar, los commits directos de decisiones y propuestas, el revert y el commit de la versión. main no recibe commits propios: RELEASE la avanza y le pone el tag.
+puntos-clave:
+  El subagente hace sus commits de trabajo en sub-NN, mientras trabaja. | trab
+  El principal los trae a la rama de la tarea sin commit nuevo; Activar rama añade el merge de develop. | traer > integ
+  Una tarea cae en develop como un solo commit, al pulsar Cerrar. | integ > squash
+  Lo que no es de una tarea va a develop con su commit, sin cambiar de rama. | directo
+  Revertir hace un commit en develop que deshace la tarea. | revert
+  RELEASE hace el commit de la versión en develop; main solo avanza y recibe el tag. | version > main
+modulos-clave: aux, tarea, dev, pub, trab, traer, integ, squash, directo, revert, version, main
+interconexiones-clave:
+  trab > traer
+  traer > integ
+  integ > squash
+  version > main
+actores: subagente, principal, propietario, panel
+glosario:
+  commit de trabajo | el que hace el subagente en su rama auxiliar mientras hace la tarea
+  traer | llevar los commits del subagente a la rama de la tarea con git merge --ff-only: solo avanza la rama
+  commit de merge | el que deja Activar rama al integrar develop en la rama de la tarea
+  commit de guardado | el que se hace en la rama de la tarea antes de cambiar de rama o de que pare un subagente
+  squash | juntar todos los commits de la rama en uno solo al entrar en develop
+  commit directo | el que va a develop sin tarea ni rama: una decisión, una propuesta, un documento nuevo
+  revert | un commit que deshace otro
+  commit de versión | el vX.Y.Z de RELEASE, con la versión nueva en los manifiestos
+  tag | la marca de versión que recibe main al publicar
+
+tipo: proceso
+titulo: Cómo y cuándo se hacen los commits
+descripcion: Qué dispara cada commit y en qué rama cae, de la rama auxiliar a main.
+pie: SF · REPOSITORIO | LOS COMMITS LOS HACE CLAUDE O EL PANEL
+foco: squash
+nodos:
+  trab: Hacer los commits de trabajo | el subagente, sin pedir OK
+  traer: Traer sus commits | solo avanza la rama: sin commit nuevo
+  guard: Hacer un commit de guardado | lo que haya sin commit en la rama
+  integ: Integrar develop en la rama | un commit de merge, si develop avanzó
+  squash: Juntar la tarea en un commit | con sus pasos en el mensaje
+  directo: Hacer un commit directo | decisiones y propuestas, sin cambiar de rama
+  revert: Deshacer una tarea cerrada | un commit de revert, sin subir
+  version: Escribir la versión nueva | commit vX.Y.Z, si hay manifiesto
+  main: Llevar main hasta develop | sin commit nuevo: recibe el tag
+flechas:
+  inicio > trab
+  trab > traer: SUS COMMITS | flujo
+  traer > integ | flujo
+  integ > squash: SQUASH | flujo
+  guard > squash | discontinua
+  version > main: AVANZA | flujo
+exterior:
+  trabaja > trab: MIENTRAS TRABAJA | quien=Subagente | sistema
+  termina > traer: AL TERMINAR | quien=Principal | sistema
+  cambia > guard: ANTES DE CAMBIAR | quien=Principal_o_subagente | sistema
+  activar > integ: ACTIVAR RAMA | quien=Propietario | persona
+  cerrar > squash: CERRAR | quien=Propietario | persona
+  decide > directo: DECISIÓN | quien=Principal_o_propietario | sistema
+  revertir > revert: REVERTIR | quien=Propietario | persona
+  release > version: RELEASE | quien=Propietario | persona
+notas:
+  LA COLA: .sf/peticiones.json no se versiona; cambiarla no hace ningún commit.
+zonas:
+  aux: SUB-NN | trab | La rama auxiliar del subagente, en su worktree
+  tarea: RAMA DE LA TAREA | traer, integ, guard | feature/NN-nombre: se prueba y se cierra
+  dev: DEVELOP | squash, version, directo, revert | Un commit por tarea y los commits directos
+  pub: MAIN | main | Lo publicado, con su tag
+carriles:
+  aux > tarea: SUS COMMITS, SIN COMMIT NUEVO
+  tarea > dev: UN SOLO COMMIT AL CERRAR
+  dev > pub: AVANZA CON RELEASE
+fichas:
+  trab: Los commits del trabajo de la tarea.
+    - codigo: sub-NN, en el worktree del subagente
+    - Llevan el número de la tarea, según el formato del proyecto.
+    - No esperan el OK: no tocan develop.
+  traer: El principal revisa el cambio y trae los commits.
+    - codigo: git merge --ff-only sub-NN
+    - Sin activar la rama: git fetch . sub-NN:feature/NN-nombre
+    - Cerrar y Activar rama se niegan si quedan commits sin traer.
+  guard: Antes de cambiar de rama o de que pare un subagente.
+    - Lo hace el principal o el subagente, con git commit.
+    - No llega tal cual a develop: entra con el squash.
+  integ: Activar rama, del panel, sin Claude.
+    - codigo: git merge --no-edit develop
+    - Se prueba con lo último y el cierre no choca.
+    - Después adelanta sub-NN, sin commit nuevo.
+  squash: Cerrar o A observación, del panel; o el OK en el chat.
+    - codigo: git merge --squash feature/NN-nombre
+    - Lo hace cola.py; sube develop y borra la rama.
+    - Sin cambios respecto a develop, no hay commit.
+  directo: Lo que no es de ninguna tarea.
+    - Decisión: el principal, con cola.py decision.
+    - A propuesta y A Pendientes: botones del panel.
+    - Con otra rama activa, cola.py hace el commit en develop sin cambiarla.
+    - claude: También el informe de una deliberativa o un documento nuevo, en cada vuelta, y la incorporación o la configuración del proyecto.
+  revert: Revertir, en Cerradas o En observación.
+    - codigo: git revert --no-edit
+    - Deshace la tarea entera: era un solo commit.
+    - No se sube hasta la siguiente subida de develop.
+  version: RELEASE, del panel, sin Claude.
+    - La versión nueva en cada manifiesto del proyecto.
+    - Sin manifiesto que cambiar, no hay commit.
+  main: main no recibe commits propios.
+    - codigo: git fetch . develop:main
+    - Recibe el tag anotado vX.Y.Z.
+recorrido:
+  trab: El subagente guarda su trabajo en commits, en su rama auxiliar, sin pedir permiso.
+  trab > traer: Cuando termina, el principal trae sus commits a la rama de la tarea: la rama avanza, sin commit nuevo.
+  integ: Al pulsar Activar rama, el panel integra develop en la rama con un commit de merge, para probar con lo último.
+  integ > squash: Al pulsar Cerrar, toda la tarea entra en develop como un solo commit.
+  directo: Las decisiones y las propuestas van a develop con su propio commit, aunque la rama activa sea otra.
+  revert: Revertir deshace una tarea cerrada con otro commit en develop.
+  version: RELEASE hace en develop el commit de la versión nueva.
+  version > main: main avanza hasta develop, sin commit propio, y recibe el tag.

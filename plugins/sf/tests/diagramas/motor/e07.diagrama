@@ -1,0 +1,32 @@
+tipo: proceso
+titulo: Caso 784
+descripcion: Una frase. Y otra más, con «comillas» & <signos>.
+opciones: sin color, cajas=plegadas, cajas=acordeon
+nodos:
+  n0: Esperar respuesta | a/b/c
+  n1: ¿Es válido?
+  n2: Esperar respuesta | lo guarda en disco; una vez
+  n3: Corregir | src/paquete/archivo.py | accion | nuevo | chip=API
+  n4: Cerrar | cada cinco minutos | accion
+  n5: Esperar respuesta | con su detalle | dec | externo | fin | chip=API
+  n6: Enviar el aviso al cliente | lo guarda en disco; una vez | externo | nuevo
+  n7: Cerrar | accion
+  n8: Leer
+  n9: Validar datos | con su detalle
+flechas:
+  n0 > n1: reintenta | flujo | cauce=control_fino
+  n1 > n2: CON ERROR · OTRA VEZ
+  n2 > n3: SÍ | vuelta
+  n3 > n4: LISTO | flujo | discontinua | segundo
+  n4 > n5: CON ERROR · OTRA VEZ | principal | discontinua | nuevo
+  n6 > n7: LISTO
+  n7 > n8 | verde
+  n8 > n9: NO
+  n6 > n8: LISTO | vuelta
+notas:
+  Nota larga: texto que ocupa varias líneas texto que ocupa varias líneas texto que ocupa varias líneas 
+  CADA DÍA: se repite.
+  UNA VEZ: solo al empezar, con todo lo que haga falta.
+zonas:
+  z0: ENTRADA 0 | z0s, n1, n2, n3, n4, n5, n6, n7, n8, n9 | Corto
+  z0s: DENTRO 0 | n0 | Lo que entra

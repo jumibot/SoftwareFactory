@@ -1,0 +1,33 @@
+tipo: estados
+titulo: Caso 2655
+opciones: carriles
+foco: n2
+nodos:
+  n0: Avisar | uno | dec
+  n1: ¿Vale? | externo
+  n2: Avisar | dec
+  n3: ¿Vale? | uno | dec
+  n4: Leer | a/b/c
+  n5: Guardar | uno
+  n6: Cerrar | a/b/c | previsto
+  n7: Avisar | uno | nuevo
+  n8: ¿Vale? | src/paquete/archivo.py | nuevo | chip=WEB
+flechas:
+  n0 > n1: ESC | flujo
+  n1 > n2: ESC | flujo
+  n2 > n3: reintenta | principal
+  n3 > n4: LISTO | vuelta | discontinua
+  n4 > n5: LISTO
+  n5 > n6: SÍ | flujo
+  n6 > n7: ESC
+  n7 > n8: NO
+  n2 > n6: LISTO
+  n7 > n6: PEDIDO NUEVO, LUEGO | linea=verde
+  n2 > n4: PEDIDO NUEVO, LUEGO
+recorrido:
+  n0: Paso n0.
+  n1: Paso n1.
+  n2: Paso n2.
+  n3: Paso n3.
+  n0 > n1: Va.
+  n1 > n2: Va.

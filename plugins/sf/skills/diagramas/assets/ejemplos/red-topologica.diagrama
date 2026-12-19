@@ -1,0 +1,32 @@
+tipo: red
+vista: topologica
+titulo: Red de la tienda, vista topológica
+descripcion: Cada red es un segmento con su rango; cada equipo, una zona discontinua; la NAT, sobre el borde del equipo, une la red de casa con la red NAT.
+pie: Cada red, un segmento; cada equipo, entre las redes que une.
+regiones:
+zonas:
+  pc: Equipo de desarrollo | icono=equipo | contiene=nav, ide
+  vm: Máquina Linux | 10.0.2.15 | icono=vm | contiene=docker, nginx, api, bd, vite
+nodos:
+  internet: Internet | nube | externo
+  router: Router de casa | icono=enrutador | reglas=salida a Internet
+  casa: Red de casa | red local | segmento
+  nav: Navegador | icono=navegador
+  ide: Editor | icono=terminal
+  nat: NAT | nat | sobre=pc | reenvios=8443 → 443; 5173 → 5173 nuevo
+  snat: Red NAT | 10.0.2.0/24 | segmento
+  docker: Docker | 172.18.0.0/16 | segmento
+  nginx: nginx | icono=proxy
+  api: API | icono=api
+  bd: Base de datos | icono=bd
+  vite: Vite | icono=contenedor | previsto
+flechas:
+  internet > router
+  router > casa
+  casa > pc
+  nat > snat
+  snat > vm
+  docker > nginx
+  docker > api
+  docker > bd
+  docker > vite | nuevo

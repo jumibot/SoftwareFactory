@@ -1271,7 +1271,11 @@ def main():
     repetidos = sorted(i for i, n in vistos.items() if n > 1)
     if repetidos:
         sys.exit("Ids repetidos en la página: " + ", ".join(repetidos) + ". Cambia el {#id} de la sección o del elemento.")
-    out.write_text(page, encoding="utf-8")
+    # Las figuras las dibuja el navegador: si alguna no se puede dibujar, no se deja el documento nuevo (decisión 584).
+    try:
+        diagramas_recurso.escribir(page, out)
+    except diagramas_recurso.ErrorDiagrama as e:
+        sys.exit(f"{e}\nNo se ha generado {out}" + (": queda el de antes." if out.exists() else "."))
     print(out, "· estilo:", f"{ruta_estilo} v{estilo['version']}" if estilo else "ninguno",
           "· tema:", tema.get("nombre", args.tema), "· identidad:", ruta_id or "ninguna", "· secciones:", len(secciones))
 

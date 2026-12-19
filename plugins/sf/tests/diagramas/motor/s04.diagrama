@@ -1,0 +1,22 @@
+tipo: piezas
+titulo: Una zona grande
+descripcion: Todo en una zona. Lo de fuera, debajo.
+nodos:
+  a: Lector | lee los datos
+  b: Escritor | escribe
+  c: Cola | eventos
+  d: Reloj | tarjeta de audio
+  e: Mezclador | core/mixer.py
+  f: Fuera | lo de fuera
+zonas:
+  z: NÚCLEO | a, b, c, d, e
+flechas:
+  a > b: DATOS
+  b > c: EVENTO
+  c > d
+  d > e: PULSO | rojo
+  e > f: SALE
+  f > a: VUELVE | discontinua
+notas:
+  NOTA UNO: Una nota con bastante texto para que se parta en varias líneas en el hueco.
+  Segunda: Otra nota más corta.

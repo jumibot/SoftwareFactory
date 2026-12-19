@@ -1,0 +1,25 @@
+tipo: red
+vista: logica
+titulo: Red de la tienda, vista lógica
+descripcion: El navegador pasa por el router NAT de la máquina virtual, funcional, a la máquina Linux; el router de Docker, funcional, reparte a cada contenedor por su IP y su puerto.
+pie: Los routers discontinuos son funcionales: los hace el software, no existen como aparatos.
+nodos:
+  internet: Internet | icono=nubered | externo
+  router: Router de casa | icono=enrutador | reglas=salida a Internet
+  nav: Navegador | en el equipo | icono=navegador
+  ide: Editor | en el equipo | icono=terminal
+  rnat: Router NAT | 10.0.2.2 | icono=routerf | funcional | reglas=8443 → 10.0.2.15:443 | nota=funcional: lo hace la máquina virtual
+  linux: Linux | máquina virtual | icono=vm
+  rdocker: Router Docker | 172.18.0.1 | icono=routerf | funcional | reglas=publica 443 → nginx | nota=funcional: lo hace Docker
+  nginx: nginx | sirve la web | icono=proxy
+  api: API | servicio web | icono=api
+  bd: Base de datos | los pedidos | icono=bd
+flechas:
+  router > internet
+  ide > router: :443
+  nav > rnat: :8443 | principal
+  rnat > linux: 10.0.2.15:443 | principal
+  linux > rdocker | principal
+  rdocker > nginx: 172.18.0.2:443 | principal
+  nginx > api: :8000 | principal
+  api > bd: :3306 | principal

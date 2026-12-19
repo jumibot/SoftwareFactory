@@ -6,6 +6,8 @@
  *   - fichas: <div class="d-fichas" hidden> con un <div data-ficha="id" data-nombre="Nombre"> por nodo.
  *   - recorrido (replay), opcional: <div class="d-pasos" hidden> con un <div data-paso-nodo="id"> o
  *     <div data-paso-de="a" data-paso-a="b"> por paso, con su porqué; la figura lleva data-modo="recorrer".
+ * Una combinación de carpetas (.d-vista) puede llegar sin dibujar (data-pendiente): se dibuja al abrirla (ponerVista, de
+ * motor.js) y entonces se le pone lo mismo que a las demás (alDibujar).
  * Sin JavaScript, el dibujo se ve entero, sin fichas ni recorrido. Más modos: data-modo en la figura y
  * window.sfDiagramas.modos[nombre](figura). */
 (function () {
@@ -51,17 +53,15 @@
     .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-modo', 'class', 'style'] });
 
   const ANCHA = 800;  // px de figura desde los que se dibuja la forma horizontal (como @container en diagramas.css)
+  // Lo que cada pieza le hace a una combinación recién dibujada, con la figura en el estado en que esté.
+  const alDibujar = (fig, pon) => { (fig._piezas = fig._piezas || []).push(pon); fig._alDibujar = div => fig._piezas.forEach(f => f(div)); };
   let n = 0;
   function montar(fig) {
     const k = ++n;
     const fichas = new Map([...fig.querySelectorAll('[data-ficha]')].map(d => [d.dataset.ficha, d]));
-    const nodos = [...fig.querySelectorAll('[data-nodo]')];
-    const flechas = [...fig.querySelectorAll('[data-de]')];
+    const nodos = [], flechas = [];
     const marcaOn = fig.dataset.marcaOn;  // id de un <marker> para las flechas resaltadas, o «auto»; opcional
-    let fijo = null, desde = null;
-
-    // Un <svg role="img"> esconde sus hijos al lector de pantalla: con nodos que se pulsan, pasa a grupo.
-    fig.querySelectorAll('svg[role="img"]').forEach(s => { if (s.querySelector('[data-nodo]')) s.setAttribute('role', 'group'); });
+    let fijo = null, desde = null, resaltado = null;
 
     const hud = document.createElement('div');
     hud.className = 'd-hud'; hud.id = 'd-hud-' + k; hud.hidden = true;
@@ -77,6 +77,7 @@
       f.setAttribute('marker-end', on ? m : f.dataset.marca);
     }
     function resalta(id) {
+      resaltado = id;
       fig.classList.toggle('d-resaltando', !!id);
       const vecinos = new Set();
       flechas.forEach(f => {
@@ -131,11 +132,11 @@
       hud.hidden = false; coloca(desde || fig);
     }
 
-    nodos.forEach(g => {
+    function conecta(g) {
       const id = g.dataset.nodo;
       if (!fichas.has(id)) return;  // un nodo sin ficha no se pulsa
       g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button');
-      g.setAttribute('aria-expanded', 'false'); g.setAttribute('aria-controls', hud.id);
+      g.setAttribute('aria-expanded', String(fijo === id)); g.setAttribute('aria-controls', hud.id);
       g.setAttribute('aria-label', nombre(id) + ': ver su ficha');
       const pasa = () => !fijo && !rec && !no('resaltado');
       g.addEventListener('pointerenter', e => { if (pasa() && e.pointerType === 'mouse') resalta(id); });
@@ -148,7 +149,16 @@
       g.addEventListener('keydown', e => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pulsa(); }
       });
-    });
+    }
+    function ponNodos(raiz) {
+      // Un <svg role="img"> esconde sus hijos al lector de pantalla: con nodos que se pulsan, pasa a grupo.
+      raiz.querySelectorAll('svg[role="img"]').forEach(s => { if (s.querySelector('[data-nodo]')) s.setAttribute('role', 'group'); });
+      flechas.push(...raiz.querySelectorAll('[data-de]'));
+      const suyos = [...raiz.querySelectorAll('[data-nodo]')];
+      nodos.push(...suyos);
+      suyos.forEach(conecta);
+    }
+    ponNodos(fig);
 
     hud.querySelector('.d-cerrar').addEventListener('click', () => rec ? salir() : abre(null));
     fig.addEventListener('keydown', e => {
@@ -169,8 +179,8 @@
     let rec = false, paso = -1, boton = null;
     const visible = sel => [...fig.querySelectorAll(sel)].find(e => { const r = e.getBoundingClientRect(); return r.width + r.height > 0; });
     const esDe = (f, p) => !p.nodo && f.dataset.de === p.de && f.dataset.a === p.a;
-    function ir(k) {
-      paso = k; const p = pasos[k], antes = pasos.slice(0, k);
+    function ilumina(k) {
+      const p = pasos[k], antes = pasos.slice(0, k);
       fig.classList.add('d-resaltando', 'd-recorriendo');
       const extremos = new Set(p.nodo ? [p.nodo] : [p.de, p.a]);
       const vistos = new Set(antes.flatMap(q => q.nodo ? [q.nodo] : [q.de, q.a]));
@@ -185,6 +195,10 @@
         g.classList.toggle('d-vecino', !p.nodo && extremos.has(id));
         g.classList.toggle('d-visto', !extremos.has(id) && vistos.has(id));
       });
+    }
+    function ir(k) {
+      paso = k; ilumina(k);
+      const p = pasos[k];
       const cuerpo = hud.querySelector('.d-cuerpo');
       cuerpo.textContent = '';
       const n = document.createElement('p'); n.className = 'd-paso-n'; n.textContent = `Paso ${k + 1} de ${pasos.length}`;
@@ -217,7 +231,7 @@
       if (boton) { boton.setAttribute('aria-pressed', 'false'); boton.textContent = '▶ Recorrer paso a paso'; boton.focus(); }
     }
     // «Solo lo nuevo»: con nodos o flechas «nuevo», un botón deja a media luz todo lo demás.
-    const nuevo = fig.querySelector('.d-nodo.nuevo, .d-fl.d-nuevo');
+    const nuevo = fig.querySelector('.d-nodo.nuevo, .d-fl.d-nuevo, .d-vista[data-pendiente="nuevo"]');
     let barra = null;
     const enBarra = b => {
       if (!barra) {
@@ -227,10 +241,11 @@
       }
       barra.appendChild(b);
     };
+    const etiquetasNuevas = () => fig.querySelectorAll('.d-et[data-de]').forEach(e => {
+      if (fig.querySelector(`.d-fl.d-nuevo[data-de="${e.dataset.de}"][data-a="${e.dataset.a}"]`)) e.classList.add('d-nuevo');
+    });
     if (nuevo) {
-      fig.querySelectorAll('.d-et[data-de]').forEach(e => {
-        if (fig.querySelector(`.d-fl.d-nuevo[data-de="${e.dataset.de}"][data-a="${e.dataset.a}"]`)) e.classList.add('d-nuevo');
-      });
+      etiquetasNuevas();
       const b = document.createElement('button'); b.type = 'button'; b.className = 'd-rec d-nuevo-b';
       b.setAttribute('aria-pressed', 'false'); b.textContent = 'Solo lo nuevo';
       b.addEventListener('click', () => {
@@ -250,6 +265,11 @@
       enBarra(boton);
       if (barra.firstChild !== boton) barra.prepend(boton);
     }
+    alDibujar(fig, div => {
+      ponNodos(div);
+      if (nuevo) etiquetasNuevas();
+      if (rec && paso >= 0) ilumina(paso); else if (resaltado) resalta(resaltado);
+    });
     document.addEventListener('pointerdown', e => { if (fijo && !rec && fig.isConnected && !fig.contains(e.target)) abre(null); });
 
     const modo = fig.dataset.modo;
@@ -265,9 +285,10 @@
     const fig = p.closest('figure');
     return fig && fig.dataset.dEsquinas === 'rectas' && p.dataset.da ? p.dataset.da : p.dataset.dr;
   }
-  function caminos(fig) { fig.querySelectorAll('path[data-da]').forEach(p => p.setAttribute('d', dBase(p))); }
+  function caminos(raiz) { raiz.querySelectorAll('path[data-da]').forEach(p => p.setAttribute('d', dBase(p))); }
   function esquinas(fig) {
     caminos(fig);
+    alDibujar(fig, caminos);
     new MutationObserver(() => caminos(fig)).observe(fig, { attributes: true, attributeFilter: ['data-d-esquinas'] });
   }
   function borde(v, a, b, r) { let d = v < a + r ? a + r - v : v > b - r ? v - (b - r) : 0; d = Math.min(Math.max(d, 0), r); return r - Math.sqrt(r * r - d * d); }
@@ -315,43 +336,52 @@
     svg.querySelectorAll(`line.d-vida[data-de="${id}"]`).forEach(l => { mueve(l, 'y1'); l.setAttribute('y1', +l.dataset.oy1 + (Y + H - y0 - h0)); });
   }
   function plegado(fig) {
-    const ids = [...new Set([...fig.querySelectorAll('[data-plegar]')].map(t => t.dataset.plegar))];
-    if (!ids.length) return;
-    fig.classList.add('d-js');
-    // Con cajas que se pliegan (se pulsan), el <svg role="img"> esconde sus hijos al lector de pantalla: pasa a grupo.
-    fig.querySelectorAll('svg[role="img"]').forEach(s => { if (s.querySelector('[data-plegar]')) s.setAttribute('role', 'group'); });
+    const ids = new Set(), porModo = () => fig.dataset.dCajas === 'plegadas' || fig.dataset.dCajas === 'acordeon';   // empiezan plegadas
     let abiertas = new Set();
-    const pinta = () => fig.querySelectorAll('svg').forEach(s => ids.forEach(id => ponerCaja(s, id, abiertas.has(id))));
-    const modo = () => {
-      const m = fig.dataset.dCajas;
-      abiertas = new Set(m === 'plegadas' || m === 'acordeon' ? [] : ids);   // «Máximo una desplegada»: empiezan plegadas
-      pinta();
-    };
-    fig.querySelectorAll('[data-plegar]').forEach(t => {
-      const id = t.dataset.plegar, nodo = fig.querySelector(`[data-nodo="${id}"] .d-nn`);
-      t.setAttribute('tabindex', '0'); t.setAttribute('role', 'button');
-      t.setAttribute('aria-label', 'Plegar o desplegar ' + (nodo ? nodo.textContent : id));
-      const cambia = e => {
-        e.stopPropagation();
-        if (fig.dataset.dCajas === 'acordeon') abiertas = new Set(abiertas.has(id) ? [] : [id]);
-        else if (abiertas.has(id)) abiertas.delete(id); else abiertas.add(id);
-        pinta();
-      };
-      t.addEventListener('click', cambia);
-      t.addEventListener('pointerdown', e => e.stopPropagation());
-      t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cambia(e); } });
-    });
-    new MutationObserver(l => (l.some(x => x.attributeName === 'data-d-cajas') ? modo : pinta)())
-      .observe(fig, { attributes: true, attributeFilter: ['data-d-cajas', 'data-d-esquinas'] });
-    modo();
+    const pinta = (raiz = fig) => raiz.querySelectorAll('svg').forEach(s => ids.forEach(id => ponerCaja(s, id, abiertas.has(id))));
+    const modo = () => { abiertas = new Set(porModo() ? [] : ids); pinta(); };
+    function pon(raiz) {
+      const suyas = [...raiz.querySelectorAll('[data-plegar]')];
+      if (!suyas.length) return;
+      if (!ids.size) {
+        fig.classList.add('d-js');
+        new MutationObserver(l => (l.some(x => x.attributeName === 'data-d-cajas') ? modo : pinta)())
+          .observe(fig, { attributes: true, attributeFilter: ['data-d-cajas', 'data-d-esquinas'] });
+      }
+      // Con cajas que se pliegan (se pulsan), el <svg role="img"> esconde sus hijos al lector de pantalla: pasa a grupo.
+      raiz.querySelectorAll('svg[role="img"]').forEach(s => { if (s.querySelector('[data-plegar]')) s.setAttribute('role', 'group'); });
+      suyas.forEach(t => { const id = t.dataset.plegar; if (!ids.has(id)) { ids.add(id); if (!porModo()) abiertas.add(id); } });
+      if (fig._orden) {                    // una flecha entre dos cajas acaba como la deja la última que se pone: siempre en el mismo orden
+        const orden = [...ids].sort((a, b) => fig._orden.indexOf(a) - fig._orden.indexOf(b));
+        ids.clear(); orden.forEach(id => ids.add(id));
+      }
+      suyas.forEach(t => {
+        const id = t.dataset.plegar, nodo = raiz.querySelector(`[data-nodo="${id}"]`);
+        t.setAttribute('tabindex', '0'); t.setAttribute('role', 'button');
+        t.setAttribute('aria-label', 'Plegar o desplegar ' + (nodo ? [...nodo.querySelectorAll('.d-nn')].map(x => x.textContent).join(' ') : id));
+        const cambia = e => {
+          e.stopPropagation();
+          if (fig.dataset.dCajas === 'acordeon') abiertas = new Set(abiertas.has(id) ? [] : [id]);
+          else if (abiertas.has(id)) abiertas.delete(id); else abiertas.add(id);
+          pinta();
+        };
+        t.addEventListener('click', cambia);
+        t.addEventListener('pointerdown', e => e.stopPropagation());
+        t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cambia(e); } });
+      });
+      pinta(raiz);
+    }
+    pon(fig);
+    alDibujar(fig, pon);
   }
 
   // Zonas que se pliegan: pulsar su nombre (o Intro o Espacio en él) pone encima una tapa con su nombre, en su sitio;
   // pulsar la tapa la quita.
-  function zonas(fig) {
+  function zonas(fig) { tapas(fig); alDibujar(fig, tapas); }
+  function tapas(raiz) {
     // con zonas que se pulsan, el <svg role="img"> esconde sus hijos al lector de pantalla: pasa a grupo
-    fig.querySelectorAll('svg[role="img"]').forEach(s => { if (s.querySelector('.d-zona-g')) s.setAttribute('role', 'group'); });
-    fig.querySelectorAll('.d-zona-g').forEach(g => {
+    raiz.querySelectorAll('svg[role="img"]').forEach(s => { if (s.querySelector('.d-zona-g')) s.setAttribute('role', 'group'); });
+    raiz.querySelectorAll('.d-zona-g').forEach(g => {
       const tapa = g.closest('svg').querySelector(`.d-tapa[data-zona="${g.dataset.zona}"]`);
       if (!tapa) return;
       const pon = on => {
@@ -379,7 +409,10 @@
       b.dataset.ver = estado; b.textContent = texto; b.addEventListener('click', () => ver(estado, null, [b, null])); barra.appendChild(b); return b; };
     // ancla: lo pulsado (o la barra) se queda donde estaba en la pantalla, para que la página no salte al cambiar
     const visible = sel => sel && [...fig.querySelectorAll(sel)].find(x => x.getBoundingClientRect().width);
+    // la combinación, dibujada (la primera vez que se abre, se dibuja ahora); false si no se ha podido
+    const lista = e => est.filter(d => d.dataset.vista === e).every(d => !window.sfMotor || window.sfMotor.ponerVista(d));
     const ver = (e, foco, ancla) => {
+      if (!lista(e)) return;
       const antes = ancla && ancla[0] ? ancla[0].getBoundingClientRect().top : null;
       est.forEach(d => { const era = d.hidden; d.hidden = d.dataset.vista !== e; if (era && !d.hidden && antes !== null) { d.classList.remove('d-entra'); void d.offsetWidth; d.classList.add('d-entra'); } });
       if (antes !== null) {
@@ -405,6 +438,7 @@
       const z = +n.dataset.nodo.slice(2);
       let e = clave([...abiertas(fig.dataset.bloque), z]);
       if (!hay(e)) e = 'b' + z;
+      if (!lista(e)) return;
       const v = est.find(d => d.dataset.vista === e);
       const sel = `.d-vista[data-vista="${e}"] .d-zona-g` + (v && v.querySelector(`.d-zona-g[data-bloque="${z}"]`) ? `[data-bloque="${z}"]` : '');
       ver(e, tecla && sel, [n, sel]);
@@ -428,7 +462,20 @@
       if (n) { e.preventDefault(); e.stopPropagation(); abre(n, true); } else if (d) { e.preventDefault(); e.stopPropagation(); cierra(d, true); }
     }, true);
     ver(fig.dataset.vistaInicial || 'cerrado');
+    fig._ver = ver;
   }
+  // Enseña lo que nombra una ruta de CSS (la de un comentario, comentarios.js): si está en una combinación de carpetas que no
+  // se ve, la abre; si aún no está dibujada, la ruta solo llega a ella, y al abrirla se dibuja.
+  api.ensenar = ruta => {
+    const partes = ruta.split(' > ');
+    for (let i = partes.length; i; i--) {
+      const el = document.querySelector(partes.slice(0, i).join(' > '));
+      if (!el) continue;
+      const v = el.closest('.d-vista');
+      if (v && v.hidden && v.parentElement._ver) v.parentElement._ver(v.dataset.vista);
+      return;
+    }
+  };
   // «raiz»: el documento al cargar, o la sección que se sustituye al ponerse al día la página (actualizar.js, decisión 471).
   const iniciar = (raiz = document) => { raiz.querySelectorAll('[data-diagrama]').forEach(montar); raiz.querySelectorAll('figure.d-gen').forEach(f => { esquinas(f); plegado(f); rotulos(f); zonas(f); bloques(f); }); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => iniciar()); else iniciar();

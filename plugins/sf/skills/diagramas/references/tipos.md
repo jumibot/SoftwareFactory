@@ -19,6 +19,16 @@ El patrón pone sus piezas y un presupuesto más estricto; el tipo pone la maque
 
 Los límites son recomendaciones: si un diagrama tiene que ser completo, se pasa de ellos con `opciones: completo` y se cuida su lectura (`references/lectura.md`).
 
+## Esquemas de red, de infraestructura y de sistemas (tarea 550)
+
+Los dibuja el motor de esquemas (`SKILL.md`, «Esquemas»), con sus 27 iconos, regiones con fronteras y plegado de cualquier caja a su icono. Formato, en `references/datos.md`, «Esquemas».
+
+| Tipo | Para | Vistas | Límite |
+|---|---|---|---|
+| **Red** (`tipo: red`) | Por dónde entra cada petición y por qué puerto | Técnica (redes como regiones con su frontera y, sobre ella, el equipo que las une; la NAT con sus reenvíos), topológica (cada red, un segmento; cada equipo, entre las redes que une), lógica (máquinas y contenedores sueltos, routers funcionales, IP y puerto en los enlaces) y de flujo (para quien no es técnico: iconos grandes y frases llanas, sin IP ni puertos) | 12 cajas por vista; más, se pliega |
+| **Infraestructura** (`tipo: infraestructura`) | Qué corre dónde y dónde quedan los datos | Técnica: máquinas y contenedores anidados, cada uno con su imagen, sus volúmenes y su proceso | 3 niveles de anidado |
+| **Sistemas de información** (`tipo: sistemas`) | Qué datos van de un sistema a otro, sin máquinas ni puertos | De negocio (todos los actores y sistemas) y caso de uso (solo los que intervienen en uno) | 9 cajas |
+
 ## Los más usados en la SF
 
 | Tipo | Para | Convenciones | Límite | En vertical |

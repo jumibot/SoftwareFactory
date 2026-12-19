@@ -1,0 +1,17 @@
+tipo: arquitectura
+titulo: Subzonas en vertical
+nodos:
+  a: Uno | primero
+  b: Dos | segundo
+  c: Tres | tercero
+  d: Cuatro | cuarto
+  e: Cinco | quinto
+zonas:
+  fuera: GRANDE | a, dentro, e
+  dentro: DENTRO | b, c, d
+flechas:
+  a > b: ENTRA
+  b > c
+  c > d
+  d > e: SALE
+  a > dentro: VIGILA | discontinua

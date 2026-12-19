@@ -1,0 +1,34 @@
+tipo: proceso
+titulo: Caso 254
+descripcion: Una frase. 
+pie: SOLO
+opciones: cajas=plegadas, cajas=acordeon
+nodos:
+  n0: Avisar | cada cinco minutos | externo
+  n1: Cerrar | src/paquete/archivo.py | dec
+  n2: Abrir caja | accion | externo
+  n3: Áéí ñandú | uno
+  n4: ¿Es válido? | con su detalle | dec | previsto
+  n5: Enviar el aviso al cliente
+  n6: Guardar el resultado | uno
+  n7: Publicar | a/b/c | fin
+  n8: Avisar | cada cinco minutos
+flechas:
+  n0 > n1: AL TERMINAR
+  n1 > n2: reintenta
+  n2 > n3: NO | rojo
+  n4 > n5: LISTO | morado
+  n5 > n6: NO
+  n6 > n7: NO | flujo
+  n5 > n4: NO | linea=verde
+  n6 > n3: reintenta | discontinua | gris
+  n0 > z0: CON ERROR · OTRA VEZ
+exterior:
+  f0 > n0: LISTO | quien=Otro_sistema_de_fuera | persona
+  f1 > n8 | quien=Propietario
+  f2 > n4: reintenta | persona
+zonas:
+  z0: PASOS 0 | n8, n0 | Corto
+carriles:
+  n4 > n5: LO QUE PASA
+  n5 > n6: LO QUE PASA

@@ -1,0 +1,32 @@
+tipo: proceso
+titulo: Caso 878
+opciones: cajas=acordeon
+nodos:
+  n0: Cerrar | lo guarda en disco; una vez | externo
+  n1: Publicar | uno
+  n2: Abrir caja | con su detalle | dec
+  n3: Publicar | uno | dec | fin
+  n4: Leer | uno
+  n5: Guardar el resultado | cada cinco minutos
+flechas:
+  n0 > n1: ESC
+  n1 > n2 | claude
+  n2 > n3
+  n3 > n4: LISTO | nuevo
+  n0 > n3: SÍ
+  n0 > n2 | flujo | discontinua | rojo
+  n5 > n1: SÍ
+exterior:
+  f0 > n0 | persona
+  f1 > n3: NO | persona
+  n2 > f2: ESC | morado
+notas:
+  Nota larga: texto que ocupa varias líneas texto que ocupa varias líneas texto que ocupa varias líneas 
+  UNA VEZ: solo al empezar, con todo lo que haga falta.
+recorrido:
+  n0: Paso n0.
+  n1: Paso n1.
+  n2: Paso n2.
+  n3: Paso n3.
+  n0 > n1: Va.
+  n0 > n2: Va.

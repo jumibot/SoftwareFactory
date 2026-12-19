@@ -1,0 +1,93 @@
+objetivo: Que el propietario y quien desarrolle con la SF entiendan qué ramas viven solo en el equipo y cuáles llegan a GitHub, cuándo sube cada una y dónde se para.
+concepto: Los commits van del equipo a GitHub. Las ramas de una tarea no salen nunca del equipo: su trabajo llega a develop por el squash. develop sube al cerrar cada tarea o cuando se pide; main y el tag, solo con RELEASE. Antes de subir se revisa lo que sale y, si algo no debe salir, no sube. Nada baja de GitHub.
+puntos-clave:
+  Las ramas de la tarea y la auxiliar son locales: nunca se suben. | tarea
+  El trabajo de una tarea llega a GitHub por develop, tras el squash. | tarea > devl
+  Antes de subir se revisa lo que sale; si hay algo que no debe salir, no sube. | rev > parar
+  develop sube al cerrar cada tarea o cuando se pide. | rev > devr
+  main y el tag solo suben con RELEASE. | rev > mainl > mainr
+  Nada baja de GitHub: la SF no hace pull. | devr
+modulos-clave: local, remoto, tarea, devl, rev, parar, mainl, devr, mainr
+interconexiones-clave:
+  tarea > devl
+  devl > rev
+  rev > devr
+  rev > mainl
+  mainl > mainr
+  rev > parar
+decisiones: rev
+actores: subagente, propietario, Claude, panel
+glosario:
+  rama local | la que solo está en el equipo
+  rama remota | la copia de una rama en GitHub, en el remoto del proyecto
+  remoto | el repositorio del proyecto en GitHub
+  push | subir los commits de una rama local a su remota
+  revisión de lo que sale | busca secretos, datos personales y archivos internos en los commits que van a subir
+  develop ↑N | la etiqueta del panel con los commits de develop sin subir
+  tag | la marca de versión de una publicación
+
+tipo: proceso
+titulo: De las ramas locales a GitHub
+descripcion: Qué se queda en el equipo, qué sube a GitHub, qué lo dispara y dónde se para.
+pie: SF · REPOSITORIO | SOLO SUBE, NUNCA BAJA
+foco: rev
+nodos:
+  tarea: Trabajar en las ramas de la tarea | el subagente; nunca se suben
+  devl: Juntar lo cerrado en develop | squash y commits directos, sin subir
+  rev: ¿Sale algo que no debe? | dec
+  parar: Esperar sin subir | acaba ahí: se corrige o se da permiso
+  mainl: Llevar main hasta develop | y ponerle el tag de la versión
+  devr: Recibir develop en GitHub | lo terminado, a la vista
+  mainr: Recibir main y el tag | lo publicado, en GitHub
+flechas:
+  inicio > tarea
+  tarea > devl: SQUASH | flujo
+  devl > rev: SUBIR | flujo
+  rev > devr: NO: PUSH | flujo
+  rev > mainl: NO, CON RELEASE | flujo
+  mainl > mainr: PUSH Y TAG | flujo
+  rev > parar: SÍ | rojo
+exterior:
+  mainr > proyectos: LO INSTALAN | quien=Proyectos_con_la_SF | sistema
+  devr > lectores: LO VEN | quien=Quien_abre_el_repositorio | persona
+zonas:
+  local: EN EL EQUIPO | tarea, devl, rev, parar, mainl | Las ramas locales y la revisión antes de subir
+  remoto: EN GITHUB | devr, mainr | Las ramas remotas del proyecto
+carriles:
+  local > remoto: PUSH, SOLO DE SUBIDA
+fichas:
+  tarea: Viven solo en el equipo, mientras dura la tarea.
+    - codigo: feature/NN-nombre y sub-NN
+    - Ninguna orden de la SF las sube.
+    - Se borran al cerrar: su trabajo ya está en develop.
+  devl: Donde se junta lo terminado.
+    - El squash de cada tarea, al pulsar Cerrar.
+    - Los commits directos: decisiones, propuestas y documentos; esperan al siguiente push.
+    - Un revert también se queda aquí hasta el siguiente push.
+  rev: Mira los commits que aún no están publicados.
+    - Al subir develop, solo con el repositorio público.
+    - Con RELEASE, siempre; con el privado, enseña y pregunta.
+    - Lo que puede salir se anota en .sf/publicable.txt.
+  parar: No sube nada y dice por qué.
+    - Se corrige el commit o se da permiso.
+    - Volver a pedir la subida en diez minutos da el permiso.
+    - Si falla al cerrar, la tarea se cierra igual y queda pendiente.
+  mainl: Solo cambia con RELEASE.
+    - codigo: git fetch . develop:main
+    - Recibe el tag anotado de la versión.
+  devr: Lo que ve quien abre el repositorio en GitHub.
+    - codigo: git push origin develop
+    - La SF no hace pull: nada baja de aquí.
+    - El panel cuenta lo que falta por subir sin ir a la red.
+  mainr: Lo publicado, versión a versión.
+    - codigo: git push origin develop main vX.Y.Z
+    - RELEASE sube a la vez develop, main y el tag.
+    - Al incorporar un proyecto se suben develop y main una vez.
+recorrido:
+  tarea: El trabajo de una tarea se hace en ramas que nunca salen del equipo.
+  tarea > devl: Al pulsar Cerrar, el squash lo lleva a develop local.
+  devl > rev: Antes de subir develop, se revisa lo que va a salir.
+  rev > parar: Si sale algo que no debe, no sube: se corrige o se da permiso.
+  rev > devr: Si todo está bien, develop sube a GitHub.
+  rev > mainl: Con RELEASE, main avanza hasta develop y recibe el tag.
+  mainl > mainr: main y el tag suben a GitHub: la versión queda publicada.

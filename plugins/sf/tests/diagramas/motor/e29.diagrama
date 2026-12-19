@@ -1,0 +1,27 @@
+tipo: proceso
+titulo: Caso 507
+pie: SOLO
+opciones: sin color
+nodos:
+  n0: Leer | uno
+  n1: Revisar la entrada completa | lo guarda en disco; una vez | final
+  n2: Revisar la entrada completa | externo
+  n3: Cerrar | externo
+  n4: Esperar respuesta
+  n5: Leer | src/paquete/archivo.py
+  n6: Corregir
+  n7: Enviar el aviso al cliente | dec | fin | chip=API
+  n8: Abrir caja | uno | fin
+  n9: Cobrar
+flechas:
+  inicio > n1
+  n0 > n1: CON ERROR · OTRA VEZ
+  n1 > n2 | verde | linea=segundo
+  n2 > n3 | cauce=datos
+  n3 > n4: CON ERROR · OTRA VEZ
+  n6 > n7: PEDIDO NUEVO, LUEGO
+  n7 > n8: ESC
+  n8 > n9: NO | claude | nuevo | verde
+  n7 > n5: AL TERMINAR | morado | linea=segundo
+notas:
+  UNA VEZ: solo al empezar, con todo lo que haga falta.

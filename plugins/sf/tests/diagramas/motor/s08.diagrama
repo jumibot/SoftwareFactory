@@ -1,0 +1,21 @@
+tipo: piezas
+titulo: Clases
+nodos:
+  a: Inicio del sistema | arranca
+  b: ¿Vale? | dec
+  c: Acción rápida | accion
+  d: Externo | fuera de aquí | externo
+  e: Previsto | aún no | previsto
+  f: Nuevo | recién | nuevo
+  g: Fin | se acaba | fin
+zonas:
+  uno: UNO | a, b, c
+  dos: DOS | d, e, f, g
+flechas:
+  a > b: PREGUNTA | principal
+  b > c: SÍ | cursiva
+  b > d: NO | claude
+  c > e: | vuelta
+  d > f: NUEVA | nuevo
+  f > g | sin-punta
+  e > g: LLEGA | linea=segundo

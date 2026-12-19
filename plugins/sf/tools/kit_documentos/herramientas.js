@@ -23,7 +23,7 @@
  *   #notas-documento) y sube la versión. Esa copia se puede pasar al autor: tools/kit_documentos/extraer_notas.py las lista.
  * Sin JavaScript no aparece nada; no se imprime. */
 (function () {
-  const VERSION = '1.11.0';
+  const VERSION = '1.11.1';
   const main = document.querySelector('main, .report-body');
   if (!main) return;
   const SECCION = 'details.seccion, details.bloque', TITULO = '.etiqueta, .bloque-title, .seccion-titulo h2';
@@ -211,7 +211,10 @@
     addEventListener('afterprint', () => { if (antes) todos().forEach((d, i) => { d.open = antes[i] ?? d.open; }); antes = null; });
   }
   const fuera = n => n.parentElement.closest('script, style, button, .herramienta, .buscador, .leyenda-doc, .ed-meta, .ed-barra, .bocadillo-fuente, .nota-espejo, .nt-sitio, .nt-sitio-inicio');
+  // Las carpetas de un diagrama se dibujan al abrirlas: buscar, anotar y guardar cuentan con todas.
+  const diagramasEnteros = el => { if (window.sfMotor && window.sfMotor.completar) window.sfMotor.completar(el); };
   function mapa(el) {  // el texto de un elemento y, por cada nodo de texto, dónde empieza
+    diagramasEnteros(el);
     const nodos = []; let texto = '';
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: n => fuera(n) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
     while (w.nextNode()) { nodos.push([w.currentNode, texto.length]); texto += w.currentNode.data; }
@@ -886,6 +889,7 @@
 
   // «Guardar»: copia limpia del documento, con las notas dentro y la versión siguiente.
   function copiaLimpia(d) {
+    diagramasEnteros(raiz);
     const c = raiz.cloneNode(true);
     c.querySelectorAll('.columna-herramientas, .herramienta, .abrir-herramienta, .botones-herramientas, .boton-anotar, .barra-doc, .dc-anclar, .franja-barra')
       .forEach(x => x.remove());

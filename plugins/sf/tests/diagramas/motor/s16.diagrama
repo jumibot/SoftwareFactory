@@ -1,0 +1,25 @@
+tipo: piezas
+titulo: Muchas columnas
+nodos:
+  a1: Alfa | uno
+  a2: Beta | dos
+  b1: Gamma | tres
+  b2: Delta | cuatro
+  c1: Épsilon | cinco
+  c2: Zeta | seis
+  d1: Eta | siete
+  e1: Theta | ocho
+zonas:
+  za: PRIMERA | a1, a2
+  zb: SEGUNDA | b1, b2
+  zc: TERCERA | c1, c2
+  zd: CUARTA | d1
+  ze: QUINTA | e1
+flechas:
+  a1 > b1: UNO
+  a2 > b2: DOS
+  b1 > c1: TRES
+  b2 > c2: CUATRO
+  c1 > d1: CINCO
+  c2 > e1: SEIS
+  e1 > a1: VUELTA | discontinua

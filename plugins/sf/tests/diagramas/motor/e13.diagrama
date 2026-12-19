@@ -1,0 +1,29 @@
+tipo: proceso
+titulo: Caso 800
+descripcion: Una frase. Y otra más, con «comillas» & <signos>.
+opciones: chips
+nodos:
+  n0: Validar datos | uno | dec | final
+  n1: ¿Es válido?
+  n2: Áéí ñandú | a/b/c
+  n3: Cobrar | src/paquete/archivo.py
+  n4: Revisar la entrada completa | fin | nuevo
+  n5: Validar datos | lo guarda en disco; una vez | dec
+  n6: Leer | cada cinco minutos | externo
+  n7: Leer | a/b/c | dec
+  n8: Validar datos | src/paquete/archivo.py
+  n9: Abrir caja | uno | accion
+flechas:
+  inicio > n1
+  n0 > n1: NO | claude | rojo
+  n1 > n2: reintenta | flujo | vuelta
+  n2 > n3: LISTO | gris
+  n3 > n4: SÍ
+  n4 > n5: SÍ | principal
+  n6 > n7: ESC | flujo
+  n8 > n9: AL TERMINAR
+  n8 > n2
+  n1 > n7: PEDIDO NUEVO, LUEGO | vuelta
+  n7 > n8: reintenta | morado
+exterior:
+  f0 > n5 | quien=Otro_sistema_de_fuera | persona

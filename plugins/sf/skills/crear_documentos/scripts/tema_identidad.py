@@ -626,7 +626,13 @@ def buscar_identidad(md: Path, indicada: str | None) -> Path | None:
 # cada tema para .diagrama[data-d-tema] y la herramienta «diagramas» del kit. Solo entran si el documento los tiene.
 DIAGRAMAS_CSS = "skills/diagramas/assets/diagramas.css"
 DIAGRAMAS_JS = "skills/diagramas/assets/diagramas.js"
+# El motor que dibuja en la página las figuras que llevan solo su modelo (decisiones 582 a 584), antes que diagramas.js.
+DIAGRAMAS_MOTOR = "skills/diagramas/assets/motor.js"
 DIAGRAMAS_KIT = "tools/kit_documentos/diagramas.js"
+# Esquemas de red, de infraestructura y de sistemas (tarea 550): su CSS, sus iconos y su motor, una vez por documento.
+ESQUEMAS_CSS = "skills/diagramas/assets/esquemas.css"
+ESQUEMAS_JS = "skills/diagramas/assets/esquemas.js"
+ESQUEMAS_ICONOS = "skills/diagramas/assets/esquemas-iconos.svg"
 
 
 def tiene_diagramas(html: str) -> bool:
@@ -657,7 +663,8 @@ def diagramas_estilos(html: str) -> str:
     usados = sorted(set(re.findall(r'data-d-tema="([\w-]+)"', html)))
     urls = [t.get("tipografias", {}).get("url") for n, _, t in temas_diagramas() if n in usados]
     enlaces = "".join(f'\n  <link href="{u}" rel="stylesheet">' for u in dict.fromkeys(u for u in urls if u))
-    return (enlaces + "\n  " + bloque_kit(DIAGRAMAS_CSS) + '\n  <style data-diagramas-temas>\n'
+    esq = ("\n  " + bloque_kit(ESQUEMAS_CSS)) if "data-esquema" in html else ""
+    return (enlaces + "\n  " + bloque_kit(DIAGRAMAS_CSS) + esq + '\n  <style data-diagramas-temas>\n'
             + "\n".join(reglas) + "\n@media screen {\n" + "\n".join(oscuras) + "\n}\n  </style>")
 
 
@@ -665,7 +672,13 @@ def diagramas_scripts(html: str, activas: str, con_kit: bool) -> str:
     if not tiene_diagramas(html):
         return ""
     lista = json.dumps([[n, titulo] for n, titulo, _ in temas_diagramas()], ensure_ascii=False)
-    out = f'\n<script type="application/json" id="diagramas-temas">{lista}</script>\n' + bloque_kit(DIAGRAMAS_JS)
+    motor = (bloque_kit(DIAGRAMAS_MOTOR) + "\n") if "d-motor" in html else ""
+    out = f'\n<script type="application/json" id="diagramas-temas">{lista}</script>\n' + motor + bloque_kit(DIAGRAMAS_JS)
+    if "data-esquema" in html:
+        iconos = (BASE / ESQUEMAS_ICONOS).read_text(encoding="utf-8")
+        simbolos = "\n".join(re.findall(r"<symbol .*?</symbol>", iconos, re.S))
+        out += ('\n<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true" '
+                f'focusable="false" data-kit="{ESQUEMAS_ICONOS}"><defs>{simbolos}</defs></svg>\n' + bloque_kit(ESQUEMAS_JS))
     if con_kit and "diagramas" in activas.split():
         out += "\n" + bloque_kit(DIAGRAMAS_KIT)
     return out

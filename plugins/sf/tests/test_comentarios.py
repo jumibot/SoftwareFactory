@@ -290,15 +290,64 @@ class ConDiagramas(Navegador):
         p.evaluate('window.sinRecargar = true')
         p.evaluate("sessionStorage.setItem('sf-comentario-enviado:informe.html', String(Date.now()))")
         time.sleep(0.05)
-        texto = DIAGRAMA.read_text(encoding='utf-8').replace('Plugin sf | instalado', 'Plugin sf | instalado y cambiado')
+        texto = DIAGRAMA.read_text(encoding='utf-8').replace('Tienda web | instalada', 'Tienda web | instalada y cambiada')
         (self.raiz / 'diagramas' / 'a.diagrama').write_text(texto, encoding='utf-8')
         generar(self.md, MD + SECCION_DIAGRAMA)
-        p.wait_for_function("document.querySelector('figure.diagrama').textContent.includes('instalado y cambiado')", timeout=15000)
+        p.wait_for_function("document.querySelector('figure.diagrama').textContent.includes('instalada y cambiada')", timeout=15000)
         self.assertTrue(p.evaluate('window.sinRecargar === true'), 'se sustituye la sección, sin recargar')
         self.assertEqual(self.relleno(p), antes)
+        hechos = p.locator('.sf-cambios-hechos').text_content()
+        self.assertIn('diagrama «Arquitectura de la tienda»', hechos)      # la figura, por su título y no por sus datos
+        self.assertNotIn('{', hechos)
         # La figura nueva funciona: pulsar una caja abre su ficha en el HUD (diagramas.js la reinicializó).
         p.evaluate("[...document.querySelectorAll('figure.diagrama [data-nodo]')].find(e => e.getBoundingClientRect().width > 0).dispatchEvent(new MouseEvent('click', { bubbles: true }))")
         p.wait_for_function("[...document.querySelectorAll('figure.diagrama .d-hud')].some(h => !h.hidden)", timeout=5000)
+
+    def test_reabierta_con_el_diagrama_cambiado_acaba_en_la_direccion_nueva_con_su_figura_y_su_ficha(self):
+        """Con la tarea 566: Claude regenera el documento y lo vuelve a abrir (token nuevo); «Actualizar» pregunta la
+        dirección, y en la página nueva el motor dibuja la figura y su ficha se abre."""
+        self.preparar(True)
+        p, vieja = self.abrir()
+        p.wait_for_selector('figure.diagrama .d-caja', state='attached')
+        p.wait_for_function('window.sfActualizar && window.sfActualizar.conectada === true')
+        time.sleep(0.05)
+        (self.raiz / 'diagramas' / 'a.diagrama').write_text(
+            DIAGRAMA.read_text(encoding='utf-8').replace('Tienda web | instalada', 'Tienda web | instalada y cambiada'), encoding='utf-8')
+        generar(self.md, MD + SECCION_DIAGRAMA)
+        nueva, reutilizada = self.srv.estado.registrar(self.html, self.raiz, 'Un informe · Informe', 'informe.html')
+        self.assertTrue(reutilizada)
+        self.assertNotEqual(nueva.token, vieja.token)
+        p.wait_for_selector('.sf-toast-pregunta', state='visible', timeout=12000)
+        p.locator('.sf-toast-si').click()
+        p.wait_for_function('t => window.SF && window.SF.token === t', arg=nueva.token, timeout=8000)
+        self.assertIn(nueva.token, p.url)
+        p.wait_for_selector('figure.diagrama .d-caja', state='attached')
+        self.assertIn('instalada y cambiada', p.locator('figure.diagrama').text_content())
+        self.assertEqual(p.locator('figure.d-motor, [data-motor-error]').count(), 0)     # dibujada, no su contenedor
+        p.evaluate("document.querySelector('#arquitectura').open = true")
+        p.locator('figure.diagrama [data-nodo]:visible').first.click()
+        p.locator('figure.diagrama .d-hud:visible h4').wait_for(timeout=5000)
+        p.keyboard.press('Escape')
+        self.assertEqual(p.locator('figure.diagrama .d-hud:visible').count(), 0)
+
+    def test_un_esquema_cambiado_se_dibuja_en_su_seccion_sin_recargar(self):
+        md = MD + SECCION_DIAGRAMA
+        (self.raiz / 'diagramas').mkdir(exist_ok=True)
+        fuente, destino = DIAGRAMA.with_name('infraestructura.diagrama').read_text(encoding='utf-8'), self.raiz / 'diagramas' / 'a.diagrama'
+        titulo = next(x for x in fuente.splitlines() if x.startswith('titulo:'))
+        destino.write_text(fuente, encoding='utf-8')
+        generar(self.md, md)
+        p, _ = self.abrir()
+        p.wait_for_selector('figure[data-esquema] svg [data-nodo], figure[data-esquema] svg rect', state='attached')
+        p.evaluate('window.sinRecargar = true')
+        p.evaluate("sessionStorage.setItem('sf-comentario-enviado:informe.html', String(Date.now()))")
+        time.sleep(0.05)
+        destino.write_text(fuente.replace(titulo, titulo + ' (cambiado)'), encoding='utf-8')
+        generar(self.md, md)
+        p.wait_for_function("document.querySelector('figure[data-esquema] svg title').textContent.includes('(cambiado)')", timeout=15000)
+        self.assertTrue(p.evaluate('window.sinRecargar === true'), 'se sustituye la sección, sin recargar')
+        self.assertTrue(p.evaluate("!!document.querySelector('figure[data-esquema]')._esq && document.querySelectorAll('figure[data-esquema] svg rect').length > 0"))
+        self.assertIsNone(p.locator('figure[data-esquema]').first.get_attribute('data-motor-error'))
 
 
 class Avisos(ConHerramientas):

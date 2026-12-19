@@ -1,0 +1,51 @@
+tipo: proceso
+titulo: La planificación de SF desktop
+descripcion: Qué empieza ya, qué espera a la versión 1 del proxy único y en qué orden.
+pie: SF · SF DESKTOP | PLANIFICACIÓN
+objetivo: Que el propietario vea el orden de las tareas, qué va en paralelo y que lo que toca sf_proxy espera a su versión 1.
+concepto: La interfaz empieza ya, en paralelo a la versión 1 del proxy único. Con el proxy, el mod ejecuta las acciones. Con la interfaz y el mod se construye SF desktop; después el panel deja la gestión y se documenta.
+puntos-clave:
+  La interfaz empieza ya. | ui
+  El proxy único condiciona lo demás. | proxy > mod
+  Construir espera a la interfaz y al mod. | ui > desk
+  El panel deja la gestión tras construir. | desk > panel
+  Documentar cierra. | doc
+modulos-clave: ya, tras, proxy, ui, mod, desk, panel, doc
+interconexiones-clave:
+  proxy > mod
+  ui > desk
+  mod > desk
+  desk > panel
+  panel > doc
+actores: ninguno
+glosario:
+  proxy único | el sf_proxy de todo el equipo, de su propia tarea
+  versión 1 | lo que SF desktop necesita del proxy
+  interfaz | las pantallas, los estados y los textos
+  mod | el de la SF en cada sesión
+  panel | el de cada sesión
+foco: desk
+nodos:
+  proxy: Terminar el proxy único | versión 1 · otra tarea | previsto
+  ui: Diseñar la interfaz | mediana
+  mod: Ejecutar las acciones en el mod | mediana
+  desk: Construir SF desktop | grande · tres sistemas
+  panel: Quitar la gestión del panel | pequeña
+  doc: Contarlo en los documentos | pequeña
+zonas:
+  ya: EN PARALELO, DESDE YA | proxy, ui | no se esperan
+  tras: TRAS LA VERSIÓN 1 DEL PROXY | mod, desk, panel, doc | en serie
+flechas:
+  inicio > proxy
+  proxy > mod | flujo
+  mod > desk | flujo
+  ui > desk: PANTALLAS
+  desk > panel | flujo
+  panel > doc | flujo
+fichas:
+  proxy: La versión 1 del proxy único, de su propia tarea; SF desktop no se construye antes (548).
+  ui: Pantallas, estados, textos y bocetos, con sf:diseno_interfaz; no toca el proxy.
+  mod: El mod recibe cada acción por sf_proxy, la ejecuta como el panel y devuelve el resultado.
+  desk: La aplicación en Windows, macOS y Linux, con su acceso y una sola instancia.
+  panel: El panel se queda con lo de la sesión.
+  doc: «Cómo funciona la SF», «Cómo funciona el panel» y el arranque.

@@ -85,7 +85,8 @@
   } });
 
   // Carriles y chips solo existen si los datos de la figura los pidieron: si ninguna los lleva, la casilla no se usa.
-  const hay = { carriles: !!document.querySelector('.diagrama .d-carril-g'), chips: !!document.querySelector('.diagrama .d-chip'),
+  // (Los chips de una carpeta cerrada aún no están dibujados: lo dice su data-chips.)
+  const hay = { carriles: !!document.querySelector('.diagrama .d-carril-g'), chips: !!document.querySelector('.diagrama .d-chip, .diagrama .d-vista[data-chips]'),
     fichas: !!document.querySelector('.diagrama [data-ficha]') };
   const fila = ([k, texto]) => {
     const falta = k in hay && !hay[k];

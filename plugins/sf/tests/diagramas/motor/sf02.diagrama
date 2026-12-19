@@ -1,0 +1,27 @@
+tipo: secuencia
+titulo: Caso 932
+opciones: carriles, recuento, sin color, cajas=plegadas, cajas=acordeon
+actores:
+  n0: Avisar | a/b/c | externo
+  n1: Corregir | con su detalle | dec
+  n2: Avisar
+  n3: Cerrar | src/paquete/archivo.py | externo | final | chip=WEB
+  n4: Avisar | cada cinco minutos
+  n5: Áéí ñandú | a/b/c | fin
+  n6: Cobrar | lo guarda en disco; una vez
+mensajes:
+  n0 > n1: reintenta
+  n1 > n2: reintenta
+  n2 > n3 | claude | estado=En_curso
+  n4 > n5: NO | flujo
+  n5 > n4: ESC | estado=En_curso
+  n5 > n2: LISTO | gris
+  n4 > z1: ESC | estado=Cerrado | cauce=datos
+exterior:
+  f0 > n2: CON ERROR · OTRA VEZ | quien=Otro_sistema_de_fuera | persona | segundo
+zonas:
+  z0: PASOS 0 | n6, n4
+  z1: ENTRADA 1 | n0
+carriles:
+  n1 > n2: LO QUE PASA
+  z1 > n1: LO QUE PASA

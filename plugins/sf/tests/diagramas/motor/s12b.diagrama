@@ -1,0 +1,16 @@
+tipo: arquitectura
+titulo: Rutas largas
+nodos:
+  a: lector.py | /srv/tienda/datos/pedidos/archivo.json
+  b: Una caja con un nombre largo que partir | detalle corto
+  c: Corta
+  d: /srv/tienda/datos/pedidos/x.json
+zonas:
+  z: SERVIDOR | a, b
+flechas:
+  a > b: LEE
+  b > c: ESCRIBE TODO LO QUE HAY
+  c > d: Y MÁS
+  d > a: Y LA VUELTA LARGA CON ETIQUETA | cursiva
+  a > c: OTRA
+  b > d: OTRA MÁS

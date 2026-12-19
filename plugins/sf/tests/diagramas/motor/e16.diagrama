@@ -1,0 +1,23 @@
+tipo: estados
+titulo: Caso 629
+descripcion: Una frase. 
+pie: IZQUIERDA | DERECHA
+opciones: cajas=plegadas, lugar-nota=lado
+nodos:
+  n0: Enviar el aviso al cliente | lo guarda en disco; una vez
+  n1: Corregir | a/b/c | final
+  n2: Leer | dec
+  n3: Abrir caja | cada cinco minutos | final
+  n4: Cerrar | dec
+  n5: Revisar la entrada completa | a/b/c | fin
+flechas:
+  inicio > n0
+  n0 > n1
+  n1 > n2: ESC | discontinua
+  n3 > n4 | flujo | segundo | cauce=audio
+  n4 > n5 | claude
+  n0 > n5: CON ERROR · OTRA VEZ
+  n1 > n4: LISTO
+  n2 > n1: NO | linea=morado
+zonas:
+  z0: TALLER 0 | n2, n0, n5, n1, n3, n4

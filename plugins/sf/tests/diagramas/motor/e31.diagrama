@@ -1,0 +1,58 @@
+tipo: estados
+titulo: Caso 459
+pie: SOLO
+opciones: carriles, lugar-nota=lado
+nodos:
+  n0: Fin | dec
+  n1: Enviar el aviso al cliente
+  n2: Avisar | a/b/c | fin
+  n3: ¿Es válido? | uno | dec
+  n4: Validar datos | a/b/c | dec | nuevo
+  n5: Cobrar | fin
+  n6: Leer
+flechas:
+  n0 > n1
+  n1 > n2: LISTO | verde
+  n2 > n3: CON ERROR · OTRA VEZ
+  n6 > z5: CON ERROR · OTRA VEZ
+exterior:
+  f0 > n0: NO | quien=Propietario
+zonas:
+  z0: ENTRADA 0 | n2
+  z1: SALIDA 1 | n4
+  z2: ALMACÉN GENERAL 2 | n1
+  z3: ENTRADA 3 | n5
+  z4: PASOS 4 | n6 | Lo que entra
+  z5: ENTRADA 5 | n3, n0 | Corto
+fichas:
+  n0: Resumen de n0.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n1: Resumen de n1.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n2: Resumen de n2.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n3: Resumen de n3.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n5: Resumen de n5.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n6: Resumen de n6.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+recorrido:
+  n0: Paso n0.
+  n1: Paso n1.
+  n2: Paso n2.
+  n3: Paso n3.
+  n0 > n1: Va.
+  n1 > n2: Va.

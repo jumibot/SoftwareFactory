@@ -1,0 +1,6 @@
+tipo: fases
+titulo: Caso 226
+opciones: chips
+foco: n0
+nodos:
+  n0: Leer | uno | chip=BD

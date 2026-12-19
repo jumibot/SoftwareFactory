@@ -78,6 +78,97 @@ class PoneAlDia(unittest.TestCase):
         self.assertIn('.viejo {}', self.html.read_text(encoding='utf-8'))
 
 
+class Diagramas(unittest.TestCase):
+    """Los bloques de la skill diagramas: el motor que dibuja las figuras en la página y los de los esquemas."""
+    ASSETS = 'skills/diagramas/assets/'
+
+    def documento(self, *bloques) -> str:
+        return ('<html><head></head><body><figure class="diagrama d-gen d-motor" id="x"><script type="application/json" '
+                'class="d-modelo">{}</script></figure>\n' + '\n'.join(bloques) + '\n</body></html>')
+
+    def bloque(self, nombre, cuerpo='/* viejo */', marcado=True) -> str:
+        e = 'style' if nombre.endswith('.css') else 'script'
+        return f'<{e}' + (f' data-kit="{self.ASSETS}{nombre}"' if marcado else '') + f'>\n{cuerpo}\n</{e}>'
+
+    def test_pone_al_dia_el_motor_y_los_esquemas(self):
+        m = modulo()
+        nombres = ('motor.js', 'esquemas.css', 'esquemas.js')
+        iconos = f'<svg style="position:absolute" data-kit="{self.ASSETS}esquemas-iconos.svg"><defs><symbol id="viejo"></symbol></defs></svg>'
+        html, cambios = m.actualizar(self.documento(*map(self.bloque, nombres), iconos))
+        self.assertEqual(cambios, {self.ASSETS + n: 'actualizado' for n in (*nombres, 'esquemas-iconos.svg')})
+        for n in nombres:
+            self.assertIn(m.actual(self.ASSETS + n), html)
+        self.assertNotIn('id="viejo"', html)
+        self.assertIn('<symbol ', html)
+        self.assertEqual(m.actualizar(html)[0], html)       # al día, no cambia
+        self.assertEqual(m.sin_kit(html), m.sin_kit(self.documento(*map(self.bloque, nombres), iconos)))
+
+    def test_reconoce_las_copias_sin_marca(self):
+        m = modulo()
+        nombres = ('motor.js', 'esquemas.css', 'esquemas.js', 'diagramas.js')
+        doc = self.documento(*(self.bloque(n, m.actual(self.ASSETS + n), marcado=False) for n in nombres))
+        self.assertEqual(m.marcar(doc)[1], [self.ASSETS + n for n in nombres])
+
+    def test_el_motor_que_falta_va_antes_de_diagramas_js(self):
+        m = modulo()
+        html, cambios = m.actualizar(self.documento(self.bloque('diagramas.js')))
+        self.assertEqual(cambios[self.ASSETS + 'motor.js'], 'nuevo')
+        self.assertLess(html.index('assets/motor.js">'), html.index('assets/diagramas.js">'))
+        sin_figuras = self.documento(self.bloque('diagramas.js')).replace(' d-motor', '')
+        self.assertNotIn('assets/motor.js', m.actualizar(sin_figuras)[0])
+
+
+class LasFigurasSeDibujan(unittest.TestCase):
+    """Con un motor nuevo, la copia pasa por la misma comprobación que al generar: si una figura no se dibuja, el archivo
+    queda como estaba."""
+
+    def poner_al_dia(self, roto=False, navegador=True):
+        sys.path.insert(0, str(PLUGIN / 'skills' / 'diagramas' / 'scripts'))
+        import generar_diagrama as gd
+        m = gd.modelo(gd.leer('tipo: proceso\nnodos:\n  a: Pedir la pieza\n  b: Enviar la pieza\nflechas:\n  a > b\n'))
+        otra = dict(m, id='otra')
+        if roto:
+            otra['nodos'] = {n: dict(x, nombre='Internacionalizaciónautomáticamente' * 2) for n, x in m['nodos'].items()}
+        motor, montar = ('<script data-kit="skills/diagramas/assets/%s.js">\n%s\n</script>' % (n, t) for n, t in
+                         (('motor', '/* viejo */'), ('diagramas', '/* viejo */')))
+        html = ('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>x</title></head><body>'
+                + gd.contenedor(dict(m, id='buena')) + gd.contenedor(otra) + motor + montar + '</body></html>')
+        with tempfile.TemporaryDirectory() as d:
+            ruta = Path(d) / 'doc.html'
+            ruta.write_text(html, encoding='utf-8')
+            antes = ('import runpy, sys; sys.argv = sys.argv[1:]; ' + ('' if navegador else "sys.modules['playwright.sync_api'] = None; ")
+                     + "runpy.run_path(sys.argv[0], run_name='__main__')")
+            r = subprocess.run([sys.executable, '-I', '-X', 'utf8', '-c', antes, str(ACTUALIZAR), str(ruta)], capture_output=True,
+                               text=True, encoding='utf-8')
+            if 'Aviso: las figuras quedan' in r.stderr and navegador:
+                self.skipTest('sin Playwright o sin navegador')
+            nuevo = ruta.read_text(encoding='utf-8')
+            return r, None if nuevo == html else nuevo, sorted(p.name.split('__')[0] for p in Path(d).rglob('*'))
+
+    def test_si_se_dibujan_lo_escribe(self):
+        r, nuevo, archivos = self.poner_al_dia()
+        self.assertEqual((r.returncode, r.stderr), (0, ''))
+        self.assertIn('sfMotor', nuevo)
+        self.assertEqual(archivos, ['copias', 'doc', 'doc.html'])
+
+    def test_si_una_no_se_dibuja_queda_como_estaba_y_dice_cual(self):
+        r, nuevo, archivos = self.poner_al_dia(roto=True)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn('✕ el motor no ha dibujado la figura «otra»: fallo de la skill: no sabe dibujar la vertical (', r.stderr)
+        self.assertNotIn('«buena»', r.stderr)
+        self.assertIn('no se toca nada', r.stderr)
+        self.assertNotIn('escrito', r.stdout)
+        self.assertIsNone(nuevo)
+        self.assertEqual(archivos, ['doc.html'])           # ni copia ni temporales
+
+    def test_sin_navegador_lo_escribe_y_avisa(self):
+        r, nuevo, archivos = self.poner_al_dia(roto=True, navegador=False)
+        self.assertEqual(r.returncode, 0)
+        self.assertIn('Aviso: las figuras quedan SIN COMPROBAR', r.stderr)
+        self.assertIn('sfMotor', nuevo)
+        self.assertEqual(archivos, ['copias', 'doc', 'doc.html'])
+
+
 class Marcadores(unittest.TestCase):
     """Los marcadores de color de una plantilla del kit se rellenan con el tema del documento, como hacían los
     generadores; sin el color de su tema, se dice cuál falta."""
@@ -93,10 +184,6 @@ class Marcadores(unittest.TestCase):
 
     def test_sin_tema_dice_que_falta(self):
         self.assertEqual(modulo().faltan_colores("x { stroke: '{{primario}}' }", {}), ['primario'])
-
-
-if __name__ == '__main__':
-    unittest.main()
 
 
 class ResalteDeLoCambiado(unittest.TestCase):
@@ -194,3 +281,7 @@ class ResalteDeLoCambiado(unittest.TestCase):
                         self.assertLess(abs(tinte(x1, y1) - tinte(x2, y2)), 5, (sel, x1, y1))
             finally:
                 nav.close()
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -1,0 +1,13 @@
+tipo: arquitectura
+titulo: Sueltos delante
+nodos:
+  s: Suelto | sin zona
+  a: Uno | en zona
+  b: Dos | en zona
+  t: Otro suelto
+zonas:
+  z: ZONA A | a, b
+flechas:
+  s > a: ENTRA
+  a > b
+  b > t: SALE

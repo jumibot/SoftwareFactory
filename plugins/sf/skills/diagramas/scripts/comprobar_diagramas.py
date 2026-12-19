@@ -12,15 +12,31 @@ En cada ancho, para cada <svg> de una <figure> que se vea:
   - accesibilidad: nombre accesible, ningún role="img" con hijos que se pulsan, y nodos pulsables de 24 px o más;
   - interacción (figuras data-diagrama): cada nodo se pulsa en su centro, Intro abre su ficha en el HUD (sin salirse de
     la figura por los lados) y resalta su recorrido, y Escape la cierra y devuelve el foco; con recorrido (replay),
-    «Recorrer» abre el primer paso, → pasa al siguiente e ilumina su nodo o su flecha, y Escape sale.
+    «Recorrer» abre el primer paso, → pasa al siguiente e ilumina su nodo o su flecha, y Escape sale;
+  - las figuras que dibuja el motor de la página (assets/motor.js) al cargar: la que no ha podido dibujar es un error,
+    con su motivo (la página no dice nada al lector); lo que el autor puede arreglar en los datos (sin horizontal, la
+    croqueta que no cabe), un aviso. Las combinaciones de carpetas, que la página dibuja al abrirlas, aquí se dibujan y se
+    miden todas; la interacción se prueba en la página como la abre el lector;
+  - esquemas (red, infraestructura y sistemas): en cada estado de plegado (desplegada, todo plegado y cada cosa sola),
+    rodeos, paralelas pegadas, etiquetas lejos de su flecha, cajas sobre una frontera y marcos de foco en lo plegado.
 Con --oscuro, también con data-theme="dark" en <html> (los temas con «colores-oscuro»). Un documento que abre en la
 historia (data-al-abrir="historia", el lector de crear_documentos) se mide después de salir de ella, como el lector que
 pasa al documento. Sale con 1 si hay errores. Requiere Playwright (pip install playwright); sin su Chromium, usa el
 Chrome o el Edge del equipo.
+
+Los generadores (generar_diagrama.py y documento_a_html.py de crear_documentos) escriben su página con escribir_dibujada:
+si tiene figuras que dibuja el navegador, la abre una vez y, si alguna no se puede dibujar (con cualquier combinación de
+carpetas), no la deja (decisión 584).
 """
 import argparse
 import json
+import os
+import re
+import shutil
 import sys
+import time
+import uuid
+from html import escape, unescape
 from pathlib import Path
 
 # ── Contraste (WCAG 2.x), en Python para poder probarlo sin navegador ──
@@ -513,6 +529,71 @@ PUNTOS = r"""
 """
 
 
+# Esquemas (red, infraestructura y sistemas; tarea 550): cinco detectores del dibujo del motor, en cada estado de
+# plegado: desplegada, todo plegado y cada cosa plegable sola. Rodeos (más de 40 sobre lo mínimo), paralelas pegadas (a
+# menos de 8 en más de 16, salvo un tronco común desde el mismo punto), etiquetas lejos de su flecha (más de 14), cajas
+# sobre una frontera de red y marcos de foco en lo plegado o en los rótulos (el foco va en color y subrayado).
+ESQUEMAS = r"""
+() => {
+  const out = [];
+  const largo = p => { let l = 0; for (let i = 0; i < p.length - 1; i++) l += Math.abs(p[i+1][0]-p[i][0]) + Math.abs(p[i+1][1]-p[i][1]); return l; };
+  const segs = p => { const s = []; for (let i = 0; i < p.length - 1; i++) s.push([p[i], p[i+1]]); return s; };
+  const dist = (m, a, b) => {
+    const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
+    return Math.hypot(Math.max(0, x0 - (m.x + m.w), m.x - x1), Math.max(0, y0 - (m.y + m.h), m.y - y1));
+  };
+  function revisar(G, err) {
+    G.flechas.forEach(f => {
+      const p = f.pts, min = Math.abs(p[p.length-1][0]-p[0][0]) + Math.abs(p[p.length-1][1]-p[0][1]);
+      if (largo(p) > min + 40) err(`rodeo en ${f.de} → ${f.a}: ${Math.round(largo(p))} frente a ${Math.round(min)}`);
+    });
+    for (let i = 0; i < G.flechas.length; i++) for (let j = i + 1; j < G.flechas.length; j++) {
+      const P = G.flechas[i].pts, Q = G.flechas[j].pts;
+      segs(P).forEach(([a, b]) => segs(Q).forEach(([c, d]) => {
+        const va = a[0] === b[0], vc = c[0] === d[0];
+        if (va !== vc) return;
+        const k = va ? 0 : 1, o = 1 - k, sep = Math.abs(a[k] - c[k]);
+        const sol = Math.min(Math.max(a[o], b[o]), Math.max(c[o], d[o])) - Math.max(Math.min(a[o], b[o]), Math.min(c[o], d[o]));
+        const tronco = sep < 0.5 && P[0][0] === Q[0][0] && P[0][1] === Q[0][1];
+        if (!tronco && sep < 8 && sol > 16) err(`paralelas pegadas (${Math.round(sep)} px en ${Math.round(sol)} px): ${G.flechas[i].de} → ${G.flechas[i].a} y ${G.flechas[j].de} → ${G.flechas[j].a}`);
+      }));
+    }
+    G.etiquetas.forEach(e => {
+      const d = Math.min(...segs(e.pts).map(([a, b]) => dist(e.m, a, b)));
+      if (d > 14) err(`etiqueta lejos de su flecha: «${e.t}», a ${Math.round(d)} px`);
+    });
+    G.cajas.forEach(c => G.fronteras.forEach(([x1, x2, y]) => {
+      const r = c.r;
+      if (y > r.y + 1 && y < r.y + r.h - 1 && Math.min(x2, r.x + r.w) - Math.max(x1, r.x) > 1) err(`«${c.id}» pisa la frontera de y=${Math.round(y)}`);
+    }));
+  }
+  function focos(svg, err) {
+    svg.querySelectorAll('.esq-chip, .esq-rotulo').forEach(g => {
+      g.focus();
+      const r = g.querySelector('rect');
+      if (r) { const cs = getComputedStyle(r); if (cs.stroke !== 'none' && parseFloat(cs.strokeWidth) > 0 && cs.strokeOpacity !== '0') err(`marco de foco en «${g.getAttribute('data-esq-id')}»`); }
+      g.blur();
+    });
+  }
+  document.querySelectorAll('figure[data-esquema]').forEach((fig, n) => {
+    const F = fig._esq, errores = [], nombre = 'esquema ' + (fig.id || n + 1);
+    if (!F) return;                       // sin dibujar: lo dice SIN_DIBUJAR
+    const svg = fig.querySelector('svg.esq-svg'), antes = Object.keys(F.plegadas), pleg = F.plegables();
+    const estados = [['desplegada', []], ['plegada', pleg]].concat(pleg.map(id => ['solo ' + id, [id]]));
+    estados.forEach(([est, ids]) => {
+      F.estado(ids);
+      const err = t => { const x = `${est}: ${t}`; if (errores.indexOf(x) < 0) errores.push(x); };
+      revisar(F.geometria(), err);
+      if (est === 'desplegada' || est === 'plegada') focos(svg, err);
+    });
+    F.estado(antes);
+    out.push({ nombre, errores, estados: estados.length });
+  });
+  return out;
+}
+"""
+
+
 def revisar(medida, letra_min):
     """Añade a cada figura los errores y avisos de contraste, con el cálculo de Python."""
     for f in medida['figuras']:
@@ -542,35 +623,169 @@ def revisar(medida, letra_min):
     return medida
 
 
+# Las figuras que dibuja el navegador: los contenedores de motor.js y los esquemas de esquemas.js.
+CON_FIGURAS = re.compile(r'<figure\b[^>]*(?:[\s"]d-motor[\s"]|\sdata-esquema\b)')
+SIN_DIBUJAR = '''[...document.querySelectorAll('figure.d-motor, figure[data-esquema], figure[data-motor-error]')].filter(f => !f._esq).map(f =>
+  [f.id, f.dataset.motorError || 'la página no lleva el motor o no ha llegado a ejecutarlo'])'''
+# Las combinaciones de carpetas se dibujan al abrirlas (motor.js): aquí, todas, para que un fallo de una cerrada salga al
+# generar. Al dibujarlas todas, el motor deja en la figura los hechos que dependen de todas; los lleva luego el documento.
+ENTERO = 'window.sfMotorEntero = true'
+VISTAS = '''[...document.querySelectorAll('figure[data-motor-vistas]')].map(f => [f.id, f.dataset.motorVistas])'''
+CONTENEDOR = re.compile(r'<figure\b[^>]*[\s"]d-motor[\s"][^>]*>')
+ANOTADO = re.compile(r'\sdata-motor-vistas="[^"]*"')
+AVISOS_MOTOR = '''[...document.querySelectorAll('figure[data-motor-avisos]')].flatMap(f =>
+  JSON.parse(f.dataset.motorAvisos).map(a => `figura «${f.id}»: ${a}`))'''
+
+
+PLAZO_DIBUJO = 120                                  # segundos: una página que no acaba de dibujarse es un fallo
+
+
+class SinNavegador(SystemExit):
+    """En este equipo no hay con qué abrir la página: no es un fallo de la figura."""
+
+
+class FiguraSinDibujar(Exception):
+    """El navegador no ha podido dibujar la página: los motivos, uno por línea."""
+
+
+def playwright():
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError as e:
+        raise SinNavegador('No está Playwright: pip install playwright') from e
+    return sync_playwright()
+
+
 def navegador(pw):
     for canal in (None, 'chrome', 'msedge'):
         try:
             return pw.chromium.launch(channel=canal) if canal else pw.chromium.launch()
         except Exception:  # noqa: BLE001 — se prueba el siguiente
             continue
-    raise SystemExit('No hay navegador: instala el Chromium de Playwright (python -m playwright install chromium) o Chrome.')
+    raise SinNavegador('No hay navegador: instala el Chromium de Playwright (python -m playwright install chromium) o Chrome.')
 
 
-def comprobar(ruta: Path, anchos, letra_min: float, modos=('claro',), capturas: Path = None):
-    """Con capturas, guarda allí la de cada figura que se ve, en cada ancho y modo (para mirarla en el bucle de afinado)."""
-    from playwright.sync_api import sync_playwright
+def sin_dibujar(pagina):
+    return [f'el motor no ha dibujado la figura «{x}»: {motivo}' for x, motivo in pagina.evaluate(SIN_DIBUJAR)]
+
+
+def abrir(pagina, ruta: Path, errores_js: list, exigir: bool, espera='load'):
+    """Abre la página. Con exigir, FiguraSinDibujar si no acaba, da un error de JavaScript o deja una figura sin dibujar."""
+    pagina.on('pageerror', lambda e: errores_js.append(str(e)))
+    if not exigir:
+        pagina.goto(ruta.resolve().as_uri())
+        return
+    from playwright.sync_api import Error as ErrorNavegador
+    try:
+        pagina.goto(ruta.resolve().as_uri(), wait_until=espera, timeout=PLAZO_DIBUJO * 1000)
+        fallos = sin_dibujar(pagina)
+    except ErrorNavegador as e:
+        raise FiguraSinDibujar(f'la página no ha terminado de dibujarse: {str(e).splitlines()[0]}') from e
+    fallos += [f'error de JavaScript en la página: {x}' for x in errores_js]
+    if fallos:
+        raise FiguraSinDibujar('\n'.join(fallos))
+
+
+def anotar(html: str, vistas=()) -> str:
+    """La página con los hechos de las carpetas (VISTAS) en el contenedor de cada figura, en lugar de los que trajera. Si
+    dos figuras con el mismo id no coinciden, sin ellos: esas se dibujan enteras al cargar."""
+    hechos = {}
+    for ident, texto in vistas:
+        hechos[ident] = texto if hechos.get(ident, texto) == texto else None
+
+    def uno(m):
+        fig = ANOTADO.sub('', m.group(0))
+        ident = re.search(r'\sid="([^"]*)"', fig)
+        texto = hechos.get(unescape(ident.group(1))) if ident else None
+        return f'{fig[:-1]} data-motor-vistas="{escape(texto)}">' if texto else fig
+    return CONTENEDOR.sub(uno, html)
+
+
+def probar_dibujo(ruta: Path, vistas: list) -> list:
+    """Abre la página una vez, sin medir nada: FiguraSinDibujar si algo no se dibuja; si no, los avisos del motor. Deja
+    en vistas los hechos de sus carpetas."""
+    with playwright() as pw:
+        nav = navegador(pw)
+        try:
+            pagina = nav.new_page()
+            # sin esperar a la letra de la web: el dibujo no depende de ella
+            pagina.route(re.compile(r'^https://fonts\.(googleapis|gstatic)\.com/'), lambda r: r.abort())
+            pagina.add_init_script(ENTERO)
+            abrir(pagina, ruta, [], True, 'domcontentloaded')
+            vistas += pagina.evaluate(VISTAS)
+            return pagina.evaluate(AVISOS_MOTOR)
+        finally:
+            nav.close()
+
+
+def sustituir(temporal: Path, destino: Path) -> None:
+    """Windows no deja sustituir un archivo que otro programa tiene abierto: se reintenta unos dos segundos."""
+    if destino.exists():
+        shutil.copymode(destino, temporal)
+    for espera in (.05, .1, .2, .4, .6, .7, None):
+        try:
+            os.replace(temporal, destino)
+            return
+        except PermissionError:
+            if espera is None:
+                raise
+            time.sleep(espera)
+
+
+def escribir_dibujada(html: str, salida: Path, probar=probar_dibujo):
+    """Escribe la página generada (decisión 584: los errores salen al generar). Si tiene figuras que dibuja el navegador,
+    primero va a un temporal de la misma carpeta y probar la abre allí, con todas las combinaciones de carpetas dibujadas:
+    si una no se dibuja (FiguraSinDibujar), no deja la página nueva ni toca la que hubiera. Sin navegador en el equipo, la
+    escribe igual y lo avisa (y al abrirla se dibujan todas: no hay hechos que anotar). Devuelve lo de probar, o None si no
+    se ha abierto."""
+    if not CON_FIGURAS.search(html):
+        salida.write_text(html, encoding='utf-8')
+        return None
+    salida = salida.resolve()
+    temporal = salida.with_name(f'.{salida.stem[:60]}-{uuid.uuid4().hex[:8]}.tmp.html')
+    resultado, vistas = None, []
+    html = anotar(html)
+    try:
+        temporal.write_text(html, encoding='utf-8')
+        try:
+            resultado = probar(temporal, vistas)
+            if vistas:
+                temporal.write_text(anotar(html, vistas), encoding='utf-8')
+        except SinNavegador as e:
+            print(f'Aviso: las figuras quedan SIN COMPROBAR. Se dibujan al abrir la página y en este equipo no se ha podido '
+                  f'abrir para ver si se dibujan bien. {e}', file=sys.stderr)
+        sustituir(temporal, salida)
+    finally:
+        temporal.unlink(missing_ok=True)
+    return resultado
+
+
+def poner_modo(pagina, modo):
+    pagina.evaluate(SALIR_HISTORIA)
+    if modo == 'oscuro':
+        # Sin transiciones: en una figura oculta (la otra orientación) no avanzan y el color medido sería el del claro.
+        pagina.add_style_tag(content='*, *::before, *::after { transition: none !important; }')
+        pagina.evaluate("document.documentElement.setAttribute('data-theme', 'dark')")
+        pagina.wait_for_timeout(400)
+    pagina.evaluate('document.fonts.ready')
+
+
+def comprobar(ruta: Path, anchos, letra_min: float, modos=('claro',), capturas: Path = None, exigir=False, nombre=None, vistas=None):
+    """Con capturas, guarda allí la de cada figura que se ve, en cada ancho y modo (para mirarla en el bucle de afinado).
+    Con exigir, FiguraSinDibujar en cuanto una no se dibuja; nombre, el de las capturas (por defecto, el del archivo); en
+    vistas deja los hechos de sus carpetas (probar_dibujo)."""
     salida = []
-    with sync_playwright() as pw:
+    por_partes = bool(ANOTADO.search(ruta.read_text(encoding='utf-8', errors='replace')))
+    with playwright() as pw:
         nav = navegador(pw)
         try:
             for modo, ancho in [(m, a) for m in modos for a in anchos]:
-                pagina = nav.new_page(viewport={'width': ancho, 'height': 844 if ancho < 800 else 900})
+                pantalla = {'width': ancho, 'height': 844 if ancho < 800 else 900}
+                pagina = nav.new_page(viewport=pantalla)
+                pagina.add_init_script(ENTERO)
                 errores_js = []
-                pagina.on('pageerror', lambda e: errores_js.append(str(e)))
-                pagina.goto(ruta.resolve().as_uri())
-                pagina.evaluate(SALIR_HISTORIA)
-                if modo == 'oscuro':
-                    # Sin transiciones: en una figura oculta (la otra orientación) no avanzan y el color medido sería el
-                    # del claro.
-                    pagina.add_style_tag(content='*, *::before, *::after { transition: none !important; }')
-                    pagina.evaluate("document.documentElement.setAttribute('data-theme', 'dark')")
-                    pagina.wait_for_timeout(400)
-                pagina.evaluate('document.fonts.ready')
+                abrir(pagina, ruta, errores_js, exigir and not salida)
+                poner_modo(pagina, modo)
                 # Con bloques (decisión 415), cada vista (cerrados, uno abierto, todos abiertos) se mide: todas a la vez.
                 pagina.evaluate("document.querySelectorAll('.d-gen > .d-vista').forEach(d => { d.hidden = false; })")
                 medida = revisar(pagina.evaluate(MEDIR, [letra_min]), letra_min)
@@ -597,16 +812,30 @@ def comprobar(ruta: Path, anchos, letra_min: float, modos=('claro',), capturas: 
                             medida['figuras'].append(f)
                     pagina.evaluate(poner_h, '')
                 medida['figuras'] += pagina.evaluate(PUNTOS)
+                if modo == 'claro':
+                    for e in pagina.evaluate(ESQUEMAS):
+                        medida['figuras'].append({'n': 0, 'nombre': f"{e['nombre']} ({e['estados']} estados de plegado)",
+                                                  'errores': e['errores'], 'avisos': []})
                 if capturas:
                     capturas.mkdir(parents=True, exist_ok=True)
                     figs = pagina.locator('figure.diagrama')
                     for i in range(figs.count()):
                         if figs.nth(i).is_visible():
-                            destino = capturas / f'{ruta.stem}-{ancho}-{modo}-{i + 1}.png'
+                            destino = capturas / f'{nombre or ruta.stem}-{ancho}-{modo}-{i + 1}.png'
                             figs.nth(i).screenshot(path=str(destino))
                             medida.setdefault('capturas', []).append(str(destino))
                 pagina.evaluate("document.querySelectorAll('.d-gen > .d-vista').forEach(d => { d.hidden = d.dataset.vista !== (d.parentNode.dataset.vistaInicial || 'cerrado'); })")
-                medida['interaccion'] = pagina.evaluate(INTERACCION)
+                # el motor de la página sustituye cada contenedor por su figura al cargar; si no puede, deja el motivo en él
+                fallos = sin_dibujar(pagina)
+                medida['motor'] = pagina.evaluate(AVISOS_MOTOR) if not salida else []     # iguales a cualquier ancho: una vez
+                if vistas is not None and not salida:
+                    vistas += pagina.evaluate(VISTAS)
+                if por_partes:               # la interacción, en la página como la abre el lector: cada combinación, al abrirla
+                    pagina.close()
+                    pagina = nav.new_page(viewport=pantalla)
+                    abrir(pagina, ruta, errores_js, False)
+                    poner_modo(pagina, modo)
+                medida['interaccion'] = pagina.evaluate(INTERACCION) + (sin_dibujar(pagina) or fallos)
                 medida['js'] = errores_js
                 salida.append(medida)
                 pagina.close()
@@ -616,6 +845,8 @@ def comprobar(ruta: Path, anchos, letra_min: float, modos=('claro',), capturas: 
 
 
 def informe(salida) -> int:
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(errors='replace')              # una consola que no es UTF-8 no tiene «✓»
     fallos = 0
     for m in salida:
         print(f"── {m['ancho']} px, {m.get('modo', 'claro')}: {len(m['figuras'])} figura(s)")
@@ -624,6 +855,8 @@ def informe(salida) -> int:
         for e in ([m['pagina']] if m['pagina'] else []) + [f'error de la página: {x}' for x in m['js']] + m['interaccion']:
             print(f'  ✕ {e}')
             fallos += 1
+        for a in m['motor']:
+            print(f'  · {a}')
         for f in m['figuras']:
             titulo = f"figura {f['n']}" + (f" ({f['nombre'][:50]})" if f['nombre'] else '')
             if not f['errores'] and not f['avisos']:

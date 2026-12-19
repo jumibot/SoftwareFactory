@@ -1,0 +1,20 @@
+tipo: proceso
+nodos:
+  ctl: Control | lado
+  a: Mezcla A
+  b: Filtro
+  c: Mezcla C
+  va: Voz A | lado
+  vb: Voz B | lado
+  vc: Voz C | lado
+  acc: Acción | izquierda
+flechas:
+  a > b: | flujo
+  b > c: | flujo
+  va > a
+  vb > b
+  vc > c
+  ctl > va
+  ctl > vb
+  ctl > vc
+  acc > b

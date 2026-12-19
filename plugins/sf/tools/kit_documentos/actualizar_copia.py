@@ -6,15 +6,18 @@ Cada bloque de código del kit lleva data-kit con su ruta desde la carpeta que c
 repositorio de la SF y en ~/.claude): se sustituye por la versión actual de ese archivo. Los bloques que no llevan la
 marca son contenido (el tema, las notas, el CSS del proyecto) y no se tocan. Las copias anteriores a las marcas se
 reconocen por la primera línea de cada archivo del kit. Los scripts del kit que falten (por ejemplo, lectura.js en una
-copia de herramientas 1.1) se añaden tras herramientas.js.
+copia de herramientas 1.1) se añaden tras herramientas.js; motor.js, si el documento tiene figuras que dibuja la página,
+antes de diagramas.js.
 
 Los marcadores de color de las plantillas ({{primario}}, {{oscuro}}…, en las URI de datos SVG) se rellenan con el tema
 del propio documento, el de sus variables :root (--primario: #…), como hacen los generadores; si falta alguno, no se toca.
 
-Antes de escribir, comprueba que el documento sin el código del kit queda igual, y guarda el original en copias/.
+Antes de escribir, comprueba que el documento sin el código del kit queda igual, y guarda el original en copias/. Si lleva
+figuras que dibuja la página, la abre en un navegador (como al generar): si alguna no se dibuja, el archivo queda como
+estaba, dice cuál y por qué y acaba con código 1; sin navegador, lo escribe y avisa de que quedan sin comprobar.
 --herramientas cambia las herramientas que lleva el documento (<html data-herramientas>).
 Procedencia: docs/referencias/procedencia/kit_documentos.md del repositorio de la SF."""
-import argparse, datetime, re, shutil, sys
+import argparse, datetime, importlib.util, re, shutil, sys
 from pathlib import Path
 
 KIT = Path(__file__).resolve().parent
@@ -24,7 +27,12 @@ CONOCIDOS = ["tools/kit_documentos/herramientas.css", "tools/kit_documentos/herr
              "skills/crear_documentos/assets/estilo_documento.css", "skills/crear_documentos/assets/plegado.js",
              "skills/crear_documentos/assets/fichas.js", "skills/crear_documentos/assets/codigo.js",
              "tools/kit_documentos/diagramas.js",
-             "skills/diagramas/assets/diagramas.css", "skills/diagramas/assets/diagramas.js"]
+             "skills/diagramas/assets/diagramas.css", "skills/diagramas/assets/diagramas.js",
+             "skills/diagramas/assets/motor.js", "skills/diagramas/assets/esquemas.css", "skills/diagramas/assets/esquemas.js"]
+DIAGRAMAS = "skills/diagramas/assets/diagramas.js"
+MOTOR = "skills/diagramas/assets/motor.js"          # dibuja las figuras que llevan solo su modelo (figure.d-motor)
+COMPROBADOR = BASE / "skills/diagramas/scripts/comprobar_diagramas.py"
+ICONOS = "skills/diagramas/assets/esquemas-iconos.svg"   # en el documento, sus <symbol> en un <svg data-kit> oculto
 SCRIPTS_KIT = ["tools/kit_documentos/herramientas.js", "tools/kit_documentos/lectura.js", "tools/kit_documentos/edicion.js"]
 # Archivos que cambiaron de sitio: la copia se pone al día con el archivo de su sitio nuevo.
 ANTIGUOS = {"skills/documento_vision/assets/herramientas.css": "tools/kit_documentos/herramientas.css",
@@ -34,6 +42,7 @@ ANTIGUOS = {"skills/documento_vision/assets/herramientas.css": "tools/kit_docume
             "skills/documento_fundacional/assets/plegado.js": "skills/crear_documentos/assets/plegado.js",
             "skills/documento_fundacional/assets/fichas.js": "skills/crear_documentos/assets/fichas.js"}
 ETIQUETA = re.compile(r"<(style|script)\b([^>]*)>(.*?)</\1\s*>", re.S)
+SVG_ICONOS = re.compile(rf'(<svg\b[^>]*\bdata-kit="{re.escape(ICONOS)}"[^>]*><defs>)(.*?)(</defs></svg>)', re.S)
 
 
 def actual(ruta: str) -> str:
@@ -45,19 +54,20 @@ def primera_linea(ruta: str) -> str:
 
 
 def sin_kit(html: str) -> str:
-    return re.sub(r'\s*<(style|script)\b[^>]*\bdata-kit="[^"]+"[^>]*>.*?</\1\s*>', "", html, flags=re.S)
+    return re.sub(r'\s*<(style|script|svg)\b[^>]*\bdata-kit="[^"]+"[^>]*>.*?</\1\s*>', "", html, flags=re.S)
 
 
 def marcar(html: str) -> tuple[str, list[str]]:
     """Copias sin marcas: cada bloque cuyo cuerpo empieza como un archivo del kit recibe su data-kit."""
-    firmas = {primera_linea(r): r for r in CONOCIDOS if (BASE / r).is_file()}
+    # (con su etiqueta: esquemas.css y esquemas.js empiezan igual)
+    firmas = {("style" if r.endswith(".css") else "script", primera_linea(r)): r for r in CONOCIDOS if (BASE / r).is_file()}
     marcados = []
     def uno(m):
         if "data-kit=" in m.group(2):
             return m.group(0)
         cuerpo = m.group(3).strip()
-        for firma, ruta in firmas.items():
-            if cuerpo.startswith(firma):
+        for (etiqueta, firma), ruta in firmas.items():
+            if etiqueta == m.group(1) and cuerpo.startswith(firma):
                 marcados.append(ruta)
                 return f'<{m.group(1)} data-kit="{ruta}"{m.group(2)}>{m.group(3)}</{m.group(1)}>'
         # El estilo del fundacional iba en el mismo bloque que las variables del tema: se deja como está.
@@ -110,6 +120,15 @@ def actualizar(html: str) -> tuple[str, dict]:
             return m.group(0)  # sin cambios: ni siquiera de espacios
         return f'<{m.group(1)} data-kit="{ruta}">\n{nuevo}\n</{m.group(1)}>'
     html = ETIQUETA.sub(uno, html)
+    def iconos(m):
+        nuevo = "\n".join(re.findall(r"<symbol .*?</symbol>", actual(ICONOS), re.S))
+        cambios[ICONOS] = "igual" if m.group(2).strip() == nuevo else "actualizado"
+        return m.group(0) if cambios[ICONOS] == "igual" else m.group(1) + nuevo + m.group(3)
+    html = SVG_ICONOS.sub(iconos, html)
+    # El motor, si hay figuras que dibuja la página y falta: antes de diagramas.js, que las monta.
+    if "d-motor" in sin_kit(html) and f'data-kit="{MOTOR}"' not in html and f'<script data-kit="{DIAGRAMAS}">' in html:
+        html = html.replace(f'<script data-kit="{DIAGRAMAS}">', f'<script data-kit="{MOTOR}">\n{actual(MOTOR)}\n</script>\n<script data-kit="{DIAGRAMAS}">', 1)
+        cambios[MOTOR] = "nuevo"
     # Scripts del kit que falten, tras el anterior que sí esté.
     for i, ruta in enumerate(SCRIPTS_KIT):
         if f'data-kit="{ruta}"' in html:
@@ -123,12 +142,38 @@ def actualizar(html: str) -> tuple[str, dict]:
     return html, cambios
 
 
-def main() -> None:
+def escribir(ruta: Path, nuevo: str) -> bool:
+    """Deja el documento puesto al día, con el original en copias/, si la página dibuja todas sus figuras. Si no, lo dice
+    y no toca nada."""
+    spec = importlib.util.spec_from_file_location("comprobar_diagramas", COMPROBADOR)
+    cd = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cd)
+    copias = ruta.parent / "copias"
+    nueva = not copias.exists()
+    copias.mkdir(exist_ok=True)
+    copia = copias / f"{ruta.stem}__{datetime.datetime.now():%Y%m%d_%H%M%S}{ruta.suffix}"
+    shutil.copy2(ruta, copia)
+    try:
+        cd.escribir_dibujada(nuevo, ruta)
+    except cd.FiguraSinDibujar as e:
+        copia.unlink()
+        if nueva:
+            copias.rmdir()
+        for x in str(e).splitlines():
+            print(f"✕ {x}", file=sys.stderr)
+        print(f"{ruta}: no se toca nada", file=sys.stderr)
+        return False
+    print("  escrito; el original, en copias/")
+    return True
+
+
+def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("html", type=Path, nargs="+")
     ap.add_argument("--comprobar", action="store_true", help="dice qué cambiaría, sin escribir")
     ap.add_argument("--herramientas", help="herramientas que lleva el documento, separadas por espacios")
     args = ap.parse_args()
+    fallos = 0
     for ruta in args.html:
         original = ruta.read_text(encoding="utf-8")
         html, marcados = marcar(original)
@@ -146,12 +191,9 @@ def main() -> None:
         if args.comprobar or nuevo == original:
             print("  " + ("(comprobación: no se escribe)" if args.comprobar else "sin cambios"))
             continue
-        copias = ruta.parent / "copias"
-        copias.mkdir(exist_ok=True)
-        shutil.copy2(ruta, copias / f"{ruta.stem}__{datetime.datetime.now():%Y%m%d_%H%M%S}{ruta.suffix}")
-        ruta.write_text(nuevo, encoding="utf-8")
-        print("  escrito; el original, en copias/")
+        fallos += not escribir(ruta, nuevo)
+    return 1 if fallos else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

@@ -1,0 +1,22 @@
+tipo: arquitectura
+titulo: El recorrido de lo que escribes
+nodos:
+  pagina: Página abierta | responde y comenta
+  proxy: sf_proxy | token y número en cada petición
+  mod: Mod de la SF | lo pone en el chat
+  doc: Documento | regenerado en disco
+  chat: Chat | mensaje del propietario
+  claude: Claude | registra o cambia el documento
+zonas:
+  nav: NAVEGADOR | pagina
+  equipo: ESTE ORDENADOR | proxy, mod, doc
+  sesion: SESIÓN DE CLAUDE | chat, claude
+flechas:
+  pagina > proxy: ENVÍA
+  proxy > mod: PASA
+  mod > chat: ESCRIBE
+  chat > claude
+  claude > doc: REGENERA
+  doc > proxy: VERSIÓN | discontinua
+  proxy > pagina: ACTUALIZA | discontinua
+  claude > mod: HERRAMIENTA

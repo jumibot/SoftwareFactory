@@ -1,0 +1,15 @@
+tipo: piezas
+titulo: Chips encendidos
+opciones: chips
+nodos:
+  a: Lector | lee | chip=ENTRADA
+  b: Filtro | paso bajo | chip=FILTRO
+  c: Salida | altavoz | chip=SALIDA
+  d: Reloj | marca | chip=CONTROL
+zonas:
+  z1: CADENA | a, b, c
+  z2: CONTROL | d
+flechas:
+  a > b: SEÑAL
+  b > c: FILTRADA
+  d > b: RITMO | discontinua

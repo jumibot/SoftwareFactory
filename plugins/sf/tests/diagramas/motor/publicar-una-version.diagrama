@@ -1,0 +1,86 @@
+objetivo: Que quien lee «Cómo se publica una versión» entienda qué pasa al pulsar RELEASE, dónde se para sin cambiar nada y qué hace git cuando sigue.
+concepto: El propietario pulsa RELEASE y elige la versión. El panel, con git y sin Claude, comprueba el repositorio y revisa lo que sale; si algo falla, se para sin tocar nada. Si sigue, sube la versión en un commit en develop, lleva main hasta develop con su tag y lo sube todo a GitHub.
+puntos-clave:
+  La versión la elige el propietario, a partir de la última publicada. | elegir
+  Si el repositorio no está en orden, no publica y dice cómo arreglarlo. | comp > parar
+  Si sale algo que no debe salir, se para. | rev > parar
+  La versión se sube en un commit propio, en develop. | ver
+  main avanza hasta develop sin mezclar y recibe el tag. | main
+  Sube develop, main y el tag a GitHub. | push
+modulos-clave: elegir, comp, rev, parar, ver, main, push
+interconexiones-clave:
+  comp > parar
+  rev > parar
+  rev > ver
+  ver > main
+decisiones: comp, rev
+actores: propietario, panel
+glosario:
+  RELEASE | botón del panel que publica una versión
+  versión | número X.Y.Z: patch, minor o major sobre la última
+  tag | la marca vX.Y.Z que fija qué se publicó
+  manifiesto | el archivo del proyecto que guarda su versión
+  fast-forward | avanzar una rama hasta otra sin commit de mezcla
+  revisión de lo que sale | busca secretos, datos personales y archivos internos en los commits nuevos
+
+tipo: proceso
+titulo: Publicar una versión
+descripcion: Lo que hace RELEASE con git, sin Claude, y dónde se para sin cambiar nada.
+pie: SF · PANEL | RELEASE
+foco: main
+nodos:
+  elegir: Elegir la versión | el propietario, con dos clics
+  comp: ¿Está el repositorio en orden? | dec
+  rev: ¿Sale algo que no debe? | dec
+  parar: Parar sin publicar | acaba ahí y dice qué arreglar
+  ver: Subir la versión en un commit | en develop, en cada manifiesto
+  main: Llevar main hasta develop | sin mezclar, y le pone el tag
+  push: Subir todo a GitHub | develop, main y el tag
+flechas:
+  inicio > elegir
+  elegir > comp | flujo
+  comp > rev: SÍ | flujo
+  comp > parar: NO | rojo
+  rev > parar: SÍ | rojo
+  rev > ver: NO | flujo
+  ver > main | flujo
+  main > push | flujo
+exterior:
+  pulsa > elegir: PULSA RELEASE | quien=Propietario | persona
+  push > github: PUSH | quien=GitHub | sistema
+fichas:
+  elegir: El primer clic lee la última versión publicada.
+    - Ofrece la siguiente patch, minor o major.
+    - Sin ninguna publicada, la primera: 0.1.0 o 1.0.0.
+    - Un segundo clic confirma; a los 5 s se olvida.
+  comp: Lo comprueba todo antes de tocar nada.
+    - Existen develop y la rama de publicación.
+    - La rama activa es develop, sin cambios sin commit.
+    - main no tiene commits que falten en develop.
+    - El tag no existe aún.
+  rev: Mira cada commit desde la última versión.
+    - Secretos, datos personales, rutas del equipo, archivos internos.
+    - Con el repositorio público, algo nuevo bloquea.
+    - Lo demás se enseña y se pide permiso: volver a pulsar.
+    - codigo: .sf/publicable.txt deja pasar lo que sí puede salir
+  parar: No hace nada y lo dice.
+    - Cómo arreglarlo, o cómo dar permiso.
+    - Después, se vuelve a pulsar RELEASE.
+  ver: Cambia solo el número de versión.
+    - codigo: commit «vX.Y.Z» en develop
+    - En la SF, el plugin.json del plugin.
+    - Sin manifiesto configurado, no hay commit: basta el tag.
+  main: main queda igual que develop.
+    - codigo: git fetch . develop:main
+    - Tag anotado vX.Y.Z sobre main.
+  push: Sube las tres cosas al remoto del proyecto.
+    - codigo: git push origin develop main vX.Y.Z
+    - Si falla, lo local queda hecho y dice la orden para repetirlo.
+recorrido:
+  elegir: El propietario pulsa RELEASE y elige la versión nueva entre las que siguen a la última.
+  elegir > comp: Antes de tocar nada, el panel comprueba ramas, cambios sin commit y el tag.
+  comp > parar: Si algo no cuadra, no publica y dice cómo arreglarlo.
+  rev > parar: Si en los commits nuevos sale algo que no debe, se para o pide permiso.
+  ver: La versión nueva se escribe en los manifiestos, en un commit propio en develop.
+  main: main avanza hasta develop sin commit de mezcla y recibe el tag de la versión.
+  push: develop, main y el tag suben a GitHub: la versión ya está publicada.

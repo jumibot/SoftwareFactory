@@ -1,0 +1,46 @@
+tipo: estados
+titulo: Caso 2405
+opciones: sin color
+foco: n5
+nodos:
+  n0: Leer | lo guarda en disco; una vez | final
+  n1: ¿Vale? | uno | final
+  n2: Leer | src/paquete/archivo.py | dec
+  n3: ¿Vale? | lo guarda en disco; una vez | dec | externo
+  n4: Avisar | con su detalle
+  n5: Avisar | lo guarda en disco; una vez
+  n6: Avisar | src/paquete/archivo.py | dec
+  n7: Leer | con su detalle | dec | nuevo
+  n8: Guardar | src/paquete/archivo.py | dec
+  n9: Avisar | dec
+  n10: Avisar | lo guarda en disco; una vez
+  n11: Avisar | src/paquete/archivo.py | dec | accion
+flechas:
+  n0 > n1: PEDIDO NUEVO, LUEGO
+  n1 > n2: PEDIDO NUEVO, LUEGO | flujo
+  n2 > n3
+  n3 > n4: NO
+  n4 > n5: SÍ | principal | cauce=audio
+  n5 > n6: PEDIDO NUEVO, LUEGO
+  n6 > n7 | rojo
+  n7 > n8: AL TERMINAR | rojo
+  n8 > n9: PEDIDO NUEVO, LUEGO | vuelta
+  n9 > n10: SÍ | principal
+  n10 > n11: reintenta
+  n10 > n0: PEDIDO NUEVO, LUEGO | principal | claude
+  n2 > n7: CON ERROR · OTRA VEZ | discontinua | verde
+  n0 > n1: reintenta | flujo
+  n2 > n4: CON ERROR · OTRA VEZ
+zonas:
+  z0: ALMACÉN GENERAL 0 | n0, n1 | Corto
+  z1: TALLER 1 | n2, n3, n4 | Corto
+  z2: ENTRADA 2 | n5, n6
+  z3: ALMACÉN GENERAL 3 | z3s, n9, n10, n11 | Aquí se hace el trabajo de cada pedido y se deja listo
+  z3s: DENTRO 3 | n7, n8
+recorrido:
+  n0: Paso n0.
+  n1: Paso n1.
+  n2: Paso n2.
+  n3: Paso n3.
+  n0 > n1: Va.
+  n1 > n2: Va.

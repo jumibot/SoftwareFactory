@@ -309,7 +309,12 @@
     // Ir al sitio de un comentario: abre lo plegado, se desplaza y lo destaca un momento.
     function irA(c) {
       let el = null;
-      try { if (c.sitio && c.sitio.ruta) el = document.querySelector(c.sitio.ruta); } catch (_) {}
+      try {
+        if (c.sitio && c.sitio.ruta) {
+          if (window.sfDiagramas && window.sfDiagramas.ensenar) window.sfDiagramas.ensenar(c.sitio.ruta);   // en una carpeta cerrada de un diagrama, la abre
+          el = document.querySelector(c.sitio.ruta);
+        }
+      } catch (_) {}
       if (!el && c.sitio && c.sitio.seccion && c.sitio.seccion.ancla) el = document.querySelector(c.sitio.seccion.ancla);
       if (!el) return;
       for (let d = el; d; d = d.parentElement && d.parentElement.closest('details')) if (d.tagName === 'DETAILS') d.open = true;

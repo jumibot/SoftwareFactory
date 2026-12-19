@@ -1,0 +1,43 @@
+tipo: secuencia
+titulo: Caso 327
+opciones: chips, cajas=acordeon
+foco: n3
+actores:
+  n0: Leer | a/b/c | chip=BD
+  n1: Validar datos
+  n2: Revisar la entrada completa | cada cinco minutos
+  n3: Abrir caja | con su detalle | dec
+  n4: Leer | lo guarda en disco; una vez | dec | nuevo | chip=BD
+  n5: Cerrar | a/b/c
+  n6: ¿Es válido? | lo guarda en disco; una vez | externo
+mensajes:
+  n2 > n3: LISTO | flujo
+  n3 > n4: ESC | previsto | verde
+  n4 > n5: NO | verde
+  n5 > n6: reintenta
+  n4 > n2: reintenta | flujo | principal | estado=Muy largo & raro
+  n2 > n4: PEDIDO NUEVO, LUEGO | previsto
+fichas:
+  n0: Resumen de n0.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n1: Resumen de n1.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n2: Resumen de n2.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n5: Resumen de n5.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+recorrido:
+  n0: Paso n0.
+  n1: Paso n1.
+  n2: Paso n2.
+  n3: Paso n3.
+  n2 > n3: Va.
+  n2 > n4: Va.

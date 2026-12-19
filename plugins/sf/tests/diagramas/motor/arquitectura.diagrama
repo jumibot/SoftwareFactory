@@ -1,0 +1,30 @@
+tipo: arquitectura
+titulo: Arquitectura de la tienda
+descripcion: Del catálogo al cliente: PUBLICAR fija los precios, ACTUALIZAR los instala, el lector escribe los pedidos y el panel los lee.
+foco: plug
+nodos:
+  cat: borrador | catálogo de trabajo
+  pub: publicado · v12 | lo que se vende
+  plug: Tienda web | instalada
+  lect: lector.py | /srv/tienda/
+  pet: pedidos.json | la lista
+  panel: Panel | el encargado, /panel
+zonas:
+  oficina: OFICINA | cat, pub
+  servidor: SERVIDOR · /SRV | lect, plug
+  almacen: ALMACÉN · /DATOS | pet, panel
+flechas:
+  cat > pub: PUBLICAR
+  pub > plug: ACTUALIZAR | rojo
+  plug > lect: COPIA
+  lect > pet: ESCRIBE
+  panel > pet: LEE | discontinua
+fichas:
+  cat: El catálogo de trabajo; cada cambio se revisa antes.
+  pub: Lo que ve el cliente.
+    - PUBLICAR: fija los precios, pasa el borrador a publicado y le pone número
+  plug: Instalada desde el catálogo publicado.
+    - ACTUALIZAR (rojo): instala la versión publicada
+  lect: El lector; la única vía para escribir los pedidos.
+  pet: Pedidos, líneas y estados, en /datos.
+  panel: Lo usa el encargado; lee los pedidos y lanza el lector.

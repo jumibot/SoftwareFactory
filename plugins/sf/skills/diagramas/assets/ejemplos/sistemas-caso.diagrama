@@ -1,0 +1,17 @@
+tipo: sistemas
+vista: caso
+titulo: Caso de uso: hacer un pedido
+descripcion: El cliente hace un pedido en la aplicación web; la API lo guarda en la base de datos y envía la confirmación por correo.
+pie: Un caso de uso: solo los actores, sistemas y datos que intervienen en hacer un pedido.
+foco: api
+nodos:
+  cliente: Cliente | hace un pedido | icono=usuario | externo
+  web: Aplicación web | la cesta | icono=navegador
+  api: API | guarda y confirma | icono=api
+  bd: Base de datos | el pedido | icono=bd
+  correo: Correo | servidor externo | icono=correo | externo
+flechas:
+  cliente > web: PEDIDO | principal
+  web > api: PETICIÓN | principal
+  api > bd: GUARDA | principal
+  api > correo: CONFIRMA

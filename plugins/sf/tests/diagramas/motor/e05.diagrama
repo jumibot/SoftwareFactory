@@ -1,0 +1,24 @@
+tipo: proceso
+nodos:
+  ctl: Control | lado
+  a: Mezcla A
+  b: Filtro
+  c: Mezcla C
+  d: Salida
+  va: Voz A | lado
+  vb: Voz B | lado | previsto
+  acc: Reiniciar | accion
+  acg: Guardar | accion
+zonas:
+  motor: MOTOR | cad, d
+  cad: CADENA | a, b, c
+  voces: VOCES | va, vb
+flechas:
+  a > b: | flujo
+  b > c: | flujo
+  c > d: | flujo
+  va > a
+  vb > b: | previsto
+  ctl > va
+  acc > cad
+  acg > d

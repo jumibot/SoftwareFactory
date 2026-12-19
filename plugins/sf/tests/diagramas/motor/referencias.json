@@ -1,0 +1,458 @@
+{
+ "arquitectura.diagrama": {
+  "sha256": "0d9633a76882712dd8ddaeb71912340b98f7a72e7574224e97bb9c69dd196c49",
+  "largo": 66634
+ },
+ "arranque-mac.diagrama": {
+  "sha256": "842eeab1852e59192b715c766375fd484cb788ce4fa0308fb64fea9a310e1719",
+  "largo": 43311
+ },
+ "camino-de-un-cambio.diagrama": {
+  "sha256": "58a2726b03b004308595144e58129ef1d671161b834f14ea5799126a51874a47",
+  "largo": 478410
+ },
+ "catalogo.diagrama": {
+  "sha256": "8054aac53470c98187420692b1281504731afe9a5695da43831b73fd12de2abe",
+  "largo": 42863
+ },
+ "ciclo-de-mejora.diagrama": {
+  "sha256": "59589a444a696c3718ac67788b2807641806da0fa84f22184f7d54ccac84a0a1",
+  "largo": 31031
+ },
+ "ciclo-retoque.diagrama": {
+  "sha256": "1b9f18b68735df7970b28a9706e491299b9cd348b675b071fee4cd4f257da94b",
+  "largo": 78874
+ },
+ "commits.diagrama": {
+  "sha256": "997fcb2d433a40cdbf200cd1be312adc6b98b4dd2ed590e02438825306d2abe8",
+  "largo": 561434
+ },
+ "como-llega.diagrama": {
+  "sha256": "619d0bb352ccec52ee3b6bf9c7079b4d514fadb5c99b4eb957d7a421f481bfef",
+  "largo": 74243
+ },
+ "comprobar-ahora.diagrama": {
+  "sha256": "470333309ae40e3b51bd9240b6af9ff460235020865926995df3fa52b529ca05",
+  "largo": 54517
+ },
+ "comprobar-una-orden.diagrama": {
+  "sha256": "ea387cea0e4637f38b2c294c195afab08cfe0a8508565a7d5a436d8cc6a03e8b",
+  "largo": 56295
+ },
+ "de-local-a-github-v1.diagrama": {
+  "sha256": "76bd2edf958ec436c502a9c757f5c2b4ec58997dce31afa0e0655be4ae189922",
+  "largo": 100851
+ },
+ "de-local-a-github.diagrama": {
+  "sha256": "b85da4b1ce5b260a6e6a86c530857e375a639f32e4ded1718554424dd90b32bb",
+  "largo": 128298
+ },
+ "e01.diagrama": {
+  "sha256": "ba390d14393a9d465ef96d75bdd92dbd95a99ed82bb5b6ed90ed09067ec5764d",
+  "largo": 37881
+ },
+ "e02.diagrama": {
+  "error": "fallo de la skill: la flecha «ESC» recorre por dentro su carpeta «ALMACÉN GENERAL 0» más de lo justo para salir (decisión 449)"
+ },
+ "e03.diagrama": {
+  "error": "fallo de la skill: no sabe dibujar la vertical (no hay sitio para la etiqueta «reintenta» (n0 > n1) en la vertical)"
+ },
+ "e04.diagrama": {
+  "error": "fallo de la skill: con «PASOS 1» abiertas, no cabe en la vertical (el nombre «Cobrar» no cabe en su caja: acórtalo)"
+ },
+ "e05.diagrama": {
+  "sha256": "ea700a99f44e6e8a02bd1566d0918f5cf46ed3b3cf85462a744f9d6ae4d1314f",
+  "largo": 45650
+ },
+ "e06.diagrama": {
+  "error": "fallo de la skill: la flecha «n0 > z0» no se dibuja (lo concretado, todo y una vez: decisión 428)"
+ },
+ "e07.diagrama": {
+  "sha256": "be4795080f8c405150afd903e6f3080d179144f14450a54a2491b6340b676ab0",
+  "largo": 60000
+ },
+ "e08.diagrama": {
+  "sha256": "0733d1f4bfc6800fc4f73e209995a44c2c5379d828dc8652ec56ac909f2646fe",
+  "largo": 150760
+ },
+ "e09.diagrama": {
+  "sha256": "d09ee9819a04b47e909d5378c10ae6723e6e9e4e9d4c29e7a699b6775cacf188",
+  "largo": 24732
+ },
+ "e10.diagrama": {
+  "error": "fallo de la skill: las carpetas cerradas no cabe en la vertical («3 pasos ▸» no cabe en 20 de ancho: una palabra más corta)"
+ },
+ "e11.diagrama": {
+  "sha256": "475305c5254131fd031494ce6d9ae3ac58e9c24b7befeb3b5dab88f6da33c65f",
+  "largo": 134294
+ },
+ "e12.diagrama": {
+  "sha256": "d1ffb3a8038f73af0bb76f1858d51c0ff7a6497aa06bb735726570ba5396779e",
+  "largo": 122136
+ },
+ "e13.diagrama": {
+  "sha256": "fcac3e23fabc43da2c4c0f1d8dee6c14514a448b6fb8b95000ee8b2064e3029a",
+  "largo": 10655
+ },
+ "e14.diagrama": {
+  "sha256": "2f95a15e39bb98e93977aa0c2798081663e120fd220e0bd625aae8d6d6ca995e",
+  "largo": 32779
+ },
+ "e15.diagrama": {
+  "sha256": "b270514680d71a11211179de496aa1fcbfe8ecf0d1a0075de186b193b8820ca7",
+  "largo": 411712
+ },
+ "e16.diagrama": {
+  "sha256": "3bd07e003608062c9c7646038d256793fb2b87348b908538428a224ad8970b27",
+  "largo": 11404
+ },
+ "e17.diagrama": {
+  "sha256": "f3b55f23b2243a5042e99e009273f9ece5f453d6c67579f94442ca17d3828c47",
+  "largo": 11531
+ },
+ "e18.diagrama": {
+  "error": "fallo de la skill: con «ENTRADA 0» abiertas, no cabe en la vertical («lo guarda en disco; una vez» no cabe en 52 de ancho: acórtalo)"
+ },
+ "e19.diagrama": {
+  "sha256": "3b1d7ade04e6206478d8004c50d6a4ca7515d3da8be6acf9d6bbd5587137fc7a",
+  "largo": 68782
+ },
+ "e20.diagrama": {
+  "sha256": "5073a4cb73c5cd292760724485f4711f3471f1718f55063b38e890f568cd6b07",
+  "largo": 63466
+ },
+ "e21.diagrama": {
+  "sha256": "4da1e0bd93b09143c529b72eb560d8b311e16d21df4c3fe00bee1e72532fc70b",
+  "largo": 264402
+ },
+ "e22.diagrama": {
+  "sha256": "dbc7b27f4634477cdd2b318930d49589e9383ece771cd3e4b87c74a39913586b",
+  "largo": 168650
+ },
+ "e23.diagrama": {
+  "error": "fallo de la skill: la flecha «n1 > f0» recorre por dentro su carpeta «PASOS 1» más de lo justo para salir (decisión 449)"
+ },
+ "e24.diagrama": {
+  "sha256": "3fa7b5efcd043bc8339f210c56ed254a5c0b7bc17b88c84719645c2a0bbb39e0",
+  "largo": 127995
+ },
+ "e25.diagrama": {
+  "sha256": "f5a3f2bc92e6054473f6cb3790701a5c4d8910f315351320d8dffe2396352cea",
+  "largo": 196278
+ },
+ "e26.diagrama": {
+  "sha256": "fdae887b149035c23e721c5bb0e002a1a51cc3d07c7397af057e5d4d01804df7",
+  "largo": 21155
+ },
+ "e27.diagrama": {
+  "sha256": "f3dd488dfbddd57d5d42d8c0b2a274041d0d5685eb8bcab052ecf139ab30ea5c",
+  "largo": 36655
+ },
+ "e28.diagrama": {
+  "sha256": "44a7262c2086345c1b86b8f2858a6d341626e3a783166c687d2b3ffc8b52594f",
+  "largo": 120904
+ },
+ "e29.diagrama": {
+  "sha256": "fe57694d66cd85f8e9a828046ba7d5011e87626b1484616a414d283dc6bb60c5",
+  "largo": 136605
+ },
+ "e30.diagrama": {
+  "sha256": "7cbd3462257e8937d41a2aa45b349dfb6dae916e8518e6b1eeae67b7f4d02e98",
+  "largo": 46070
+ },
+ "e31.diagrama": {
+  "sha256": "a522cb40a4656da6afffb5473eafc651d47f6ef95be3d9510ed9aa473d86f095",
+  "largo": 196712
+ },
+ "entrar-en-develop.diagrama": {
+  "sha256": "4c4a9fb07a0cc042673dec91566eae0a1290a5ee856d133dc4a5dbf851e9bac5",
+  "largo": 39860
+ },
+ "estados-ciclo.diagrama": {
+  "sha256": "383872f5e65fa4d2019da37a43189664edd5885d28225f48da3eac779d19acc6",
+  "largo": 81652
+ },
+ "estados-quien.diagrama": {
+  "sha256": "a3c2591892abc41036e68bdc47798ccb274d325db90dc63ab9eac789a0b9e53e",
+  "largo": 37766
+ },
+ "estados-rastro.diagrama": {
+  "sha256": "d3b95c3856939691eaf087922f37586261cbd6de4177f9b852fce74f41f9392a",
+  "largo": 50265
+ },
+ "estados.diagrama": {
+  "sha256": "fef25852a93697f3065c2d991583e05ded86d73efe3323560565d15d50a6c086",
+  "largo": 161677
+ },
+ "estilo-afinado.diagrama": {
+  "sha256": "b7656fd10729693f34b594e0567943dab062959cae498bb044be63bb98f74d16",
+  "largo": 51088
+ },
+ "estilo-donde.diagrama": {
+  "sha256": "a77a42971fe60f1b7fa979caeb72425bdb05990463833aa528e023777ecc1d9f",
+  "largo": 79404
+ },
+ "estilo-hoy.diagrama": {
+  "sha256": "f2434d6c66a2e34e86a8baac6e4dfa5712a92d31a6c9673ed05919a1f7713b8e",
+  "largo": 86468
+ },
+ "estilo-parametros.diagrama": {
+  "sha256": "c79219191d9fa86ce61f6525f7bc89574485a9676157b8c5302a483018ffee5f",
+  "largo": 71940
+ },
+ "estilo-propuesta.diagrama": {
+  "sha256": "f6d9ff9c25b12870165688e5f8d781683989427855b5a927dbd1e7350691305b",
+  "largo": 99375
+ },
+ "fases.diagrama": {
+  "sha256": "534acdb55b5e4ee1dae3bd61b5e6ada658f91f9354d0b3d55a1719ba83192f9c",
+  "largo": 30413
+ },
+ "flujo-audio-lupdub.diagrama": {
+  "sha256": "9787fba0c974d95e57b93303d7ea6ec5d8e9f5d348419985fe38cd957fd8c92c",
+  "largo": 228483
+ },
+ "fundacional-sf-mejora.diagrama": {
+  "sha256": "707ca4defc919e5bff3c389be116c3ffdc8aa08b65a2b299e68882a9edb840e5",
+  "largo": 13166
+ },
+ "fundacional-sf-proyecto.diagrama": {
+  "sha256": "ce235c82cf7c89b30fc8b7d0b4bc5b6a36030197a0b515818d4dba09f1a18196",
+  "largo": 18641
+ },
+ "hoy.diagrama": {
+  "sha256": "ca18d0edc3c339bcf91f0d13eb358699fc1f15e30930705aa73021d79bc0d267",
+  "largo": 55235
+ },
+ "isla-estados.diagrama": {
+  "sha256": "dfabe8fd98e91cd1c732d40a1326d8f0a9cac234b9737542a6a6e92897838410",
+  "largo": 72900
+ },
+ "isla-interfaz-estados.diagrama": {
+  "sha256": "ab211540601634d752daa135856d0eb9acc0baef2956ec35add1b36688321caf",
+  "largo": 13084
+ },
+ "isla-sf-estados.diagrama": {
+  "sha256": "ab6f683465a0b29df8a4bb4a4d377b990f6ddddcdeb6d45423f48650b2a55708",
+  "largo": 33640
+ },
+ "isla-sf-piezas.diagrama": {
+  "sha256": "5a3b0f60a5d184926f1b7dae6de975ad1bb366fc786b2e8866d92cccb1f8987f",
+  "largo": 40526
+ },
+ "muestra.diagrama": {
+  "sha256": "7ea24914c67ab43689beba90dc58305c4e948ba61e177e0eb7e7e4b692125e69",
+  "largo": 34665
+ },
+ "piezas.diagrama": {
+  "sha256": "f7eee91d14a8deaea10bf8e852e49da28a3bfcb795e81c66d38b3ae84282346d",
+  "largo": 60612
+ },
+ "piloto-475-actores-3.diagrama": {
+  "sha256": "18005026de3cec0593351846203552648e3eea3e2db02828790a495870065919",
+  "largo": 450229
+ },
+ "piloto-475-actores-4.diagrama": {
+  "sha256": "e22fec8477568460b07b10945759cc46d62d1fdcfa8744b7f6869c3fe7d6c9e4",
+  "largo": 997320
+ },
+ "piloto-475-zonas.diagrama": {
+  "sha256": "6e8c7923c3973eaacc06b6f815f41c1205a0466455684cf338bbfb4b95ef4144",
+  "largo": 205878
+ },
+ "piloto-475.diagrama": {
+  "sha256": "e3e74a153954c05ac6adbc780489528ab49a123bd315e4a13c1dbc48ff28b31b",
+  "largo": 63153
+ },
+ "piloto-hoy.diagrama": {
+  "sha256": "311165a38bc3fb2cbe81568eadd4c24e73358494df5864c68f9dff98c3c6cb59",
+  "largo": 56858
+ },
+ "piloto-propuesta.diagrama": {
+  "sha256": "085d56f6e5b257348048d1d7b2d743ec7d75382389b1e68dbe387862e6e3e00c",
+  "largo": 60848
+ },
+ "piloto-sin-hoy.diagrama": {
+  "sha256": "2952510685dde57ff7422fa4e53dac083a911973f862138e7738f016d41f33d0",
+  "largo": 54798
+ },
+ "piloto-sin-propuesta.diagrama": {
+  "error": "fallo de la skill: no sabe dibujar la vertical (2 vueltas largas no caben a la derecha de la columna (328 < 345))"
+ },
+ "proceso.diagrama": {
+  "sha256": "b3b8c668679e55c97ba3f90b3feddf8a120f0e02e487faf02e3c8963a52c68c1",
+  "largo": 42030
+ },
+ "propuesta.diagrama": {
+  "sha256": "2a7db97ddc0b389f550756a4691581ed5957d04d7c756fd62eb1af7d4d8d879f",
+  "largo": 57251
+ },
+ "proxy-unico-mensaje.diagrama": {
+  "sha256": "f103832faa6b239a10163cee6894429e700df018117faac7f1696e5d1fd43d06",
+  "largo": 54517
+ },
+ "proxy-unico-piezas.diagrama": {
+  "sha256": "3d15ab2758785556486f085dd1792c2f0cf9f6f5552a984419f030832a128d6d",
+  "largo": 80073
+ },
+ "proxy-unico-plan.diagrama": {
+  "sha256": "52a55cc8794b4dacbfa3d3d5230a5ca28a0fc3b712b7ae283080daf3c1cbf892",
+  "largo": 168572
+ },
+ "publicar-una-version.diagrama": {
+  "sha256": "aba750eb9b02d0c592f2177158a772bf275eecb629a10f41feb8d3f2993e7a68",
+  "largo": 27768
+ },
+ "quien-mueve-cada-cambio.diagrama": {
+  "sha256": "c20865768a1cbf62242a982b1cd93f4bbe383e581ab5f1751845abb685382e86",
+  "largo": 49842
+ },
+ "recorrido-de-una-decision.diagrama": {
+  "sha256": "506c86ac69f755a723bab04238daaf882d6fabd03ff289a07727f775f86f0b2a",
+  "largo": 74099
+ },
+ "recorrido-peticion.diagrama": {
+  "sha256": "ce5243d5abfee20435ab45f5f8381858733af883ddc9b0583ff211a3614e6f76",
+  "largo": 82083
+ },
+ "s01.diagrama": {
+  "sha256": "ebd289b4ca64209e3972867c48c881cfa987f71e98e2086d236edd456ddba29e",
+  "largo": 73290
+ },
+ "s02.diagrama": {
+  "sha256": "a61033ea23fa9fef95ffbcf142bec3058add3e6dd8e5002b22ac12fb10b77e92",
+  "largo": 73907
+ },
+ "s02b.diagrama": {
+  "error": "fallo de la skill: no sabe dibujar la vertical (los nodos de «ESTE ORDENADOR» no caben en la vertical)"
+ },
+ "s03.diagrama": {
+  "sha256": "b7984f48671957d74a70a0c4122467db31456d3dc64822f7acf25b5a64a197aa",
+  "largo": 49936
+ },
+ "s03p.diagrama": {
+  "sha256": "ef3ce1d713f7a532ac9fff7f7f569c6a08ec7acf9a66d484ad8c4df270e5ca5c",
+  "largo": 50003
+ },
+ "s04.diagrama": {
+  "sha256": "a97c67f68870f4560645aec4ed7ce199ff9471d7dd8b9feb80d41521366f6010",
+  "largo": 60744
+ },
+ "s05.diagrama": {
+  "sha256": "788ed4376213843a2b40efcf12eb76ae7d9be31204609598c3556338730bf5a2",
+  "largo": 44830
+ },
+ "s06.diagrama": {
+  "sha256": "a6517f926503cd024500c731f27c23f20cfa053a7cb8df76a5a82f29a7904739",
+  "largo": 21620
+ },
+ "s07.diagrama": {
+  "sha256": "6e49d3fc0df8a1f635773e2ae272fd0752b057f9da625038933e1b44c69c3122",
+  "largo": 31383
+ },
+ "s08.diagrama": {
+  "sha256": "3d8205e340da1262083f0369c6e66f58a3f1f2f2e6e6d91d9d4eecd94a38956e",
+  "largo": 60770
+ },
+ "s09.diagrama": {
+  "sha256": "a3a20e70b77e2d0b57c62f539c0d587fc64643eed323eca696274bdc76d53283",
+  "largo": 32345
+ },
+ "s10.diagrama": {
+  "sha256": "a8cfcb6622b25b88daaa12e2a50f6a7654a45c335ffee9dde0196b7b5dc9da13",
+  "largo": 46059
+ },
+ "s11.diagrama": {
+  "sha256": "ce9176c2c52cb430083e49386f2fd7238faec2b970d2d6ea7646fa4c01affd0c",
+  "largo": 92160
+ },
+ "s11b.diagrama": {
+  "sha256": "70516a1fa228d494adc695a4a82af0c98f1c1ba4f17c079e47e529342a7f4b5f",
+  "largo": 92316
+ },
+ "s12.diagrama": {
+  "error": "fallo de la skill: no sabe dibujar la vertical (los nodos de «SERVIDOR · /SRV» no caben en la vertical)"
+ },
+ "s12b.diagrama": {
+  "error": "fallo de la skill: no sabe dibujar la vertical (no hay sitio para la etiqueta «ESCRIBE TODO LO QUE HAY» (b > c) en la vertical)"
+ },
+ "s13.diagrama": {
+  "sha256": "5d271770de13dc6f10fec338f726645a5696f49db00cd5561dafd94de058f719",
+  "largo": 18549
+ },
+ "s14.diagrama": {
+  "sha256": "ab9e296a0a585c2aa23d86ea9d7f9a615324d008af5765a9603bc90f707c919b",
+  "largo": 34888
+ },
+ "s15.diagrama": {
+  "sha256": "79ef079df96e3085a7d2c43a58bcaf0dfb4cc0cca3a34115759e0ce908643ac7",
+  "largo": 13037
+ },
+ "s16.diagrama": {
+  "sha256": "3e7c73b29549a2e848d50a4355e4104c2de36e7d1f8dd4d49a612cf1c95e10e1",
+  "largo": 44404
+ },
+ "s17.diagrama": {
+  "sha256": "0215ec00cb1046edd0b910c081d386b7a36322fc1e7ee4f4e33ee36331150bfb",
+  "largo": 23916
+ },
+ "secuencia.diagrama": {
+  "sha256": "24261ad29921d665d13dd6153b6c3adf6482695e69395903351645b7b5ee1c43",
+  "largo": 38161
+ },
+ "sf-desktop-piezas.diagrama": {
+  "sha256": "5e3f22468eff973602b9e84d9b4f6d01850b4fd0392de00c5eb851eb7e6cb8d0",
+  "largo": 67742
+ },
+ "sf-desktop-plan.diagrama": {
+  "sha256": "c2ca22261fe1e4d10b319165848c4e2b7f8745e4e326c38fa70ff5712883b4f6",
+  "largo": 67870
+ },
+ "sf-dos-sitios.diagrama": {
+  "sha256": "dd810ae4f0c37fa5b44c8b75ed459d4931cbcbd6f8b2d72d2371eced3d637aaf",
+  "largo": 75825
+ },
+ "sf-flujo.diagrama": {
+  "sha256": "bb08c399c410da2ad8914825ab5bbff453524818d5cd5f52fbd21272f7748a38",
+  "largo": 63471
+ },
+ "sf-mapa.diagrama": {
+  "sha256": "cc81f3cb129ca4186980a52dfd9a434d123db2a3bee2dac42922693702711376",
+  "largo": 50571
+ },
+ "sf-mejora.diagrama": {
+  "sha256": "b9f5b7ce2292507955d282b443dd4d01a7aaa087185dcfb66a0986849c2aad77",
+  "largo": 57411
+ },
+ "sf-panel.diagrama": {
+  "sha256": "2c77bdd2bfcf67c2038b2658a332443f643a9e3742d12c26ebea420e16de853e",
+  "largo": 29126
+ },
+ "sf-sesion.diagrama": {
+  "sha256": "2e01c72e24851472c8f5c2ff6c786f87091ef3d06525a2adfe874a8ac3f4b023",
+  "largo": 25111
+ },
+ "sf01.diagrama": {
+  "sha256": "81f933207a0d8c81724194c783693614ec20ab138eff3e6f145807b2fca81f27",
+  "largo": 115751
+ },
+ "sf02.diagrama": {
+  "sha256": "5f246000cd5233edcf747f8874c76fea852311d90dd5b3369a5c5e71b0d9799a",
+  "largo": 84570
+ },
+ "sf03.diagrama": {
+  "error": "fallo de la skill: no sabe dibujar la vertical (el nombre «Revisar la entrada completa» no cabe en su caja: acórtalo)"
+ },
+ "sf04.diagrama": {
+  "sha256": "465e2fdf10f3341fd582b5d58d76783d9a641039feb759218eb168ebdeddcd50",
+  "largo": 33706
+ },
+ "sf05.diagrama": {
+  "sha256": "dff13f287a873b633274d8783ceb280c2b855ad5d345d0c62685b9ce31fb1e7b",
+  "largo": 10123
+ },
+ "sf06.diagrama": {
+  "sha256": "40e61b9b77fd3ba03ec02b6f1c94d6c5d722c41712dff53b996c66ac378165b3",
+  "largo": 58469
+ }
+}

@@ -1,0 +1,75 @@
+tipo: estados
+titulo: Caso 2047
+descripcion: Una frase. Y otra más, con «comillas» & <signos>.
+opciones: chips
+nodos:
+  n0: ¿Vale? | a/b/c
+  n1: Guardar | con su detalle | fin
+  n2: Guardar
+  n3: Guardar
+  n4: Avisar | con su detalle | chip=BD
+  n5: Avisar | lo guarda en disco; una vez | dec | externo | chip=WEB
+  n6: Avisar | final
+  n7: Cerrar | cada cinco minutos
+  n8: ¿Vale? | nuevo
+  n9: ¿Vale? | con su detalle
+  n10: Avisar | a/b/c | dec
+  n11: Cerrar | lo guarda en disco; una vez
+flechas:
+  inicio > n2
+  n0 > n1 | flujo | vuelta
+  n1 > n2: CON ERROR · OTRA VEZ | vuelta
+  n2 > n3: PEDIDO NUEVO, LUEGO | discontinua | cauce=audio
+  n4 > n5: AL TERMINAR | flujo | linea=segundo | cauce=datos
+  n5 > n6: AL TERMINAR
+  n6 > n7: CON ERROR · OTRA VEZ
+  n7 > n8: SÍ | vuelta | claude | rojo | linea=rojo
+  n8 > n9: reintenta
+  n9 > n10: NO | acento
+  n10 > n11
+  n1 > n10 | principal | linea=gris
+  n5 > n8: AL TERMINAR
+  n6 > n2: PEDIDO NUEVO, LUEGO | claude
+  n3 > z0
+exterior:
+  n1 > f0: ESC | persona | rojo
+  n9 > f1: CON ERROR · OTRA VEZ | persona
+notas:
+  UNA VEZ: solo al empezar, con todo lo que haga falta.
+  CADA DÍA: se repite.
+zonas:
+  z0: ALMACÉN GENERAL 0 | z0s, n2 | Aquí se hace el trabajo de cada pedido y se deja listo
+  z1: TALLER 1 | z1s, n4, n5 | Lo que entra
+  z2: ALMACÉN GENERAL 2 | z2s, n7, n8
+  z3: PASOS 3 | n9 | Aquí se hace el trabajo de cada pedido y se deja listo
+  z0s: DENTRO 0 | n0, n1
+  z1s: DENTRO 1 | n3 | Corto
+  z2s: DENTRO 2 | n6 | Lo que entra
+carriles:
+  z0 > n10: LO QUE PASA
+  z0 > z1: LO QUE PASA
+fichas:
+  n2: Resumen de n2.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n3: Resumen de n3.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n4: Resumen de n4.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n5: Resumen de n5.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n10: Resumen de n10.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n11: Resumen de n11.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira

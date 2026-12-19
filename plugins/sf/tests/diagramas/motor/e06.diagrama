@@ -1,0 +1,25 @@
+tipo: estados
+titulo: Caso 829
+descripcion: Una frase. Y otra más, con «comillas» & <signos>.
+opciones: abiertos
+nodos:
+  n0: Guardar el resultado | cada cinco minutos | final
+  n1: Cerrar | fin
+  n2: Guardar el resultado | cada cinco minutos | fin | chip=BD
+  n3: Publicar | uno
+  n4: Preparar pedido | uno
+flechas:
+  inicio > n2
+  n0 > n1: ESC | vuelta
+  n1 > n2 | principal | linea=acento | cauce=control_fino
+  n3 > n4: CON ERROR · OTRA VEZ | flujo | cursiva
+  n0 > z0: ESC
+zonas:
+  z0: TALLER 0 | n0
+  z1: ALMACÉN GENERAL 1 | n1, n2
+recorrido:
+  n0: Paso n0.
+  n1: Paso n1.
+  n2: Paso n2.
+  n3: Paso n3.
+  n0 > n1: Va.

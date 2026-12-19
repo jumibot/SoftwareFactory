@@ -1,0 +1,43 @@
+tipo: estados
+titulo: Ciclo de vida de un pedido
+descripcion: Las fases van por el centro; la vuelta que hace la tienda sola, a un lado; las salidas, al otro.
+# Los botones del panel, en el color de su botón (verde, rojo); lo que hace la tienda sola, con la marca claude.
+pie: TIENDA · PANEL | LOS PEDIDOS, AL DÍA
+foco: curso
+nodos:
+  pend: Recibidos | sin pagar | chip=FASE
+  curso: En preparación | almacén · mozo | chip=FASE
+  obs: En reparto | en la furgoneta | chip=FASE
+  cerr: Entregados | en casa | fin | chip=FASE
+  desc: Cancelado | sin botones | salida | chip=SALIDA
+  fuera: fuera de la tienda | final
+flechas:
+  inicio > pend
+  pend > curso: PREPARAR | verde
+  curso > pend: sin existencias | claude
+  curso > obs: A REPARTO | verde
+  curso > cerr: ENTREGAR | verde
+  obs > cerr: ENTREGAR | verde
+  cerr > obs: A REPARTO | verde
+  curso > desc: CANCELAR | rojo
+  pend > fuera: BORRAR | rojo
+notas:
+  DESDE EN REPARTO O ENTREGADOS: Devolver → Recibidos o fuera de la tienda
+  DESDE REPARTO, ENTREGADOS O CANCELADO: la tienda lo reabre → En preparación
+fichas:
+  pend: En la lista, sin pagar.
+    - PREPARAR (verde): pagado, o al elegirlo → En preparación
+    - BORRAR (rojo): → fuera de la tienda
+  curso: Arriba en el panel, en amarillo.
+    - A REPARTO (verde): → En reparto
+    - ENTREGAR (verde): → Entregados
+    - CANCELAR (rojo): → Cancelado
+    - claude: sin existencias en el almacén → Recibidos
+  obs: El paquete ya va en la furgoneta.
+    - ENTREGAR (verde): → Entregados
+    - DEVOLVER (rojo): → Recibidos o fuera de la tienda
+  cerr: En verde; el cliente ya lo tiene.
+    - A REPARTO (verde): → En reparto
+    - DEVOLVER (rojo): → Recibidos o fuera de la tienda
+  desc: Entre los entregados, con una C.
+    - claude: la tienda lo reabre → En preparación

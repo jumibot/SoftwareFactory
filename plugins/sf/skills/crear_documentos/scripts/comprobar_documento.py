@@ -221,9 +221,11 @@ def tiene_oscuro(html: str) -> bool:
 
 
 def tiene_diagramas(html: str) -> bool:
-    """Un <svg> dentro de una <figure>, lo que mira comprobar_diagramas.py (los iconos de las tarjetas no cuentan)."""
+    """Un <svg> dentro de una <figure>, lo que mira comprobar_diagramas.py (los iconos de las tarjetas no cuentan), o
+    el contenedor de una figura que dibuja el motor de la página."""
     cuerpo = re.sub(r'<(style|script)\b.*?</\1>', '', html, flags=re.S | re.I)
-    return bool(re.search(r'<figure\b(?:(?!</figure>).)*?<svg\b', cuerpo, re.S))
+    # (las que dibuja el motor de la página al cargar: en el HTML, su contenedor)
+    return bool(re.search(r'<figure\b(?:(?!</figure>).)*?<svg\b', cuerpo, re.S)) or 'class="diagrama d-gen d-motor' in cuerpo
 
 
 def contar_paginas(pdf: Path) -> int:
@@ -290,7 +292,7 @@ def comprobar(ruta: Path, pdf: Path, diagramas: bool = True) -> dict:
         finally:
             nav.close()
     if diagramas and tiene_diagramas(html):
-        res['diagramas'] = [{'ancho': m['ancho'], 'modo': m['modo'], 'interaccion': m['interaccion'],
+        res['diagramas'] = [{'ancho': m['ancho'], 'modo': m['modo'], 'interaccion': m['interaccion'], 'motor': m['motor'],
                              'figuras': [{k: f[k] for k in ('n', 'nombre', 'errores', 'avisos')} for f in m['figuras']]}
                             for m in cd.comprobar(ruta, [375, 1440], 6.5, modos)]
     return res
@@ -359,6 +361,8 @@ def informe(res) -> int:
         for c in v['consola']:
             print(f"  · {v['vista']}, {v['modo']}: consola: {c[:160]}")
     for m in res['diagramas'] or []:
+        for a in m['motor']:
+            print(f'  · diagramas: {a}')
         for f in m['figuras']:
             for a in f['avisos']:
                 print(f"  · diagramas a {m['ancho']} px, {m['modo']}: figura {f['n']}: {a}")

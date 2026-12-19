@@ -1,0 +1,25 @@
+tipo: estados
+titulo: Caso 102
+descripcion: Una frase. 
+nodos:
+  n0: ¿Es válido?
+  n1: Cobrar | src/paquete/archivo.py
+  n2: Abrir caja | uno
+  n3: Publicar | cada cinco minutos
+  n4: Revisar la entrada completa | uno | chip=WEB
+  n5: Abrir caja | lo guarda en disco; una vez
+  n6: Áéí ñandú | con su detalle | dec | previsto
+  n7: Preparar pedido | a/b/c | previsto
+  n8: Preparar pedido | con su detalle
+  n9: Áéí ñandú | uno | dec
+flechas:
+  inicio > n0
+  n0 > n1: SÍ | vuelta
+  n1 > n2: SÍ
+  n2 > n3 | claude
+  n3 > n4: LISTO | segundo
+  n4 > n5: PEDIDO NUEVO, LUEGO | morado
+  n5 > n6 | previsto | cauce=control_fino
+  n7 > n8
+notas:
+  UNA VEZ: solo al empezar, con todo lo que haga falta.

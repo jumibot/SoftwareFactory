@@ -1,0 +1,15 @@
+tipo: arquitectura
+titulo: Cadena sin zonas
+nodos:
+  n0: Paso cero | primero
+  n1: Paso uno | segundo
+  n2: Paso dos | tercero
+  n3: Paso tres | cuarto
+  n4: Paso cuatro | quinto
+  n5: Paso cinco | sexto
+flechas:
+  n0 > n1: A
+  n1 > n2: B
+  n2 > n3: C
+  n3 > n4: D
+  n4 > n5: E

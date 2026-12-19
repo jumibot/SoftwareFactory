@@ -1,0 +1,54 @@
+tipo: proceso
+titulo: Caso 2207
+opciones: abiertos, chips, cajas=acordeon, lugar-nota=lado
+nodos:
+  n0: Cerrar | a/b/c
+  n1: Leer
+  n2: Cerrar | previsto
+  n3: Avisar | uno
+  n4: Leer | uno | dec
+  n5: Guardar | src/paquete/archivo.py
+  n6: Cobrar
+  n7: Guardar | src/paquete/archivo.py | dec
+  n8: Avisar | dec
+  n9: Guardar | uno
+flechas:
+  n0 > n1: SÍ | linea=rojo
+  n1 > n2: CON ERROR · OTRA VEZ | principal | acento
+  n2 > n3: LISTO | nuevo
+  n3 > n4 | flujo | principal
+  n4 > n5: SÍ
+  n5 > n6: reintenta | discontinua
+  n6 > n7: CON ERROR · OTRA VEZ
+  n7 > n8: CON ERROR · OTRA VEZ | flujo
+  n8 > n9: CON ERROR · OTRA VEZ
+  n6 > n0 | discontinua
+  n2 > n0: LISTO
+  n1 > n5: ESC | cauce=datos
+  n9 > z0: AL TERMINAR
+zonas:
+  z0: ALMACÉN GENERAL 0 | n0, n1 | Corto
+  z1: ALMACÉN GENERAL 1 | n2
+carriles:
+  n4 > n5: LO QUE PASA
+  n5 > n6: LO QUE PASA
+  n6 > z0: LO QUE PASA
+  n7 > n8: LO QUE PASA
+  z0 > z1: LO QUE PASA
+fichas:
+  n1: Resumen de n1.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n3: Resumen de n3.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n8: Resumen de n8.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n9: Resumen de n9.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira

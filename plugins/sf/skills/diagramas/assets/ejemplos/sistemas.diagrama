@@ -1,0 +1,25 @@
+tipo: sistemas
+vista: negocio
+titulo: Sistemas de información de la tienda
+descripcion: El cliente pide y el encargado da de alta productos en la web; la API guarda en la base de datos, envía la confirmación por correo y la base se copia fuera del equipo, previsto.
+pie: Hacer un pedido: cliente → web → API → base de datos.
+foco: api
+vistas:
+  caso: sistemas-caso.diagrama
+zonas:
+  tienda: La tienda | web, API y datos | icono=servicio | contiene=web, api, bd
+nodos:
+  cliente: Cliente | hace pedidos | icono=usuario | externo
+  enc: Encargado | da de alta | icono=usuario | externo
+  web: Aplicación web | catálogo y pedidos | icono=navegador
+  api: API | reglas y permisos | icono=api
+  bd: Base de datos | productos y pedidos | icono=bd
+  correo: Correo | servidor externo | icono=correo | externo
+  copias: Copias | fuera del equipo | icono=almacen | previsto
+flechas:
+  cliente > web: PIDE | principal
+  enc > web: ALTAS
+  web > api: PETICIONES | principal
+  api > bd: LEE Y GUARDA | principal
+  api > correo: CONFIRMA
+  bd > copias: COPIA DIARIA | nuevo

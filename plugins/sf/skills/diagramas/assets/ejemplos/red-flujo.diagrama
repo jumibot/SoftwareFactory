@@ -1,0 +1,18 @@
+tipo: red
+vista: flujo
+titulo: Red de la tienda, vista de flujo
+descripcion: Pides la página desde tu ordenador; pasa a la máquina de pruebas, llega a la web, que pide los datos a la aplicación, y la aplicación guarda tu pedido.
+pie: La página vuelve por el mismo camino.
+nodos:
+  tu: Tú | abres la tienda | icono=usuario | foco
+  ord: Tu ordenador | donde trabajas | icono=equipo
+  maq: Máquina de pruebas | dentro de tu ordenador | icono=vm
+  web: La web | prepara la página | icono=navegador
+  app: La aplicación | hace el trabajo | icono=servicio
+  datos: Los datos | los pedidos | icono=bd | foco
+flechas:
+  tu > ord: pides la página | principal
+  ord > maq: pasa tu petición | principal
+  maq > web: llega a la web | principal
+  web > app: pide los datos | principal
+  app > datos: guarda tu pedido | principal

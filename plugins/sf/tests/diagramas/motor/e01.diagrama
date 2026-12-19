@@ -1,0 +1,35 @@
+tipo: proceso
+titulo: Caso 2355
+descripcion: Una frase. 
+opciones: carriles, titulo=serifa
+foco: n4
+nodos:
+  n0: Avisar | dec
+  n1: Guardar | final
+  n2: Guardar | con su detalle
+  n3: Guardar
+  n4: ¿Vale?
+flechas:
+  inicio > n0
+  n0 > n1: PEDIDO NUEVO, LUEGO | flujo | segundo | cauce=datos
+  n1 > n2 | vuelta
+  n3 > n4: CON ERROR · OTRA VEZ | previsto
+  n0 > n3: PEDIDO NUEVO, LUEGO
+  n3 > n0: LISTO | nuevo | verde
+fichas:
+  n0: Resumen de n0.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n1: Resumen de n1.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n3: Resumen de n3.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n4: Resumen de n4.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira

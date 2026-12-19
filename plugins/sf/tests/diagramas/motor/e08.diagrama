@@ -1,0 +1,40 @@
+tipo: estados
+titulo: Caso 2199
+descripcion: Una frase. Y otra más, con «comillas» & <signos>.
+opciones: carriles, sin color
+foco: n0
+nodos:
+  n0: Cerrar | con su detalle | dec
+  n1: Avisar | src/paquete/archivo.py | accion
+  n2: Cobrar | accion
+  n3: Leer | cada cinco minutos
+  n4: ¿Vale? | a/b/c
+  n5: Cerrar | cada cinco minutos
+flechas:
+  inicio > n1
+  n0 > n1: CON ERROR · OTRA VEZ | vuelta | linea=verde
+  n1 > n2 | principal | discontinua
+  n2 > n3 | linea=verde
+  n4 > n5
+  n1 > n2: PEDIDO NUEVO, LUEGO | principal | vuelta
+zonas:
+  z0: ENTRADA 0 | n0, n1
+  z1: SALIDA 1 | n2 | Aquí se hace el trabajo de cada pedido y se deja listo
+  z2: ENTRADA 2 | n3, n4
+fichas:
+  n0: Resumen de n0.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n3: Resumen de n3.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n4: Resumen de n4.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n5: Resumen de n5.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira

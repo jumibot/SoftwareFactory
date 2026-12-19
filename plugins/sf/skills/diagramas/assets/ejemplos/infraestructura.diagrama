@@ -1,0 +1,22 @@
+tipo: infraestructura
+titulo: Infraestructura de la tienda
+descripcion: En la máquina Linux, el compose de la tienda con proxy, api, db y vite, nuevo; cada contenedor con su imagen, sus volúmenes y su proceso; una copia diaria vuelca la base.
+pie: Los datos viven en el volumen db_data del contenedor db.
+foco: db
+zonas:
+  pc: Equipo de desarrollo | proyecto y Linux | icono=equipo | contiene=proyecto, linux
+  linux: Linux | 2 CPU · 4 GB | icono=vm | contiene=compose, copia
+  compose: Compose de la tienda | 4 contenedores | icono=contenedor | contiene=proxy, api, vite, db
+nodos:
+  proyecto: Proyecto | carpeta del equipo | icono=almacen
+  proxy: proxy | icono=proxy | lineas=img nginx:1.27; vol certs; proc nginx | dato=nginx:1.27
+  api: api | icono=api | lineas=img build ./api; proc uvicorn | dato=build ./api
+  vite: vite | icono=contenedor | previsto | lineas=img node:22; vol node_modules; proc vite dev | dato=node:22
+  db: db | icono=contenedor | lineas=img mysql:8.4; vol db_data foco; proc mysqld | dato=mysql:8.4
+  copia: Copia diaria | icono=servicio
+flechas:
+  proyecto > vite: VBOXSF | nuevo
+  proxy > api
+  vite > api | nuevo
+  api > db
+  db > copia: VUELCA

@@ -1,0 +1,103 @@
+objetivo: Que el propietario, antes de leer «Lo que hay hoy» y el diseño, vea de una ojeada el recorrido completo de lo que pasa al pulsar «Enviar» en la página: por dónde va la petición hasta llegar al chat como un mensaje suyo, dónde se comprueba que vale, y por dónde vuelve a la página el estado de lo enviado. Es el mapa que resume el informe; el detalle (rutas, cabeceras, seguridad añadida) queda para el texto.
+
+concepto: Una ida y vuelta entre la página y el chat, con sf_proxy como única puerta. La ida: la página abierta por la SF manda su petición con el token de esa apertura y un número nuevo; sf_proxy la acepta o la rechaza en ese punto (sin token válido o con número repetido, no pasa), escribe una línea para el mod, y el mod la pone en el chat como mensaje del propietario, donde el principal la registra. La vuelta: como al hijo no se le puede escribir después de arrancar, el mod le devuelve el acuse por otra vía (una llamada a sf_proxy con su propia clave), y la página lo recoge preguntando cada pocos segundos y enseña el estado en cada ficha. Detalle medio: los cinco o seis actores y los pasos del recorrido con su nombre corto, la comprobación como un único punto de control, y la asimetría de los dos canales (ida por la salida del hijo, vuelta por petición al servidor). Sin rutas concretas, sin las comprobaciones de seguridad una a una, sin el registro previo de la página ni el caso sin servidor más allá, si acaso, de una nota.
+
+puntos-clave:
+  Todo pasa por sf_proxy, en 127.0.0.1 y de una sola sesión: la página nunca habla con el mod ni con Claude directamente. | control, guardar
+  La página que envía es una página abierta por la SF y servida por sf_proxy, con un token nuevo en esa apertura. | enviar
+  El punto de control está en sf_proxy: token válido y número de petición nuevo; si no, se rechaza y no llega a nadie. | control, control > rechazar
+  De sf_proxy al mod, una línea por petición aceptada (la salida del proceso hijo); el mod la convierte en mensaje del propietario con encargarAClaude. | control > poner
+  En el chat el mensaje espera a que Claude acabe su turno; tras un Esc queda escrito en el prompt para enviarlo con Intro. | registrar
+  El principal lo trata como cualquier mensaje del propietario: registra las respuestas en el informe y en las decisiones. | registrar
+  La vuelta va por otro camino: el mod manda el acuse a sf_proxy con su clave, y la página lo consulta cada pocos segundos. | acusar > guardar, guardar > ver
+  La página enseña el estado de cada ficha según ese acuse: enviada, en el chat, escrita en tu prompt (y, por la 419, avisos y la pregunta que pasa a decidida). | ver
+
+modulos-clave: pagina, proxy, mod, sesion, control, guardar
+interconexiones-clave:
+  enviar > control
+  control > poner
+  poner > registrar
+  poner > acusar
+  acusar > guardar
+  guardar > ver
+decisiones: control
+
+actores:
+  Propietario: elige en las fichas y pulsa «Enviar»; luego ve el estado en la página y el mensaje en el chat.
+  Página del informe (front): servida por sf_proxy con su token; numera cada petición y consulta el estado.
+  sf_proxy: servidor local del mod en 127.0.0.1, proceso hijo de una sola sesión; comprueba token y número, avisa al mod y guarda los acuses.
+  Mod de la SF: lanza sf_proxy, lee sus líneas, pone el mensaje en el chat y devuelve el acuse.
+  Chat de la sesión de Claude Code: recibe el mensaje como del propietario (o lo deja en el prompt tras un Esc).
+  Principal (Claude): registra las respuestas en el informe y en las decisiones.
+
+glosario:
+  sf_proxy | servidor local que el mod de la SF lanza como proceso hijo, solo en 127.0.0.1 y para una sola sesión de Claude; sirve las páginas interactivas y atiende sus peticiones
+  front | la interfaz propia de cada documento con preguntas; el informe deliberativo es el primero
+  token | clave aleatoria que la página recibe en cada apertura por la SF; sin uno válido, sf_proxy no atiende
+  número de petición | contador creciente que la página pone en cada petición; sf_proxy rechaza uno repetido o anterior
+  encargarAClaude | función del mod que pone un texto en el chat como mensaje del propietario ($.prompt.submit)
+  acuse | estado de una petición (enviada, en el chat, en el prompt, no entregada) que el mod devuelve a sf_proxy y la página consulta
+  línea del hijo | lo que sf_proxy escribe en su salida por cada petición aceptada y el mod lee; es el único canal de ida hacia el mod
+  127.0.0.1 | dirección local que no sale del ordenador
+
+tipo: proceso
+titulo: Cómo viaja una respuesta desde la página
+descripcion: La ida llega al chat por la salida del hijo; la vuelta, por una petición a sf_proxy. Todo pasa por sf_proxy.
+foco: control
+nodos:
+  enviar: Enviar las respuestas | el propietario, con token y número nuevo | chip=PÁGINA
+  control: ¿Token y número válidos? | dec chip=SF_PROXY
+  rechazar: Rechazar la petición | acaba ahí, sin llegar a nadie | chip=SF_PROXY
+  poner: Ponerlo en el chat | como mensaje del propietario | chip=MOD
+  registrar: Registrar respuestas | el principal, tras su turno | chip=CLAUDE
+  acusar: Devolver el acuse | con su clave, no por el hijo | chip=MOD
+  guardar: Guardar el acuse | hasta que la página lo pida | chip=SF_PROXY
+  ver: Enseñar el estado | en cada ficha, cada pocos segundos | chip=PÁGINA
+zonas:
+  pagina: PÁGINA DEL INFORME | enviar, ver | Envía las respuestas y enseña su estado
+  proxy: SF_PROXY · LOCAL | control, rechazar, guardar | Comprueba token y número y guarda los acuses
+  mod: MOD DE LA SF | poner, acusar | Lo pone en el chat y devuelve el acuse
+  sesion: SESIÓN DE CLAUDE CODE | registrar | El principal registra las respuestas
+carriles:
+  pagina > proxy: LAS RESPUESTAS, CON TOKEN
+  proxy > mod: SI VALEN, UNA LÍNEA
+  mod > sesion: COMO MENSAJE DEL PROPIETARIO
+  mod > proxy: EL ACUSE, CON SU CLAVE
+  proxy > pagina: EL ESTADO, AL PREGUNTAR
+flechas:
+  inicio > enviar
+  enviar > control: PETICIÓN | flujo
+  control > rechazar: NO | rojo
+  control > poner: SÍ · LÍNEA | flujo
+  poner > registrar: MENSAJE | flujo
+  poner > acusar | discontinua
+  acusar > guardar: ACUSE | discontinua
+  guardar > ver: AL PREGUNTAR | discontinua
+fichas:
+  enviar: El propietario elige en las fichas y pulsa «Enviar».
+    - La página la abrió la SF y la sirve sf_proxy, con un token nuevo en esa apertura.
+    - Cada petición lleva un número de petición mayor que el anterior.
+  control: El único punto de control, en sf_proxy: en 127.0.0.1 y de una sola sesión.
+    - NO (rojo): sin token válido o con un número repetido o anterior
+    - SÍ: escribe una línea del hijo, el único canal de ida hacia el mod
+  rechazar: La petición se queda en sf_proxy: no llega al mod ni a Claude.
+  poner: El mod lee la línea del hijo y la pone en el chat como mensaje del propietario.
+    - codigo: encargarAClaude
+    - En el chat espera a que Claude acabe su turno; tras un Esc, queda escrita en el prompt para enviarla con Intro.
+  registrar: El principal la trata como cualquier mensaje del propietario.
+    - claude: registra las respuestas en el informe y en las decisiones
+  acusar: Al hijo no se le puede escribir después de arrancar: el mod llama a sf_proxy con su propia clave.
+    - Estados: enviada, en el chat, en el prompt, no entregada
+  guardar: sf_proxy guarda el acuse de cada petición hasta que la página lo pide.
+  ver: La página pregunta cada pocos segundos y enseña el estado en cada ficha.
+    - enviada, en el chat, escrita en tu prompt
+    - Con la 419, también los avisos y la pregunta que pasa a decidida.
+recorrido:
+  enviar: El propietario pulsa «Enviar»; la página manda la petición con el token de su apertura y un número nuevo.
+  enviar > control: La petición solo puede ir a sf_proxy: la página nunca habla con el mod ni con Claude.
+  control: Aquí se decide si pasa: token válido y número nuevo.
+  control > rechazar: Si no, se rechaza y no llega a nadie.
+  control > poner: Si vale, sf_proxy escribe una línea en su salida, la única vía de ida hacia el mod, y el mod la pone en el chat.
+  poner > registrar: En el chat espera al final del turno de Claude; el principal registra las respuestas en el informe y en las decisiones.
+  acusar > guardar: La vuelta va por otro camino: el mod no puede escribir al hijo, así que llama a sf_proxy con su clave.
+  guardar > ver: La página pregunta cada pocos segundos y enseña en cada ficha el estado de lo enviado.

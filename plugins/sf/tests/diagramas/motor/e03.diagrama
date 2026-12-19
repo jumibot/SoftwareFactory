@@ -1,0 +1,28 @@
+tipo: proceso
+titulo: Caso 124
+descripcion: Una frase. 
+pie: IZQUIERDA | DERECHA
+opciones: forma=croqueta
+nodos:
+  n0: Abrir caja | con su detalle
+  n1: Avisar | a/b/c
+  n2: Esperar respuesta | src/paquete/archivo.py | accion
+  n3: Guardar el resultado | uno | dec | fin
+  n4: Áéí ñandú | nuevo
+  n5: Cerrar | src/paquete/archivo.py
+  n6: Publicar | a/b/c | dec
+  n7: Guardar el resultado | dec | nuevo
+  n8: Áéí ñandú
+flechas:
+  n0 > n1: reintenta | principal
+  n1 > n2: AL TERMINAR | acento
+  n5 > n6: reintenta | flujo | gris | linea=verde | cauce=audio
+  n6 > n7: PEDIDO NUEVO, LUEGO | flujo
+  n7 > n8
+  n2 > n1: reintenta | segundo
+  n1 > n4
+  n5 > n1: reintenta
+  n1 > n3: PEDIDO NUEVO, LUEGO | nuevo
+notas:
+  UNA VEZ: solo al empezar, con todo lo que haga falta.
+  CADA DÍA: se repite.

@@ -1,0 +1,58 @@
+tipo: estados
+titulo: La ventana de la isla
+descripcion: La píldora descansa arriba en el centro; crece hacia abajo un momento con lo que llega, se abre para escribir o señalar y vuelve sola al reposo.
+pie: SF · ISLA DE ESCRITORIO | ESTADOS DE LA VENTANA
+objetivo: Que el propietario vea por qué estados pasa la ventana de la isla y qué la hace cambiar.
+concepto: En reposo es una píldora arriba en el centro, siempre encima. Lo que llega de Claude la hace crecer unos segundos. Al pulsarla se abre hacia abajo; desde ahí se escribe o se señala en la página, y al enviar o con Escape vuelve a la píldora.
+puntos-clave:
+  En reposo es una píldora pequeña. | reposo
+  Lo que llega la expande un momento. | reposo > aviso
+  Abierta es el centro. | abierta
+  Señalar acaba en escribir. | senal > escribir
+modulos-clave: reposo, aviso, abierta, escribir, senal
+interconexiones-clave:
+  reposo > aviso
+  aviso > reposo
+  aviso > abierta
+  reposo > abierta
+  abierta > escribir
+  abierta > senal
+  senal > escribir
+  escribir > abierta
+  abierta > reposo
+actores: propietario, Claude, puntero
+glosario:
+  isla | la aplicación de escritorio de la SF: una píldora arriba en el centro
+  píldora | la forma en reposo: led, su proyecto, pendientes y energía
+  bandeja | lo que llega de Claude y espera al propietario
+  puntero | el script mínimo en la página que resalta el elemento
+  aviso | la franja que crece con lo que llega y vuelve sola
+foco: abierta
+nodos:
+  reposo: Píldora | arriba, siempre encima
+  aviso: Avisando | crece sin robar el foco
+  abierta: Abierta | ahora, cambios, bandeja
+  escribir: Escribiendo | comentario, encargo o respuesta
+  senal: Señalando | el puntero resalta en la página
+flechas:
+  inicio > reposo
+  reposo > aviso: LLEGA ALGO
+  aviso > reposo: SOLA | discontinua
+  aviso > abierta: PULSAR
+  reposo > abierta: PULSAR
+  abierta > escribir: ESCRIBIR
+  abierta > senal: SEÑALAR
+  senal > escribir: ELEGIR
+  escribir > abierta: ENVIAR
+  abierta > reposo: ESC | discontinua
+fichas:
+  reposo: Unos 240 × 36 px, anclada arriba en el centro de su pantalla, siempre encima y sin tomar el foco.
+    - Enseña: el led, su proyecto en su color, lo que espera y, si entra la suscripción, la barra de energía
+  aviso: Crece hacia abajo a una tarjeta de una línea con lo que llegó («Tienda · resuelto», «Pregunta de Claude») y vuelve sola.
+    - Pasar el ratón: se queda; con movimiento reducido, sin animación
+  abierta: El panel crece hacia abajo, unos 960 × 520, con tres secciones: Ahora, Cambios y Bandeja.
+    - Toma el foco; Ctrl+1…3 cambia de sección, Esc cierra
+  escribir: Un campo con el destino a la vista (la página y el elemento, o la sesión).
+    - Ctrl+Intro envía; lo escrito queda como borrador
+  senal: La isla pide al puntero de la página el modo comentar; el elemento bajo el ratón se resalta.
+    - Clic elige; Esc vuelve sin elegir

@@ -1,0 +1,45 @@
+tipo: estados
+titulo: Caso 2019
+pie: SOLO
+nodos:
+  n0: Leer | src/paquete/archivo.py | accion
+  n1: Avisar | lo guarda en disco; una vez | fin
+  n2: ¿Vale? | a/b/c
+  n3: Cerrar
+  n4: Guardar | src/paquete/archivo.py
+  n5: Cobrar
+  n6: Avisar
+  n7: Cerrar | uno | fin
+flechas:
+  n0 > n1 | flujo
+  n1 > n2: reintenta | claude | discontinua | linea=rojo
+  n2 > n3: LISTO
+  n3 > n4: AL TERMINAR | principal
+  n4 > n5: LISTO
+  n5 > n6
+  n6 > n7: LISTO | linea=acento
+  n5 > n5: PEDIDO NUEVO, LUEGO | nuevo
+  n4 > n0
+  n5 > z2: NO
+exterior:
+  f0 > n2: reintenta | quien=Otro_sistema_de_fuera | persona
+  n5 > f1: reintenta | quien=Otro_sistema_de_fuera | persona
+  f2 > n3 | quien=Propietario
+  f3 > n0: ESC
+notas:
+  CADA DÍA: se repite.
+  Nota larga: texto que ocupa varias líneas texto que ocupa varias líneas texto que ocupa varias líneas 
+zonas:
+  z0: ENTRADA 0 | n1
+  z1: ALMACÉN GENERAL 1 | n7, n0
+  z2: ENTRADA 2 | n6 | Corto
+  z3: ALMACÉN GENERAL 3 | n2, n5, n4
+carriles:
+  z1 > z0: LO QUE PASA
+recorrido:
+  n0: Paso n0.
+  n1: Paso n1.
+  n2: Paso n2.
+  n3: Paso n3.
+  n0 > n1: Va.
+  n1 > n2: Va.

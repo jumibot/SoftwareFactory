@@ -1,0 +1,38 @@
+tipo: estados
+titulo: Caso 468
+descripcion: Una frase. Y otra más, con «comillas» & <signos>.
+opciones: titulo=serifa
+nodos:
+  n0: Revisar la entrada completa | src/paquete/archivo.py | dec
+  n1: Revisar la entrada completa | uno
+  n2: Revisar la entrada completa
+  n3: Cobrar | con su detalle
+  n4: Enviar el aviso al cliente | cada cinco minutos | dec
+  n5: Publicar | cada cinco minutos | previsto
+  n6: Áéí ñandú | con su detalle
+flechas:
+  inicio > n0
+  n0 > n1 | rojo
+  n1 > n2: PEDIDO NUEVO, LUEGO | verde
+  n3 > n4 | nuevo | linea=segundo
+  n5 > n6: reintenta | linea=gris
+  n0 > n1: NO
+notas:
+  UNA VEZ: solo al empezar, con todo lo que haga falta.
+  Nota larga: texto que ocupa varias líneas texto que ocupa varias líneas texto que ocupa varias líneas 
+zonas:
+  z0: ENTRADA 0 | n4 | Corto
+  z1: TALLER 1 | n0 | Aquí se hace el trabajo de cada pedido y se deja listo
+  z2: PASOS 2 | n6
+  z3: SALIDA 3 | n3 | Corto
+  z4: PASOS 4 | n1 | Lo que entra
+  z5: ALMACÉN GENERAL 5 | n5, n2
+carriles:
+  z1 > z4: LO QUE PASA
+recorrido:
+  n0: Paso n0.
+  n1: Paso n1.
+  n2: Paso n2.
+  n3: Paso n3.
+  n0 > n1: Va.
+  n1 > n2: Va.

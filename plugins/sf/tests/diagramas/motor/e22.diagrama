@@ -1,0 +1,29 @@
+tipo: estados
+titulo: Caso 616
+opciones: cajas=plegadas, cajas=acordeon
+nodos:
+  n0: Fin | con su detalle | final | nuevo
+  n1: ¿Es válido?
+  n2: Leer | lo guarda en disco; una vez | dec | nuevo
+  n3: Cerrar | uno | accion
+  n4: Validar datos | cada cinco minutos
+  n5: Guardar el resultado | src/paquete/archivo.py
+  n6: ¿Es válido? | cada cinco minutos | dec
+  n7: Leer | externo | final
+flechas:
+  inicio > n1
+  n2 > n3: PEDIDO NUEVO, LUEGO | discontinua
+  n3 > n4: PEDIDO NUEVO, LUEGO
+  n4 > n5: NO | flujo
+  n6 > n7: CON ERROR · OTRA VEZ
+  n3 > n6: ESC
+  n4 > z1: ESC | cauce=datos
+exterior:
+  f0 > n1: PEDIDO NUEVO, LUEGO
+  f1 > n2: PEDIDO NUEVO, LUEGO | quien=Propietario
+  n0 > f2: ESC
+  n0 > f3: PEDIDO NUEVO, LUEGO | persona
+zonas:
+  z0: PASOS 0 | n5 | Aquí se hace el trabajo de cada pedido y se deja listo
+  z1: ENTRADA 1 | n7, n0
+  z2: ENTRADA 2 | n4

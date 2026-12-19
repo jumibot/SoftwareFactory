@@ -1,0 +1,26 @@
+/* Esquemas de red, de infraestructura y de sistemas de información (tarea 550): botones de plegado, foco sin marco en
+   lo plegado y en los rótulos (color y subrayado), pestañas de las vistas y la impresión con todas las vistas. */
+.esq-figura { margin: 1.25rem 0; }
+.esq-figura svg.esq-svg { display: block; margin-inline: auto; width: 100%; max-width: 440px; height: auto; }
+.esq-botones { display: flex; gap: 8px; justify-content: center; margin: 0 0 8px; }
+.esq-botones button { font: inherit; font-size: .8rem; min-height: 32px; padding: 4px 12px; border: 1px solid var(--borde-campo, var(--borde));
+  border-radius: 6px; background: var(--superficie, var(--pagina)); color: var(--texto); cursor: pointer; }
+.esq-botones button:hover { border-color: var(--primario-linea, var(--primario)); }
+.esq-figura [data-esq-id]:focus { outline: none; }
+.esq-figura [data-esq-id]:not(.esq-chip):not(.esq-rotulo):focus-visible > rect { stroke: var(--primario-linea, var(--primario)) !important; stroke-width: 2.4 !important; }
+.esq-figura .esq-chip:focus-visible > rect { stroke: none !important; }
+.esq-figura .esq-rotulo:focus-visible use, .esq-figura .esq-chip:focus-visible use { color: var(--primario-linea, var(--primario)) !important; }
+.esq-figura .esq-rotulo:focus-visible text, .esq-figura .esq-chip:focus-visible text { fill: var(--primario-texto, var(--primario)) !important; text-decoration: underline; }
+.vistas-pestanas { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 4px; margin: 0 0 10px; border-bottom: 1px solid var(--linea, var(--borde)); }
+.vistas-pestanas [role=tab] { font: inherit; font-size: .85rem; min-height: 36px; padding: 6px 12px; margin-bottom: -1px; border: 0;
+  border-bottom: 3px solid transparent; background: none; color: var(--texto-suave); cursor: pointer; }
+.vistas-pestanas [role=tab][aria-selected=true] { color: var(--texto); font-weight: 650; border-bottom-color: var(--primario-linea, var(--primario)); }
+.vistas-pestanas [role=tab]:hover { color: var(--texto); }
+.vistas-pestanas [role=tab]:focus-visible { outline: 2px solid var(--primario-linea, var(--primario)); outline-offset: 2px; }
+/* Con más peso que las reglas de los párrafos del documento («.seccion p»), que le quitarían el margen y el centrado. */
+.vistas .vistas-panel > .vistas-lector { font-size: .9rem; color: var(--texto-suave); text-align: center; margin: 0 auto 10px; max-width: 46ch; }
+@media print {
+  .esq-botones, .vistas-pestanas { display: none; }
+  .vistas-panel[hidden] { display: block !important; }
+  .vistas-lector::before { content: attr(data-vista) " · "; font-weight: 650; color: var(--texto); }
+}

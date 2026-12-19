@@ -1,0 +1,68 @@
+tipo: arquitectura
+titulo: El recorrido de lo que escribes en la página
+descripcion: Lo que envías llega a Claude como un mensaje tuyo; Claude lo aplica y la página abierta se pone al día sola.
+pie: SF · PÁGINAS CONECTADAS | SF_PROXY
+objetivo: Que el propietario vea, en el resumen del informe, cómo una respuesta o un comentario de la página llega a Claude y cómo la página se entera de lo que Claude hace con ello.
+concepto: Una página de la SF abierta por sf_proxy manda lo que escribes (respuestas o un comentario con su sitio) por sf_proxy al mod, que lo pone en el chat como un mensaje tuyo. Claude lo registra o cambia el documento, y la página, que consulta a sf_proxy cada pocos segundos, se pone al día sola por secciones y enseña que Claude está con ello. Claude también puede avisar a la página con la herramienta del mod.
+puntos-clave:
+  Lo que envías llega a Claude como un mensaje tuyo. | pagina > proxy > mod > chat
+  Claude lo registra o cambia el documento. | chat > claude > doc
+  La página se entera sola: sf_proxy ve el cambio del archivo y la página se actualiza. | doc > proxy > pagina
+  Claude avisa a la página con la herramienta del mod. | claude > mod > proxy
+modulos-clave: nav, equipo, sesion, pagina, proxy, mod, chat, claude, doc
+interconexiones-clave:
+  pagina > proxy
+  proxy > mod
+  mod > chat
+  chat > claude
+  claude > doc
+  doc > proxy
+  proxy > pagina
+  claude > mod > proxy
+actores: propietario, página, Claude
+glosario:
+  sf_proxy | el servidor local del mod, de una sola sesión, que sirve las páginas y recoge sus peticiones
+  mod | la parte de la SF que corre dentro de Claude Code y pone lo recibido en el chat
+  token | la clave que lleva cada apertura de una página y que sf_proxy exige
+  acuse | el aviso de dónde ha quedado lo enviado: en el chat, o no entregado
+  actualizar por secciones | cambiar solo lo que cambió, sin recargar ni perder lo elegido
+foco: proxy
+opciones: desc=oculta, ayuda=oculta, abiertos
+nodos:
+  pagina: Página abierta | responde y comenta
+  proxy: sf_proxy | token y número en cada petición
+  mod: Mod de la SF | lo pone en el chat
+  chat: Chat | mensaje del propietario
+  claude: Claude | registra o cambia el documento
+  doc: Documento | regenerado en disco
+zonas:
+  nav: NAVEGADOR | pagina
+  equipo: SF | proxy, mod, doc
+  sesion: SESIÓN DE CLAUDE | chat, claude
+flechas:
+  proxy > pagina: ACTUALIZA | discontinua
+  pagina > proxy: ENVÍA | principal
+  proxy > mod: PASA | principal
+  mod > chat: ESCRIBE | principal
+  chat > claude | principal
+  claude > doc: REGENERA
+  doc > proxy: VERSIÓN | discontinua
+  claude > mod: HERRAMIENTA | linea=morado color=morado
+  mod > proxy: AVISA | linea=morado color=morado
+fichas:
+  pagina: La página que abre la SF con la herramienta del mod; nunca desde el disco.
+    - Responde: elige y pulsa «Enviar todas»
+    - Comenta: Ctrl+clic en un punto, o «Comentar» sobre una selección
+    - Se pone al día: cambia solo las secciones que cambiaron
+    - Reconecta: sola, si el mod se recarga
+  proxy: El servidor local de una sola sesión; solo escucha en el propio ordenador.
+    - Token: nuevo en cada apertura
+    - Número: cada petición va numerada y no vale dos veces
+    - Estado: acuses, avisos de Claude y versión del archivo
+  mod: Pone lo recibido en el chat y acusa dónde ha quedado.
+    - Herramienta: abrir una página y mandarle un aviso
+    - Tras recargar el mod: vuelve a encender sf_proxy con las páginas abiertas
+  chat: Lo recibido llega como un mensaje del propietario, con lo elegido o el sitio del comentario.
+  claude: El principal registra las respuestas, o aplica el comentario cambiando el documento.
+    - claude: mientras tanto, la página dice «Claude está con ello…»
+  doc: El informe o la página que se regenera; sf_proxy ve que su versión cambió.

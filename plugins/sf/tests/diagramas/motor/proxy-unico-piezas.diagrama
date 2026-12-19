@@ -1,0 +1,67 @@
+tipo: arquitectura
+titulo: Las piezas del proxy único
+descripcion: Tres capas: las sesiones de Claude Code, sf_proxy y sus clientes, la isla y SF desktop en el escritorio y las páginas en el navegador.
+pie: SF · PROXY ÚNICO | PIEZAS
+objetivo: Que el propietario vea las tres capas de la SF, que sf_proxy es la única unión entre las sesiones y los clientes, y que enruta por la dirección a documentos o aplicaciones.
+concepto: Un solo sf_proxy en un puerto fijo, aparte de las sesiones. Las páginas entran por él según su dirección; lo que llega para Claude se apunta en el registro, con su proyecto, y el mod de la sesión del proyecto lo recoge. La isla y SF desktop solo hablan con las sesiones a través de él.
+puntos-clave:
+  Un solo proxy para todo el equipo. | proxy
+  El enrutador decide por la dirección. | rut
+  El registro sabe de qué proyecto es cada cosa. | reg > rut
+  Cada mod recoge solo lo suyo. | moda > reg
+  Los clientes solo hablan con las sesiones por el proxy. | cli
+modulos-clave: cli, nav, cc, proxy, escr, rut, reg, moda, modb, isla, desk
+interconexiones-clave:
+  rut > doc
+  rut > app
+  reg > rut
+  moda > reg
+  reg > isla
+actores: navegador, sesiones de Claude Code, sf_proxy único, isla, SF desktop
+glosario:
+  sf_proxy único | el servidor local de la SF, uno por equipo
+  enrutador | la parte que mira la dirección pedida
+  registro | por proyecto: su sesión, sus páginas y aplicaciones
+  mod | el de la SF en cada sesión: cliente del proxy
+  isla | la isla dinámica: el pulso y lanzar SF desktop
+  SF desktop | la gestión multiproyecto, fuera de las sesiones
+foco: rut
+nodos:
+  doc: Documento | 127.0.0.1/p/token
+  app: Aplicación | tienda.localhost
+  moda: Mod de la sesión A | cliente
+  modb: Mod de la sesión B | cliente
+  rut: Enrutador | mira la dirección
+  reg: Registro | en disco
+  isla: Isla dinámica | el pulso | previsto
+  desk: SF desktop | la gestión | previsto
+zonas:
+  cc: CLAUDE CODE | moda, modb | una sesión por proyecto, con su mod
+  proxy: SF_PROXY ÚNICO | reg, rut | un proceso, un puerto
+  cli: CLIENTES | escr, nav | lo que habla con las sesiones, por el proxy
+  escr: ESCRITORIO | isla, desk | la isla y SF desktop
+  nav: NAVEGADOR | doc, app | las páginas que sirve
+flechas:
+  rut > doc
+  rut > app
+  reg > rut
+  moda > reg | flujo
+  modb > reg
+  reg > isla | previsto
+  reg > desk | previsto
+fichas:
+  doc: Un informe o una página de la SF, con su token, como hoy.
+  app: La aplicación en marcha, en la raíz de su subdominio, con el kit dentro.
+  rut: Mira la cabecera Host de cada petición.
+    - 127.0.0.1 o localhost: documentos y rutas de la SF
+    - nombre.localhost: se reenvía al servidor de desarrollo de esa aplicación, websocket incluido
+  reg: Por proyecto: su sesión viva (una como mucho), sus páginas y sus aplicaciones.
+    - En disco: tokens, últimos números, acuses y lo que su sesión aún no ha recogido
+    - Un reinicio no desconecta nada
+  moda: Se conecta al abrir la sesión de Claude Code y se da de baja al acabarla.
+    - Busca el proxy y, si no responde, lo arranca
+    - Se registra con su proyecto y sustituye a la sesión anterior
+    - Abre su espera larga numerada y manda sus datos en cada cambio
+  modb: Otra sesión, de este proyecto o de otro; solo ve lo suyo.
+  isla: Cuando se construya: pide el estado, escucha los eventos (pulso, suscripción, cambios, bandeja) y manda lo que escribe el propietario; lanza SF desktop.
+  desk: Con su diseño (556): la cola, el panel y sus acciones, por las mismas rutas de los clientes.

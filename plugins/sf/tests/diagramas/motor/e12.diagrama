@@ -1,0 +1,41 @@
+tipo: proceso
+titulo: Caso 2424
+descripcion: Una frase. 
+opciones: forma=croqueta, lugar-nota=lado
+nodos:
+  n0: ¿Vale?
+  n1: Cerrar | accion
+  n2: Cerrar | cada cinco minutos | accion
+  n3: Cobrar | uno | dec
+  n4: ¿Vale? | dec
+  n5: Cobrar | lo guarda en disco; una vez | dec
+  n6: Cobrar | uno | accion
+  n7: Leer | a/b/c
+  n8: ¿Vale? | final
+  n9: Guardar | con su detalle
+  n10: Avisar
+  n11: Guardar | uno
+  n12: Cobrar | src/paquete/archivo.py | dec | fin
+flechas:
+  inicio > n1
+  n0 > n1: CON ERROR · OTRA VEZ | discontinua
+  n1 > n2: LISTO | linea=rojo
+  n2 > n3: ESC
+  n3 > n4: LISTO | claude | segundo | linea=acento
+  n4 > n5: NO | rojo | linea=acento
+  n5 > n6: ESC | discontinua | acento
+  n6 > n7: LISTO
+  n7 > n8: ESC
+  n8 > n9: reintenta
+  n9 > n10 | cauce=datos
+  n10 > n11: AL TERMINAR
+  n11 > n12: LISTO
+  n0 > n1: PEDIDO NUEVO, LUEGO | morado | linea=morado
+  n12 > n10 | verde
+  n0 > z1: AL TERMINAR | cauce=control_fino
+zonas:
+  z0: ALMACÉN GENERAL 0 | n0, n1, n2, n3 | Corto
+  z1: PASOS 1 | n4, n5, n6
+carriles:
+  n10 > n11: LO QUE PASA
+  n12 > n10: LO QUE PASA

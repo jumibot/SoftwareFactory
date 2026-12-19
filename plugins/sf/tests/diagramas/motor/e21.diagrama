@@ -1,0 +1,24 @@
+tipo: proceso
+titulo: Caso 2522
+descripcion: Una frase. 
+opciones: abiertos, titulo=serifa
+nodos:
+  n0: Guardar
+  n1: Cerrar
+  n2: Cobrar | a/b/c | dec
+  n3: Cobrar | fin | chip=API
+  n4: Guardar | con su detalle | accion
+flechas:
+  inicio > n0
+  n0 > n1: LISTO
+  n1 > n2 | linea=acento
+  n2 > n3
+  n3 > n4: reintenta
+  n0 > n4: AL TERMINAR | vuelta
+notas:
+  CADA DÍA: se repite.
+  UNA VEZ: solo al empezar, con todo lo que haga falta.
+zonas:
+  z0: ALMACÉN GENERAL 0 | n0
+  z1: SALIDA 1 | n1 | Corto
+  z2: SALIDA 2 | n2, n3, n4

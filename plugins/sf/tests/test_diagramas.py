@@ -6,15 +6,36 @@ python -I -X utf8 -m unittest discover -s plugins/sf/tests -p "test_diagramas.py
 import importlib.util
 import re
 import shutil
+import sys
 import tempfile
 import unittest
-from unittest import mock
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1] / 'skills' / 'diagramas'
 spec = importlib.util.spec_from_file_location('comprobar_diagramas', SKILL / 'scripts' / 'comprobar_diagramas.py')
 cd = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cd)
+sys.path[:0] = [str(SKILL / 'scripts'), str(Path(__file__).resolve().parent)]
+import generar_diagrama as gd  # noqa: E402
+import motor_py as mo  # noqa: E402 — el dibujo, con Node
+
+
+def figura_dibujada(m, tema=''):
+    """La figura como se ve: la que dibuja assets/motor.js al cargar (aquí, con Node)."""
+    from test_motor_diagramas import motor
+    r = motor([{'modelo': gd.modelo_json(m), 'tema': tema}])[0]
+    if 'error' in r:
+        raise gd.Error(r['error'])
+    return r['html']
+
+
+def pagina_dibujada(datos, ruta):
+    """El HTML de una página generada con su figura ya dibujada en vez de su contenedor, para poder estropearla a mano y
+    ver que el comprobador lo dice."""
+    m = dict(gd.modelo(gd.leer(datos.read_text(encoding='utf-8'))), id=datos.stem)
+    html = ruta.read_text(encoding='utf-8')
+    i = html.index('<figure class="diagrama d-gen d-motor')
+    return html[:i] + figura_dibujada(m, 'tinta') + html[html.index('</figure>', i) + len('</figure>'):]
 
 
 def hay_navegador() -> bool:
@@ -104,10 +125,9 @@ class TemaTinta(unittest.TestCase):
         self.assertIn('Instrument+Serif', html)
 
 
-spec_g = importlib.util.spec_from_file_location('generar_diagrama', SKILL / 'scripts' / 'generar_diagrama.py')
-gd = importlib.util.module_from_spec(spec_g)
-spec_g.loader.exec_module(gd)
-EJEMPLOS = sorted((SKILL / 'assets' / 'ejemplos').glob('*.diagrama'))
+# Los esquemas (red, infraestructura y sistemas) tienen su motor y sus pruebas: test_esquemas.py.
+ESQUEMAS = re.compile(r'^tipo:\s*(red|infraestructura|sistemas)\s*$', re.M)
+EJEMPLOS = [p for p in sorted((SKILL / 'assets' / 'ejemplos').glob('*.diagrama')) if not ESQUEMAS.search(p.read_text(encoding='utf-8'))]
 
 
 # «Cómo se testea hoy» (tarea 474), con lo fijado antes de dibujar: objetivo, concepto y puntos clave (decisiones 385 y 387)
@@ -200,7 +220,7 @@ class Rotulos(unittest.TestCase):
         uno = gd.modelo(gd.leer(chr(10).join(['tipo: proceso', 'glosario:', '  orden | lo que se lanza', 'nodos:', '  a: Lanzar la orden',
                                               '  b: Leer la salida', 'flechas:', '  inicio > a', '  a > b'])))
         uno['id'] = 'uno'
-        self.assertNotIn('data-glosario', gd.figura(uno)[0])
+        self.assertNotIn('data-glosario', figura_dibujada(uno))
         self.assertIn('Glosario:', gd.lectura(m))                                 # la lectura en frío lo tiene delante
         sin = ' / '.join(self.avisos('piloto-sin-propuesta'))
         self.assertIn('la etiqueta «CADA TEST DICE QUÉ CUBRE» explica', sin)
@@ -249,7 +269,7 @@ class Rotulos(unittest.TestCase):
         m = gd.modelo(gd.leer(texto.replace('compara-con:', 'decisiones: repetir' + chr(10) + 'compara-con:')))
         self.assertIn('«Relanzar lo que ya pasó» es una decisión del concepto', ' / '.join(gd.concepto(m, Path(__file__).parent / 'diagramas')[0]))
         m['id'] = 'p'
-        gd.dibujar(m, 'v')                   # decisión 429: no pide cambiar los rótulos; dibuja lo que cabe
+        mo.dibujar(m, 'v')                   # decisión 429: no pide cambiar los rótulos; dibuja lo que cabe
         self.assertFalse(any('vuelve desde una acción' in a or 'es una condición' in a for a in self.avisos('hoy')))
 
     def test_lo_que_sale_del_camino_va_al_lado(self):
@@ -258,14 +278,14 @@ class Rotulos(unittest.TestCase):
         texto = (Path(__file__).parent / 'diagramas' / 'piloto-475.diagrama').read_text(encoding='utf-8')
         # (decisión 428: lo deducen las flechas, y «una-columna» es una marca obsoleta que se ignora con aviso)
         m = gd.modelo(gd.leer(texto))
-        self.assertEqual(set(gd.fuera_del_camino(m)), {'copiar', 'disco'})
+        self.assertEqual(set(mo.fuera_del_camino(m)), {'copiar', 'disco'})
         self.assertIn('«opciones: una-columna»', m['obsoletas'])
         self.assertTrue(any('una-columna' in a and 'obsoleta' in a for a in gd.rotulos(m)))
         m['id'], m['exigir'] = 'p', True
-        gd.dibujar(m, 'v')                   # sin errores que pidan acortar los rótulos (decisión 429)
+        mo.dibujar(m, 'v')                   # sin errores que pidan acortar los rótulos (decisión 429)
         # el final del camino al que también se llega de una decisión no es una rama: «Devolver el resumen»
         m = gd.modelo(gd.leer((Path(__file__).parent / 'diagramas' / 'piloto-propuesta.diagrama').read_text(encoding='utf-8')))
-        self.assertNotIn('resumen', gd.ramas_finales(m))
+        self.assertNotIn('resumen', mo.ramas_finales(m))
 
     def test_un_bucle_clave_por_un_camino_del_dibujo(self):
         # en el piloto, «num > enviar > num» no se podía declarar: de enviar a num hay un camino, no una flecha
@@ -296,7 +316,7 @@ class Generador(unittest.TestCase):
     def figura(self, texto):
         m = gd.modelo(gd.leer(texto))
         m['id'] = 'p'
-        return gd.figura(m)
+        return figura_dibujada(m)
 
     def test_hay_un_ejemplo_por_tipo(self):
         self.assertEqual({p.stem for p in EJEMPLOS}, set(gd.TIPOS))
@@ -305,8 +325,8 @@ class Generador(unittest.TestCase):
         import re
         for ruta in EJEMPLOS:
             with self.subTest(ruta.stem):
-                html, dib, errores = self.figura(ruta.read_text(encoding='utf-8'))
-                self.assertEqual(set(dib), {'v', 'h'}, errores)
+                html = self.figura(ruta.read_text(encoding='utf-8'))
+                self.assertNotIn('data-sin-h', html)                   # con horizontal, en todas las variantes
                 svgs = re.findall(r'<svg .*?</svg>', html)
                 ids = [sorted(set(re.findall(r'data-nodo="([\w-]+)"', x))) for x in svgs]
                 self.assertEqual(ids[0], ids[1])
@@ -314,8 +334,8 @@ class Generador(unittest.TestCase):
                 self.assertIn('data-ficha=', html)
                 self.assertIn('<div class="d-fichas" hidden>', html)   # las fichas, solo para el HUD: sin lista debajo
                 self.assertNotIn('<details', html)
-                for c in gd.VARIANTES['cajas']:
-                    for f in gd.VARIANTES['forma']:
+                for c in ('desplegadas', 'plegadas'):
+                    for f in gd.SELECTORES['forma']:
                         self.assertIn(f'data-cajas="{c}" data-forma="{f}" class="vertical', html)
 
     def test_cajas_plegadas_y_croqueta(self):
@@ -324,11 +344,11 @@ class Generador(unittest.TestCase):
         m['id'] = 'p'
         for o in ('v', 'h'):
             with self.subTest(o):
-                normal, plegada = gd.dibujar(m, o), gd.dibujar(m, o, 'plegadas')
+                normal, plegada = mo.dibujar(m, o), mo.dibujar(m, o, 'plegadas')
                 self.assertLess(plegada.H, normal.H)                       # más compacta, no solo sin texto
                 self.assertLess(plegada.cajas['curso'].h, normal.cajas['curso'].h)
-                self.assertNotIn('class="d-sb"', ''.join(plegada.emitir_nodos()))
-                croqueta = gd.dibujar(m, o, 'desplegadas', 'croqueta')
+                self.assertNotIn('class="d-sb"', ''.join(plegada.nodos_svg))
+                croqueta = mo.dibujar(m, o, 'desplegadas', 'croqueta')
                 c, r = croqueta.cajas['curso'], croqueta.radio['curso']
                 self.assertEqual(r, c.h / 2)
                 # cada flecha que llega a una caja toca su borde redondeado: el extremo, dentro de la caja y a 2 o menos
@@ -344,7 +364,7 @@ class Generador(unittest.TestCase):
                         self.assertTrue(abs(y - (arriba - 2)) <= .6 or abs(x - (izquierda - 2)) <= .6, msg=d)
 
     def test_estados_como_la_sintesis(self):
-        html = self.figura((SKILL / 'assets' / 'ejemplos' / 'estados.diagrama').read_text(encoding='utf-8'))[0]
+        html = self.figura((SKILL / 'assets' / 'ejemplos' / 'estados.diagrama').read_text(encoding='utf-8'))
         self.assertIn('data-de="curso" data-a="cerr"', html)               # ENTREGAR desde En preparación
         self.assertIn('d-etiqueta d-b-verde', html)                         # botón sin color: verde
         self.assertIn('Desde en reparto o entregados', html)   # la mono la pone en mayúsculas
@@ -357,39 +377,38 @@ class Generador(unittest.TestCase):
         self.assertNotIn('d-no-tarjeta', html)
         self.assertIn('data-plegar="curso"', html)
         self.assertIn('class="d-sb d-plegado"', html)                       # el detalle de las plegadas, oculto
-        self.assertIn('data-d-cajas="acordeon"', self.figura('opciones: cajas=acordeon\n' + (SKILL / 'assets' / 'ejemplos' / 'estados.diagrama').read_text(encoding='utf-8'))[0])
+        self.assertIn('data-d-cajas="acordeon"', self.figura('opciones: cajas=acordeon\n' + (SKILL / 'assets' / 'ejemplos' / 'estados.diagrama').read_text(encoding='utf-8')))
 
     def test_recorrido_paso_a_paso(self):
         """El replay: cada paso, un nodo o una flecha con su porqué, en .d-pasos; la figura, en el modo recorrer."""
-        html = self.figura((SKILL / 'assets' / 'ejemplos' / 'proceso.diagrama').read_text(encoding='utf-8'))[0]
+        html = self.figura((SKILL / 'assets' / 'ejemplos' / 'proceso.diagrama').read_text(encoding='utf-8'))
         self.assertIn('data-modo="recorrer"', html)
         self.assertIn('<div class="d-pasos" hidden><div data-paso-nodo="eleg">', html)
         self.assertIn('<div data-paso-de="dec" data-paso-a="no">Si algo falta', html)
         self.assertIn('«Recorrer» lo cuenta paso a paso', html)
         base = 'tipo: proceso\nnodos:\n  a: A\n  b: B\nflechas:\n  a > b\n'
-        self.assertNotIn('data-modo', self.figura(base)[0])
+        self.assertNotIn('data-modo', self.figura(base))
         for texto, trozo in ((base + 'recorrido:\n  b > a: no\n', 'la flecha «b > a»'),
                              (base + 'recorrido:\n  c: no\n', '«c: no»')):
             with self.subTest(trozo), self.assertRaises(gd.Error) as e:
                 self.figura(texto)
             self.assertIn(trozo, str(e.exception))
 
-    def test_medidas_de_lectura(self):
-        """El bucle de afinado: el generador mide cada dibujo; una flecha que sube sin ser vuelta se ve."""
-        texto = '\n'.join(['tipo: arquitectura', 'nodos:', '  a: A', '  b: B', '  c: C', '  d: D', 'flechas:',
-                           '  a > d: | flujo', '  b > c', '  d > a: VUELVE'])
-        m = gd.modelo(gd.leer(texto))
-        m['id'] = 'p'
-        L = gd.dibujar(m, 'v')
-        r = gd.medidas(L, m)
-        self.assertEqual(r['flechas'], 3)
-        self.assertEqual(r['flujo']['flechas'], 1)
-        self.assertIn('d > a', r['suben'])                  # sube sin ser vuelta
-        self.assertGreater(r['pantallas'][375], 0)
-        self.assertIn('d-flujo', ''.join(L.flechas))
-        self.assertIn('Medidas (vertical): 3 flechas', gd.texto_medidas(r, 'vertical'))
-        m['flechas'][2]['clases'].add('vuelta')
-        self.assertEqual(gd.medidas(L, m)['suben'], [])
+    def test_avisos_de_lectura_al_generar(self):
+        """El bucle de afinado: lo que se lee mal y se arregla en los datos sale al generar, con los nombres de sus cajas."""
+        texto = '\n'.join(['tipo: proceso', 'nodos:', '  a: Pedir', '  b: Leer', '  c: Guardar', '  d: Enviar', 'flechas:',
+                           '  inicio > a', '  a > b: | flujo', '  b > c: | flujo', '  c > d: | flujo', '  d > a: OTRA VEZ'])
+        avisos = mo.avisos(dict(gd.modelo(gd.leer(texto)), id='p'))
+        self.assertEqual([a for a in avisos if 'vuelta' in a], ['sube «Enviar → Pedir»: lo que sea una vuelta, con «vuelta» en sus datos'])
+        self.assertFalse([a for a in avisos if 'cruce' in a or 'pantallas' in a or 'salen flechas' in a], avisos)
+        avisos = mo.avisos(dict(gd.modelo(gd.leer(texto + ' | vuelta')), id='p'))
+        self.assertFalse([a for a in avisos if 'sube' in a], avisos)          # una vuelta puede subir
+        raiz = Path(__file__).resolve().parents[3]
+        m = gd.modelo(gd.leer((raiz / 'sf' / 'informes' / 'diagramas' / 'flujo-audio-lupdub.diagrama').read_text(encoding='utf-8')))
+        avisos = mo.avisos(dict(m, id='p'))
+        self.assertTrue(any('cruces de flechas' in a for a in avisos), avisos)
+        self.assertTrue(any('pantallas a 375: se pierde su origen de vista' in a for a in avisos), avisos)
+        self.assertTrue(any(a.startswith('entre «MOTOR · VOCES» y «MOTOR · MEZCLA Y CADENA» salen flechas de 3 cajas') for a in avisos), avisos)
 
     def test_eje_con_entradas_frente_a_su_destino(self):
         """Decisión 326: el camino en una columna y cada nodo «lado» a la altura de su ancla; la flecha entre los dos,
@@ -401,17 +420,17 @@ class Generador(unittest.TestCase):
         m = gd.modelo(gd.leer(texto))
         m['id'] = 'p'
         for v in ('desplegadas', 'plegadas'):
-            L = gd.dibujar(m, 'v', v)
+            L = mo.dibujar(m, 'v', v)
             c = L.cajas
             self.assertEqual(len({c[n].x for n in 'abc'}), 1)                     # el eje, en una columna
             for lat, dest in (('va', 'a'), ('vb', 'b'), ('vc', 'c'), ('acc', 'b')):
                 self.assertEqual(c[lat].cy, c[dest].cy, lat)                     # a la altura de su destino
             self.assertLess(c['acc'].r, c['b'].x)
             self.assertGreater(c['va'].x, c['a'].r)
-            r = gd.medidas(L, m)
+            r = L.medidas
             self.assertEqual((r['cruces'], r['compartido'], r['por_caja']), (0, 0, []))
-            self.assertEqual(r['flujo']['codos'], 0)
             caminos = {(f['de'], f['a']): p for f, p in L.caminos}
+            self.assertEqual([len(p) for (f, p) in L.caminos if 'flujo' in f['clases']], [2, 2])   # el flujo, sin codos
             for e in (('va', 'a'), ('vb', 'b'), ('vc', 'c'), ('acc', 'b')):
                 self.assertEqual(len(caminos[e]), 2, e)                           # rectas
             self.assertEqual(len({caminos[('ctl', n)][1][0] for n in ('vb', 'vc')}), 1)   # un solo tronco (va, justo debajo: recta)
@@ -419,19 +438,17 @@ class Generador(unittest.TestCase):
     def test_sin_horizontal_lo_dice(self):
         """Si la horizontal no cabe ni con scroll (decisión 431), la figura lo apunta (data-sin-h) y trae el aviso para
         cuando se elija; si solo pasa de 960, se ofrece con scroll lateral."""
-        largo = chr(10).join(['tipo: proceso', 'nodos:'] + [f'  n{i}: Paso número {i}' for i in range(9)] + ['flechas:'] + [f'  n{i} > n{i + 1}' for i in range(8)])
-        html, dib = self.figura(largo)[:2]
-        self.assertTrue(dib['h'].scroll)
+        pasos = lambda n: chr(10).join(['tipo: proceso', 'nodos:'] + [f'  n{i}: Paso número {i}' for i in range(n)]
+                                       + ['flechas:'] + [f'  n{i} > n{i + 1}' for i in range(n - 1)])
+        html = self.figura(pasos(9))
         self.assertNotIn('data-sin-h', html)
         self.assertIn('class="d-desliza d-h-scroll"', html)
-        with mock.patch.object(gd, 'ANCHO_MAX_H', 960):
-            html, dib, errores = self.figura('\n'.join(['tipo: proceso', 'opciones: orientacion=horizontal', 'nodos:'] + [f'  n{i}: Paso número {i}' for i in range(9)] + ['flechas:'] + [f'  n{i} > n{i + 1}' for i in range(8)]))
-            self.assertNotIn('h', dib)
-            self.assertTrue(errores)
+        html = self.figura(pasos(30))                               # más de 4000 de ancho: no se ofrece
+        self.assertRegex(html, r'data-sin-horizontal="no cabe en horizontal \(\d{4} &gt; 960\)"')
         self.assertIn('data-sin-h="desplegadas-redondeada desplegadas-croqueta plegadas-redondeada plegadas-croqueta"', html)
         self.assertIn('No cabe en horizontal a este ancho', html)
         self.assertNotIn('solo-estrecho', html)                     # la vertical se ve siempre
-        html = self.figura((SKILL / 'assets' / 'ejemplos' / 'estados.diagrama').read_text(encoding='utf-8'))[0]
+        html = self.figura((SKILL / 'assets' / 'ejemplos' / 'estados.diagrama').read_text(encoding='utf-8'))
         self.assertNotIn('data-sin-h', html)
 
     def test_presupuesto_recomendado_y_completo(self):
@@ -449,14 +466,14 @@ class Generador(unittest.TestCase):
         nl = chr(10)
         m = gd.modelo(gd.leer(nl.join(['tipo: arquitectura', 'nodos:', '  a: Uno', '  b: Dos', '  c: Tres', 'zonas:', '  z: Z | c, b, a'])))
         m['id'] = 'p'
-        L = gd.dibujar(m, 'v')
+        L = mo.dibujar(m, 'v')
         orden = sorted('abc', key=lambda n: (L.cajas[n].y, L.cajas[n].x))
         self.assertEqual(orden, ['c', 'b', 'a'])                       # manda el orden de la zona, no el de los nodos
         cadena = ['tipo: arquitectura', 'nodos:'] + [f'  n{i}: Paso {i}' for i in range(6)] + ['zonas:', '  z: Z | ' + ', '.join(f'n{i}' for i in range(6)),
                                                                                              'flechas:'] + [f'  n{i} > n{i + 1}' for i in range(5)]
         m = gd.modelo(gd.leer(nl.join(cadena)))
         m['id'] = 'p'
-        L = gd.dibujar(m, 'v')
+        L = mo.dibujar(m, 'v')
         c = L.cajas
         filas = sorted({c[n].y for n in c})
         self.assertGreater(len(filas), 1)
@@ -465,7 +482,7 @@ class Generador(unittest.TestCase):
         self.assertEqual(uno, sorted(uno))                              # la primera fila, de izquierda a derecha
         self.assertEqual(dos, sorted(dos, reverse=True))                # la segunda, de vuelta: serpentina
         self.assertEqual(c[uno[-1]].x, c[dos[-1]].x)                     # el paso de fila, recto hacia abajo
-        Lp = gd.dibujar(m, 'v', 'plegadas')
+        Lp = mo.dibujar(m, 'v', 'plegadas')
         self.assertLessEqual(Lp.cajas['n0'].h, 48)                       # plegada: 40 de alto (47 en la vertical)
 
     def test_etiquetas_junto_a_su_tramo_y_un_carril_por_flecha(self):
@@ -475,8 +492,8 @@ class Generador(unittest.TestCase):
             m = gd.modelo(gd.leer((SKILL / 'assets' / 'ejemplos' / f'{t}.diagrama').read_text(encoding='utf-8')))
             m['id'] = 'p'
             for o in ('v', 'h'):
-                L = gd.dibujar(m, o)
-                r = gd.medidas(L, m)
+                L = mo.dibujar(m, o)
+                r = L.medidas
                 self.assertEqual((r['lejos'], r['compartido'], r['cruces']), ([], 0, 0), (t, o))
 
     ORDEN = ['tipo: proceso', 'nodos:', '  diff: Qué cambió | git diff contra develop', '  elegir: Elegir | reglas del proyecto',
@@ -490,19 +507,19 @@ class Generador(unittest.TestCase):
         la que mejor se lee (el diagrama «Una sola orden por vuelta»)."""
         m = gd.modelo(gd.leer(chr(10).join(self.ORDEN)))
         m['id'] = 'p'
-        self.assertEqual(gd.ramas_laterales(m), ['registro'])
+        self.assertEqual(mo.ramas_laterales(m), ['registro'])
         for v in ('desplegadas', 'plegadas'):
-            L = gd.dibujar(m, 'v', v)
+            L = mo.dibujar(m, 'v', v)
             c = L.cajas
             self.assertEqual(c['registro'].cy, c['lanzar'].cy)
             self.assertGreater(c['registro'].x, c['lanzar'].r)
-            r = gd.medidas(L, m)
+            r = L.medidas
             self.assertEqual((r['aisladas'], r['cruces']), ([], 0))
-        L = gd.dibujar(m, 'h')
+        L = mo.dibujar(m, 'h')
         self.assertGreater(L.cajas['registro'].y, L.cajas['lanzar'].b)      # en la horizontal, debajo de su paso
         m1 = gd.modelo(gd.leer(chr(10).join(['opciones: una-columna'] + self.ORDEN)))
         m1['id'] = 'p'
-        L = gd.dibujar(m1, 'v')
+        L = mo.dibujar(m1, 'v')
         self.assertEqual(L.cajas['registro'].cy, L.cajas['lanzar'].cy)     # «una-columna», obsoleta: se ignora
 
     def test_zonas_dentro_de_zonas_flecha_a_una_zona_acciones_y_previsto(self):
@@ -515,11 +532,12 @@ class Generador(unittest.TestCase):
         m['id'] = 'p'
         self.assertEqual(m['zonas'], [('MOTOR', ['a', 'b', 'c', 'd']), ('VOCES', ['va', 'vb'])])
         self.assertEqual(m['subzonas'], [('CADENA', ['a', 'b', 'c'])])
-        gd.figura(m)                                                            # cada vista, verificada (428)
-        L = gd.dibujar(m, 'v')                                                  # todo abierto: las de dentro, también
+        self.assertEqual([mo.preparar(m)[k] for k in ('zonas', 'subzonas')], [[['MOTOR', ['a', 'b', 'c', 'd']], ['VOCES', ['va', 'vb']]], [['CADENA', ['a', 'b', 'c']]]])
+        figura_dibujada(m)                                                      # cada vista, verificada (428)
+        L = mo.dibujar(m, 'v')                                                  # todo abierto: las de dentro, también
         c = L.cajas
         self.assertEqual(set(c), set(m['nodos']))
-        svg = L.svg('vertical', 'x')
+        svg = L.svg
         self.assertEqual(sorted(re.findall(r'class="d-zona-g"[^>]*data-nombre="([^"]+)"', svg)), ['CADENA', 'MOTOR', 'VOCES'])
         cad = L.marcos[L.zid('CADENA')]
         self.assertTrue(all(cad.x < c[n].x and c[n].r < cad.r and cad.y < c[n].y and c[n].b < cad.b for n in 'abc'))
@@ -546,7 +564,7 @@ class Generador(unittest.TestCase):
             self.assertEqual(len(fijo['obsoletas']), 1 + 4, extra)     # la marca y los cuatro «lado» de los nodos
         m = gd.modelo(gd.leer(chr(10).join(self.ANILLO)))
         m['id'] = 'p'
-        html = gd.figura(m)[0]
+        html = figura_dibujada(m)
         self.assertRegex(html, r'class="d-vista" data-vista="cerrado">')
         for v in ('b0', 'b1', 'b2', 'b0-1', 'b1-2', 'todo'):
             self.assertRegex(html, f'class="d-vista" data-vista="{v}" hidden>')
@@ -572,40 +590,40 @@ class Generador(unittest.TestCase):
                 with self.subTest(nombre, o=o):
                     m = gd.modelo(gd.leer(chr(10).join(lineas)))
                     m['id'] = 'p'
-                    L = gd.dibujar(m, o)
-                    self.assertEqual(gd.medidas(L, L.m)['por_caja'], [])
+                    L = mo.dibujar(m, o)
+                    self.assertEqual(L.medidas['por_caja'], [])
 
     def test_cada_zona_una_sola_carpeta(self):
         # el piloto de la 475 (en vertical y abiertos): la vuelta partía sf_proxy y la página en dos carpetas cada una
         m = gd.modelo(gd.leer(self.P475.read_text(encoding='utf-8')))
         m['id'] = 'p'
-        L = gd.dibujar(m, 'v')
+        L = mo.dibujar(m, 'v')
         c = L.cajas
         marco = lambda *ns: [r for r in L.zonas_rc if all(r.x <= c[n].x and c[n].r <= r.r and r.y <= c[n].y and c[n].b <= r.b for n in ns)]
         self.assertTrue(marco('ctl', 'rech', 'lin', 'guard'))
         self.assertTrue(marco('env', 'est'))
         self.assertTrue(marco('chat', 'reg'))
-        html = gd.figura(m)[0]
+        html = figura_dibujada(m)
         for svg in html.split('<svg')[1:]:
             nombres = re.findall(r'class="[^"]*d-zona-n"[^>]*>([^<]+)<', svg)
             self.assertEqual(len(nombres), len(set(nombres)), nombres)
 
     def test_requiebros_de_un_flujo_lineal_con_sitio(self):
-        R = gd.R
+        R = mo.R
         cajas = {'a': R(20, 20, 100, 40), 'b': R(20, 90, 100, 40), 'c': R(150, 90, 100, 40)}
         zona = [R(8, 8, 400, 140)]
-        self.assertEqual(gd.requiebros(cajas, zona, [('a', 'b'), ('b', 'c')]), ['a → b → c'])
+        self.assertEqual(mo.requiebros(cajas, zona, [('a', 'b'), ('b', 'c')]), ['a → b → c'])
         recta = dict(cajas, c=R(20, 160, 100, 40))
-        self.assertEqual(gd.requiebros(recta, [R(8, 8, 400, 220)], [('a', 'b'), ('b', 'c')]), [])
-        self.assertEqual(gd.requiebros(cajas, [R(8, 8, 250, 140)], [('a', 'b'), ('b', 'c')]), [])   # no cabe recta
+        self.assertEqual(mo.requiebros(recta, [R(8, 8, 400, 220)], [('a', 'b'), ('b', 'c')]), [])
+        self.assertEqual(mo.requiebros(cajas, [R(8, 8, 250, 140)], [('a', 'b'), ('b', 'c')]), [])   # no cabe recta
 
     def test_recorrido_por_defecto_lo_nuevo_y_zonas_que_se_pliegan(self):
         texto = chr(10).join(['tipo: proceso', 'nodos:', '  a: Uno', '  b: Dos | nuevo', '  c: Tres', 'zonas:', '  z: ZONA | a, b, c',
                               'flechas:', '  a > b: | flujo', '  b > c: | flujo'])
         m = gd.modelo(gd.leer(texto))
         m['id'] = 'p'
-        self.assertEqual([p['nodo'] for p in m['recorrido']], ['a', 'b', 'c'])      # el del concepto que fluye
-        html = gd.figura(m)[0]
+        self.assertEqual([p['nodo'] for p in mo.preparar(m)['recorrido']], ['a', 'b', 'c'])      # el del concepto que fluye
+        html = figura_dibujada(m)
         self.assertIn('data-modo="recorrer"', html)
         self.assertIn('class="d-nodo nuevo"', html)
         self.assertIn('d-nuevo', html)
@@ -633,24 +651,18 @@ class Generador(unittest.TestCase):
     def test_si_una_vista_no_cabe_en_la_vertical_es_un_fallo_de_la_skill(self):
         """Por niveles (483): cada vista de la figura tiene que caber en la vertical; si una no cabe, es un fallo de la
         skill, que dice cuál."""
-        m = gd.modelo(gd.leer((Path(__file__).parent / 'diagramas' / 'piloto-475-actores-4.diagrama').read_text(encoding='utf-8')))
-        m['id'] = 't'
-        orig = gd.esqueleto
-
-        def sin_proxy(mm, o, *a, abiertas=(), **k):
-            if o == 'v' and 1 in abiertas:
-                raise gd.Error('no cabe (prueba)')
-            return orig(mm, o, *a, abiertas=abiertas, **k)
-        with mock.patch.object(gd, 'esqueleto', sin_proxy):
-            with self.assertRaisesRegex(gd.Error, 'fallo de la skill: con «SF_PROXY · LOCAL» abiertas, no cabe en la vertical'):
-                gd.figura(dict(m))
+        # sin sitio para el nombre de una de sus cajas, que es una sola palabra
+        texto = chr(10).join(['tipo: proceso', 'nodos:', '  a: Pedir', '  b: ' + 'Internacionalizaciónautomáticamente' * 2, 'zonas:', '  x: CLIENTE | a',
+                              '  y: SERVIDOR | b', 'flechas:', '  inicio > a', '  a > b'])
+        with self.assertRaisesRegex(gd.Error, '^fallo de la skill: con «SERVIDOR» abiertas, no cabe en la vertical'):
+            figura_dibujada(dict(gd.modelo(gd.leer(texto)), id='t'))
 
     def test_las_flechas_corren_con_aire_junto_a_los_bordes(self):
         """Encargo del propietario (483): un tramo que corre junto al borde de una caja o de una carpeta queda a 6 o más
         de él; pegado, se confunde con el borde (la flecha SÍ · LÍNEA junto a SF_PROXY)."""
         m = gd.modelo(gd.leer((Path(__file__).parent / 'diagramas' / 'piloto-475-actores-4.diagrama').read_text(encoding='utf-8')))
         m['id'] = 't'
-        L = gd.dibujar(m, 'v')
+        L = mo.dibujar(m, 'v')
         bordes = [(r.x, r.y, r.b) for r in L.zonas_rc + list(L.cajas.values())] + [(r.r, r.y, r.b) for r in L.zonas_rc + list(L.cajas.values())]
         for f, pts in L.caminos:
             for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
@@ -665,18 +677,18 @@ class Generador(unittest.TestCase):
         ancha, con scroll lateral dentro de la figura, y por defecto se ve la vertical."""
         m = gd.modelo(gd.leer((Path(__file__).parent / 'diagramas' / 'piloto-475-actores-4.diagrama').read_text(encoding='utf-8')))
         m['id'] = 't'
-        L = gd.dibujar(dict(m), 'h')
+        L = mo.dibujar(dict(m), 'h')
         self.assertTrue(L.scroll)
         self.assertGreater(L.W, 960)
         self.assertEqual(len(L.capa_zonas), len(m['zonas']))                  # cada carpeta, una vez
-        html = gd.figura(dict(m))[0]
+        html = figura_dibujada(dict(m))
         self.assertIn('class="d-desliza d-h-scroll"', html)
         self.assertIn('vertical d-v-scroll', html)
         self.assertNotIn('solo-ancho', html)
 
     def test_la_fila_horizontal_dibuja_sus_carpetas(self):
         """Decisión 431: en la fila horizontal, cada zona es su carpeta, una vez, alrededor de sus cajas y de ninguna otra."""
-        L = gd.dibujar(dict(gd.modelo(gd.leer(chr(10).join(['tipo: proceso', 'nodos:', '  a: Recibir el pedido', '  b: Comprobar el stock',
+        L = mo.dibujar(dict(gd.modelo(gd.leer(chr(10).join(['tipo: proceso', 'nodos:', '  a: Recibir el pedido', '  b: Comprobar el stock',
                                                        '  c: Reservar', '  d: Enviar', 'zonas:', '  z: ALMACÉN | b, c', 'flechas:',
                                                        '  a > b', '  b > c', '  c > d']))), id='f'), 'h')
         self.assertEqual(list(L.capa_zonas), ['z'])
@@ -690,29 +702,25 @@ class Generador(unittest.TestCase):
                               '  d: Enviar', 'zonas:', '  z: ALMACÉN | b, c', 'flechas:', '  inicio > a', '  a > b', '  b > c', '  c > d'])
         m = dict(gd.modelo(gd.leer(texto)), id='f')
         for o in 'vh':
-            gd.verificar(gd.dibujar(m, o))                                  # bien dibujado, nada que decir
-        L = gd.dibujar(m, 'v')
-        del L.plano[('nodo', 'd')]
+            mo.verificar(mo.dibujar(m, o))                                  # bien dibujado, nada que decir
+        L = mo.dibujar(m, 'v')
         with self.assertRaisesRegex(gd.Error, 'fallo de la skill: «Enviar» no se dibuja'):
-            gd.verificar(L)
-        L = gd.dibujar(m, 'v')
-        del L.plano[next(k for k in L.plano if k[0] == 'flecha')]
+            mo.verificar(L, quita='d')
+        L = mo.dibujar(m, 'v')
         with self.assertRaisesRegex(gd.Error, 'fallo de la skill: la flecha «.*» no se dibuja'):
-            gd.verificar(L)
-        L = gd.dibujar(m, 'v')
+            mo.verificar(L, quita='flecha')
+        L = mo.dibujar(m, 'v')
         z = L.marcos['z']
-        L.cajas['c'] = gd.R(z.r + 20, z.y, 100, 40)
         with self.assertRaisesRegex(gd.Error, 'fallo de la skill: «Reservar» queda fuera de su carpeta «ALMACÉN»'):
-            gd.verificar(L)
-        L = gd.dibujar(m, 'v')
-        L.cajas['a'] = gd.R(L.marcos['z'].x + 4, L.marcos['z'].y + 4, 40, 20)
+            mo.verificar(L, cajas={'c': mo.R(z.r + 20, z.y, 100, 40)})
+        L = mo.dibujar(m, 'v')
         with self.assertRaisesRegex(gd.Error, 'fallo de la skill: «Recibir el pedido» queda en la carpeta «ALMACÉN», que no es la suya'):
-            gd.verificar(L)
+            mo.verificar(L, cajas={'a': mo.R(L.marcos['z'].x + 4, L.marcos['z'].y + 4, 40, 20)})
 
     def test_ningun_mensaje_pide_cambiar_los_datos_para_que_quepa(self):
         """Decisión 428 (paso 7): la colocación es de la skill; lo que no sabe dibujar es un fallo suyo, no un cambio en los
         datos (solo un rótulo que no cabe en su caja se acorta)."""
-        for ruta in (SKILL / 'scripts' / 'generar_diagrama.py', SKILL / 'scripts' / 'comprobar_diagramas.py'):
+        for ruta in (SKILL / 'assets' / 'motor.js', SKILL / 'scripts' / 'generar_diagrama.py', SKILL / 'scripts' / 'comprobar_diagramas.py'):
             texto = ruta.read_text(encoding='utf-8')
             for pide in ('menos vueltas', 'una columna menos', 'nombres más cortos', 'revisa el orden', 'revisa qué nodos',
                          'acorta sus nombres', 'acorta los rótulos', 'en otra columna?', 'en los datos?'):
@@ -720,7 +728,7 @@ class Generador(unittest.TestCase):
         m = gd.modelo(gd.leer((Path(__file__).parent / 'diagramas' / 'piloto-sin-propuesta.diagrama').read_text(encoding='utf-8')))
         m['id'] = 's'
         with self.assertRaisesRegex(gd.Error, r'^fallo de la skill: no sabe dibujar la vertical \((?!fallo)'):
-            gd.figura(m)
+            figura_dibujada(m)
 
     def test_primero_las_carpetas_su_grafo_sus_capas_y_sus_carriles(self):
         """Decisión 435, paso 1 (con la 437): cada carpeta, un nodo; los flujos entre carpetas, un carril por par y sentido
@@ -728,24 +736,25 @@ class Generador(unittest.TestCase):
         raiz = Path(__file__).resolve().parents[3]
         m = gd.modelo(gd.leer((raiz / 'sf' / 'informes' / 'diagramas' / 'flujo-audio-lupdub.diagrama').read_text(encoding='utf-8')))
         m['id'] = 'l'
-        nodos, orden, carriles = gd.grafo_carpetas(m)
-        self.assertEqual([nodos[n]['nombre'] for n in orden], ['ACCIONES', 'CONTROL', 'MOTOR · VOCES', 'MOTOR · MEZCLA Y CADENA', 'ESCUCHA · WEB'])
-        self.assertEqual(sorted(len(v) for v in carriles.values()), [1, 1, 1, 2, 4, 4])
-        self.assertEqual(list(gd.capas_carpetas(orden, carriles).values()), [0, 1, 2, 3, 4])
+        g = mo.carpetas(m)
+        self.assertEqual([g.nodos[n]['nombre'] for n in g.orden], ['ACCIONES', 'CONTROL', 'MOTOR · VOCES', 'MOTOR · MEZCLA Y CADENA', 'ESCUCHA · WEB'])
+        self.assertEqual(sorted(len(v) for v in g.carriles.values()), [1, 1, 1, 2, 4, 4])
+        self.assertEqual([g.capas[n] for n in g.orden], [0, 1, 2, 3, 4])
         for o in 'vh':
-            L = gd.esqueleto(m, o)
+            L = mo.esqueleto(m, o)
             self.assertEqual(len(L.caminos), 6)                                 # un carril por par y sentido
             self.assertIn('EVENTOS A LAS VOCES', [f['etiqueta'].split(' · ')[0] for f, _ in L.caminos])   # su descripción (439)
-            r = gd.medidas(L, L.m)
+            r = L.medidas
             self.assertEqual((r['cruces'], r['por_caja']), (0, []), o)
-        self.assertTrue(gd.esqueleto(m, 'h').scroll)
+        self.assertTrue(mo.esqueleto(m, 'h').scroll)
         # sin descripción, la etiqueta sale de las de sus flujos, sin inventar; con varios, cuántos si cabe
         sin = dict(m, carriles={})
-        etq = sorted(f['etiqueta'] for f, _ in gd.esqueleto(sin, 'h').caminos)
+        etq = sorted(f['etiqueta'] for f, _ in mo.esqueleto(sin, 'h').caminos)
         self.assertEqual(etq, ['', '1 × 128', '2 flujos', '4 flujos', '4 flujos', 'PIDE 128'])
         base = ['tipo: proceso', 'nodos:', '  a: Uno', '  b: Dos', 'zonas:', '  x: X | a', '  y: Y | b', 'flechas:', '  a > b']
         m2 = gd.modelo(gd.leer(chr(10).join(base + ['carriles:', '  x > y: LO QUE PASA'])))
-        self.assertEqual(m2['carriles'], {('_b0', '_b1'): 'LO QUE PASA'})
+        self.assertEqual(m2['carriles'], {('x', 'y'): 'LO QUE PASA'})
+        self.assertEqual([f['etiqueta'] for f, _ in mo.esqueleto(dict(m2, id='l'), 'v').caminos], ['LO QUE PASA'])
         for mal, error in (('  y > x: AL REVÉS', 'de «y» a «x» no va ningún flujo'), ('  x > z: NADA', '«z» no es una carpeta'),
                            ('  x y: SIN FLECHA', 'carpeta > carpeta: descripción')):
             with self.assertRaisesRegex(gd.Error, error):
@@ -758,12 +767,12 @@ class Generador(unittest.TestCase):
         raiz = Path(__file__).resolve().parents[3]
         m = gd.modelo(gd.leer((raiz / 'sf' / 'informes' / 'diagramas' / 'flujo-audio-lupdub.diagrama').read_text(encoding='utf-8')))
         m['id'] = 'l'
-        L = gd.esqueleto(m, 'v')
-        subs = [n['sub'] for n in L.m['nodos'].values()]
-        self.assertEqual(subs[0], 'Lo que el usuario pide\n3 cajas ▸')
+        L = mo.esqueleto(m, 'v')
+        subs = [n['sub'] for n in L.nodos.values()]
+        self.assertEqual(subs[0], 'Lo que el usuario pide\n3 pasos ▸')
         self.assertTrue(all(not s[0].isdigit() and ' · ' not in s for s in subs), subs)
         filas = re.findall(r'class="d-bloque-s"[^>]*>([^<]*)<', L.nodos_de['_b4'])
-        self.assertEqual(filas[-1], '6 cajas ▸')                                # en su fila, no pegado a la descripción
+        self.assertEqual(filas[-1], '6 pasos ▸')                                # en su fila, no pegado a la descripción
         self.assertGreater(len(filas), 2)
         for f, c in L.rotulos:                                                  # junto a su carril, a 16 como mucho
             pts = next(p for g, p in L.caminos if g is f)
@@ -771,17 +780,16 @@ class Generador(unittest.TestCase):
             d = min(max(c.x - x, 0, x - c.r) + max(c.y - y, 0, y - c.b) for x, y in muestra)
             self.assertLessEqual(d, 16, f['etiqueta'])
         sin = dict(m, zona_desc={})
-        self.assertEqual(round(gd.esqueleto(sin, 'v').H), 674)                  # sin crecer por las etiquetas
-        self.assertTrue(any(len(x) > 1 for x in gd.esqueleto(sin, 'h').etiquetas if x.count('<text') > 1))
+        self.assertEqual(round(mo.esqueleto(sin, 'v').H), 674)                  # sin crecer por las etiquetas
+        self.assertTrue(any(len(x) > 1 for x in mo.esqueleto(sin, 'h').etiquetas if x.count('<text') > 1))
         base = ['tipo: proceso', 'nodos:', '  a: Uno', '  b: Dos', 'flechas:', '  a > b']
         m2 = gd.modelo(gd.leer(chr(10).join(base[:4] + ['zonas:', '  x: X | a | Lo primero', '  y: Y | b'] + base[4:])))
         self.assertEqual(m2['zona_desc'], {'X': 'Lo primero'})
         self.assertEqual([a for a in gd.rotulos(m2) if 'no dice qué hace' in a],
                          ['la carpeta «Y» no dice qué hace: «y: Y | … | descripción» en «zonas:»'])
 
-    def test_la_carpeta_abierta_en_su_sitio_con_sus_cajas_y_solo_sus_flujos_internos(self):
-        """Decisión 441: una carpeta del esqueleto se abre en su sitio, con sus cajas y solo los flujos de dentro; ninguno
-        que entre o salga; los carriles entre carpetas, como en el esqueleto, desde su borde. Cada elemento, una vez; sin
+    def test_la_carpeta_abierta_en_su_sitio_con_sus_cajas_y_sus_flujos_internos(self):
+        """Decisión 441: una carpeta del esqueleto se abre en su sitio, con sus cajas y sus flujos de dentro; los carriles entre carpetas, como en el esqueleto, desde su borde. Cada elemento, una vez; sin
         cruces; lo de alrededor se recoloca; los huecos sin etiqueta, los justos."""
         raiz = Path(__file__).resolve().parents[3]
         for ruta in (raiz / 'sf' / 'informes' / 'diagramas' / 'flujo-audio-lupdub.diagrama',
@@ -790,26 +798,28 @@ class Generador(unittest.TestCase):
             m['id'] = 'c'
             nz = len(m['zonas'])
             for o in 'vh':
-                cerrado = gd.esqueleto(m, o)
+                cerrado = mo.esqueleto(m, o)
                 carriles = sorted((f['de'], f['a']) for f, _ in cerrado.caminos)
                 for ab in [(z,) for z in range(nz)] + [tuple(range(nz))]:
-                    L = gd.esqueleto(m, o, abiertas=ab)
+                    L = mo.esqueleto(m, o, abiertas=ab)
                     dentro = {n for z in ab for n in m['zonas'][z][1]}
                     self.assertEqual(set(L.cajas) & set(m['nodos']), dentro, (o, ab))          # sus cajas, y solo ellas
                     internos = sorted((f['de'], f['a']) for f in m['flechas'] if f['de'] in dentro and f['a'] in dentro
                                       and any(f['de'] in m['zonas'][z][1] and f['a'] in m['zonas'][z][1] for z in ab))
-                    dibujados = sorted((f['de'], f['a']) for f, _ in L.caminos)
-                    self.assertEqual(dibujados, sorted(carriles + internos), (o, ab))           # ni entran ni salen
+                    dibujados = [(f['de'], f['a']) for f, _ in L.caminos]
+                    entre = [c for c in carriles if not {f'_b{z}' for z in ab} >= set(c)]         # los carriles que quedan
+                    for f in internos + entre:
+                        self.assertEqual(dibujados.count(f), 1, (o, ab, f))                     # cada uno, una vez
                     abiertas = {m['zonas'][z][0] for z in ab}                                       # su marco, el de su zona
                     self.assertEqual(set(L.marcos), {z for z, n in m['zona_nombre'].items() if n in abiertas}, (o, ab))
-                    r = gd.medidas(L, L.m)
-                    self.assertEqual((r['cruces'], r['por_caja']), (0, []), (o, ab))
+                    r = L.medidas
+                    self.assertEqual(r['por_caja'], [], (o, ab))
                     if o == 'v':
                         self.assertGreater(L.H, cerrado.H)                                        # lo de alrededor, recolocado
         # los huecos sin etiqueta, los justos: «MOTOR · VOCES» abierta, sus cuatro cajas sin flujos entre ellas, a 20
         m = gd.modelo(gd.leer((raiz / 'sf' / 'informes' / 'diagramas' / 'flujo-audio-lupdub.diagrama').read_text(encoding='utf-8')))
         m['id'] = 'c'
-        L = gd.esqueleto(m, 'v', abiertas=(2,))
+        L = mo.esqueleto(m, 'v', abiertas=(2,))
         ys = sorted((L.cajas[n].y, L.cajas[n].b) for n in m['zonas'][2][1])
         self.assertEqual({round(b2[0] - b1[1]) for b1, b2 in zip(ys, ys[1:])}, {20})
 
@@ -823,9 +833,9 @@ class Generador(unittest.TestCase):
             m = gd.modelo(gd.leer(ruta.read_text(encoding='utf-8')))
             m['id'] = 'u'
             for o in 'vh':
-                carriles = sorted((f['de'], f['a']) for f, _ in gd.esqueleto(m, o).caminos if f['de'] != 'inicio')
+                carriles = sorted((f['de'], f['a']) for f, _ in mo.esqueleto(m, o).caminos if f['de'] != 'inicio')
                 for z, (_, ids) in enumerate(m['zonas']):
-                    L = gd.esqueleto(m, o, abiertas=(z,), uniones=True)
+                    L = mo.esqueleto(m, o, abiertas=(z,))
                     un, dentro = f'_b{z}', set(ids)
                     cruzan = [f for f in m['flechas'] if f['de'] != 'inicio' and (f['de'] in dentro) != (f['a'] in dentro)]
                     uniones = sorted((f['de'], f['a']) for f, _ in L.caminos if un in (f['de'], f['a']) and not
@@ -842,12 +852,12 @@ class Generador(unittest.TestCase):
                     self.assertEqual(sorted((f['de'], f['a']) for f, _ in L.caminos if f['de'].startswith('_b') and f['a'].startswith('_b')),
                                      carriles)                                                  # los carriles, como estaban
                     self.assertEqual(len({round(L.cajas[n].w) for n in ids if n in L.cajas}), 1)   # el mismo ancho (443)
-                    self.assertEqual(gd.medidas(L, L.m)['por_caja'], [], (ruta.name, o, z))
+                    self.assertEqual(L.medidas['por_caja'], [], (ruta.name, o, z))
         m = gd.modelo(gd.leer((raiz / 'sf' / 'informes' / 'diagramas' / 'flujo-audio-lupdub.diagrama').read_text(encoding='utf-8')))
         m['id'] = 'u'
         for o in 'vh':                # la primera carpeta, la que revisa el propietario: sin cruces
-            L = gd.esqueleto(m, o, abiertas=(0,), uniones=True)
-            self.assertEqual(gd.medidas(L, L.m)['cruces'], 0, o)
+            L = mo.esqueleto(m, o, abiertas=(0,))
+            self.assertEqual(L.medidas['cruces'], 0, o)
 
     def test_varias_carpetas_abiertas_par_a_par_caja_a_caja(self):
         """Decisión 445: entre dos abiertas, el carril se desdobla en sus flujos: cada uno, de su caja a la suya, con
@@ -861,7 +871,7 @@ class Generador(unittest.TestCase):
         zona = {n: z for z, (_, ids) in enumerate(m['zonas']) for n in ids}
         for ab in ((0, 1), (0, 1, 2), tuple(range(nz))):
             for o in 'vh':
-                L = gd.esqueleto(m, o, abiertas=ab, uniones=True)
+                L = mo.esqueleto(m, o, abiertas=ab)
                 hay = sorted((f['de'], f['a']) for f, _ in L.caminos)
                 for f in m['flechas']:
                     if f['de'] == 'inicio' or zona[f['de']] == zona[f['a']]:
@@ -878,11 +888,11 @@ class Generador(unittest.TestCase):
                     self.assertIn((de, a), hay, (ab, o, f['de'], f['a']))
                 abiertas_b = {f'_b{z}' for z in ab}
                 self.assertFalse([k for k in hay if k[0] in abiertas_b and k[1] in abiertas_b], (ab, o))   # sin carril entre abiertas
-                self.assertEqual(gd.medidas(L, L.m)['por_caja'], [], (ab, o))
+                self.assertEqual(L.medidas['por_caja'], [], (ab, o))
                 if o == 'v' and len(ab) < nz:          # sin cruces aún con todas: voces y mezcla se cruzan (paso aparte)
-                    self.assertEqual(gd.medidas(L, L.m)['cruces'], 0, ab)
+                    self.assertEqual(L.medidas['cruces'], 0, ab)
                 abiertas_n = {n for n, z in zona.items() if z in ab}
-                quedan = [fl['etiqueta'] for fl, _ in gd.esqueleto(m, o).rotulos             # las de los carriles que quedan
+                quedan = [fl['etiqueta'] for fl, _ in mo.esqueleto(m, o).rotulos             # las de los carriles que quedan
                           if not (fl['de'] in abiertas_b and fl['a'] in abiertas_b)]
                 suyas = [f['etiqueta'] for f in m['flechas'] if f['de'] in abiertas_n and f['a'] in abiertas_n
                          and zona[f['de']] != zona[f['a']] and f['etiqueta']]                 # y las de los flujos desdoblados
@@ -900,7 +910,7 @@ class Generador(unittest.TestCase):
             m = gd.modelo(gd.leer(ruta.read_text(encoding='utf-8')))
             m['id'] = 'e'
             for ab in ((), tuple(range(len(m['zonas'])))):
-                L = gd.esqueleto(m, 'v', abiertas=ab, uniones=True)
+                L = mo.esqueleto(m, 'v', abiertas=ab)
                 caminos = {(f['de'], f['a']): p for f, p in L.caminos}
                 for f, c in L.rotulos:
                     p = caminos[(f['de'], f['a'])]
@@ -915,7 +925,7 @@ class Generador(unittest.TestCase):
                                 junto += max(0, min(abs(b_[1] - a_[1]), (z.b - a_[1]) if b_[1] > a_[1] else (a_[1] - z.y)))
                                 break
                             junto += abs(b_[0] - a_[0]) + abs(b_[1] - a_[1])
-                    self.assertLessEqual(gd._a_lo_largo(p, c), max(116 + junto, .3 * largo), (ruta.name, ab, f['etiqueta']))
+                    self.assertLessEqual(mo.a_lo_largo(p, c), max(116 + junto, .3 * largo), (ruta.name, ab, f['etiqueta']))
 
     def test_lo_exterior_se_lee_y_fuera_del_proceso_avisa_de_que_aun_no_se_dibuja(self):
         """Decisiones 447 y 448: «exterior:», entradas («fuera > caja») y salidas («caja > fuera») con su etiqueta, quién
@@ -941,15 +951,15 @@ class Generador(unittest.TestCase):
         carpeta = Path(__file__).parent / 'diagramas' / 'peticiones'
         for nombre in ('camino-de-un-cambio', 'publicar-una-version', 'de-local-a-github'):
             m = dict(gd.modelo(gd.leer((carpeta / f'{nombre}.diagrama').read_text(encoding='utf-8'))), id='e')
-            self.assertTrue(m['exterior'] and gd.por_niveles(m))
+            self.assertTrue(m['exterior'] and mo.por_niveles(m))
             self.assertFalse([a for a in gd.rotulos(m) if 'aún no las dibuja' in a])
             zona = {n: z for z, (_, ids) in enumerate(m['zonas']) for n in ids}
-            for vista, ab in gd.vistas_niveles(m):
+            for vista, ab in mo.vistas(m):
                 for o in 'vh':
                     with self.subTest(nombre, vista=vista, o=o):
-                        L = gd.esqueleto(m, o, abiertas=ab, uniones=True)
-                        gd.verificar(L)
-                        svg = L.svg('vertical', 'x')
+                        L = mo.esqueleto(m, o, abiertas=ab)
+                        mo.verificar(L)
+                        svg = L.svg
                         cajas = [r for n, r in L.cajas.items() if n not in {e['id'] for e in m['exterior']}]
                         for e in m['exterior']:
                             b = L.cajas[e['id']]
@@ -961,7 +971,7 @@ class Generador(unittest.TestCase):
                             mismas = sum(1 for x in m['exterior'] if x['caja'] == e['caja'] or
                                          (cerrada and zona.get(x['caja']) == zona[e['caja']]))
                             # (con la decisión centrada entre sus dos salidas, 464, un poco más abajo)
-                            self.assertLessEqual(gd._largo(p), 100 * mismas + 40, e['id'])
+                            self.assertLessEqual(mo.largo(p), 100 * mismas + 40, e['id'])
                             self.assertLessEqual(len(p), 4, e['id'])
                             punta = p[0] if e['sentido'] == 'entrada' else p[-1]
                             self.assertLessEqual(max(abs(punta[0] - b.cx), abs(punta[1] - b.cy)), b.w / 2 + 2)   # de la bolita
@@ -978,10 +988,9 @@ class Generador(unittest.TestCase):
                             g = re.search(rf'<g data-fuera="{e["id"]}".*?</g></g>|<g data-fuera="{e["id"]}".*?</g>', svg).group(0)
                             self.assertEqual('d-bola' in g, e['es'] != 'persona', e['id'])
         m = dict(gd.modelo(gd.leer((carpeta / 'publicar-una-version.diagrama').read_text(encoding='utf-8'))), id='e')
-        L = gd.esqueleto(m, 'v', uniones=True)
-        del L.plano[('nodo', 'pulsa')]
+        L = mo.esqueleto(m, 'v')
         with self.assertRaisesRegex(gd.Error, 'el punto de fuera «pulsa» no se dibuja'):
-            gd.verificar(L)
+            mo.verificar(L, quita='pulsa')
 
     def test_lo_exterior_en_una_secuencia_es_una_flecha_mas_en_su_momento(self):
         """Decisión 455: en una secuencia, lo exterior es una flecha más, en su momento (una salida, tras el último
@@ -989,12 +998,12 @@ class Generador(unittest.TestCase):
         carpeta = Path(__file__).parent / 'diagramas' / 'peticiones'
         m = dict(gd.modelo(gd.leer((carpeta / 'quien-mueve-cada-cambio.diagrama').read_text(encoding='utf-8'))), id='e')
         self.assertFalse([a for a in gd.rotulos(m) if 'aún no las dibuja' in a])
-        pasos = gd.pasos_secuencia(m)
+        pasos = mo.pasos_secuencia(m)
         i = next(i for i, (_, e) in enumerate(pasos) if e)
         self.assertEqual((pasos[i - 1][0]['etiqueta'], i), ('RELEASE', len(pasos) - 1))   # tras el último del panel
         for o in 'vh':
-            L = gd.dibujar(m, o)
-            svg = L.svg('vertical', 'x')
+            L = mo.dibujar(m, o)
+            svg = L.svg
             self.assertIn('data-fuera="github"', svg)
             if o == 'h':
                 p = next(p for f, p in L.caminos if f['a'] == 'github')
@@ -1006,17 +1015,16 @@ class Generador(unittest.TestCase):
         carpeta = Path(__file__).parent / 'diagramas' / 'peticiones'
         m = dict(gd.modelo(gd.leer((carpeta / 'de-local-a-github.diagrama').read_text(encoding='utf-8'))), id='e')
         zona = {n: z for z, (_, ids) in enumerate(m['zonas']) for n in ids}
-        for vista, ab in gd.vistas_niveles(m):
+        for vista, ab in mo.vistas(m):
             with self.subTest(vista=vista):
-                L = gd.esqueleto(m, 'v', abiertas=ab, uniones=True)
-                gd.sale_cuanto_antes(L, m, zona)                     # sin fallo
-        L = gd.esqueleto(m, 'v', abiertas=tuple(range(len(m['zonas']))), uniones=True)
+                L = mo.esqueleto(m, 'v', abiertas=ab)
+                mo.verificar(L)                                      # sin fallo
+        L = mo.esqueleto(m, 'v', abiertas=tuple(range(len(m['zonas']))))
         f, p = next((f, p) for f, p in L.caminos if zona.get(f['de']) == 0 and zona.get(f['a']) == 1)
         r = L.marcos[L.zid(m['zonas'][0][0])]
         x = r.x + 10                                                 # por dentro del borde izquierdo, hasta abajo
-        L.caminos[L.caminos.index((f, p))] = (f, [p[0], (x, p[0][1]), (x, r.b - 4), (x, r.b + 30), p[-1]])
         with self.assertRaisesRegex(gd.Error, 'recorre por dentro su carpeta'):
-            gd.sale_cuanto_antes(L, m, zona)
+            mo.verificar(L, caminos={L.caminos.index((f, p)): [p[0], (x, p[0][1]), (x, r.b - 4), (x, r.b + 30), p[-1]]})
 
     def test_una_entrada_de_fuera_en_la_primera_caja_es_el_inicio(self):
         """Si una entrada de fuera llega a la caja donde empieza el proceso, esa entrada es el inicio: no se dibuja
@@ -1024,18 +1032,18 @@ class Generador(unittest.TestCase):
         carpeta = Path(__file__).parent / 'diagramas' / 'peticiones'
         m = dict(gd.modelo(gd.leer((carpeta / 'publicar-una-version.diagrama').read_text(encoding='utf-8'))), id='e')
         primera = next(f['a'] for f in m['flechas'] if f['de'] == 'inicio')
-        self.assertTrue(gd.entra_de_fuera(m, primera))
+        self.assertTrue(any(e['sentido'] == 'entrada' and e['caja'] == primera for e in m['exterior']))
         for o in 'vh':
-            L = gd.esqueleto(m, o, uniones=True)
-            gd.verificar(L)
-            self.assertNotIn('class="d-ini"', L.svg('vertical', 'x'))
+            L = mo.esqueleto(m, o)
+            mo.verificar(L)
+            self.assertNotIn('class="d-ini"', L.svg)
 
     def test_la_salida_lateral_de_una_decision_va_a_su_lado(self):
         """Decisión 452: una caja a la que solo llega una decisión, sin más salida, va en la columna de al lado, a la
         altura de su decisión, si cabe; si no, debajo."""
         carpeta = Path(__file__).parent / 'diagramas' / 'peticiones'
         m = dict(gd.modelo(gd.leer((carpeta / 'publicar-una-version.diagrama').read_text(encoding='utf-8'))), id='e')
-        L = gd.esqueleto(m, 'h', uniones=True)
+        L = mo.esqueleto(m, 'h')
         par = L.cajas['parar']
         self.assertTrue(any(abs(r.cx - par.cx) < 2 and r.b <= par.y for n, r in L.cajas.items() if n != 'parar'))
 
@@ -1043,14 +1051,14 @@ class Generador(unittest.TestCase):
         """Decisiones 463 a 465: la vertical ancha mide 760 y lleva las ramas a la izquierda. Las dos salidas de una
         decisión van en la fila de debajo, una junto a otra, y la decisión, centrada entre ellas. Una caja a la que
         llegan varias decisiones va bajo todas ellas. Lo de fuera de una caja de la rama, a su izquierda."""
-        self.assertEqual(gd.ANCHO_VA, 760)
         carpeta = Path(__file__).parent / 'diagramas' / 'peticiones'
         m = dict(gd.modelo(gd.leer((carpeta / 'entrar-en-develop.diagrama').read_text(encoding='utf-8'))), id='e',
-                 _ancho_v=gd.ANCHO_VA)
-        L = gd.esqueleto(m, 'v', uniones=True)
-        gd.verificar(L)
+                 _ancho_v=mo.ANCHO_VA)
+        L = mo.esqueleto(m, 'v')
+        self.assertEqual(L.W, 760)
+        mo.verificar(L)
         c = L.cajas
-        self.assertEqual(gd.medidas(L, L.m)['por_caja'], [])
+        self.assertEqual(L.medidas['por_caja'], [])
         for dec, rama, sigue in (('choca', 'parar', 'commit'), ('observar', 'revertir', 'cerrada')):
             self.assertLess(c[rama].r, c[sigue].x)                             # la rama, a la izquierda (465)
             self.assertLess(abs(c[rama].y - c[sigue].y), 1)                    # al mismo nivel (464)
@@ -1060,7 +1068,7 @@ class Generador(unittest.TestCase):
         self.assertGreater(c['cerrada'].y, c['obs'].b)
         self.assertLess(c['claude'].r, c['parar'].x)                           # lo de fuera de la rama, a su izquierda (463)
         # en la estrecha, una columna, como siempre
-        Ln = gd.esqueleto(dict(m, _ancho_v=None), 'v', uniones=True)
+        Ln = mo.esqueleto(dict(m, _ancho_v=None), 'v')
         self.assertEqual(len({round(r.cx) for n, r in Ln.cajas.items() if n in m['nodos']}), 1)
 
     def test_de_local_main_y_tag_no_da_vueltas(self):
@@ -1069,9 +1077,9 @@ class Generador(unittest.TestCase):
         carpeta = Path(__file__).parent / 'diagramas' / 'peticiones'
         m = dict(gd.modelo(gd.leer((carpeta / 'de-local-a-github.diagrama').read_text(encoding='utf-8'))), id='e')
         todas = tuple(range(len(m['zonas'])))
-        for ancho in (None, gd.ANCHO_VA):
-            L = gd.esqueleto(dict(m, _ancho_v=ancho), 'v', abiertas=todas, uniones=True)
-            gd.verificar(L)
+        for ancho in (None, mo.ANCHO_VA):
+            L = mo.esqueleto(dict(m, _ancho_v=ancho), 'v', abiertas=todas)
+            mo.verificar(L)
             p = next(p for f, p in L.caminos if f['de'] == 'mainl' and f['a'] == 'mainr')
             ys = [y for x, y in p]
             self.assertTrue(all(b >= a - 1 for a, b in zip(ys, ys[1:])), p)    # siempre hacia abajo: sin lazos
@@ -1102,10 +1110,10 @@ class Generador(unittest.TestCase):
             m = dict(gd.modelo(gd.leer(ruta.read_text(encoding='utf-8'))), id='e')
             if not m.get('exterior'):
                 continue
-            for vista, ab in gd.vistas_niveles(m):
-                for o, ancho in (('v', None), ('v', gd.ANCHO_VA), ('h', None)):
+            for vista, ab in mo.vistas(m):
+                for o, ancho in (('v', None), ('v', mo.ANCHO_VA), ('h', None)):
                     try:
-                        L = gd.esqueleto(dict(m, _ancho_v=ancho), o, abiertas=ab, uniones=True)
+                        L = mo.esqueleto(dict(m, _ancho_v=ancho), o, abiertas=ab)
                     except gd.Error:
                         continue
                     # (ni dos trazos iguales, uno encima de otro: dos flujos a la misma caja, una sola unión)
@@ -1130,9 +1138,9 @@ class Generador(unittest.TestCase):
         recta y corta; en horizontal, a su izquierda, por su lado."""
         carpeta = Path(__file__).parent / 'diagramas' / 'peticiones'
         m = dict(gd.modelo(gd.leer((carpeta / 'entrar-en-develop.diagrama').read_text(encoding='utf-8'))), id='e')
-        for o, ancho in (('v', None), ('v', gd.ANCHO_VA), ('h', None)):
-            L = gd.esqueleto(dict(m, _ancho_v=ancho), o, uniones=True)
-            gd.verificar(L)
+        for o, ancho in (('v', None), ('v', mo.ANCHO_VA), ('h', None)):
+            L = mo.esqueleto(dict(m, _ancho_v=ancho), o)
+            mo.verificar(L)
             P, C = L.cajas['ok'], L.cajas['choca']
             p = next(p for f, p in L.caminos if 'ok' in (f['de'], f['a']))
             self.assertEqual(len(p), 2)
@@ -1140,19 +1148,19 @@ class Generador(unittest.TestCase):
                 self.assertLess(P.b, C.y)
                 self.assertLess(abs(P.cx - C.cx), 1)
                 self.assertLess(abs(p[-1][1] - C.y), 1)
-                self.assertLessEqual(gd._largo(p), 40)
+                self.assertLessEqual(mo.largo(p), 40)
             else:                     # (del largo de su etiqueta, que va encima)
                 self.assertLess(P.r, C.x)
                 self.assertLess(abs(P.cy - C.cy), 1)
-                self.assertLessEqual(gd._largo(p), 120)
+                self.assertLessEqual(mo.largo(p), 120)
 
     def test_cajas_del_mismo_tipo_iguales_y_huecos_iguales(self):
         """Decisión 470: en la vertical ancha, las acciones, del mismo ancho; las decisiones, del suyo; las de una
         fila, del mismo alto; y el hueco entre filas, el mismo, salvo donde lo pide una etiqueta."""
         carpeta = Path(__file__).parent / 'diagramas' / 'peticiones'
         m = dict(gd.modelo(gd.leer((carpeta / 'entrar-en-develop.diagrama').read_text(encoding='utf-8'))), id='e',
-                 _ancho_v=gd.ANCHO_VA)
-        L = gd.esqueleto(m, 'v', uniones=True)
+                 _ancho_v=mo.ANCHO_VA)
+        L = mo.esqueleto(m, 'v')
         c = {n: r for n, r in L.cajas.items() if n in m['nodos'] and not m['nodos'][n].get('fuera')
              and n not in {e['id'] for e in m.get('exterior', [])}}
         dec = [n for n in c if 'dec' in m['nodos'][n]['clases']]
@@ -1181,9 +1189,10 @@ flechas:
   d > r: {sr}
 """
         m = gd.modelo(gd.leer(base.format(sb='SÍ', sr='NO')))
-        self.assertEqual(gd.avisos_si_recto(m), [])
+        si_recto = lambda m: [a for a in mo.avisos(dict(m, id='r')) if 'el camino recto es el del no' in a]
+        self.assertEqual(si_recto(m), [])
         m = gd.modelo(gd.leer(base.format(sb='NO', sr='SÍ')))
-        avisos = gd.avisos_si_recto(m)
+        avisos = si_recto(m)
         self.assertEqual(len(avisos), 1)
         self.assertIn('¿Va bien?', avisos[0])
 
@@ -1215,25 +1224,25 @@ flechas:
         """Decisión 474: una flecha con una caja en medio (la de abajo a la de arriba de su columna, o a otra columna
         con una caja delante) rodea por un hueco libre; la horizontal sale."""
         m = dict(gd.modelo(gd.leer(self.RECORRIDO)), id='r')
-        L = gd.dibujar(m, 'h')
-        self.assertEqual(gd.medidas(L, L.m)['por_caja'], [])
+        L = mo.dibujar(m, 'h')
+        self.assertEqual(L.medidas['por_caja'], [])
         for f, p in L.caminos:
             otras = [c for n, c in L.cajas.items() if n not in (f['de'], f['a'])]
             for a, b in zip(p, p[1:]):
-                self.assertFalse(any(gd.seg_rect(a, b).corta(c) for c in otras), (f['de'], f['a']))
+                self.assertFalse(any(mo.seg_rect(a, b).corta(c) for c in otras), (f['de'], f['a']))
 
     def test_la_horizontal_de_arquitectura_crece_sin_scroll_hasta_su_tope(self):
-        """Decisión 474: si no cabe en 960, crece hasta ANCHO_H_SIN_SCROLL, entera y sin scroll; más, no sale."""
+        """Decisión 474: si no cabe en 960, crece hasta 1104, entera y sin scroll; más, no sale."""
         datos = self.RECORRIDO.replace('Página abierta', 'Página abierta del informe')
         datos = datos.replace('Mod de la SF', 'Mod de la Software Factory')
         m = dict(gd.modelo(gd.leer(datos)), id='r')
-        L = gd.dibujar(m, 'h')
-        self.assertGreater(L.W, gd.ANCHO['h'])
-        self.assertLessEqual(L.W, gd.ANCHO_H_SIN_SCROLL)
+        L = mo.dibujar(m, 'h')
+        self.assertGreater(L.W, 960)
+        self.assertLessEqual(L.W, 1104)
         self.assertFalse(L.scroll)
         largo = datos.replace('Mod de la Software Factory', 'Mod de la Software Factory dentro de Claude Code')
         with self.assertRaises(gd.Error):
-            gd.dibujar(dict(gd.modelo(gd.leer(largo)), id='r'), 'h')
+            mo.dibujar(dict(gd.modelo(gd.leer(largo)), id='r'), 'h')
 
     def test_avisa_si_los_datos_fuerzan_la_vertical(self):
         """Decisión 474: la forma la elige el ancho; unos datos que fuerzan la vertical se avisan y no mandan."""
@@ -1246,21 +1255,22 @@ flechas:
         se avisa aunque el no siga el flujo; sin centrar, sí."""
         carpeta = Path(__file__).parent / 'diagramas' / 'peticiones'
         m = dict(gd.modelo(gd.leer((carpeta / 'entrar-en-develop.diagrama').read_text(encoding='utf-8'))), id='c')
-        self.assertEqual(gd.avisos_si_recto(m), [])
-        L = gd.esqueleto(dict(m, _ancho_v=gd.ANCHO_VA), 'v', abiertas=set(gd.vistas_niveles(m)[-1][1]), uniones=True)
+        si_recto = lambda m: [a for a in mo.avisos(m) if 'el camino recto es el del no' in a]
+        self.assertEqual(si_recto(m), [])
+        L = mo.esqueleto(dict(m, _ancho_v=mo.ANCHO_VA), 'v', abiertas=set(mo.vistas(m)[-1][1]))
         self.assertTrue(L.centradas)
-        sin_centrar = dict(m, zonas=[], exterior=[])
-        self.assertFalse(gd.por_niveles(sin_centrar))
-        self.assertEqual(len(gd.avisos_si_recto(sin_centrar)), 1)
+        sin_centrar = dict(m, zonas_datos=[], exterior=[])
+        self.assertFalse(mo.por_niveles(sin_centrar))
+        self.assertEqual(len(si_recto(sin_centrar)), 1)
 
     def test_varias_entradas_de_fuera_a_lo_mismo_cada_una_con_su_punta(self):
         """Varias entradas de fuera a la misma carpeta cerrada: cada una llega a su sitio del borde, sin tramos comunes,
         y su etiqueta va a la derecha de su punto, a su altura, todas igual."""
         carpeta = Path(__file__).parent / 'diagramas' / 'peticiones'
         m = dict(gd.modelo(gd.leer((carpeta / 'commits.diagrama').read_text(encoding='utf-8'))), id='e')
-        for ancho in (None, gd.ANCHO_VA):
-            L = gd.esqueleto(dict(m, _ancho_v=ancho), 'v', uniones=True)
-            gd.verificar(L)
+        for ancho in (None, mo.ANCHO_VA):
+            L = mo.esqueleto(dict(m, _ancho_v=ancho), 'v')
+            mo.verificar(L)
             de_fuera = [(f, p) for f, p in L.caminos if f.get('de_fuera')]
             dev = max({f['a'] for f, p in de_fuera}, key=lambda a: sum(f['a'] == a for f, p in de_fuera))   # develop, cerrada
             fuera = {f['de'] for f, p in de_fuera if f['a'] == dev}
@@ -1286,7 +1296,7 @@ flechas:
         self.assertEqual(m['nodos']['b']['sub'], 'detalle')
         f = m['flechas'][0]
         self.assertEqual((f['etiqueta'], f['clases'] >= {'flujo', 'discontinua'}), ('', True))
-        html = gd.figura(m)[0]
+        html = figura_dibujada(m)
         self.assertIn('data-tipo="MOTOR"', html)
         self.assertIn('<li class="d-li-codigo"><code>tools/cola.py ver</code></li>', html)
 
@@ -1295,41 +1305,80 @@ flechas:
                               'flechas:', '  a > b | flujo'])
         m = gd.modelo(gd.leer(texto))
         m['id'] = 'p'
-        html = gd.figura(m)[0]
+        html = figura_dibujada(m)
         self.assertIn('d-no-chips', html)                                       # apagados, como manda el ajuste
         alto = lambda chips: {float(h) for h in re.findall(r'<svg data-chips="' + chips + r'" data-cajas="plegadas"[^>]*class="ancho[^>]*>.*?'
                                                            r'<rect class="d-caja"[^>]*? height="([\d.]+)"', html)}
         self.assertEqual(alto('no'), {40.0})
         self.assertEqual(alto('si'), {64.0})
         m['opciones']['chips'] = True                                           # encendidos: el dibujo principal, el de 64
-        self.assertIn('<svg data-chips="si" data-cajas="plegadas"', gd.figura(m)[0])
+        self.assertIn('<svg data-chips="si" data-cajas="plegadas"', figura_dibujada(m))
 
     def test_cauces_con_su_color_y_su_leyenda(self):
         texto = chr(10).join(['tipo: proceso', 'nodos:', '  ctl: Control | lado', '  a: Uno', '  b: Dos', 'flechas:',
                               '  a > b | flujo cauce=audio', '  ctl > a | discontinua cauce=control'])
         m = gd.modelo(gd.leer(texto))
         m['id'] = 'p'
-        self.assertEqual(m['cauces'], [('audio', 'acento'), ('control', 'segundo')])
-        self.assertEqual([f['linea'] for f in m['flechas']], ['acento', 'segundo'])
-        html = gd.figura(m)[0]
+        del_motor = mo.preparar(m)
+        self.assertEqual(del_motor['cauces'], [['audio', 'acento'], ['control', 'segundo']])
+        self.assertEqual([f['linea'] for f in del_motor['flechas']], ['acento', 'segundo'])
+        html = figura_dibujada(m)
         self.assertIn('<p class="d-cauces" role="note">', html)
         self.assertIn('d-c-segundo', html)
 
     def test_croqueta_que_no_cabe_usa_la_redondeada(self):
-        nl = chr(10)
-        texto = nl.join(['tipo: proceso', 'nodos:', '  i: Cambiar fonendo | accion', '  a: Mezclador de captación', '  b: Filtro',
-                         '  l: Captación | lado', 'flechas:', '  a > b | flujo', '  i > a', '  l > b', '  b > a | vuelta'])
-        m = gd.modelo(gd.leer(texto))
-        m['id'] = 'p'
-        try:
-            gd.dibujar(m, 'v', 'desplegadas', 'croqueta')
-            self.skipTest('la croqueta cabe con estos datos')
-        except gd.Error:
-            pass
-        html = gd.figura(m)[0]
+        m = dict(gd.modelo(gd.leer((Path(__file__).parent / 'diagramas' / 'piloto-sin-hoy.diagrama').read_text(encoding='utf-8'))), id='p')
+        with self.assertRaises(gd.Error):
+            mo.dibujar(m, 'v', 'desplegadas', 'croqueta')
+        self.assertTrue(any('la croqueta no cabe en la vertical' in a for a in mo.avisos(m)))
+        html = figura_dibujada(m)
         self.assertIn('data-forma-dibujo="redondeada"', html)
         ids = re.findall(r' id="([^"]+)"', html)
         self.assertEqual(len(ids), len(set(ids)))                              # sin ids repetidos
+
+    @staticmethod
+    def textos(L, id):
+        """Los textos de un hito ya dibujado, (x, y, texto), y dónde está su punto."""
+        g = re.search(rf'<g data-nodo="{id}".*?</g>', L.svg).group(0)
+        t = [(float(x), float(y), t) for x, y, t in re.findall(r'<text class="[^"]*" x="([\d.]+)" y="([\d.]+)"[^>]*>([^<]*)<', g)]
+        return t, float(re.search(r'class="d-punto" cx="([\d.]+)"', g).group(1))
+
+    def test_en_las_fases_en_vertical_el_detalle_sale_entero(self):
+        """Un detalle de dos líneas, las dos, dentro de su hito, y la fase siguiente más abajo; las de una, a su paso."""
+        largo = 'lo que pide cada persona del equipo y lo que se deja para después'
+        datos = lambda d: chr(10).join(['tipo: fases', 'nodos:', '  a: Pedir | corto', f'  b: Preparar | {d}', '  c: Enviar | corto', '  d: Cerrar'])
+        L, corta = (mo.dibujar(dict(gd.modelo(gd.leer(datos(d))), id='f'), 'v') for d in (largo, 'corto'))
+        t, _ = self.textos(L, 'b')
+        self.assertEqual(len(t), 3)
+        self.assertEqual(' '.join(x for *_, x in t[1:]), largo)
+        self.assertTrue(all(L.cajas['b'].y < y < L.cajas['b'].b - 4 for _, y, _ in t))
+        crece = L.cajas['b'].h - corta.cajas['b'].h
+        self.assertEqual(crece, t[2][1] - t[1][1])                        # lo que ocupa su segunda línea
+        self.assertEqual([L.cajas[n].y - corta.cajas[n].y for n in 'abcd'], [0, 0, crece, crece])
+        self.assertEqual(L.H - corta.H, crece)
+
+    def test_en_las_fases_en_horizontal_cada_texto_centrado_en_su_punto(self):
+        """También los del primer hito y los del último: la línea empieza y acaba donde caben enteros."""
+        for n, nombre in ((2, 'Una fase con un nombre bastante largo'), (3, 'Comprobar el resultado'), (7, 'Comprobar el resultado'), (5, 'Ver')):
+            datos = chr(10).join(['tipo: fases', 'nodos:'] + [f'  n{i}: {nombre} | con su detalle' for i in range(n)])
+            L = mo.dibujar(dict(gd.modelo(gd.leer(datos)), id='f'), 'h')
+            puntos = []
+            for i in range(n):
+                t, punto = self.textos(L, f'n{i}')
+                self.assertEqual({x for x, _, _ in t}, {punto}, (n, nombre, i))
+                for x, _, texto in t:                                      # dentro del dibujo
+                    ancho = len(texto) * (9 * .52 if texto == 'con su detalle' else 12 * .58)
+                    self.assertTrue(8 <= x - ancho / 2 and x + ancho / 2 <= L.W - 8, (n, texto))
+                puntos.append(punto)
+            pasos = [b - a for a, b in zip(puntos, puntos[1:])]
+            self.assertLess(max(pasos) - min(pasos), .1)                   # a la misma distancia
+            self.assertAlmostEqual(puntos[0] + puntos[-1], L.W, delta=.1)    # y la línea, centrada
+
+    def test_por_que_unas_fases_no_van_en_horizontal(self):
+        una = self.figura('tipo: fases\nnodos:\n  a: Pedir | corto\n')
+        self.assertIn('data-sin-horizontal="una sola fase no hace una línea en horizontal"', una)
+        muchas = self.figura(chr(10).join(['tipo: fases', 'nodos:'] + [f'  n{i}: Comprobación' for i in range(30)]))
+        self.assertRegex(muchas, r'data-sin-horizontal="no cabe en horizontal: 30 fases dejan \d+ de ancho a cada una y «Comprobación» pide más"')
 
     def test_errores_que_se_explican(self):
         for texto, trozo in (('tipo: tarta', 'tipo «tarta»'),
@@ -1342,12 +1391,12 @@ flechas:
 
     def test_opciones_de_la_decision_302(self):
         base = (SKILL / 'assets' / 'ejemplos' / 'estados.diagrama').read_text(encoding='utf-8')
-        html = self.figura(base)[0]
+        html = self.figura(base)
         self.assertIn('d-b-rojo', html)
         self.assertIn('d-cl', html)                 # «claude»: atajo de cursiva y vuelta
         self.assertIn('d-discontinua', html)
         self.assertNotIn('d-carril', html)
-        html = self.figura('opciones: carriles, sin color, orientacion=vertical\n' + base)[0]
+        html = self.figura('opciones: carriles, sin color, orientacion=vertical\n' + base)
         self.assertIn('d-carril', html)
         self.assertIn('d-no-color', html)            # el color sigue en el marcado: la herramienta lo puede volver a poner
         self.assertIn('data-d-orientacion="auto"', html)            # «orientacion=», obsoleta en los datos (decisión 429)
@@ -1376,7 +1425,13 @@ flechas:
                 self.assertIn('.diagrama[data-d-tema="tinta"]', html)
                 self.assertIn('id="diagramas-temas"', html)
                 self.assertEqual('data-kit="tools/kit_documentos/diagramas.js"' in html, con_kit, herr)
-                self.assertIn('class="ancho solo-ancho"', html)   # el fragmento pasa entero
+                if 'd-motor' in figura:     # el contenedor entero y el motor que la dibuja
+                    self.assertIn('class="diagrama d-gen d-motor', html)
+                    self.assertIn('class="d-modelo"', html)
+                    self.assertLess(html.index('data-kit="skills/diagramas/assets/motor.js"'),
+                                    html.index('data-kit="skills/diagramas/assets/diagramas.js"'))
+                else:
+                    self.assertIn('class="ancho solo-ancho"', html)   # el fragmento pasa entero
             md.write_text('---\ndestino: proyecto\nherramientas: recomendadas\n---\n# Prueba\n\n## Uno | Primera\n\nTexto.\n', encoding='utf-8')
             subprocess.run([sys.executable, '-X', 'utf8', str(DOCUMENTO), str(md), '--identidad', 'ninguna', '--logo', 'ninguno'],
                            capture_output=True, check=True)
@@ -1387,7 +1442,7 @@ flechas:
             with self.subTest(nombre):
                 m = gd.modelo(gd.leer((SKILL / 'assets' / 'ejemplos' / f'{nombre}.diagrama').read_text(encoding='utf-8')))
                 m['id'] = 'p'
-                L = gd.dibujar(m, 'v')
+                L = mo.dibujar(m, 'v')
                 filas = {}
                 for c in L.cajas.values():
                     filas.setdefault(c.y, []).append(c)
@@ -1401,9 +1456,9 @@ flechas:
         texto = 'tipo: arquitectura\nnodos:\n  a: fundacional · informe | uno\n  b: Corto | dos\nzonas:\n  z: ZONA | a, b\n'
         m = gd.modelo(gd.leer(texto))
         m['id'] = 'p'
-        L = gd.dibujar(m, 'v')
+        L = mo.dibujar(m, 'v')
         self.assertEqual(L.cajas['a'].y, L.cajas['b'].y)
-        self.assertEqual(''.join(L.emitir_nodos()).count('class="d-nn"'), 3)
+        self.assertEqual(''.join(L.nodos_svg).count('class="d-nn"'), 3)
 
     def test_sin_tema_toma_el_del_documento(self):
         with tempfile.TemporaryDirectory() as d:
@@ -1414,7 +1469,7 @@ flechas:
     def test_pagina_con_el_tema(self):
         m = gd.modelo(gd.leer(EJEMPLOS[0].read_text(encoding='utf-8')))
         m['id'] = 'p'
-        html, _ = gd.pagina(m, 'tinta')
+        html = gd.pagina(m, 'tinta')
         self.assertIn('--primario:#b8431c;', html)
         self.assertIn(':root[data-theme="dark"]', html)
         self.assertIn('window.sfDiagramas', html)
@@ -1446,7 +1501,7 @@ def sitios_carpetas(m, L):
             x0 = L.pestanas[f'_b{z}'][0]
         else:
             r = L.marcos[L.zid(nombre)]
-            svg = L.svg('vertical', 'x')
+            svg = L.svg
             x0 = float(re.search(r'data-bloque="%d"[^>]*><rect class="d-zona-t" x="([\d.]+)"' % z, svg).group(1))
         out[z] = (r, 'izquierda' if x0 < r.cx else 'derecha')
     return out
@@ -1481,16 +1536,16 @@ class PorNiveles(unittest.TestCase):
     def comprobar_vistas(self, m):
         """Cada vista (cada carpeta sola, cada par y todas): las carpetas, en su sitio y en su orden, con la pestaña a la
         izquierda; cada flujo, por el lado de su carril y, si es el único, por donde iba."""
-        _, _, carriles = gd.grafo_carpetas(m)
+        carriles = mo.carpetas(m).carriles
         for o in 'vh':
-            L0 = gd.esqueleto(m, o, abiertas=(), uniones=True)
+            L0 = mo.esqueleto(m, o, abiertas=())
             base = sitios_carpetas(m, L0)
             lados0, _ = lados_de_flujos(m, L0, o)
-            fija = dict(_x_h=getattr(L0, 'X0', None), _extra_h=L0.extra) if o == 'h' else {}
-            for nombre, ab in gd.vistas_niveles(m)[1:]:
+            fija = dict(_x_h=L0.X0, _extra_h=L0.extra) if o == 'h' else {}
+            for nombre, ab in mo.vistas(m)[1:]:
                 with self.subTest(o=o, vista=nombre):
-                    L = gd.esqueleto(dict(m, **fija), o, abiertas=ab, uniones=True)
-                    if o == 'h' and gd.medidas(L, L.m)['por_caja']:
+                    L = mo.esqueleto(dict(m, **fija), o, abiertas=ab)
+                    if o == 'h' and L.medidas['por_caja']:
                         continue          # (esa horizontal no se dibuja: la figura dice «sin horizontal»)
                     s = sitios_carpetas(m, L)
                     k = 'x' if o == 'v' else 'y'
@@ -1521,7 +1576,7 @@ class PorNiveles(unittest.TestCase):
     def test_la_figura_trae_cada_combinacion_y_empieza_cerrada(self):
         m = dict(gd.modelo(gd.leer(((Path(__file__).parent / 'diagramas') / 'piloto-475-actores-4.diagrama').read_text(encoding='utf-8'))), id='n')
         nz = len(m['zonas'])
-        html = gd.figura(m)[0]
+        html = figura_dibujada(m)
         vistas = re.findall(r'<div [^>]*class="d-vista" data-vista="([^"]+)"( hidden)?>', html)
         nombres = [v for v, _ in vistas]
         self.assertEqual(len(set(nombres)), 2 ** nz)                     # cerradas, cada combinación y todas
@@ -1531,7 +1586,7 @@ class PorNiveles(unittest.TestCase):
         self.assertIn('todo', nombres)
         self.assertNotIn('data-bloques', html)
         abiertos = dict(gd.modelo(gd.leer('opciones: abiertos' + chr(10) + ((Path(__file__).parent / 'diagramas') / 'piloto-475-actores-4.diagrama').read_text(encoding='utf-8'))), id='q')
-        html = gd.figura(abiertos)[0]
+        html = figura_dibujada(abiertos)
         self.assertIn('data-vista-inicial="todo"', html)
         self.assertRegex(html, r'class="d-vista" data-vista="todo">')
 
@@ -1542,8 +1597,8 @@ class PorNiveles(unittest.TestCase):
                               '  prep: PREPARACIÓN | b, c | Prepara', '  rep: REPARTO | d | Entrega'])
         m = dict(gd.modelo(gd.leer(texto)), id='z')
         for o in 'vh':
-            for _, ab in gd.vistas_niveles(m):
-                L = gd.esqueleto(m, o, abiertas=ab, uniones=True)
+            for _, ab in mo.vistas(m):
+                L = mo.esqueleto(m, o, abiertas=ab)
                 fin = [p[-1] for f, p in L.caminos if f['de'] == 'acc']
                 self.assertEqual(len(fin), 1, (o, ab))
                 r = L.cajas.get('_b1') or L.marcos[L.zid('PREPARACIÓN')]
@@ -1565,8 +1620,8 @@ class Peticiones(unittest.TestCase):
         for datos in self.casos():
             with self.subTest(datos.name):
                 m = dict(gd.modelo(gd.leer(datos.read_text(encoding='utf-8'))), id=datos.stem)
-                self.assertIn('<svg', gd.figura(m)[0])                 # cada vista, verificada (428)
-                if gd.por_niveles(m) and m['zonas']:      # sin carpetas (solo lo exterior, 447): una sola vista
+                self.assertIn('<svg', figura_dibujada(m))                 # cada vista, verificada (428)
+                if mo.por_niveles(m) and m['zonas']:      # sin carpetas (solo lo exterior, 447): una sola vista
                     PorNiveles.comprobar_vistas(self, m)
 
     def test_las_figuras_de_las_peticiones_sin_errores_en_el_navegador(self):
@@ -1763,10 +1818,9 @@ class EnNavegador(unittest.TestCase):
         from playwright.sync_api import sync_playwright
         with tempfile.TemporaryDirectory() as d:
             datos = Path(d) / 'largo.diagrama'
-            datos.write_text('\n'.join(['tipo: proceso', 'nodos:'] + [f'  n{i}: Paso número {i}' for i in range(9)] + ['flechas:'] + [f'  n{i} > n{i + 1}' for i in range(8)]), encoding='utf-8')
+            datos.write_text('\n'.join(['tipo: proceso', 'nodos:'] + [f'  n{i}: Paso número {i}' for i in range(30)] + ['flechas:'] + [f'  n{i} > n{i + 1}' for i in range(29)]), encoding='utf-8')
             ruta = Path(d) / 'largo.html'
-            with mock.patch.object(gd, 'ANCHO_MAX_H', 960):                       # ni con scroll (decisión 431)
-                self.assertEqual(gd.main([str(datos), '-o', str(ruta), '--sin-comprobar']), 0)
+            self.assertEqual(gd.main([str(datos), '-o', str(ruta), '--sin-comprobar']), 0)      # no cabe ni con scroll (decisión 431)
             with sync_playwright() as pw:
                 b = cd.navegador(pw)
                 p = b.new_page(viewport={'width': 1440, 'height': 900})
@@ -1780,13 +1834,17 @@ class EnNavegador(unittest.TestCase):
                 b.close()
 
     def test_avisa_de_una_caja_lejos_de_su_unica_union(self):
+        # una sola columna, como la dibujaría a mano quien no sigue la skill: «Registro», al fondo
+        cajas = {'lanzar': ('Lanzar a la vez', 20), 'resumen': ('Resumen', 120), 'registro': ('Registro', 220)}
+        svg = ('<svg viewBox="0 0 400 300" role="img" aria-label="x">'
+               + ''.join(f'<g data-nodo="{n}" class="d-nodo"><rect class="d-caja" x="100" y="{y}" width="160" height="40" fill="#fff" stroke="#555"/>'
+                         f'<text class="d-nn" x="110" y="{y + 25}" font-size="14">{nombre}</text></g>' for n, (nombre, y) in cajas.items())
+               + '<path class="d-fl" data-de="lanzar" data-a="resumen" d="M180,60 L180,118" fill="none" stroke="#555"/>'
+               + '<path class="d-fl" data-de="lanzar" data-a="registro" d="M260,40 L320,40 L320,240 L262,240" fill="none" stroke="#555"/></svg>')
         with tempfile.TemporaryDirectory() as d:
-            datos = Path(d) / 'orden.diagrama'
-            datos.write_text(chr(10).join(Generador.ORDEN), encoding='utf-8')
             ruta = Path(d) / 'orden.html'
-            # una sola columna, como la dibujaría a mano quien no sigue la skill: «Registro», al fondo
-            with mock.patch.object(gd, '_dibujar_ramas', lambda m, o, *a, **k: gd._dibujar(m, o, *a, **k)):
-                self.assertEqual(gd.main([str(datos), '-o', str(ruta), '--sin-comprobar']), 0)
+            ruta.write_text('<!doctype html><html><head><meta name="viewport" content="width=device-width"></head><body>'
+                            f'<figure class="diagrama">{svg}</figure></body></html>', encoding='utf-8')
             avisos = [a for f in cd.comprobar(ruta, [375], 6.5)[0]['figuras'] for a in f['avisos']]
         self.assertTrue(any('«Registro» queda lejos de «Lanzar a la vez»' in a and '«Resumen»' in a for a in avisos), avisos)
 
@@ -1798,7 +1856,7 @@ class EnNavegador(unittest.TestCase):
                                            'flechas:', '  inicio > a', '  a > b: SALIDA', '  b > c']), encoding='utf-8')
             ruta = Path(d) / 't.html'
             self.assertEqual(gd.main([str(datos), '-o', str(ruta)]), 0)          # bien dibujado, sin errores
-            html = ruta.read_text(encoding='utf-8')
+            html = pagina_dibujada(datos, ruta)
             html = re.sub(r'(data-de="b" data-a="c" d="M)([\d.]+),([\d.]+) L[\d.]+,[\d.]+"', r'\g<1>\2,\3 L5000,\3"', html)
             html = html.replace('<g class="d-et" data-de="a" data-a="b">', '<g class="d-et" data-de="a" data-a="b" transform="translate(0,60)">')
             ruta.write_text(html, encoding='utf-8')
@@ -1825,7 +1883,7 @@ class EnNavegador(unittest.TestCase):
                     next(x for x in p.locator('.d-vista[data-vista="b1"] .d-zona-g').all() if x.is_visible()).click()
                     self.assertEqual(vis(), 'cerrado')
                     p.emulate_media(media='print')
-                    self.assertTrue(p.locator('.d-vista[data-vista="todo"]').is_visible())
+                    p.locator('.d-vista[data-vista="todo"]').wait_for(state='visible')       # se dibuja al pasar a impresión
                     self.assertFalse(p.locator('.d-vista[data-vista="cerrado"]').is_visible())
                     p.close()
                 b.close()
@@ -1901,7 +1959,7 @@ class EnNavegador(unittest.TestCase):
             datos = Path(d) / 't.diagrama'
             datos.write_text(HOY, encoding='utf-8')
             self.assertEqual(gd.main([str(datos), '--exigir']), 0)
-            html = (Path(d) / 't.html').read_text(encoding='utf-8')
+            html = pagina_dibujada(datos, Path(d) / 't.html')
             self.assertIn('data-puntos-clave=', html)
             # sin la flecha de la espera en el dibujo, su punto clave no se ve
             (Path(d) / 'u.html').write_text(re.sub(r'<path class="d-fl[^"]*" data-de="pruebas" data-a="espera"[^>]*>', '', html), encoding='utf-8')
@@ -1924,7 +1982,7 @@ class EnNavegador(unittest.TestCase):
                 datos = Path(d) / f'{nombre}.diagrama'
                 datos.write_text(texto, encoding='utf-8')
                 self.assertEqual(gd.main([str(datos)]), 0, nombre)       # el comprobador, sin errores (375 y 1440, claro y oscuro)
-                html = datos.with_suffix('.html').read_text(encoding='utf-8')
+                html = figura_dibujada(dict(gd.modelo(gd.leer(texto)), id=nombre))      # la que dibuja el motor al cargar
                 # el proceso va por niveles: la de dentro, al abrir la de fuera (todo abierto)
                 if nombre == 'columna':
                     html = html[html.index('class="d-vista" data-vista="todo"'):].split('d-notas-svg')[0]

@@ -1,0 +1,68 @@
+tipo: arquitectura
+titulo: El ciclo de un retoque en caliente
+descripcion: Comentas un elemento de la pantalla, Claude cambia el código y la pantalla se pone al día sola, sin recargar, en la misma máquina.
+pie: SF · APLICACIÓN EN MARCHA | SF_PROXY
+objetivo: Que el propietario vea cómo un comentario sobre una pantalla de su aplicación React llega a Claude y cómo el cambio vuelve a la pantalla abierta sin recargarla.
+concepto: sf_proxy, el de la sesión, se pone delante del servidor de desarrollo de la aplicación, reenvía la aplicación, /api y el websocket de la recarga en caliente, y mete el kit de comentarios. El comentario va por sf_proxy y el mod al chat; Claude cambia el código y el servidor de desarrollo manda la actualización por el websocket.
+puntos-clave:
+  Todo pasa por sf_proxy: la aplicación, /api y el websocket de la recarga. | pantalla > proxy > dev
+  Señalas en la página y escribes en la ventanita del kit. | pantalla > proxy
+  El comentario llega a Claude como los de un documento. | pantalla > proxy > mod > claude
+  Claude cambia el código y el servidor de desarrollo lo ve. | claude > codigo > dev
+  La actualización vuelve por sf_proxy y la pantalla cambia sin recargar. | dev > proxy > pantalla
+modulos-clave: nav, sesion, proyecto, pantalla, proxy, mod, claude, dev, codigo
+interconexiones-clave:
+  pantalla > proxy
+  proxy > dev
+  proxy > mod
+  mod > claude
+  claude > codigo
+  codigo > dev
+  dev > proxy
+  proxy > pantalla
+actores: propietario, Claude, servidor de desarrollo
+glosario:
+  sf_proxy | el servidor local de la sesión; aquí, delante de la aplicación en su propio puerto
+  kit | los comentarios dentro de la página: señalas un elemento y escribes en su ventanita
+  servidor de desarrollo | Vite, en la máquina o en un contenedor con el código montado
+  recarga en caliente | cambia el componente sin recargar ni perder el estado
+  mod | la parte de la SF dentro de Claude Code que pone lo recibido en el chat
+foco: proxy
+opciones: desc=oculta, ayuda=oculta, abiertos
+nodos:
+  pantalla: Pantalla de la app | con el kit de comentarios
+  proxy: sf_proxy | el de la sesión, en su puerto
+  mod: Mod de la SF | lo pone en el chat
+  claude: Claude | cambia el código
+  dev: Servidor de desarrollo | Vite, local o en Docker
+  codigo: Código del frontal | rama de retoques
+zonas:
+  nav: NAVEGADOR | pantalla | la aplicación y el kit
+  sesion: SF Y CLAUDE | proxy, mod, claude | reenvía, avisa y cambia
+  proyecto: PROYECTO | dev, codigo | el código y su servidor
+flechas:
+  pantalla > proxy: COMENTA | principal
+  proxy > mod: PASA | principal
+  mod > claude: MENSAJE | principal
+  claude > codigo: EDITA | principal
+  codigo > dev: VIGILA | discontinua
+  dev > proxy: ACTUALIZA | principal
+  proxy > pantalla: HMR | principal
+  proxy > dev
+fichas:
+  pantalla: La aplicación tal cual, servida por sf_proxy en http://127.0.0.1 con el puerto de la sesión; dentro, el kit: señalas un elemento y escribes en su ventanita.
+    - Rutas de la SPA y /api: pasan todas al servidor de desarrollo
+    - Inicio de sesión y cookies: los de la aplicación, en el origen de sf_proxy
+    - Ctrl+Mayús+clic: señala un elemento
+    - Manda: pantalla, elemento, selector, texto cercano y componente React con su archivo
+  proxy: El sf_proxy de la sesión, hijo del mod. Reenvía todo al servidor de la aplicación y añade solo lo suyo bajo /__sf/.
+    - Websocket: lo pasa en los dos sentidos
+    - Reescribe: Host y Location
+  mod: Pone el comentario en el chat como mensaje del propietario y acusa dónde ha quedado.
+  claude: El principal o un subagente cambia el frontal en la rama de retoques.
+    - Contesta en la página: «En curso» y lo que va a hacer
+  codigo: El código del frontal, en la carpeta donde corre el servidor de desarrollo.
+    - En Docker, montado como volumen, con sondeo de archivos
+  dev: npm run dev, o su contenedor: ve el archivo cambiado y manda la actualización.
+    - React Fast Refresh: cambia el componente sin perder el estado
+    - Si no puede: recarga entera, con la misma ruta y la misma sesión

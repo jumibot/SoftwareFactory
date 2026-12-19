@@ -1,0 +1,10 @@
+tipo: arquitectura
+titulo: T
+nodos:
+  a: Uno
+  b: Dos
+flechas:
+  a > b: X
+exterior:
+  pide > a: PIDE ALGO | quien=El_usuario | persona | linea=morado
+  b > sale: LO QUE SALE | quien=Otro

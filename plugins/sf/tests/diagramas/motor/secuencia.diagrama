@@ -1,0 +1,23 @@
+tipo: secuencia
+titulo: Del pedido a la entrega
+descripcion: Quién habla con quién y qué orden del registro cambia el estado del pedido.
+foco: tien
+actores:
+  cli: Cliente
+  tien: Tienda
+  alm: Almacén
+  reg: registro
+mensajes:
+  cli > tien: PIDE
+  tien > reg: CREAR | estado=Recibido
+  tien > reg: PREPARAR · LOTE | estado=Preparando
+  tien > alm: ENCARGA
+  alm > tien: AVISO | discontinua
+  tien > cli: ¿OK? · PAGO
+  cli > tien: OK | verde
+  tien > reg: CERRAR | estado=Entregado
+fichas:
+  cli: Pide, paga y confirma; nada se envía sin él.
+  tien: Habla con el cliente y lleva el registro; encarga la preparación.
+  alm: Prepara todo el pedido, en su estantería.
+  reg: Cada orden, un cambio de estado.

@@ -1,0 +1,103 @@
+objetivo: Que el propietario y quien desarrolle con la SF entiendan, en «Cómo entra una tarea en develop», qué pasa al dar el OK: la tarea entra en develop en un solo commit, el cierre se para sin tocar nada si algo no está en orden, y la tarea en observación ya está en develop y se deshace con un revert.
+concepto: El propietario pulsa Cerrar o A observación. cola.py comprueba que los commits del subagente están traídos y hace el squash en develop; si falta algo o choca, lo deja todo como estaba y la tarea sigue en curso. Si entra, sube develop y borra la rama. Con Cerrar, la tarea sale cerrada; con A observación, se vigila: si va bien se cierra y si va mal se revierte.
+puntos-clave:
+  Si faltan commits del subagente por traer o el squash choca con develop, no toca nada y la tarea sigue en curso. | choca > parar
+  La tarea entra en develop en un solo commit. | commit
+  develop sube a GitHub; si no sube, la tarea se cierra igual y la subida queda pendiente. | subir
+  A observación hace lo mismo en el repositorio; la tarea sigue en la cola, en observación. | obs > observar
+  Si va mal, se revierte con un git revert en develop. | observar > revertir
+modulos-clave: choca, parar, commit, subir, obs, observar, revertir, cerrada
+interconexiones-clave:
+  choca > parar
+  choca > commit
+  obs > observar
+  observar > revertir
+decisiones: choca, obs, observar
+actores: propietario, cola.py, principal
+glosario:
+  squash | juntar todos los commits de la rama de la tarea en uno solo, en develop
+  rama auxiliar | sub-NN, la del subagente; sus commits se traen antes de cerrar
+  traer | llevar los commits de la auxiliar a la rama de la tarea
+  choque | develop cambió lo mismo que la tarea y el squash no se puede hacer
+  Cerrar | botón del panel: el OK del propietario; la tarea sale de la cola
+  Pendientes | la lista del panel con las tareas en cola
+  A observación | botón del panel: el mismo cierre, pero la tarea sigue en la cola
+  develop ↑N | etiqueta del panel con los commits de develop sin subir
+  revertir | deshacer el commit de la tarea con un git revert en develop
+
+tipo: proceso
+titulo: Qué hace el cierre
+descripcion: Del OK del propietario al commit en develop, dónde se para sin tocar nada y cómo se deshace después.
+pie: SF · COLA.PY | CERRAR Y A OBSERVACIÓN
+foco: commit
+nodos:
+  choca: ¿Puede juntarla en develop? | cola.py, tras el OK: commits traídos y sin choques | dec
+  commit: Juntar la tarea en un commit | en develop, con su número
+  subir: Subir develop y borrar la rama | lo que no sube espera en develop ↑N
+  obs: ¿Pidió verla funcionando? | A observación, en vez de Cerrar | dec
+  observar: ¿Va bien al usarla? | en observación, ya en develop | dec
+  cerrada: Sacar la tarea de la cola | cerrada | fin
+  revertir: Revertir su commit en develop | sin subir; acaba fuera o de nuevo en cola
+  parar: Dejar la tarea en curso | develop queda como estaba
+flechas:
+  inicio > choca
+  choca > commit: SÍ | flujo
+  commit > subir | flujo
+  subir > obs | flujo
+  obs > cerrada: NO, CERRAR | flujo
+  obs > observar: SÍ
+  observar > cerrada: SÍ, CERRAR
+  observar > revertir: NO, REVERTIR | rojo discontinua
+  choca > parar: NO | rojo
+exterior:
+  ok > choca: DA EL OK | quien=Propietario | persona
+  parar > claude: LO ARREGLA | quien=Claude | sistema
+  subir > github: PUSH DE DEVELOP | quien=GitHub | sistema
+notas:
+  SIN CAMBIOS: si la rama no trae nada nuevo, no hay commit; se borra y la tarea se cierra.
+  DESDE CERRADAS O EN OBSERVACIÓN: Revertir deshace el commit de la tarea en develop, entero.
+fichas:
+  choca: Lo mira cola.py antes de tocar develop.
+    - CERRAR O A OBSERVACIÓN: dos clics en el panel, o el OK en el chat, y entonces lo lanza el principal.
+    - codigo: cola.py cerrar N · cola.py a-observacion N
+    - Commits sin traer: si la sub-NN tiene commits que no están en la rama de la tarea, el squash los perdería; se niega antes de empezar.
+    - Choque: develop cambió lo mismo que la tarea; deshace el squash.
+    - codigo: git merge --squash feature/NN-nombre
+    - Activar rama ya integró develop: casi nunca choca.
+    - Las deliberativas y los documentos nuevos no tienen rama: se cierran sin squash.
+  parar: El cierre no cambia nada y lo dice.
+    - Si chocó, deshace el squash y vuelve a la rama de antes.
+    - El panel pasa el caso a Claude, con los archivos.
+    - Claude trae los commits o resuelve el choque, y vuelve a cerrar.
+  commit: Todos los commits de la rama, en uno solo.
+    - El título es el de la tarea, con su número.
+    - El cuerpo, los pasos hechos de la tarea.
+    - Se deshace entero con un git revert.
+    - Si la rama no trae cambios, no hay commit: se borra y se cierra.
+  subir: Sube develop al remoto del proyecto y borra la rama.
+    - Con el repositorio público, revisa antes lo que sale.
+    - Si la revisión encuentra algo o el push falla, no sube; la tarea se cierra igual.
+    - Lo pendiente sale en el panel: develop ↑N; dos clics lo suben.
+    - Quita el worktree y la rama auxiliar del subagente, sin forzar.
+    - El principal para al subagente en el mensaje siguiente.
+  obs: Lo eligió el propietario al pulsar.
+    - Cerrar: la tarea sale de la cola.
+    - A observación: hace lo mismo en el repositorio, pero se vigila.
+    - Para lo que solo se puede juzgar funcionando.
+  observar: Ya está en develop; se mira con el uso.
+    - Va bien: Cerrar, y sale de la cola sin tocar git.
+    - Va mal: Revertir.
+  cerrada: Sale de la cola, a Cerradas.
+    - Desde Cerradas aún se puede revertir.
+  revertir: Deshace el commit de la tarea, entero.
+    - codigo: git revert, en develop, sin push
+    - Dos clics: [eliminar] o [a Pendientes].
+    - Si ya estaba publicada en main, el arreglo llega en la versión siguiente.
+recorrido:
+  choca: El propietario pulsa Cerrar o A observación. cola.py mira que estén traídos los commits del subagente y prueba el squash en develop.
+  choca > parar: Si faltan commits o el squash choca, no toca nada y pasa el caso a Claude, que lo arregla y vuelve a cerrar.
+  commit: Si no choca, la tarea entra en develop en un solo commit, con su número.
+  subir: develop sube a GitHub y la rama se borra. Si no sube, la tarea se cierra igual y la subida queda pendiente.
+  obs > cerrada: Con Cerrar, la tarea sale de la cola.
+  obs > observar: Con A observación, ya está en develop, pero se vigila con el uso.
+  observar > revertir: Si va mal, se revierte su commit en develop, entero.

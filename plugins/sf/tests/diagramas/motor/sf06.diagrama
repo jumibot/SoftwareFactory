@@ -1,0 +1,13 @@
+tipo: secuencia
+titulo: Caso 57
+pie: IZQUIERDA | DERECHA
+opciones: cajas=plegadas
+actores:
+  n0: Áéí ñandú | lo guarda en disco; una vez
+  n1: Esperar respuesta | a/b/c
+  n2: Preparar pedido | src/paquete/archivo.py | dec | chip=API
+mensajes:
+  n0 > n1: ESC | principal | cursiva | cauce=audio
+exterior:
+  n2 > f0: ESC | quien=Propietario | rojo
+  f1 > n0: SÍ

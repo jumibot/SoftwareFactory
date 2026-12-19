@@ -1,0 +1,51 @@
+tipo: proceso
+titulo: Caso 155
+opciones: forma=croqueta
+foco: n0
+nodos:
+  n0: Validar datos | con su detalle
+  n1: Avisar | lo guarda en disco; una vez | fin
+  n2: Abrir caja | con su detalle
+  n3: Preparar pedido | lo guarda en disco; una vez | dec
+  n4: Enviar el aviso al cliente
+  n5: Corregir | src/paquete/archivo.py
+  n6: Corregir
+flechas:
+  n0 > n1: SÍ
+  n1 > n2: NO
+  n2 > n3: reintenta | morado
+  n3 > n4 | verde | linea=acento
+  n4 > n5
+  n5 > n6: SÍ | flujo | vuelta
+  n4 > n6: CON ERROR · OTRA VEZ
+  n2 > n1: SÍ | cauce=datos
+  n6 > z1: NO
+exterior:
+  n1 > f0 | quien=Propietario
+  n5 > f1: reintenta | quien=Otro_sistema_de_fuera | persona
+zonas:
+  z0: ALMACÉN GENERAL 0 | n5, n4 | Corto
+  z1: PASOS 1 | n1, n2, n3, n0
+carriles:
+  z0 > n6: LO QUE PASA
+fichas:
+  n1: Resumen de n1.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n2: Resumen de n2.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n4: Resumen de n4.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n5: Resumen de n5.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
+  n6: Resumen de n6.
+    - DATO (verde): algo
+    - codigo: git status
+    - claude: lo mira
