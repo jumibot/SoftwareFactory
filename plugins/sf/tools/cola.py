@@ -3551,8 +3551,9 @@ def o_encargo(cola: Cola, a) -> str:
         *([] if deliberativa else [
             f'- Comprobar: al acabar cada vuelta, una sola llamada, desde el worktree y con plazo de 10 minutos (timeout'
             f' 600000): `{orden_python()} -I -X utf8 "$HOME/.claude/sf/comprobar.py"`. Elige lo que toca lo cambiado,'
-            f' lo lanza a la vez y resume; su línea «Comprobado: …» pasa tal cual al informe. Las órdenes sueltas (un'
-            f' test, un script de comprobación), solo para depurar un fallo que dé.',
+            f' lo lanza a la vez y resume; su línea «Comprobado: …» pasa tal cual al informe. «Sin terminar: …» no es un'
+            f' fallo ni está comprobado: lanza solo lo que nombra, con la orden que da, y pasa las dos líneas al informe.'
+            f' Las órdenes sueltas (un test, un script de comprobación), solo para depurar un fallo que dé.',
             '- La captura la saca la orden, una sola y solo si el cambio toca un documento o un diagrama o la'
             ' comprobación de un documento avisa: mírala (su ruta va en la línea «Captura: …»); otras, solo para'
             ' depurar.']),

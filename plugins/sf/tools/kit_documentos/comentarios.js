@@ -340,7 +340,7 @@
       comentario = { texto, sitio, ts: Date.now(), ref: nuevaRef() };
       enviarB.disabled = true; area.readOnly = true; estado.textContent = 'Enviando…';
       const r = await enviarUno(comentario);
-      if (r === 'ok') { enviados.push(comentario); guardarEnviados(); alCambiar.forEach(f => f()); estado.textContent = 'Enviado a Claude.'; setTimeout(cerrar, 900); return; }
+      if (r === 'ok') { enviados.push(comentario); guardarEnviados(); alCambiar.forEach(f => f()); estado.textContent = 'Enviado a Claude.'; setTimeout(() => { if (abierta && abierta.ventana === v) cerrar(); }, 900); return; }
       pendientes.push(comentario); guardar(); pintarPendientes(); alCambiar.forEach(f => f());
       copiarB.hidden = false;
       estado.textContent = r === 'caducada' ? 'Esta página ya no está conectada: ábrela de nuevo desde Claude. Tu comentario queda guardado aquí; cópialo si quieres.'

@@ -2645,6 +2645,7 @@ class Encargo(Base):
         self.assertIn('al acabar cada vuelta, una sola llamada, desde el worktree y con plazo de 10 minutos', m)
         self.assertIn('`python3 -I -X utf8 "$HOME/.claude/sf/comprobar.py"`', m)
         self.assertIn('su línea «Comprobado: …» pasa tal cual al informe', m)
+        self.assertIn('«Sin terminar: …» no es un fallo ni está comprobado: lanza solo lo que nombra, con la orden que da, y pasa las dos líneas al informe', m)
         self.assertIn('Las órdenes sueltas', m)
         self.assertNotIn('pasa las pruebas y la validación', m)
         self.assertIn('- La captura la saca la orden, una sola y solo si el cambio toca un documento o un diagrama', m)

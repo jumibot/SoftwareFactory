@@ -85,6 +85,16 @@ class Comentar(Navegador):
         self.assertIn('Mejor dos opciones.', t)
         p.wait_for_selector('.sf-cm-ventana', state='detached', timeout=4000)  # «Enviado a Claude.» y se cierra
 
+    def test_abrir_otro_comentario_justo_tras_enviar_no_lo_cierra_ni_pierde_lo_escrito(self):
+        p, _ = self.abrir()
+        self.comentar(p, 'Uno.')
+        p.keyboard.press('Control+Enter')
+        p.wait_for_function("document.querySelector('.sf-cm-estado').textContent.includes('Enviado')")
+        self.comentar(p, 'Otro a medias.', '#p7 .tarjeta-cuerpo')   # antes de los 0,9 s del cierre del primero
+        time.sleep(1.5)
+        self.assertEqual(p.locator('.sf-cm-ventana').count(), 1)
+        self.assertEqual(p.locator('.sf-cm-texto').input_value(), 'Otro a medias.')
+
     def test_sin_conexion_se_guarda_y_se_envia_al_reconectar(self):
         p, _ = self.abrir()
         p.route('**/api/comentarios', lambda ruta: ruta.abort())
