@@ -6568,7 +6568,7 @@ const informe = (segundos: number) => ({ evento: 'informe', fecha: new Date(AHOR
 const LANZA = (ns: number[], nueva = false) =>
   `ANTES DE NADA, en este turno y antes de contestar: lanza el subagente de cada tarea en curso que no lo tiene: ${ns.map(n => `la ${String(n)} («Tarea ${String(n)} (Modelo): …»)`).join(', ')}.` +
   (nueva ? ' Sesión nueva: los de la anterior ya no viven.' : '')
-const RECOGE = (n: number) => `el subagente de la ${String(n)} ha terminado: recógelo (revisar el diff, merge --ff-only, \`python -I -X utf8 "$HOME/.claude/sf/cola.py" informe ${String(n)}\`, pasos, listo)`
+const RECOGE = (n: number) => `el subagente de la ${String(n)} ha terminado: recógelo (revisar el diff y, en una orden, \`python -I -X utf8 "$HOME/.claude/sf/cola.py" recoger ${String(n)} "informe" --pasos todos|1,3 --comprobado "…" --prueba "qué mirar"\`)`
 
 // La 4 absorbió la 9 al fusionarse: el subagente de la 9 («Tarea 9: …»), en la rama que queda, es el de la 4 (tarea 426).
 const FUSIONADA: Pet[] = INICIAL.map(p => (p.id === 4 ? { ...p, historial: [ev('fusion', 'absorbe 8 y 9')] } : p))

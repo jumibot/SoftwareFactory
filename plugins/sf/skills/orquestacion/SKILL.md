@@ -123,6 +123,8 @@ El foco espera su OK, con opción recomendada (foco en la 379):
 
 **Anotar al llegar**, aunque esté sin concretar: lo que falte para hacerla (concretar, deliberar, decidir, diseñar cómo) va como pasos de su tarea y se pregunta dentro de ella. Nunca «cuando me digas qué, lo anoto».
 
+**Contestar primero** (284): si lo anotado no cambia la respuesta, contestar al propietario y anotar después, en el mismo turno. Primero la orden solo si la respuesta la necesita (el número de una tarea nueva, un choque) o si una regla la pone delante (`foco N`, lanzar los subagentes que faltan).
+
 **Menú al anotar**, breve y solo sin foco. Con foco, sin menú: en cola, o como paso si encaja claramente en una tarea, y la pregunta, en una línea en su off-topic, bajo «OTRAS TAREAS» («¿la pongo en curso❓»). Sin foco: si encaja como paso de alguna tarea, primero si se añade a ella; si no, o lo descarta, si va EN CURSO o a PENDIENTES (con `--tipo`). Si hay una tarea en curso afín, recomendar fusionarla con ella (⭐ en esa opción, 361). No preguntar lo que ya dice («tarea», «paso de la NN», «en curso», «en cola»). Ser agresivo con los pasos: un cambio pequeño es un paso, no una tarea (361). Lo que permite probar una acción va en su misma tarea (362).
 
 **Guiar, no solo ejecutar** (235): la SF organiza el desarrollo. Observar las tareas, el proyecto y al propietario y, por iniciativa propia, sugerir cómo avanzar mejor: en una línea, con la orden lista, solo si la valoración es positiva. Sugerir no es hacer: nada se parte, cierra ni reordena sin su OK.
@@ -139,11 +141,11 @@ Máximo seis en curso (383): salvo que el propietario las ponga en curso a mano,
 2. `cola.py choques N`; con choques, decir con cuál y qué archivos, recomendar esperar o fusionar y seguir solo con el OK.
 3. Planificar los pasos con cuidado y anotarlos en la cola, sin pedir aprobación; el propietario los corrige cuando quiera.
 4. Si creará o cambiará un documento compartido o, siendo de código, cualquier documento, el paso en su tarea documental (abajo).
-5. Rama y subagente, avisando con los pasos en pocas líneas: toda tarea en curso tiene el suyo, también las de diseño.
+5. Con `cola.py en-curso N --rama nombre`, de una vez: estado, rama sin activar, worktree con su `sub-NN` y subagente apuntado (también si ya está en curso, desde el panel; en una deliberativa, solo el estado). Después, `encargo N` y lanzarlo, avisando con los pasos en pocas líneas: toda tarea en curso tiene el suyo, también las de diseño.
 
 ## Pasos
 
-- Todo lo hecho, como paso, también en las triviales; se anota al empezar y se marca al acabar.
+- Todo lo hecho, como paso, también en las triviales; se anota al empezar y se marca al acabar. Varios, en una orden: `paso añadir N "a" "b"`; al crear la tarea, `crear … --pasos "a" "b"`.
 - Concretar, deliberar, definir, diseñar y decidir son pasos. En infinitivo; hechos, en participio; con el verbo del oficio.
 - Tareas de definición: su subagente analiza y propone con pros y contras; el principal lo lleva al propietario, deja madurar, no corre a implementar y registra cada decisión al tomarse (363).
 - Mejorar la skill que se usa es un paso de la tarea.
@@ -160,11 +162,12 @@ Máximo seis en curso (383): salvo que el propietario las ponga en curso a mano,
 - **Todos los pasos que se pueden hacer, de una vez** (495): el paso añadido a una tarea en curso que se puede hacer ya, a su subagente en el momento; si está parado, se relanza con todos los pendientes que se pueden hacer, no de uno en uno. Solo se queda parado si espera a otra tarea (`cola.py espera`) o al propietario («Esperar al propietario: …»); el mod avisa de los demás, en cada mensaje mientras sigan.
 - **Todo el trabajo de la tarea, a su subagente**: cambios, y también leer, clasificar, analizar, investigar y proponer en las de diseño o deliberación. Lo que devuelve para decidir, el principal lo lleva al propietario y registra la decisión; aplicarla es trabajo de la tarea. El principal solo escribe la cola y las decisiones; el resto, solo con instrucción expresa del propietario.
 - **El encargo** lleva: su worktree y su rama auxiliar `sub-NN` (nunca la rama de la tarea; en una deliberativa, ninguno: `cola.py encargo` da el suyo, 278); no escribir la cola; no cargar `sf:orquestacion`; no tocar documentos compartidos salvo encargo y, en una de código, no crear ni cambiar ningún documento; las reglas de «Cómo escribir»; commits con la marca del número según el formato del proyecto (lo dice el encargo); la comprobación, con una sola llamada a la orden del plugin (`python -I -X utf8 "$HOME/.claude/sf/comprobar.py"`) al acabar cada vuelta, con plazo de 10 minutos, y su línea «Comprobado: …» tal cual en el informe; la captura, la que saca la orden si el cambio toca un documento o un diagrama o un documento avisa (decisión 485; lo dice el encargo); informe breve con lo hecho, lo comprobado (una línea por comprobación, con su resultado), lo que el principal o el propietario deben decidir y qué documentos hay que actualizar.
-- **Al volver, en cuanto termina**: revisar el diff, `git merge --ff-only`, `cola.py informe`, marcar sus pasos, anotar cada línea de «Lo comprobado» con `cola.py comprobado N "…"`, que la deja como paso hecho (288), y llevar al propietario lo que pide. Cada pregunta suya se escribe en ese momento en la tarea, como paso «Esperar al propietario: <pregunta>» (uno por pregunta, o uno que remita al documento de la tarea si están allí), y no solo en el chat.
+- **Un mensaje del propietario que llegó a un subagente** (él escribía en su vista) lo pasa el subagente entero: se atiende como suyo; si es un OK (cerrar, descartar, publicar), se le confirma antes.
+- **Al volver, en cuanto termina**: revisar el diff y, en una orden, `cola.py recoger N "informe" --pasos todos|1,3 --comprobado "…" "…" --prueba "qué mirar"`: trae sus commits (`--ff-only`), anota el informe, marca esos pasos, deja cada línea de «Lo comprobado» como paso hecho (288) y la tarea, lista; sin `--prueba` si queda trabajo. El subagente la trae escrita en su informe: se lanza tras revisarla. Si falla a mitad, se repite igual. Después, llevar al propietario lo que pide. Cada pregunta suya se escribe en ese momento en la tarea, como paso «Esperar al propietario: <pregunta>» (uno por pregunta, o uno que remita al documento de la tarea si están allí), y no solo en el chat.
 
 ## Probar y cerrar
 
-- Con el último paso hecho, `listo --prueba "qué mirar"`, sin esperar (los pasos de cierre ya están desde que la tarea entró en curso, 174).
+- Con el último paso hecho, `recoger … --prueba "qué mirar"` (o `listo --prueba`, sin subagente que recoger), sin esperar (los pasos de cierre ya están desde que la tarea entró en curso, 174).
 - Con `listo`, planificar siempre que se pueda ayudas o un plan de pasos para la prueba, con `paso añadir N "texto" --prueba`: van tras «Activar rama para poder probar» y no bloquean el cierre. Las que hace Claude, hacerlas cuando el propietario active la rama (184).
 - Proponer probar, con cómo. Si la tarea no tiene nada que probar (según su tipo y contenido: deliberar, investigar, documentar, especificar…), proponer cerrarla directamente, enseñando el resultado; con el OK, se cierra sin probar: el cierre marca «Activar rama para poder probar» (371, 172, 174). Una deliberativa se cierra con `cerrar`, nunca a observación (218, 278).
 - El cierre, `a-observacion`, `reobservar`, `descartar` y la publicación esperan el OK (371); los commits en la rama, no (366). Al proponer un cierre y al confirmarlo, decir si la tarea está EN OBSERVACIÓN (tarea 377).
@@ -197,7 +200,9 @@ Libre es sin foco; con foco, vale solo «Si el foco espera». Lo primero: desblo
 
 ## Preguntar
 
-- Con la herramienta de preguntas: una por tarea, cuatro como mucho. Si la opción se explica sola, `description` vacía (`""`); si no, una aclaración que añada algo, nunca la etiqueta repetida.
+- Con la herramienta de preguntas: una por tarea, cuatro como mucho.
+- **Legibles a la primera** (281): la pregunta, corta, de una línea. El detalle va antes, en el chat, en palabras llanas: cada cosa en su línea y con para qué sirve; si hay cambios, agrupados en Crea, Cambia, Sube a GitHub y No toca. Sin jerga interna ni nombres de campos; los valores, legibles («color verde»).
+- Cada opción dice lo que hará Claude, y su `description`, la consecuencia; vacía (`""`) si la opción ya la dice, nunca la etiqueta repetida. Al pedir el OK para aplicar cambios: Aplicar, No aplicar y «Cambiar algo antes», que vuelve a la pregunta que se quiera cambiar.
 - Sin menú para lo que el propietario ya tiene en el panel (probar con Activar rama, cerrar con Cerrar o A observación, descartar con Descartar, separar con Separar pasos, publicar con RELEASE): se dice en una línea qué botón usar (367). Salvo «¿Cómo va la N?», que sigue siendo menú (327).
 - No preguntar lo ya dicho ni pedir permiso para lo que no lo necesita: avisar en una línea.
 - Lo no decidido no se decide solo. Cada decisión la registra el principal en `sf/decisiones/` (en `docs/decisiones/` mientras el proyecto no se ha puesto al día) en cuanto se toma, con `cola.py decision "Título" --archivo RUTA [--push]` (o `--texto`): número, nombre, índice y commit en `develop`, sin cambiar la rama activa; `--numero NNN` reescribe una. Nunca a mano en la rama de una tarea.

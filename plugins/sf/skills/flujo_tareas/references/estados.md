@@ -73,7 +73,7 @@ Las órdenes van como `python -I -X utf8 "$HOME/.claude/sf/cola.py" <orden>` (el
 - **Autorización:** el menú de alta (139). Si, a juicio del principal, encaja como paso de una tarea, pregunta primero si se añade a ella (06); si no encaja o el propietario lo descarta, pregunta si va en curso (02) o se queda en cola. Menú breve; sin la pregunta que el propietario ya responde al pedir («tarea», «paso de la NN», «en curso», «en cola»). Con «→» en el panel, sin menú.
 - **Repositorio:** nada.
 - **Panel:** Pendientes.
-- **CLI:** `cola.py crear "texto" --descripcion "…" [--en-curso]` (la descripción, obligatoria cuando crea Claude; el propietario y el panel pueden omitirla, tarea 326). Desde una propuesta por decidir de `sf/propuestas.md` («A Pendientes» en Propuestas), `cola.py de-propuesta "título" [--numero P07] [--descripcion "…"] [--tipo T]`: crea la tarea y cambia el «Estado» de la propuesta por «pasada a la tarea N de la cola el <fecha>», con su commit en `develop` (como en «A propuesta»); si ya no está por decidir en `develop`, no hace nada.
+- **CLI:** `cola.py crear "texto" --descripcion "…" [--pasos "a" "b"] [--en-curso]` (la descripción, obligatoria cuando crea Claude; el propietario y el panel pueden omitirla, tarea 326). Desde una propuesta por decidir de `sf/propuestas.md` («A Pendientes» en Propuestas), `cola.py de-propuesta "título" [--numero P07] [--descripcion "…"] [--tipo T]`: crea la tarea y cambia el «Estado» de la propuesta por «pasada a la tarea N de la cola el <fecha>», con su commit en `develop` (como en «A propuesta»); si ya no está por decidir en `develop`, no hace nada.
 - **Sale de:** 031, 048, 077, 096, 098 (descripción sin origen), 092, 139.
 
 #### 02 · Crear en curso
@@ -93,9 +93,9 @@ Las órdenes van como `python -I -X utf8 "$HOME/.claude/sf/cola.py" <orden>` (el
 - **Cuándo:** el propietario pregunta por ella o la elige; o pulsa Poner en curso (373) o Activar rama en una tarea en cola; o pulsa TURBO y la tarea se puede hacer sin interactuar con él (160).
 - **Quién:** principal; panel con Poner en curso o Activar rama. Con Poner en curso, el panel pide al principal que mire los choques y lance el subagente; si no lo hace, el aviso de las en curso sin subagente se lo recuerda en cada mensaje.
 - **Autorización:** la pregunta del propietario basta, salvo choque: antes, el principal ejecuta `cola.py choques 87` (con `--archivos` y los previstos si aún no tiene rama); si comparte archivos con otra en curso o en observación, dice con cuál y cuáles, recomienda esperar o fusionarlas y sigue solo con el OK del propietario. No al lanzar subagentes de tareas ya en curso.
-- **Repositorio:** nada; con Activar rama, `git switch` (ver 15).
+- **Repositorio:** nada; con `--rama`, lo de 05 y 10; con Activar rama, `git switch` (ver 15).
 - **Panel:** sube arriba, con el número en dorado.
-- **CLI:** `cola.py choques 87 [--archivos a b …]` (consulta: 0 sin choques, 3 con choques), luego `cola.py en-curso 87`.
+- **CLI:** `cola.py choques 87 [--archivos a b …]` (consulta: 0 sin choques, 3 con choques), luego `cola.py en-curso 87 --rama nombre [--worktree RUTA]`: estado, rama sin activar (05), worktree `../<proyecto>-wt-87` con `sub-87` y subagente anotado (10). Vale con la tarea ya en curso y hace solo lo que falte; si falla a mitad, dice qué está hecho y se repite. En una deliberativa, solo el estado. Sin `--rama`, solo el estado: así la usa el panel.
 - **Sale de:** 048, 103, 130.
 
 #### 04 · Dejar para luego
@@ -117,7 +117,7 @@ Las órdenes van como `python -I -X utf8 "$HOME/.claude/sf/cola.py" <orden>` (el
 - **Autorización:** ninguna; avisa al crearla.
 - **Repositorio:** `git switch -c feature/NN-nombre develop`, o `git branch` sin activarla si va a un subagente.
 - **Panel:** Eliminar deja paso a Activar rama y Descartar.
-- **CLI:** `cola.py rama 92 flujo-tareas [--sin-activar]`; `--anotar` apunta una rama que ya existe.
+- **CLI:** la de 03, para un subagente; suelta, `cola.py rama 92 flujo-tareas [--sin-activar]`; `--anotar` apunta una rama que ya existe.
 - **Sale de:** 082, 079, 115 (16).
 
 ### Durante el trabajo
@@ -130,7 +130,7 @@ Las órdenes van como `python -I -X utf8 "$HOME/.claude/sf/cola.py" <orden>` (el
 - **Autorización:** con un encargo nuevo en el chat, el menú de alta (01) pregunta si se añade como paso a la tarea en la que encaja.
 - **Repositorio:** nada.
 - **Panel:** la cuenta «n/m» crece; una ayuda de prueba no cuenta y se ve con «(opcional)».
-- **CLI:** `cola.py paso añadir 92 "texto"`, `cola.py paso añadir 92 "Abrir el panel y mirar X" --prueba`; `cola.py paso añadir 92 "Comprobado: 300 pruebas, sin fallos"` lo deja hecho al crearlo (también con «Sin comprobar:»; sin devolver «Activar rama» a pendiente) y `--hecho` lo hace con cualquier texto (incompatible con `--prueba`); rechaza el texto de un paso de cierre (174; 460).
+- **CLI:** `cola.py paso añadir 92 "texto" ["otro" …]` (varios, en su orden: o entran todos o ninguno), `cola.py paso añadir 92 "Abrir el panel y mirar X" --prueba`; `cola.py paso añadir 92 "Comprobado: 300 pruebas, sin fallos"` lo deja hecho al crearlo (también con «Sin comprobar:»; sin devolver «Activar rama» a pendiente) y `--hecho` lo hace con cualquier texto (incompatible con `--prueba`); rechaza el texto de un paso de cierre (174; 460).
 - **Sale de:** 067, 072, 080; en el historial, 115 (11).
 
 #### 07 · Marcar un paso
@@ -174,7 +174,7 @@ Las órdenes van como `python -I -X utf8 "$HOME/.claude/sf/cola.py" <orden>` (el
 - **Autorización:** ninguna; avisa en una línea. Trabajo de la tarea en el principal, solo con instrucción expresa del propietario.
 - **Repositorio:** worktree propio para el subagente, siempre en su rama auxiliar `sub-NN` desde la de la tarea, que se crea con `--sin-activar` (149). En una deliberativa, nada: su subagente lee en la carpeta del proyecto y solo escribe su documento, sin worktree ni `sub-NN`; no se anota (`subagente` se niega) y `encargo` da el suyo sin worktree (256, 278).
 - **Panel:** ● verde en la tarea mientras el subagente trabaja (tarea 145; 162).
-- **CLI:** `cola.py subagente 92 --worktree <ruta> [--rama <auxiliar>]`; la ruta, absoluta o relativa al proyecto. Lo anotado es lo que el CLI recoge al dejar la tarea sin subagente (169).
+- **CLI:** la de 03 lo deja anotado; suelta, `cola.py subagente 92 --worktree <ruta> [--rama <auxiliar>]`; la ruta, absoluta o relativa al proyecto. Lo anotado es lo que el CLI recoge al dejar la tarea sin subagente (169).
 - **Sale de:** 083, 086, 105, 115 (14, 15, 17), 149, 151, 152 (documentos compartidos, también por subagente), 160 (TURBO).
 
 #### 11 · Volver de un subagente
@@ -183,10 +183,10 @@ Las órdenes van como `python -I -X utf8 "$HOME/.claude/sf/cola.py" <orden>` (el
 - **Cuándo:** el subagente termina su encargo o espera al propietario. No se para: queda vivo, esperando, hasta el cierre.
 - **Quién:** principal, tras revisar el diff y, si se puede, la comprobación.
 - **Autorización:** ninguna; lo que pida el subagente, al propietario, y la respuesta, al subagente (SendMessage).
-- **Repositorio:** commits del subagente en su rama auxiliar (`sub-NN`); el principal los trae con `git merge --ff-only`. La rama de la tarea queda libre, así que se prueba en la carpeta principal con el worktree puesto: el subagente y su worktree siguen hasta el cierre (149). Al cerrar, el CLI quita el worktree y borra la rama auxiliar (169); el principal detiene el subagente y borra a mano solo una `worktree-agent-<id>` sin commits fuera de la rama de la tarea.
+- **Repositorio:** commits del subagente en su rama auxiliar (`sub-NN`); el principal los trae con `recoger`, solo con `--ff-only`. La rama de la tarea queda libre, así que se prueba en la carpeta principal con el worktree puesto: el subagente y su worktree siguen hasta el cierre (149). Al cerrar, el CLI quita el worktree y borra la rama auxiliar (169); el principal detiene el subagente y borra a mano solo una `worktree-agent-<id>` sin commits fuera de la rama de la tarea.
 - **Panel:** pasos al día; el ● pasa a rojo mientras espera instrucciones y se va al pararlo (162).
-- **CLI:** `cola.py informe 92 --terminado|--interrumpido ["qué necesita"]`; los pasos, con `paso marcar`.
-- **Sale de:** 083, 115 (15), 135, 149, 151.
+- **CLI:** `cola.py recoger 92 "informe" [--pasos todos|1,3] [--comprobado "a" "b"] [--prueba "qué mirar"]`, en una orden: trae la `sub-92`, anota el informe, los pasos (07) y lo comprobado (14) y, con `--prueba`, la deja lista. No marca los pasos de cierre, las ayudas de prueba ni «Esperar al propietario»; con `--prueba` y trabajo sin hacer, o si la `sub-92` no entra con `--ff-only`, se niega sin tocar nada. Repetirla no duplica nada. Sueltas, `cola.py informe 92 --terminado|--interrumpido ["qué necesita"]` y `paso marcar`.
+- **Sale de:** 083, 115 (15), 135, 149, 151, 283.
 
 #### 11 bis · Esperar a otra tarea
 

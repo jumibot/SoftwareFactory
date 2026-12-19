@@ -2399,6 +2399,193 @@ class Configuracion(unittest.TestCase):
         self.assertEqual(cola.tareas_en_develop(lineas[1:]), {9: ['h5', 'h1'], 8: ['h4']})
 
 
+class EnUnaOrden(Base):
+    """Poner en marcha, recoger y varios pasos, cada cosa con una orden (tarea 369)."""
+    git = True
+
+    def setUp(self):
+        super().setUp()
+        self.orden('crear', 'Una', '--tipo', 'corregir', '--pasos', 'Hacer A', 'Hacer B')
+        self.wt = self.raiz.parent / 'proyecto-wt-11'
+
+    def en_marcha(self) -> None:
+        self.orden('en-curso', '11', '--rama', 'una')
+
+    def trabajo(self, archivo='b.txt') -> str:
+        (self.wt / archivo).write_text('b\n', encoding='utf-8')
+        git(self.wt, 'add', '.')
+        git(self.wt, 'commit', '-q', '-m', f'Añadir {archivo}')
+        return git(self.wt, 'rev-parse', 'HEAD')
+
+    def estados(self) -> dict:
+        return {p['texto']: p['estado'] for p in self.tarea(11)['pasos']}
+
+    # Varios pasos
+
+    def test_crear_con_pasos(self):
+        self.assertEqual(self.estados(), {'Hacer A': 'pendiente', 'Hacer B': 'pendiente'})
+        self.assertIn('con 1 paso:', self.orden('crear', 'Otra', '--en-curso', '--pasos', 'Solo'))
+        self.assertEqual([p['texto'] for p in self.tarea(12)['pasos']], ['Solo', *cola.PASOS_CIERRE])
+        self.orden('crear', 'Mal', '--pasos', 'Bien', 'Cerrar la tarea', ok=False)
+        self.assertIsNone(self.tarea(13))
+
+    def test_varios_pasos_en_una_orden(self):
+        self.orden('en-curso', '11')
+        self.assertIn('Pasos 3 a 4 de 6', self.orden('paso', 'añadir', '11', 'C', 'Comprobado: D'))
+        self.assertEqual([p['texto'] for p in self.tarea(11)['pasos']],
+                         ['Hacer A', 'Hacer B', 'C', 'Comprobado: D', *cola.PASOS_CIERRE])
+        self.assertEqual((self.estados()['C'], self.estados()['Comprobado: D']), ('pendiente', 'hecho'))
+        self.orden('paso', 'añadir', '11', 'Mirar 1', 'Mirar 2', '--prueba')
+        self.assertEqual([p['texto'] for p in self.tarea(11)['pasos']][4:],
+                         [cola.PASOS_CIERRE[0], 'Mirar 1', 'Mirar 2', cola.PASOS_CIERRE[1]])
+        antes = self.leer()
+        self.orden('paso', 'añadir', '11', 'E', ' ', ok=False)
+        self.assertEqual(self.leer(), antes)
+
+    # Poner en marcha
+
+    def test_en_curso_sin_opciones_solo_cambia_el_estado(self):  # como lo usa el panel
+        self.assertEqual(self.orden('en-curso', '11'), 'La 11, en curso.')
+        self.assertNotIn('rama', self.tarea(11))
+        self.assertFalse(self.wt.exists())
+        self.orden('en-curso', '11', ok=False)
+
+    def test_en_marcha_entera(self):
+        r = self.respuesta('en-curso', '11', '--rama', 'una')
+        t = self.tarea(11)
+        self.assertEqual((t['estado'], t['rama'], r['rama_auxiliar']), ('en-curso', 'feature/11-una', 'sub-11'))
+        self.assertEqual(self.eventos(t), ['creada', 'en-curso', 'rama', 'subagente'])
+        self.assertEqual(t['historial'][-1]['detalle'], '../proyecto-wt-11 · sub-11')
+        self.assertEqual(git(self.wt, 'branch', '--show-current'), 'sub-11')
+        self.assertEqual(git(self.raiz, 'branch', '--show-current'), 'develop')
+        self.assertIn('rama auxiliar sub-11', self.orden('encargo', '11'))
+        self.trabajo()  # con trabajo del subagente, repetirla tampoco cambia nada
+        self.assertIn('ya estaba en marcha', self.orden('en-curso', '11', '--rama', 'una'))
+        self.assertEqual(self.tarea(11), t)
+
+    def test_en_marcha_desde_en_curso_y_en_otra_carpeta(self):  # la puso en curso el panel
+        self.orden('en-curso', '11', '--quien', 'propietario', '--via', 'panel')
+        self.orden('en-curso', '11', '--rama', 'una', '--worktree', '../otra')
+        self.assertTrue((self.raiz.parent / 'otra').is_dir())
+        self.assertEqual(self.eventos(self.tarea(11)), ['creada', 'en-curso', 'rama', 'subagente'])
+
+    def test_en_marcha_lo_previsible_no_toca_nada(self):
+        self.wt.mkdir()
+        antes = self.leer()
+        self.assertIn('Ya existe', self.orden('en-curso', '11', '--rama', 'una', ok=False))
+        self.wt.rmdir()
+        git(self.raiz, 'branch', 'sub-11')
+        self.assertIn('sub-11', self.orden('en-curso', '11', '--rama', 'una', ok=False))
+        git(self.raiz, 'branch', '-D', 'sub-11')
+        git(self.raiz, 'branch', 'feature/11-una')
+        self.assertIn('--anotar', self.orden('en-curso', '11', '--rama', 'una', ok=False))
+        self.orden('en-curso', '11', '--worktree', '../otra', ok=False)
+        self.assertEqual(self.leer(), antes)
+
+    def test_en_marcha_falla_a_mitad_y_se_repite(self):
+        real = cola.git
+
+        def sin_worktree(repo, *args, **kw):
+            if args[:2] == ('worktree', 'add'):
+                return subprocess.CompletedProcess(args, 128, '', 'fatal: disco lleno')
+            return real(repo, *args, **kw)
+        with mock.patch.object(cola, 'git', sin_worktree):
+            m = self.orden('en-curso', '11', '--rama', 'una', ok=False)
+        self.assertIn('Hecho: en curso, rama feature/11-una. Falló el worktree: fatal: disco lleno', m)
+        self.assertEqual(self.eventos(self.tarea(11)), ['creada', 'en-curso', 'rama'])
+        self.en_marcha()
+        self.assertEqual(self.eventos(self.tarea(11)), ['creada', 'en-curso', 'rama', 'subagente'])
+
+    def test_en_marcha_una_deliberativa_sin_rama(self):
+        self.orden('tipo', '11', 'deliberar')
+        self.assertIn('sin rama', self.orden('en-curso', '11', '--rama', 'una'))
+        self.assertEqual(self.eventos(self.tarea(11))[-1], 'en-curso')
+        self.assertNotIn('rama', self.tarea(11))
+        self.assertNotIn('11', git(self.raiz, 'branch'))
+
+    # Recoger
+
+    def test_recoger_entera_y_repetirla(self):
+        self.en_marcha()
+        punta = self.trabajo()
+        args = ('recoger', '11', 'Hecho A y B', '--pasos', 'todos', '--comprobado', '3 pruebas, sin fallos',
+                'Sin comprobar: en macOS', '--prueba', 'mirar b.txt')
+        self.assertIn('traído 1 commit de sub-11', self.orden(*args))
+        self.assertEqual(git(self.raiz, 'rev-parse', 'feature/11-una'), punta)
+        t = self.tarea(11)
+        self.assertEqual([(p['texto'], p['estado']) for p in t['pasos']], [
+            ('Hacer A', 'hecho'), ('Hacer B', 'hecho'), ('Comprobado: 3 pruebas, sin fallos', 'hecho'),
+            ('Sin comprobar: en macOS', 'hecho'), *[(x, 'pendiente') for x in cola.PASOS_CIERRE]])
+        self.assertEqual(t['prueba'], 'mirar b.txt')
+        self.assertEqual(self.eventos(t)[4:], ['paso', 'paso', 'comprobado', 'comprobado', 'informe', 'listo'])
+        self.orden(*args)
+        self.assertEqual((self.tarea(11)['pasos'], self.eventos(self.tarea(11))), (t['pasos'], self.eventos(t)))
+
+    def test_recoger_con_la_rama_activa(self):
+        self.en_marcha()
+        git(self.raiz, 'switch', '-q', 'feature/11-una')
+        self.trabajo()
+        self.orden('recoger', '11', 'Hecho')
+        self.assertTrue((self.raiz / 'b.txt').exists())
+        self.assertEqual(git(self.raiz, 'status', '--porcelain'), '')
+
+    def test_recoger_solo_una_lista_de_pasos(self):
+        self.en_marcha()
+        self.assertIn('Sin hacer: 1', self.orden('recoger', '11', 'Hecho B', '--pasos', '2'))
+        self.assertEqual((self.estados()['Hacer A'], self.estados()['Hacer B']), ('pendiente', 'hecho'))
+        self.assertNotIn('prueba', self.tarea(11))
+
+    def test_recoger_no_marca_cierre_ni_esperas_ni_ayudas(self):
+        self.en_marcha()
+        self.orden('paso', 'añadir', '11', 'Esperar al propietario: ¿azul?')
+        self.orden('paso', 'añadir', '11', 'Mirar', '--prueba')
+        antes = self.leer()
+        for p in ('3', '4', '5', '6', '1,6', '9', 'x'):
+            self.orden('recoger', '11', 'Hecho', '--pasos', p, ok=False)
+        self.assertEqual(self.leer(), antes)
+        self.assertIn('Espera al propietario: 3', self.orden('recoger', '11', 'Hecho', '--pasos', 'todos'))
+        self.assertEqual([x for x, e in self.estados().items() if e == 'hecho'], ['Hacer A', 'Hacer B'])
+
+    def test_recoger_no_deja_lista_con_pasos_sin_hacer(self):
+        self.en_marcha()
+        self.trabajo()
+        antes, rama = self.leer(), git(self.raiz, 'rev-parse', 'feature/11-una')
+        self.assertIn('sin hacer: 2', self.orden('recoger', '11', 'A', '--pasos', '1', '--prueba', 'x', ok=False))
+        self.assertEqual((self.leer(), git(self.raiz, 'rev-parse', 'feature/11-una')), (antes, rama))
+
+    def test_recoger_solo_con_ff_only(self):
+        self.en_marcha()
+        self.trabajo()
+        self.commit_en('feature/11-una', 'c.txt', 'c\n')
+        git(self.raiz, 'switch', '-q', 'develop')
+        antes, rama = self.leer(), git(self.raiz, 'rev-parse', 'feature/11-una')
+        self.assertIn('--ff-only', self.orden('recoger', '11', 'Hecho', '--pasos', 'todos', ok=False))
+        self.assertEqual((self.leer(), git(self.raiz, 'rev-parse', 'feature/11-una')), (antes, rama))
+
+    def test_recoger_falla_a_mitad_y_se_repite(self):
+        self.en_marcha()
+        punta = self.trabajo()
+        antes = self.leer()
+        with mock.patch.object(cola, 'sustituir', side_effect=PermissionError('en uso')):
+            m = self.orden('recoger', '11', 'Hecho', '--pasos', 'todos', ok=False)
+        self.assertIn('Hecho: traído 1 commit', m)
+        self.assertIn('faltan el informe', m)
+        self.assertEqual((self.leer(), git(self.raiz, 'rev-parse', 'feature/11-una')), (antes, punta))
+        self.orden('recoger', '11', 'Hecho', '--pasos', 'todos')
+        self.assertEqual(self.eventos(self.tarea(11))[4:], ['paso', 'paso', 'informe'])
+
+    def test_recoger_avisa_de_lo_que_quedo_sin_commit(self):
+        self.en_marcha()
+        (self.wt / 'suelto.txt').write_text('x', encoding='utf-8')
+        self.assertIn('cambios sin commit', self.orden('recoger', '11', 'Hecho'))
+
+    def test_recoger_una_deliberativa(self):
+        self.orden('tipo', '11', 'deliberar')
+        self.orden('en-curso', '11')
+        self.orden('recoger', '11', 'Informe escrito', '--pasos', 'todos')
+        self.assertEqual(list(self.estados().values()), ['hecho', 'hecho', 'pendiente'])
+
+
 class Encargo(Base):
     def setUp(self):
         super().setUp()
@@ -2419,6 +2606,15 @@ class Encargo(Base):
         for n in ('11',):
             self.assertIn('Si lanzas algún subagente, con `model` siempre', self.orden('encargo', n))
             self.assertIn('Pon las preguntas para el propietario aparte', self.orden('encargo', n))
+
+    def test_mensaje_del_propietario_al_principal_y_orden_de_recogida(self):  # tarea 369
+        self.orden('crear', 'Deliberar', '--tipo', 'deliberar', '--en-curso')
+        for n in ('11', '12'):
+            m = self.orden('encargo', n)
+            self.assertIn('pásalo entero al principal con SendMessage a «main»', m)
+            self.assertIn('Estás en la vista de un subagente', m)
+            self.assertIn(f'cola.py recoger {n} "', m)
+            self.assertEqual('--prueba' in m, n == '11')
 
     def test_lo_comprobado_en_lista_para_pasos(self):
         self.orden('crear', 'Deliberar', '--tipo', 'deliberar', '--en-curso')

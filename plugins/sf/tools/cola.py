@@ -13,9 +13,14 @@ Uso:
 
 Órdenes (la tabla de cambios está en skills/flujo_tareas/references/estados.md):
   lista | ver N | copias
-  crear "texto" [--descripcion D] [--tipo T] [--en-curso]   en-curso N | en-cola N
+  crear "texto" [--descripcion D] [--tipo T] [--en-curso] [--pasos "a" "b" …]   en-curso N | en-cola N
            (--descripcion, obligatoria cuando crea Claude: --quien principal, el de omisión, salvo --via panel)
-  rama N nombre [--sin-activar | --anotar]           paso añadir N "texto" [--prueba] | paso marcar N P estado [--texto T]
+  en-curso N --rama nombre [--worktree RUTA]         poner en marcha, de una vez: estado, rama sin activar, worktree hermano
+           (../<proyecto>-wt-N) con su auxiliar sub-N y subagente anotado; también con la N ya en curso. Deliberativa: solo el estado
+  recoger N "informe" [--pasos todos|1,3] [--comprobado "a" "b" …] [--prueba "qué mirar"]
+           recoger el subagente, de una vez: trae sub-N a la rama de la tarea (solo --ff-only), anota el informe, marca
+           los pasos dichos, anota lo comprobado y, con --prueba, la deja lista
+  rama N nombre [--sin-activar | --anotar]           paso añadir N "a" ["b" …] [--prueba] | paso marcar N P estado [--texto T]
   paso quitar N P | paso mover N DE A                renombrar N "texto" | tipo N T
   subagente N --worktree RUTA [--rama AUX]           informe N --terminado|--interrumpido ["texto"]
   listo N --prueba "qué mirar"                       comprobado N "texto"
@@ -61,8 +66,9 @@ ni se repiten: quedan al final, una vez cada uno; una en curso sin ellos los rec
 trabajo nuevo deja otra vez pendiente el de prueba (decisión 174). Una ayuda de prueba («paso añadir --prueba») va
 entre los dos de cierre, no la exige ningún cierre, que la deja como esté, ni devuelve el de prueba a pendiente
 (decisión 184). «comprobado» añade lo comprobado como paso hecho («Comprobado: …»), sin devolver el de prueba a
-pendiente; el campo «comprobado» de antes pasa así a sus pasos al cargar (decisión 288). Los números no se reutilizan. Sale con 0 si hace el
-cambio, 1 si no lo hace (y dice por qué) y 2 si la orden está mal escrita. «choques», de consulta,
+pendiente; el campo «comprobado» de antes pasa así a sus pasos al cargar (decisión 288). Los números no se reutilizan. «en-curso --rama» y
+«recoger» hacen varias cosas: si algo falla a mitad, dicen qué está hecho y qué falta, y se repite la misma orden, que no
+duplica nada (tarea 369). Sale con 0 si hace el cambio, 1 si no lo hace (y dice por qué) y 2 si la orden está mal escrita. «choques», de consulta,
 sale con 0 si la tarea no comparte archivos con las en curso o en observación y con 3 si los comparte (decisión 130).
 """
 
@@ -499,7 +505,7 @@ def migrar_tarea(t) -> bool:
 
 def texto_comprobado(texto: str) -> str:
     texto = texto.strip()
-    return texto if texto.lower().startswith('comprobado') else f'Comprobado: {texto}'
+    return texto if texto.lower().startswith(('comprobado', 'sin comprobar:')) else f'Comprobado: {texto}'
 
 
 def anadir_comprobado(t: dict, texto: str) -> int:
@@ -559,6 +565,11 @@ def paso(t: dict, i: int) -> dict:
 
 def es_de_cierre(texto) -> bool:
     return isinstance(texto, str) and texto.strip() in PASOS_CIERRE
+
+
+def es_espera_propietario(x) -> bool:
+    """El paso «Esperar al propietario: …»: solo lo da por hecho su respuesta."""
+    return isinstance(x, dict) and str(x.get('texto')).strip().startswith('Esperar al propietario')
 
 
 def es_ayuda(x) -> bool:
@@ -1048,6 +1059,8 @@ def o_crear(cola: Cola, a) -> str:
         t['descripcion'] = a.descripcion.strip()
     if a.tipo:
         t['tipo'] = a.tipo
+    if getattr(a, 'pasos', None):
+        t['pasos'] = [paso_nuevo(x) for x in a.pasos]
     if a.en_curso:
         a_en_curso(t)
     cola.anotar(t, 'creada', t['estado'])
@@ -1055,15 +1068,84 @@ def o_crear(cola: Cola, a) -> str:
     cola.datos['ultimo'] = id_
     cola.guardar()
     cola.extra['id'] = id_
-    return f'Creada la {id_}, {nombre_estado(t)}: «{t["texto"]}».'
+    n = len(getattr(a, 'pasos', None) or [])
+    con = f', con {n} paso{"s" if n > 1 else ""}' if n else ''
+    return f'Creada la {id_}, {nombre_estado(t)}{con}: «{t["texto"]}».'
 
 
 def o_en_curso(cola: Cola, a) -> str:
+    # Sin opciones, solo el estado: así la usa el panel. Con --rama, la puesta en marcha entera (283, tarea 369).
+    if a.rama:
+        return poner_en_marcha(cola, a)
+    if a.worktree:
+        raise Rechazo(f'--worktree va con --rama: en-curso {a.n} --rama nombre --worktree RUTA.')
     t = cola.tarea(a.n, 'en-cola')
     a_en_curso(t)
     cola.anotar(t, 'en-curso')
     cola.guardar()
     return f'La {a.n}, en curso.'
+
+
+def poner_en_marcha(cola: Cola, a) -> str:
+    """«en-curso N --rama nombre»: estado, rama sin activar, worktree con su auxiliar sub-N y subagente anotado. Vale con
+    la tarea ya en curso (desde el panel, o creada así). Lo previsible se mira antes de tocar nada; cada parte se guarda
+    al hacerse y la que ya está no se repite: tras un fallo a mitad, se lanza otra vez."""
+    t, repo = cola.tarea(a.n, 'en-cola', 'en-curso'), cola.repo
+    deliberativa = es_deliberativa(t) and not t.get('rama')
+    rama, aux = t.get('rama') or nombre_rama(a.n, a.rama), f'sub-{a.n}'
+    escrita = a.worktree or f'../{repo.name}-wt-{a.n}'
+    ruta = Path(os.path.abspath(repo / escrita))
+    puesto = None
+    if not deliberativa:
+        if not existe_rama(repo, 'develop'):
+            raise Rechazo('No hay rama develop.')
+        if t.get('rama') and not existe_rama(repo, rama):
+            raise Rechazo(f'La rama de la {a.n}, {rama}, no existe en git.')
+        if not t.get('rama') and existe_rama(repo, rama):
+            raise Rechazo(f'La rama {rama} ya existe. Si es la de la {a.n}, anótala con «rama {a.n} {rama} --anotar» '
+                          f'(con la tarea en curso) y repite.')
+        puesto = next((p for p, b in lista_worktrees(repo)[1:] if b == aux and p.is_dir()), None)
+        if existe_rama(repo, aux) and not (t.get('rama') and es_antecesora(repo, rama, aux)):
+            raise Rechazo(f'Ya existe {aux} y no parte de {rama}: mira qué tiene y bórrala, o ponla al día, y repite.')
+        if puesto is None and ruta.exists():
+            raise Rechazo(f'Ya existe {ruta.as_posix()}: quítala, o di otra carpeta con --worktree.')
+    hecho = []
+    if t['estado'] == 'en-cola':
+        a_en_curso(t)
+        cola.anotar(t, 'en-curso')
+        cola.guardar()
+        hecho.append('en curso')
+    if deliberativa:
+        return f'La {a.n}, en curso, sin rama ni worktree: es de {t["tipo"]}, deliberativa (278).'
+    falta = 'la rama'
+    try:
+        if not t.get('rama'):
+            crear_rama(repo, rama, activar=False)
+            t['rama'] = rama
+            cola.anotar(t, 'rama', rama)
+            cola.guardar()
+            hecho.append(f'rama {rama}')
+        falta = 'el worktree'
+        if puesto is None:
+            git(repo, 'worktree', 'prune')  # una carpeta borrada a mano dejaría ocupada la auxiliar
+            r = git(repo, 'worktree', 'add', '-q', *([str(ruta), aux] if existe_rama(repo, aux)
+                                                     else ['-b', aux, str(ruta), rama]))
+            if r.returncode:
+                raise Rechazo(motivo(r))
+            hecho.append(f'worktree {escrita} con {aux}')
+        elif not misma_ruta(puesto, ruta):
+            ruta, escrita = puesto, puesto.as_posix()
+        falta = 'anotar el subagente'
+        if not any(b == aux and misma_ruta(repo / w, ruta) for w, b in subagentes_de(t)):
+            cola.anotar(t, 'subagente', f'{escrita} · {aux}')
+            cola.guardar()
+            hecho.append('subagente anotado')
+    except (Rechazo, OSError) as e:
+        raise Rechazo(f'La {a.n}, a medias. Hecho: {", ".join(hecho) or "nada"}. Falló {falta}: {str(e).rstrip(".")}. '
+                      f'Arréglalo y repite la orden: sigue donde se quedó.')
+    cola.extra.update(rama=rama, worktree=ruta.as_posix(), rama_auxiliar=aux)
+    return (f'La {a.n}, en marcha: {", ".join(hecho)}.' if hecho
+            else f'La {a.n} ya estaba en marcha: rama {rama}, worktree {escrita} con {aux}.')
 
 
 def propios(repo: Path, rama: str) -> int:
@@ -1160,34 +1242,43 @@ def o_rama(cola: Cola, a) -> str:
     return f'Rama {rama} de la {a.n}' + (', anotada.' if a.anotar else ', creada sin activar.' if a.sin_activar else ', activa.')
 
 
+def paso_nuevo(texto: str, hecho: bool = False) -> dict:
+    """Un paso de trabajo, pendiente; lo comprobado ya está hecho al crearlo (tarea 460); con hecho, cualquier texto."""
+    texto = texto.strip()
+    if not texto:
+        raise Rechazo('El paso necesita un texto.')
+    if es_de_cierre(texto):
+        raise Rechazo(f'«{texto}» es un paso de cierre: la tarea lo lleva desde que entra en curso.')
+    return {'texto': texto, 'estado': 'hecho' if hecho or texto.lower().startswith(PREFIJOS_HECHO) else 'pendiente'}
+
+
 def o_paso_anadir(cola: Cola, a) -> str:
     # También en observación: la que el propietario está mirando recibe pasos con /sf_paso (decisión del propietario, 2026-10-28).
+    # Varios textos, varios pasos, en su orden: o entran todos o ninguno (tarea 369).
     t = cola.tarea(a.n, 'en-cola', 'en-curso', 'en-observacion')
     p = pasos(t)
-    nuevo = {'texto': a.texto.strip(), 'estado': 'pendiente'}
-    if not nuevo['texto']:
-        raise Rechazo('El paso necesita un texto.')
-    if es_de_cierre(nuevo['texto']):
-        raise Rechazo(f'«{nuevo["texto"]}» es un paso de cierre: la tarea lo lleva desde que entra en curso.')
+    nuevos = [paso_nuevo(x, a.hecho) for x in a.texto]
     if a.prueba:
         # Una ayuda de prueba, antes de «Cerrar la tarea»: no exige nada ni devuelve la rama a pendiente (decisión 184).
-        nuevo['ayuda'] = True
+        for x in nuevos:
+            x.update(estado='pendiente', ayuda=True)
         sitio = next((i for i, x in enumerate(p) if x.get('texto') == PASOS_CIERRE[1]), len(p))
-        p.insert(sitio, nuevo)
-        cola.anotar(t, 'paso', f'ayuda de prueba {sitio + 1}: {nuevo["texto"]}')
-        cola.guardar()
-        return f'Ayuda de prueba {sitio + 1} de {len(p)} de la {a.n}, sin exigirla para cerrar: «{nuevo["texto"]}».'
-    # Lo comprobado ya está hecho al crearlo, y no devuelve la prueba a pendiente (tarea 460); con --hecho, cualquier texto.
-    comprobado = nuevo['texto'].lower().startswith(PREFIJOS_HECHO)
-    if comprobado or a.hecho:
-        nuevo['estado'] = 'hecho'
-    sitio = next((i for i, x in enumerate(p) if es_de_cierre(x.get('texto')) or es_ayuda(x)), len(p))
-    p.insert(sitio, nuevo)
-    cola.anotar(t, 'paso', f'añadido {sitio + 1}: {nuevo["texto"]}')
-    otra_vez = False if comprobado else probar_otra_vez(t)
+    else:
+        sitio = next((i for i, x in enumerate(p) if es_de_cierre(x.get('texto')) or es_ayuda(x)), len(p))
+    p[sitio:sitio] = nuevos
+    for i, x in enumerate(nuevos, sitio + 1):
+        cola.anotar(t, 'paso', f'{"ayuda de prueba" if a.prueba else "añadido"} {i}: {x["texto"]}')
+    otra_vez = (not a.prueba and any(not x['texto'].lower().startswith(PREFIJOS_HECHO) for x in nuevos)
+                and probar_otra_vez(t))
     cola.guardar()
-    return (f'Paso {sitio + 1} de {len(p)} de la {a.n}' + (', hecho' if nuevo['estado'] == 'hecho' else '')
-            + f': «{nuevo["texto"]}».'
+    una = len(nuevos) == 1
+    cuales = f'{sitio + 1}' if una else f'{sitio + 1} a {sitio + len(nuevos)}'
+    textos = '; '.join(f'«{x["texto"]}»' + (', hecho' if not una and x['estado'] == 'hecho' else '') for x in nuevos)
+    if a.prueba:
+        return (f'{"Ayuda" if una else "Ayudas"} de prueba {cuales} de {len(p)} de la {a.n}, sin '
+                f'{"exigirla" if una else "exigirlas"} para cerrar: {textos}.')
+    return (f'{"Paso" if una else "Pasos"} {cuales} de {len(p)} de la {a.n}'
+            + (', hecho' if una and nuevos[0]['estado'] == 'hecho' else '') + f': {textos}.'
             + (f' «{PASO_PROBAR}», otra vez pendiente: hay que probar de nuevo.' if otra_vez else ''))
 
 
@@ -1375,13 +1466,19 @@ def cierre_pendiente(t: dict) -> None:
             x['estado'] = 'pendiente'
 
 
+def trabajo_sin_hacer(t: dict) -> list:
+    """Los números de los pasos que impiden dejarla lista: ni los de cierre, ni las ayudas de prueba, ni «Esperar al
+    propietario:» cuentan."""
+    return [i for i, p in enumerate(pasos(t), 1)
+            if p.get('estado') != 'hecho' and p.get('texto') not in PASOS_CIERRE and not es_ayuda(p)
+            and not str(p.get('texto')).strip().startswith('Esperar al propietario:')]
+
+
 def o_listo(cola: Cola, a) -> str:
     t = cola.tarea(a.n, 'en-curso')
     # No deja lista para probar una tarea con pasos de trabajo sin hacer (tarea 447): el panel la pintaría en verde y
-    # el cierre se negaría por ellos. Ni los de cierre, ni las ayudas de prueba, ni «Esperar al propietario:» cuentan.
-    sin_hacer = [i + 1 for i, p in enumerate(pasos(t))
-                 if p.get('estado') != 'hecho' and p.get('texto') not in PASOS_CIERRE and not es_ayuda(p)
-                 and not str(p.get('texto')).strip().startswith('Esperar al propietario:')]
+    # el cierre se negaría por ellos.
+    sin_hacer = trabajo_sin_hacer(t)
     if sin_hacer:
         raise Rechazo(f'La {a.n} tiene pasos de trabajo sin hacer: {enumerar(sin_hacer)}. No está lista para probar: '
                       f'márcalos con «paso marcar {a.n} P hecho» o quita los pendientes con «paso quitar {a.n} P».')
@@ -1424,6 +1521,122 @@ def sin_traer(repo: Path, t: dict) -> dict:
         if n:
             salida[aux] = n
     return salida
+
+
+def pasos_a_marcar(t: dict, cuales: str | None) -> list:
+    """Los números de los pasos sin hacer que marca «recoger --pasos todos|1,3». Los de cierre, las ayudas de prueba y
+    «Esperar al propietario» no los hace un subagente: «todos» los salta y, dichos por su número, se rechazan."""
+    if cuales is None:
+        return []
+    p = pasos(t)
+    ajeno = {i for i, x in enumerate(p, 1) if es_de_cierre(x.get('texto')) or es_ayuda(x) or es_espera_propietario(x)}
+    if cuales.strip().lower() == 'todos':
+        nums = [i for i in range(1, len(p) + 1) if i not in ajeno]
+    else:
+        try:
+            nums = sorted({int(x) for x in cuales.replace(' ', '').split(',') if x})
+        except ValueError:
+            raise Rechazo(f'--pasos es «todos» o los números separados por comas: recoger {t["id"]} "…" --pasos 1,3.')
+    for i in nums:
+        texto = paso(t, i).get('texto')
+        if i in ajeno:
+            raise Rechazo(f'El paso {i} de la {t["id"]} es «{texto}»: no lo marca la recogida (es de cierre, ayuda de '
+                          f'prueba o espera al propietario).')
+    return [i for i in nums if p[i - 1].get('estado') != 'hecho']
+
+
+def auxiliar_por_traer(repo: Path, t: dict) -> tuple[str, int] | None:
+    """La rama auxiliar con commits que traer a la de la tarea y cuántos, o None. Se niega si no se puede traer con
+    --ff-only o si hay varias."""
+    rama = t.get('rama')
+    if not rama:
+        return None
+    if not existe_rama(repo, rama):
+        raise Rechazo(f'La rama de la {t["id"]}, {rama}, no existe en git.')
+    faltan = sin_traer(repo, t)
+    if not faltan:
+        return None
+    if len(faltan) > 1:
+        raise Rechazo(f'La {t["id"]} tiene varias ramas auxiliares con commits sin traer a {rama}: {enumerar(list(faltan))}. '
+                      f'Júntalas en una y repite.')
+    aux, n = next(iter(faltan.items()))
+    if not es_antecesora(repo, rama, aux):
+        raise Rechazo(f'{aux} no se puede traer con --ff-only: {rama} tiene commits que no están en ella. Que el '
+                      f'subagente haga «git merge {rama}» en su rama y repite.')
+    return aux, n
+
+
+def traer(repo: Path, aux: str, rama: str) -> None:
+    """Adelanta `rama` hasta `aux`, solo con --ff-only: donde esté activa, con merge; si no, moviendo la referencia."""
+    donde = next((p for p, b in lista_worktrees(repo) if b == rama), None)
+    r = (git(donde, 'merge', '-q', '--ff-only', aux) if donde
+         else git(repo, 'fetch', '-q', '.', f'refs/heads/{aux}:refs/heads/{rama}'))
+    if r.returncode:
+        raise Rechazo(f'No se pudo traer {aux} a {rama}: {motivo(r)}')
+
+
+def o_recoger(cola: Cola, a) -> str:
+    """Recoge el trabajo del subagente de una vez (283, tarea 369). Primero se mira todo lo que puede impedirlo; después
+    se traen los commits y, en una sola escritura de la cola, lo demás. Repetirla no duplica nada."""
+    t, repo = cola.tarea(a.n, 'en-curso'), cola.repo
+    informe = a.texto.strip()
+    if not informe:
+        raise Rechazo(f'Di en una línea qué trae el informe: recoger {a.n} "informe".')
+    if any(not x.strip() for x in a.comprobado or []):
+        raise Rechazo('Lo comprobado necesita un texto, con su resultado.')
+    if a.prueba is not None and not a.prueba.strip():
+        raise Rechazo('--prueba necesita qué mirar.')
+    marcar = pasos_a_marcar(t, a.pasos)
+    if a.prueba:
+        quedan = [i for i in trabajo_sin_hacer(t) if i not in marcar]
+        if quedan:
+            raise Rechazo(f'Nada hecho: la {a.n} no quedaría lista, con pasos de trabajo sin hacer: {enumerar(quedan)}. '
+                          f'Si están hechos, dilos en --pasos; si no, recoge sin --prueba.')
+    por_traer = auxiliar_por_traer(repo, t)
+    sucios = worktrees_sucios(repo, t) if subagentes_de(t) else []
+    hecho, avisos = [], []
+    if por_traer:
+        aux, n = por_traer
+        traer(repo, aux, t['rama'])
+        hecho.append(f'traído{"s" if n > 1 else ""} {n} commit{"s" if n > 1 else ""} de {aux} a {t["rama"]}')
+    try:
+        p = pasos(t)
+        for i in marcar:
+            p[i - 1]['estado'] = 'hecho'
+            cola.anotar(t, 'paso', f'{i} hecho: {p[i - 1]["texto"]}')
+        ya = {str(x.get('texto')) for x in p}
+        comprobado = [x for x in dict.fromkeys(texto_comprobado(x) for x in a.comprobado or []) if x not in ya]
+        for x in comprobado:
+            cola.anotar(t, 'comprobado', f'{anadir_comprobado(t, x)}: {x}')
+        nuevo = bool(por_traer or marcar or comprobado)
+        ultimo = next((e for e in reversed(t.get('historial', [])) if e.get('evento') == 'informe'), None)
+        if not nuevo and ultimo and ultimo.get('detalle') == f'terminado: {informe}':
+            # La misma recogida otra vez: se pone al día su fecha, que es la que mira el aviso «recógelo» del mod.
+            ultimo['fecha'] = ahora()
+        else:
+            cola.anotar(t, 'informe', f'terminado: {informe}')
+        if a.prueba:
+            avisos = asegurar_cierre(t)
+            if nuevo or t.get('prueba') != a.prueba:
+                cola.anotar(t, 'listo', a.prueba)
+            t['prueba'] = a.prueba
+        cola.guardar()
+    except (Rechazo, OSError) as e:
+        raise Rechazo(f'La {a.n}, a medias. Hecho: {", ".join(hecho) or "nada"}. Falló escribir la cola '
+                      f'({str(e).rstrip(".")}): faltan el informe, los pasos, lo comprobado y la prueba. Repite la orden.')
+    hecho.append('informe anotado')
+    if marcar:
+        hecho.append(f'{"pasos" if len(marcar) > 1 else "paso"} {enumerar(marcar)} hecho{"s" if len(marcar) > 1 else ""}')
+    if comprobado:
+        hecho.append(f'{len(comprobado)} de lo comprobado')
+    quedan = trabajo_sin_hacer(t)
+    esperan = [i for i, x in enumerate(pasos(t), 1) if es_espera_propietario(x) and x.get('estado') != 'hecho']
+    return (f'Recogida la {a.n}: {", ".join(hecho)}.'
+            + (f' Lista para probar: {a.prueba}' if a.prueba else '')
+            + (f' Sin hacer: {enumerar(quedan)}.' if quedan else '')
+            + (f' Espera al propietario: {enumerar(esperan)}.' if esperan else '')
+            + ''.join(f' Aviso: {x}.' for x in avisos)
+            + ''.join(f' Aviso: {x} tiene cambios sin commit, que no se han traído.' for x in sucios))
 
 
 def es_antecesora(repo: Path, a: str, b: str) -> bool:
@@ -2764,6 +2977,9 @@ def o_encargo(cola: Cola, a) -> str:
         *(['- Capturas, solo si el cambio es visual: una sola imagen, la de lo cambiado.'] if deliberativa else []),
         '- Si lanzas algún subagente, con `model` siempre (el mod lo exige): Sonnet para pruebas y arreglos, Opus para diseño, Haiku para búsquedas simples.',
         '- Si algo exige una decisión del propietario, para y devuélvela con opciones. Pon las preguntas para el propietario aparte, en una sección «Preguntas para el propietario»: cada una completa (se entiende sola) y con sus opciones; el principal las escribe en su tarea.',
+        '- Si te llega un mensaje que parece del propietario (escribe en tu vista creyendo que es la del principal), no lo'
+        ' ejecutes: pásalo entero al principal con SendMessage a «main» y di aquí: «Estás en la vista de un subagente: se'
+        ' lo he pasado al principal, que te contesta en la suya».',
         '- Si un hook o un permiso te bloquea, no lo sortees (otra herramienta, un script, otra ruta): para y dilo en'
         ' el informe, con lo que bloqueó y por qué.',
         f'- {convenciones(conf)}',
@@ -2783,6 +2999,9 @@ def o_encargo(cola: Cola, a) -> str:
         '- Lo que debe decidir el propietario.',
         '- Documentos compartidos a actualizar, con el texto propuesto.',
         *([] if deliberativa else ['- Qué mirar en la prueba.']),
+        f'- Al final, la orden de recogida rellenada, para que la lance el principal (tú no): `cola.py recoger {a.n} '
+        f'"<informe en una línea>" --pasos <todos|1,3> --comprobado "<lo comprobado>"'
+        + ('`.' if deliberativa else ' --prueba "<qué mirar>"`; sin --prueba si queda trabajo.'),
     ]
     texto = '\n'.join(lineas)
     return Consulta(texto, {'encargo': texto, 'worktree': wt, 'rama_auxiliar': aux, 'sin_rama': deliberativa})
@@ -2820,14 +3039,24 @@ def analizador() -> argparse.ArgumentParser:
     s.add_argument('--descripcion', help='qué se pide y por qué; obligatoria cuando crea Claude (tarea 326)')
     s.add_argument('--tipo', choices=TIPOS, help='deliberar, documentar, diseñar, implementar, especificar, corregir o investigar')
     s.add_argument('--en-curso', action='store_true')
-    orden('en-curso', o_en_curso, 'de en cola a en curso', 'n')
+    s.add_argument('--pasos', nargs='+', metavar='PASO', help='sus pasos, cada uno entre comillas')
+    s = orden('en-curso', o_en_curso, 'de en cola a en curso; con --rama, también rama, worktree y subagente anotado', 'n')
+    s.add_argument('--rama', metavar='NOMBRE', help='la pone en marcha entera: crea feature/N-nombre sin activarla, su '
+                   'worktree con sub-N y anota el subagente; vale con la N ya en curso; en una deliberativa, solo el estado')
+    s.add_argument('--worktree', metavar='RUTA', help='con --rama, otra carpeta (por omisión, ../<proyecto>-wt-N)')
+    s = orden('recoger', o_recoger, 'recoge el trabajo del subagente: commits (--ff-only), informe, pasos, comprobado y listo',
+              'n', 'texto')
+    s.add_argument('--pasos', help='los que quedan hechos: «todos» o 1,3 (nunca los de cierre ni «Esperar al propietario»)')
+    s.add_argument('--comprobado', nargs='+', action='extend', metavar='TEXTO', help='una línea por comprobación, con su resultado')
+    s.add_argument('--prueba', help='qué mirar: la deja lista para probar')
     orden('en-cola', o_en_cola, 'de en curso a en cola, sin trabajo en su rama (170)', 'n')
     s = orden('rama', o_rama, 'crea la rama feature/N-nombre desde develop', 'n', 'nombre')
     g = s.add_mutually_exclusive_group()
     g.add_argument('--sin-activar', action='store_true', help='la crea sin cambiar a ella (para un subagente)')
     g.add_argument('--anotar', action='store_true', help='solo la anota: ya existe')
     sp = o.add_parser('paso', help='añadir, marcar, quitar o mover un paso').add_subparsers(dest='accion', required=True, metavar='acción')
-    s = orden('añadir', o_paso_anadir, 'paso nuevo, pendiente, antes de los de cierre', 'n', 'texto', padre=sp, aliases=['anadir'])
+    s = orden('añadir', o_paso_anadir, 'uno o varios pasos nuevos, pendientes, antes de los de cierre', 'n', padre=sp, aliases=['anadir'])
+    s.add_argument('texto', nargs='+', help='cada paso, entre comillas')
     g = s.add_mutually_exclusive_group()
     g.add_argument('--prueba', action='store_true',
                    help='ayuda de prueba: tras «Activar rama para poder probar», sin exigirla para cerrar (decisión 184)')

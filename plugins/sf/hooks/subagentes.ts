@@ -35,7 +35,7 @@ function ultimoInforme(p: Peticion): number | null {
 }
 
 // Lo que hay que avisar ahora, por tarea en curso: sin subagente vivo (ni trabajando ni esperando), si se tiene la
-// lista; o con uno que dejó de trabajar después del último informe anotado («cola.py informe» es recogerlo). Los de
+// lista; o con uno que dejó de trabajar después del último informe anotado («cola.py recoger», o «informe», es recogerlo). Los de
 // las tareas que absorbió al fusionarse cuentan como suyos (tarea 426). La que espera a otra aún abierta
 // («cola.py espera M N») no pide su subagente hasta que la otra se cierre o pase a observación (tarea 436).
 // Con el subagente recogido y parado, si le quedan pasos de trabajo por hacer (ni de cierre, ni de prueba, ni la
@@ -58,7 +58,7 @@ export function avisosSubagentes(peticiones: Peticion[], vistos: Record<string, 
     const informe = ultimoInforme(p) ?? -Infinity
     // Por segundos enteros, como las fechas de cola.py.
     if (esperan.some(v => v.visto !== undefined && Math.floor(v.visto / 1000) * 1000 > informe))
-      avisos.push({ clave: `fin:${n}`, texto: `el subagente de la ${n} ha terminado: recógelo (revisar el diff, merge --ff-only, \`${ordenColaClaude()} informe ${n}\`, pasos, listo)`, tarea: p.id })
+      avisos.push({ clave: `fin:${n}`, texto: `el subagente de la ${n} ha terminado: recógelo (revisar el diff y, en una orden, \`${ordenColaClaude()} recoger ${n} "informe" --pasos todos|1,3 --comprobado "…" --prueba "qué mirar"\`)`, tarea: p.id })
     else if (pasosPorPasar(p, peticiones))
       avisos.push({ clave: `pasos:${n}`, texto: `La ${n} tiene pasos que se pueden hacer y su subagente está parado: pásaselos todos de una vez (495).`, tarea: p.id })
   }
