@@ -421,7 +421,7 @@ def infografia(args: str, hijos: list) -> str:
 
 
 def a_html(md: str) -> str:
-    md = "\n".join(emitir(arbol_bloques(md.splitlines())))
+    md = "\n".join(emitir(arbol_bloques(separar_listas(md).splitlines())))
     return cifras_en_fila(cifras_de_listas(marcar_preguntas(markdown.Markdown(extensions=EXTENSIONES).convert(md))))
 
 
@@ -784,23 +784,30 @@ def es_de_pendientes(etiqueta: str, titulo: str, cuerpo: str) -> bool:
 
 def separar_listas(md: str) -> str:
     """Una lista pegada a la línea de antes («Lo más inmediato:» y debajo «- …») es una lista, como en GitHub, y no
-    un párrafo con guiones: se le pone delante la línea en blanco. Solo en las secciones de pendientes, cuyos puntos
-    salen en «Preguntas»; fuera del código y sin tocar lo que ya es lista, sangría, tabla, cita, campo o HTML."""
-    out, en_codigo, antes = [], False, ""
+    un párrafo con guiones: se le pone delante la línea en blanco. Vale en todo el documento. Empieza una lista «- »,
+    «* », «+ » o «1. » (como GitHub, una numerada solo interrumpe un párrafo si empieza en 1). No se toca dentro del
+    código, de un bloque de HTML, de una tabla, de una cita ni de una lista (sus líneas siguientes, con o sin sangría,
+    son suyas hasta la línea en blanco), ni una línea con sangría, un campo, una cabecera o una línea horizontal."""
+    out, en_codigo, antes, en_bloque = [], False, "", False
     for linea in md.split("\n"):
         if linea.lstrip().startswith(("```", "~~~")):
             en_codigo = not en_codigo
-        elif (not en_codigo and re.match(r"[-*+] \S", linea) and antes.strip() and not antes[0].isspace()
-              and not re.match(r"([-*+]|\d+[.)])\s|[|>:<#]", antes)):
-            out.append("")
+        elif not en_codigo:
+            if not linea.strip():
+                en_bloque = False
+            else:
+                lista = re.match(r"([-*+]|1\.) \S", linea) and not re.match(r"([-*_] ?){3,}$", linea.strip())
+                if (lista and not en_bloque and antes.strip() and not antes[0].isspace()
+                        and not re.match(r"([-*+]|\d+[.)])\s|[|>:<#]", antes)):
+                    out.append("")
+                if lista or re.match(r"\s*(?:[-*+]|\d+[.)])\s|[|>:<]", linea):
+                    en_bloque = True
         out.append(linea)
         antes = linea
     return "\n".join(out)
 
 
 def seccion(n: int, etiqueta: str, titulo: str, ident: str, cuerpo_md: str, estilo: dict | None = None) -> str:
-    if titulo_de_pendientes(etiqueta, titulo):
-        cuerpo_md = separar_listas(cuerpo_md)
     cuerpo = resaltar(recuadros(a_html(cuerpo_md)))
     # El primer párrafo sin clase de la sección es la entradilla.
     cuerpo = re.sub(r"^\s*<p>", '<p class="entradilla">', cuerpo, count=1)

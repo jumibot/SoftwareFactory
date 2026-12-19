@@ -552,6 +552,15 @@ html.herr-estrecho .botones-herramientas { display: flex; gap: .5rem; position: 
 .bd-fragmento b { background: var(--acento-fondo); }
 mark.bd-hit { background: var(--acento-fondo); color: inherit; border-radius: 2px; box-shadow: 0 0 0 1px var(--acento); }
 mark.bd-hit.actual { background: var(--oscuro); color: #fff; box-shadow: none; }
+/* Lo encontrado dentro de un SVG: rectángulos sobre el texto, que no se toca. Los demás, con borde discontinuo; el actual, con borde grueso y más relleno. */
+.bd-svg-hit { pointer-events: none; }
+.bd-svg-hit rect { fill: var(--acento); fill-opacity: .22; stroke: var(--acento); stroke-width: 1.2; stroke-dasharray: 3 2; }
+.bd-svg-hit.actual rect { fill-opacity: .42; stroke-width: 2.5; stroke-dasharray: none; }
+/* Lo anotado y lo que respalda una fuente, dentro de un diagrama (como mark.nota-cita y mark.resalta-fuente fuera de él) */
+.nota-svg, .fuente-svg { pointer-events: none; }
+.nota-svg rect { fill: var(--acento); fill-opacity: .2; stroke: var(--acento); stroke-width: 1.2; }
+.nota-svg.destello rect { fill-opacity: .6; stroke-width: 2.5; transition: fill-opacity .3s; }
+.fuente-svg rect { fill: var(--acento); fill-opacity: .24; }
 /* Barra del documento: versión (sube al guardar), estado de las notas, versión de las herramientas y «Guardar». */
 .barra-doc { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .35rem .8rem; font-size: .8125rem; color: var(--texto-suave); }
 .report-header .barra-doc { display: flex; margin-top: .45rem; }
@@ -658,7 +667,7 @@ html.redimensionando, html.redimensionando * { cursor: col-resize !important; us
 /* Destello de la sección a la que se salta (buscador, notas o enlace). */
 .destello-seccion > summary { animation: destello-seccion 1.2s ease-out; border-radius: 6px; }
 @keyframes destello-seccion { from { background: var(--acento-fondo); box-shadow: 0 0 0 4px var(--acento-fondo); } to { background: transparent; box-shadow: 0 0 0 4px transparent; } }
-@media (prefers-reduced-motion: reduce) { .destello-seccion > summary { animation: none; } mark.nota-cita.destello { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .destello-seccion > summary { animation: none; } mark.nota-cita.destello, .nota-svg.destello rect { transition: none; } }
 /* Enlaces externos: se abren aparte y lo dicen con ↗ (lo marcan los generadores). */
 a.externo::after { content: " ↗"; font-size: .85em; }
 
@@ -784,6 +793,8 @@ p.editando { outline: 2px solid var(--primario); outline-offset: 4px; border-rad
   .columna-herramientas, .herramienta, .abrir-herramienta { display: none !important; }
   html.con-columna body { padding-right: 0 !important; }
   mark.bd-hit { background: none !important; color: inherit !important; box-shadow: none !important; }
+  .bd-svg-hit, .fuente-svg { display: none !important; }
+  .nota-svg { display: none !important; }
   html[data-modo="oscuro"], html[data-modo="oscuro"] img, html[data-modo="oscuro"] svg { filter: none !important; }
   summary.titulo-fijo { transform: none !important; box-shadow: none !important; }
   .bocadillo-fuente, .leyenda-doc, .btn-editar, .ed-barra, .btn-retirar, .redim-th { display: none !important; }
@@ -1071,53 +1082,65 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </ol></div></details><details class="seccion" id="hallazgos-graves"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">03</span> Hallazgos graves</h2></summary><div class="seccion-cuerpo"><h3>1. Lanzar solo lo que no necesita al propietario</h3>
 <p><strong>La orden.</strong> «Un subagente vivo por tarea en curso, retomado con cada encargo del propietario» y «Todo cambio de una tarea con subagente, por su subagente», pasos de «Skill de orquestación» (205), 2026-10-31. Precisada en «La orquestación deja todo el trabajo de la tarea al subagente, también el análisis» (215): «Dijimos de dejar el agente principal para orquestar salvo instrucción mía expresa».</p>
 <p><strong>Dónde debería estar.</strong> <code>sf:orquestacion</code>, secciones «Con cada mensaje», «Poner en curso» y «Subagentes».</p>
-<p><strong>Qué dice hoy.</strong>
-- <code>develop</code> y la 1.2.0 instalada: «<strong>Lanzar</strong> las tareas en curso que no necesitan al propietario»; «Rama, avisando; y subagente si ya no necesita al propietario»; «Encargo de una tarea con subagente: a su subagente».
-- Rama de la 215: «Rama y subagente, avisando: toda tarea en curso tiene el suyo, también las de diseño» y «Todo el trabajo de la tarea, a su subagente». Corregido.</p>
+<p><strong>Qué dice hoy.</strong></p>
+<ul>
+<li><code>develop</code> y la 1.2.0 instalada: «<strong>Lanzar</strong> las tareas en curso que no necesitan al propietario»; «Rama, avisando; y subagente si ya no necesita al propietario»; «Encargo de una tarea con subagente: a su subagente».</li>
+<li>Rama de la 215: «Rama y subagente, avisando: toda tarea en curso tiene el suyo, también las de diseño» y «Todo el trabajo de la tarea, a su subagente». Corregido.</li>
+</ul>
 <p><strong>Arreglo.</strong> Ya en la 215. Tras cerrarla, publicar con el OK del propietario: la SF usa el plugin instalado, no la fuente. Mientras, la memoria «El principal solo orquesta» compensa en la SF, pero no en los demás proyectos.</p>
 <h3>2. El flujo de tareas manda trabajar en el principal</h3>
 <p><strong>La orden.</strong> La misma de «Skill de orquestación» (205) y la 215. La decisión «Orquestación con un subagente vivo por tarea» (149) dice que «corrige […] que una modificación durante la prueba se hacía en el principal».</p>
 <p><strong>Dónde debería estar.</strong> <code>sf:flujo_tareas</code>, <code>references/estados.md</code>. Esta skill se carga siempre que se toca la cola.</p>
-<p><strong>Qué dice hoy.</strong>
-- Tarjeta «Lanzar un subagente»: «<strong>Cuándo:</strong> la tarea ya no necesita al propietario» y «En una trivial pregunta, para hacerla en el principal». Su «Sale de» cita «112 (documentos compartidos, en el principal)».
-- Tarjeta «Volver de un subagente»: «el subagente termina o se interrumpe porque necesita al propietario». Con la 215, queda vivo esperando.
-- Tarjeta «Reabrir»: «Una modificación durante la prueba se hace en el principal».</p>
+<p><strong>Qué dice hoy.</strong></p>
+<ul>
+<li>Tarjeta «Lanzar un subagente»: «<strong>Cuándo:</strong> la tarea ya no necesita al propietario» y «En una trivial pregunta, para hacerla en el principal». Su «Sale de» cita «112 (documentos compartidos, en el principal)».</li>
+<li>Tarjeta «Volver de un subagente»: «el subagente termina o se interrumpe porque necesita al propietario». Con la 215, queda vivo esperando.</li>
+<li>Tarjeta «Reabrir»: «Una modificación durante la prueba se hace en el principal».</li>
+</ul>
 <p><strong>Arreglo.</strong> Paso en la 215: «Alinear las tarjetas «Lanzar un subagente», «Volver de un subagente» y «Reabrir» de <code>estados.md</code> con «Todo el trabajo de la tarea, a su subagente»». No es documento compartido: puede ir en la 215.</p>
 <h3>3. Documentos compartidos en el principal</h3>
 <p><strong>La orden.</strong> «Las tareas de documentos se hacen de una en una, en el principal, sin subagentes en paralelo» (decisión 112, 2026-10-29). Después, «el principal solo orquesta […] el resto, solo con instrucción expresa del propietario» (decisión 151, 2026-10-31).</p>
 <p><strong>Dónde debería estar.</strong> Una sola regla en <code>sf:orquestacion</code> («Documentos compartidos»), el CLAUDE.md y la metodología.</p>
-<p><strong>Qué dice hoy.</strong>
-- <code>sf:orquestacion</code>, también en la rama de la 215: «Se hacen de una en una, en el principal».
-- CLAUDE.md: «de una en una y en el principal, como dice <code>sf:orquestacion</code>».
-- Metodología, «Documentos compartidos, en una tarea aparte»: «Las tareas de documentos se hacen de una en una, en el principal».</p>
+<p><strong>Qué dice hoy.</strong></p>
+<ul>
+<li><code>sf:orquestacion</code>, también en la rama de la 215: «Se hacen de una en una, en el principal».</li>
+<li>CLAUDE.md: «de una en una y en el principal, como dice <code>sf:orquestacion</code>».</li>
+<li>Metodología, «Documentos compartidos, en una tarea aparte»: «Las tareas de documentos se hacen de una en una, en el principal».</li>
+</ul>
 <p><strong>Choque.</strong> El motivo de la 112 era no tener dos en paralelo, no que las hiciera el principal. Con la 151, el principal haría la 208 él mismo, que es lo que se acaba de prohibir.</p>
 <p><strong>Arreglo.</strong> Pide decisión del propietario: o excepción expresa («en el principal») o subagente también, de una en una. Después, paso en la 215 (skill) y en la 208 (CLAUDE.md y metodología), y marcar la 112 como precisada.</p>
 <h3>4. Plantilla y CLAUDE.md: «que no le necesita»</h3>
 <p><strong>La orden.</strong> Paso de la 205 «Precargar sf:orquestacion: la plantilla claude-sf.md y el CLAUDE.md de la SF la cargan […] sin reglas que la contradigan», marcado hecho el 2026-10-31.</p>
 <p><strong>Dónde debería estar.</strong> <code>plugins/sf/templates/claude-sf.md</code> y <code>CLAUDE.md</code>, línea «Orquestación con subagentes».</p>
-<p><strong>Qué dice hoy.</strong>
-- Plantilla, publicada en la 1.2.0: «cada tarea en curso que no le necesita tiene su subagente, que hace todos sus cambios».
-- CLAUDE.md: lo mismo, y lo atribuye a «Orquestación con un subagente vivo por tarea» (149), que no dice eso.</p>
+<p><strong>Qué dice hoy.</strong></p>
+<ul>
+<li>Plantilla, publicada en la 1.2.0: «cada tarea en curso que no le necesita tiene su subagente, que hace todos sus cambios».</li>
+<li>CLAUDE.md: lo mismo, y lo atribuye a «Orquestación con un subagente vivo por tarea» (149), que no dice eso.</li>
+</ul>
 <p><strong>Arreglo.</strong> Paso de la 208 «Reflejar «La orquestación deja todo el trabajo de la tarea al subagente» (215)», que debe nombrar la plantilla y el CLAUDE.md, no solo la metodología. Hacer la 208 justo tras cerrar la 215. Los proyectos que actualicen a la 1.2.0 reciben ya la línea errónea.</p>
 <h3>5. La metodología contradice la orquestación</h3>
 <p><strong>Las órdenes.</strong> «Menú al anotar» («Al añadir una tarea, preguntar con menú si en curso o en cola», 197, 2026-10-30); un subagente por tarea (205, 215); «La metodología y el CLAUDE.md de la SF remiten a la skill nueva» (descripción de la 205).</p>
 <p><strong>Dónde debería estar.</strong> La metodología, en «Una cola y una tarea por petición» y «Orquestación con subagentes», con remisión a <code>sf:orquestacion</code>; y su SKILL.md, «Reglas que se aplican siempre».</p>
-<p><strong>Qué dice hoy.</strong>
-- Referencia: «en cola, o en curso si ya se ha dado su primer paso»; «<strong>¿Paso o tarea?</strong> Con una tarea en curso […] Claude pregunta si es un paso de esa tarea o una tarea nueva».
-- Referencia: «Una tarea pasa a un subagente cuando ya no necesita al propietario»; «Una tarea trivial no necesita subagente: solo en ella Claude pregunta, para hacerla en el principal»; «Una modificación durante la prueba de una tarea se hace en el principal»; «Al final de cada turno, el principal lanza las tareas en curso que no le necesitan».
-- SKILL.md: «en cola salvo que ya se haya dado su primer paso»; «antes de cerrar una petición (commit, publicación, paso a Testing), preguntar; un commit por petición; lo cerrado queda en Testing». No remite a <code>sf:orquestacion</code>.</p>
+<p><strong>Qué dice hoy.</strong></p>
+<ul>
+<li>Referencia: «en cola, o en curso si ya se ha dado su primer paso»; «<strong>¿Paso o tarea?</strong> Con una tarea en curso […] Claude pregunta si es un paso de esa tarea o una tarea nueva».</li>
+<li>Referencia: «Una tarea pasa a un subagente cuando ya no necesita al propietario»; «Una tarea trivial no necesita subagente: solo en ella Claude pregunta, para hacerla en el principal»; «Una modificación durante la prueba de una tarea se hace en el principal»; «Al final de cada turno, el principal lanza las tareas en curso que no le necesitan».</li>
+<li>SKILL.md: «en cola salvo que ya se haya dado su primer paso»; «antes de cerrar una petición (commit, publicación, paso a Testing), preguntar; un commit por petición; lo cerrado queda en Testing». No remite a <code>sf:orquestacion</code>.</li>
+</ul>
 <p><strong>Arreglo.</strong> Ya en la 208: pasos «Menú al anotar…», «Reflejar «Skill de orquestación» (205) en la metodología» y «Reflejar «La orquestación deja todo el trabajo…» (215)». Precisar en el segundo que «Orquestación con subagentes» y «Cuándo lanzar» se sustituyen por una remisión a la skill, y que la regla «Cola de peticiones» del SKILL.md también.</p>
 <h3>6. Memoria de la SF con normas superadas</h3>
 <p><strong>Las órdenes.</strong> «Pasar a la skill las reglas de comportamiento que hoy solo están en la memoria local» (descripción de la 205). Las normas ya superadas: menú al anotar (139), subagente por tarea (149, 151), «Sin probar hasta el OK del propietario» (050).</p>
 <p><strong>Dónde debería estar.</strong> La memoria debería quedarse sin las normas ya recogidas o superadas, o remitir a la skill.</p>
-<p><strong>Qué dice hoy</strong> (<code>~/.claude/projects/D--Projectes-SoftwareFactory/memory/</code>):
-- <code>lanzar-sin-esperar.md</code>: «lanzar ya las tareas en curso […] que no necesitan al propietario».
-- <code>libre-desbloquear-tareas.md</code>: «Lo que no le necesita se lanza a subagentes».
-- <code>preguntar-antes-de-cerrar.md</code>: «Cada petición nueva entra <code>en-cola</code>, salvo que ya se haya dado su primer paso».
-- <code>mod-centro-de-control.md</code>: «Lo probado (por el propietario o comprobado por Claude…) sale de la cola en el momento, sin pedir confirmación». Contradice la 050.
-- <code>documentar-aparte.md</code>, en su descripción: «con el paso «Documentar: tarea NN»», sustituido por «Creada la tarea NN…».
-- <code>bugs-son-tareas.md</code>: «después preguntar si va en curso», hoy el menú.
-- Índice <code>MEMORY.md</code>: «¿Paso o tarea? — preguntar si es paso o tarea».</p>
+<p><strong>Qué dice hoy</strong> (<code>~/.claude/projects/D--Projectes-SoftwareFactory/memory/</code>):</p>
+<ul>
+<li><code>lanzar-sin-esperar.md</code>: «lanzar ya las tareas en curso […] que no necesitan al propietario».</li>
+<li><code>libre-desbloquear-tareas.md</code>: «Lo que no le necesita se lanza a subagentes».</li>
+<li><code>preguntar-antes-de-cerrar.md</code>: «Cada petición nueva entra <code>en-cola</code>, salvo que ya se haya dado su primer paso».</li>
+<li><code>mod-centro-de-control.md</code>: «Lo probado (por el propietario o comprobado por Claude…) sale de la cola en el momento, sin pedir confirmación». Contradice la 050.</li>
+<li><code>documentar-aparte.md</code>, en su descripción: «con el paso «Documentar: tarea NN»», sustituido por «Creada la tarea NN…».</li>
+<li><code>bugs-son-tareas.md</code>: «después preguntar si va en curso», hoy el menú.</li>
+<li>Índice <code>MEMORY.md</code>: «¿Paso o tarea? — preguntar si es paso o tarea».</li>
+</ul>
 <p><strong>Arreglo.</strong> Tarea nueva «Podar la memoria de la SF de normas superadas o ya en las skills» (corregir). Alternativa: paso en la 211, si el propietario prefiere decidir antes el mecanismo.</p></div></details><details class="seccion" id="hallazgos-medios"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">04</span> Hallazgos medios</h2></summary><div class="seccion-cuerpo"><h3>7. <code>/paso</code> lo hace el principal</h3>
 <p><strong>La orden.</strong> «<code>/paso</code> escribe el paso y, además, se lo pide a Claude» (decisión «/paso pone a Claude con el paso», 072); «Encargo de una tarea en curso: a su subagente» (215).</p>
 <p><strong>Qué dice hoy.</strong> <code>sf:orquestacion</code>, «Pasos»: «<code>/paso</code> llega como mensaje del propietario: hacerlo y seguir». Igual en la rama de la 215.</p>
@@ -1137,12 +1160,14 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <p><strong>Arreglo.</strong> Paso en la 215: «Título desfasado: proponer título nuevo (<code>renombrar</code>) y redescribir; si la tarea pierde el foco, <code>/split</code>». Que <code>/redescribir</code> proponga también el título lo decide el propietario.</p>
 <h3>11. Cerrar directamente lo que no tiene prueba</h3>
 <p><strong>La orden.</strong> Paso de la 205: «Proponer cerrar directamente las tareas que no necesitan prueba» (2026-10-31).</p>
-<p><strong>Qué dice hoy.</strong>
-- <code>sf:orquestacion</code>: recogida («proponer cerrarla directamente, enseñando el resultado»).
-- Metodología, «Probar y cerrar»: «solo propone cerrar sin probar si la prueba necesita el cierre». Contradice.
-- Decisión «Probar antes de cerrar» (074): igual que la metodología, sin marca de precisada.
-- «Tareas deliberativas» (201) tiene pendiente «Cerrar las tareas documentales con un paso de aprobación en lugar de prueba». Se solapa.
-- Sin decisión propia: el porqué cita «propietario, 2026-10-31, 205».</p>
+<p><strong>Qué dice hoy.</strong></p>
+<ul>
+<li><code>sf:orquestacion</code>: recogida («proponer cerrarla directamente, enseñando el resultado»).</li>
+<li>Metodología, «Probar y cerrar»: «solo propone cerrar sin probar si la prueba necesita el cierre». Contradice.</li>
+<li>Decisión «Probar antes de cerrar» (074): igual que la metodología, sin marca de precisada.</li>
+<li>«Tareas deliberativas» (201) tiene pendiente «Cerrar las tareas documentales con un paso de aprobación en lugar de prueba». Se solapa.</li>
+<li>Sin decisión propia: el porqué cita «propietario, 2026-10-31, 205».</li>
+</ul>
 <p><strong>Arreglo.</strong> Registrar la decisión (hallazgo 14); paso nuevo en la 208, «Reflejar cerrar directamente lo que no tiene prueba»; el propietario decide si el paso de la 201 la sustituye o la completa.</p>
 <h3>12. Las reglas de escritura no llegan a los subagentes</h3>
 <p><strong>La orden.</strong> «Textos compactos» (040), «Las descripciones sin origen» (098), «Sin referencias por número que no se vean en pantalla» (150), esta última «aplicarla a […] las skills que escriben textos para el propietario» (paso de la 205).</p>
@@ -1154,19 +1179,23 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <p><strong>Arreglo.</strong> Pide decisión: el principal la redacta con el propietario y el subagente la escribe en su rama; o va a <code>develop</code> al momento (propuesta «Decisiones a develop al momento» del informe «Trabajo con la SF y sin ella», sin decidir). Después, paso en la 215.</p>
 <h3>14. Órdenes sin decisión registrada</h3>
 <p><strong>La orden.</strong> CLAUDE.md: «Registrar cada decisión del propietario en cuanto se tome».</p>
-<p><strong>Qué falta.</strong> El porqué de la skill las cita solo como «propietario, fecha»:
-- «Ser más agresivo al fusionar tareas y al añadir pasos» (205, 2026-10-31).
-- «Proponer cerrar directamente las tareas que no necesitan prueba» (205, 2026-10-31).
-- «Cargar sf:orquestacion al empezar la sesión y tras compactar; solo el principal» (205, 2026-10-31).
-- «Tareas de definición: proponer con pros y contras, dejar madurar» (190, 2026-10-30).
-- «La tarea incluye lo que permite probarla» (2026-10-29).
-- «Muchos pasos, una sola cosa; redescribir ante la deriva» (2026-10-31, solo en la memoria).</p>
+<p><strong>Qué falta.</strong> El porqué de la skill las cita solo como «propietario, fecha»:</p>
+<ul>
+<li>«Ser más agresivo al fusionar tareas y al añadir pasos» (205, 2026-10-31).</li>
+<li>«Proponer cerrar directamente las tareas que no necesitan prueba» (205, 2026-10-31).</li>
+<li>«Cargar sf:orquestacion al empezar la sesión y tras compactar; solo el principal» (205, 2026-10-31).</li>
+<li>«Tareas de definición: proponer con pros y contras, dejar madurar» (190, 2026-10-30).</li>
+<li>«La tarea incluye lo que permite probarla» (2026-10-29).</li>
+<li>«Muchos pasos, una sola cosa; redescribir ante la deriva» (2026-10-31, solo en la memoria).</li>
+</ul>
 <p><strong>Arreglo.</strong> Tarea nueva «Registrar las decisiones de orquestación sin archivo» (documentar), con el hallazgo 15.</p>
 <h3>15. Decisiones superadas sin marcar</h3>
 <p><strong>La orden.</strong> «Una decisión por archivo» (108): cada archivo lleva «la línea de sustituida si toca».</p>
-<p><strong>Qué falta.</strong>
-- Sin marca de precisada o sustituida: «El principal orquesta; los subagentes ejecutan» (083), corregida por la 149; «El subagente se lanza sin preguntar» (086), que aún dice «Solo pregunta en las triviales, para hacerlas en el principal»; «Lanzar sin esperar lo que no necesita al propietario» (105); «Preguntar antes de cerrar una petición» (048), con «entra <code>en-cola</code>, salvo que ya se haya dado el primer paso», sustituido por el menú (139); «Probar antes de cerrar» (074); la 112, con el paso «Documentar: tarea NN», sustituido por la 116 y la 147.
-- «Aplicada en» desfasado: la 114 dice «pendiente, tarea 146» y se hizo en la 170; la 139, la 141, la 142 y la 147 citan <code>flujo_tareas/SKILL.md</code>, pero sus reglas pasaron a <code>sf:orquestacion</code>; la 148 dice «en la tarea de orquestación o en la propia 208».</p>
+<p><strong>Qué falta.</strong></p>
+<ul>
+<li>Sin marca de precisada o sustituida: «El principal orquesta; los subagentes ejecutan» (083), corregida por la 149; «El subagente se lanza sin preguntar» (086), que aún dice «Solo pregunta en las triviales, para hacerlas en el principal»; «Lanzar sin esperar lo que no necesita al propietario» (105); «Preguntar antes de cerrar una petición» (048), con «entra <code>en-cola</code>, salvo que ya se haya dado el primer paso», sustituido por el menú (139); «Probar antes de cerrar» (074); la 112, con el paso «Documentar: tarea NN», sustituido por la 116 y la 147.</li>
+<li>«Aplicada en» desfasado: la 114 dice «pendiente, tarea 146» y se hizo en la 170; la 139, la 141, la 142 y la 147 citan <code>flujo_tareas/SKILL.md</code>, pero sus reglas pasaron a <code>sf:orquestacion</code>; la 148 dice «en la tarea de orquestación o en la propia 208».</li>
+</ul>
 <p><strong>Arreglo.</strong> En la tarea nueva del hallazgo 14.</p></div></details><details class="seccion" id="hallazgos-leves"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">05</span> Hallazgos leves</h2></summary><div class="seccion-cuerpo"><h3>16. Restos en <code>estados.md</code></h3>
 <p><strong>Qué dice hoy.</strong> «Estados guardados en la cola»: «Entra así toda petición nueva, salvo que ya se haya dado su primer paso». «Crear en curso»: «o la petición llega con su primer paso ya dado». «Añadir un paso»: «el propietario lo da en el chat («¿paso o tarea?»)». «Crear la rama» y «Lanzar un subagente»: la rama auxiliar solo «si la rama de la tarea está activa»; con la 149, siempre <code>sub-NN</code> y siempre <code>--sin-activar</code>.</p>
 <p><strong>Arreglo.</strong> En el mismo paso de la 215 del hallazgo 2.</p>
@@ -1191,27 +1220,33 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <p><strong>Arreglo.</strong> Paso en la 215: quitar o reescribir esa frase.</p>
 <h3>22. Registro de uso desfasado</h3>
 <p><strong>Qué dice hoy.</strong> Entrada del 2026-10-29: «Una tarea en curso que no necesita al propietario se lanza en cuanto puede empezar».</p>
-<p><strong>Arreglo.</strong> El propietario la borra desde el panel; ya está recogida y superada.</p></div></details><details class="seccion" id="pasos-y-tareas-propuestos"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">06</span> Pasos y tareas propuestos</h2></summary><div class="seccion-cuerpo"><p class="entradilla"><strong>En la 215</strong> «La orquestación deja todo el trabajo de la tarea al subagente, también el análisis»:
-- Alinear las tarjetas «Lanzar un subagente», «Volver de un subagente» y «Reabrir» de <code>estados.md</code>, y los restos de «salvo primer paso», «¿paso o tarea?» y la rama auxiliar.
-- <code>/paso</code>, a su subagente.
-- Tarea cerrada desde el panel: parar su subagente y quitar su worktree y sus ramas.
-- TURBO: poner en curso, con choques, las de la cola que no necesitan al propietario, y lanzar su subagente (tras confirmarlo).
-- Título desfasado: renombrar y redescribir; si pierde el foco, <code>/split</code>.
-- El encargo lleva las reglas de «Cómo escribir» y el informe dice qué documentar.
-- Documentos compartidos y archivo de la decisión, según decida el propietario.
-- Quitar del porqué «Lo que no necesita al propietario no le ocupa».
-- Después: publicar, con el OK del propietario.</p>
-<p><strong>En la 208</strong> «Actualizar las reglas del método: metodología, plantilla y CLAUDE.md», justo tras la 215:
-- El paso de la 215, nombrando la plantilla y el CLAUDE.md.
-- El de la 205, con «Orquestación con subagentes», «Cuándo lanzar» y la regla «Cola de peticiones» del SKILL.md sustituidos por una remisión.
-- Nuevo: cerrar directamente lo que no tiene prueba.
-- Nuevo: el «→» del Registro, solo en la SF.
-- El de la 150, ampliado a «Estructura documental común», la plantilla y el CLAUDE.md.</p>
-<p><strong>Tareas nuevas:</strong>
-- «Podar la memoria de la SF de normas superadas o ya en las skills» (corregir).
-- «Registrar las decisiones de orquestación sin archivo» (documentar), con las marcas de precisada y los «Aplicada en».
-- «Actualizar Cómo funciona la Software Factory» (documentar).
-- «Actualizar Cómo funcionan los estados» (documentar).</p></div></details><details class="seccion" id="lo-que-debe-decidir-el-propietario"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">07</span> Lo que debe decidir el propietario</h2></summary><div class="seccion-cuerpo"><ul>
+<p><strong>Arreglo.</strong> El propietario la borra desde el panel; ya está recogida y superada.</p></div></details><details class="seccion" id="pasos-y-tareas-propuestos"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">06</span> Pasos y tareas propuestos</h2></summary><div class="seccion-cuerpo"><p class="entradilla"><strong>En la 215</strong> «La orquestación deja todo el trabajo de la tarea al subagente, también el análisis»:</p>
+<ul>
+<li>Alinear las tarjetas «Lanzar un subagente», «Volver de un subagente» y «Reabrir» de <code>estados.md</code>, y los restos de «salvo primer paso», «¿paso o tarea?» y la rama auxiliar.</li>
+<li><code>/paso</code>, a su subagente.</li>
+<li>Tarea cerrada desde el panel: parar su subagente y quitar su worktree y sus ramas.</li>
+<li>TURBO: poner en curso, con choques, las de la cola que no necesitan al propietario, y lanzar su subagente (tras confirmarlo).</li>
+<li>Título desfasado: renombrar y redescribir; si pierde el foco, <code>/split</code>.</li>
+<li>El encargo lleva las reglas de «Cómo escribir» y el informe dice qué documentar.</li>
+<li>Documentos compartidos y archivo de la decisión, según decida el propietario.</li>
+<li>Quitar del porqué «Lo que no necesita al propietario no le ocupa».</li>
+<li>Después: publicar, con el OK del propietario.</li>
+</ul>
+<p><strong>En la 208</strong> «Actualizar las reglas del método: metodología, plantilla y CLAUDE.md», justo tras la 215:</p>
+<ul>
+<li>El paso de la 215, nombrando la plantilla y el CLAUDE.md.</li>
+<li>El de la 205, con «Orquestación con subagentes», «Cuándo lanzar» y la regla «Cola de peticiones» del SKILL.md sustituidos por una remisión.</li>
+<li>Nuevo: cerrar directamente lo que no tiene prueba.</li>
+<li>Nuevo: el «→» del Registro, solo en la SF.</li>
+<li>El de la 150, ampliado a «Estructura documental común», la plantilla y el CLAUDE.md.</li>
+</ul>
+<p><strong>Tareas nuevas:</strong></p>
+<ul>
+<li>«Podar la memoria de la SF de normas superadas o ya en las skills» (corregir).</li>
+<li>«Registrar las decisiones de orquestación sin archivo» (documentar), con las marcas de precisada y los «Aplicada en».</li>
+<li>«Actualizar Cómo funciona la Software Factory» (documentar).</li>
+<li>«Actualizar Cómo funcionan los estados» (documentar).</li>
+</ul></div></details><details class="seccion" id="lo-que-debe-decidir-el-propietario"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">07</span> Lo que debe decidir el propietario</h2></summary><div class="seccion-cuerpo"><ul>
 <li><strong>Documentos compartidos:</strong> ¿excepción en el principal o subagente, de una en una?</li>
 <li><strong>TURBO:</strong> ¿su clic autoriza poner en curso tareas de la cola?</li>
 <li><strong>Cerrar sin prueba:</strong> ¿cerrar directamente o con el paso de aprobación de la 201?</li>
@@ -1409,7 +1444,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </tr>
 </tbody>
 </table></div></details></main>
-  <footer class="pie"><p>SoftwareFactory · Informe de análisis</p><p class="procedencia">Generado el 29/11/2026 15:04 · fuente Auditoría de la orquestación.md · huella fd368591cccc · commit 2e19f66 · estilo v8</p></footer>
+  <footer class="pie"><p>SoftwareFactory · Informe de análisis</p><p class="procedencia">Generado el 19/12/2026 12:55 · fuente Auditoría de la orquestación.md · huella fd368591cccc · commit 2e19f66 · estilo v8</p></footer>
 </div>
 <script data-kit="skills/crear_documentos/assets/plegado.js">
 /* Secciones y tarjetas plegables de los documentos del generador común (skill crear_documentos).
@@ -1502,7 +1537,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
  *   #notas-documento) y sube la versión. Esa copia se puede pasar al autor: tools/kit_documentos/extraer_notas.py las lista.
  * Sin JavaScript no aparece nada; no se imprime. */
 (function () {
-  const VERSION = '1.11.0';
+  const VERSION = '1.12.0';
   const main = document.querySelector('main, .report-body');
   if (!main) return;
   const SECCION = 'details.seccion, details.bloque', TITULO = '.etiqueta, .bloque-title, .seccion-titulo h2';
@@ -1690,12 +1725,69 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     addEventListener('afterprint', () => { if (antes) todos().forEach((d, i) => { d.open = antes[i] ?? d.open; }); antes = null; });
   }
   const fuera = n => n.parentElement.closest('script, style, button, .herramienta, .buscador, .leyenda-doc, .ed-meta, .ed-barra, .bocadillo-fuente, .nota-espejo, .nt-sitio, .nt-sitio-inicio');
+  // Las carpetas de un diagrama se dibujan al abrirlas: buscar, anotar y guardar cuentan con todas.
+  const diagramasEnteros = el => { if (window.sfMotor && window.sfMotor.completar) window.sfMotor.completar(el); limpiarMarcasSvg(el); };
   function mapa(el) {  // el texto de un elemento y, por cada nodo de texto, dónde empieza
+    diagramasEnteros(el);
     const nodos = []; let texto = '';
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: n => fuera(n) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
     while (w.nextNode()) { nodos.push([w.currentNode, texto.length]); texto += w.currentNode.data; }
     return { texto, nodos };
   }
+
+  // ── Señalar texto dentro de un diagrama (SVG) sin tocarlo ──
+  // Dentro de un SVG un <mark> no se pinta (y se lleva el texto): lo encontrado, anotado o citado se señala con rectángulos
+  // en una capa aparte, añadida al final del propio SVG (un <g> con pointer-events none) y quitada al limpiar; el texto
+  // no se toca. Las usan el buscador (g.bd-svg-hit), las notas sobre un texto (g.nota-svg, que persisten) y el resalte de
+  // la fuente de una referencia (g.fuente-svg, en lectura.js). Cada capa guarda sus trozos [nodo de texto, desde, hasta].
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const textoSvg = n => { const t = n.parentElement && n.parentElement.closest('text'); return t && t.ownerSVGElement ? t : null; };
+  const rotuloSvg = n => n.parentElement.closest('svg') && !n.parentElement.closest('foreignObject') && !textoSvg(n);  // title, desc…
+  const enPantalla = el => { const s = el.ownerSVGElement; return !!(s && s.getClientRects().length && !el.closest('[hidden]')); };
+  const CAPAS = '.bd-svg-hit, .nota-svg, .fuente-svg';
+  function capaSvg(clase, trozos) {  // una capa nueva en el SVG del primer trozo (sin rectángulos hasta colocarla)
+    const t = textoSvg(trozos[0][0]), g = document.createElementNS(SVG_NS, 'g');
+    g.setAttribute('class', clase); g.setAttribute('aria-hidden', 'true');
+    g._trozos = trozos; g._texto = t;
+    t.ownerSVGElement.appendChild(g);
+    return g;
+  }
+  function colocarHit(g) {  // los rectángulos de cada trozo, en las coordenadas de su SVG (si no se ve, sin ellos)
+    g.textContent = '';
+    const svg = g.ownerSVGElement, ctm = enPantalla(g) && svg.getScreenCTM();
+    if (!ctm) return;
+    const inv = ctm.inverse();
+    const p = (x, y) => { const q = svg.createSVGPoint(); q.x = x; q.y = y; return q.matrixTransform(inv); };
+    for (const [nodo, s, e] of g._trozos) {
+      if (!nodo.isConnected) continue;
+      const r = document.createRange();
+      r.setStart(nodo, s); r.setEnd(nodo, e);
+      for (const c of r.getClientRects()) {
+        if (!c.width || !c.height) continue;
+        const a = p(c.left, c.top), z = p(c.right, c.bottom);
+        const rect = document.createElementNS(SVG_NS, 'rect');
+        rect.setAttribute('x', Math.min(a.x, z.x) - 1.5); rect.setAttribute('y', Math.min(a.y, z.y) - 1);
+        rect.setAttribute('width', Math.abs(z.x - a.x) + 3); rect.setAttribute('height', Math.abs(z.y - a.y) + 2);
+        rect.setAttribute('rx', 2);
+        g.appendChild(rect);
+      }
+    }
+  }
+  function ensenarSvg(g) {  // abre la pestaña o la combinación de carpetas del dibujo de la capa y la vuelve a colocar
+    const panel = g.closest('.vistas-panel[hidden]');
+    const pestana = panel && document.getElementById(panel.getAttribute('aria-labelledby'));
+    if (pestana) pestana.click();
+    const v = g._texto.closest('.d-vista');
+    if (v && v.hidden) {
+      const fig = v.parentElement;
+      if (window.sfDiagramas && window.sfDiagramas.ensenar && fig.id) window.sfDiagramas.ensenar(`#${CSS.escape(fig.id)} > .d-vista[data-vista="${v.dataset.vista}"]`);
+      else if (fig._ver) fig._ver(v.dataset.vista);
+    }
+    (g._grupo || [g]).forEach(colocarHit);
+  }
+  // Un documento guardado con el kit anterior puede traer un <mark> dentro de un <text>: no se pinta y se lleva el texto.
+  const limpiarMarcasSvg = el => el.querySelectorAll('svg mark').forEach(m => { if (m.closest('foreignObject')) return; const p = m.parentNode; m.replaceWith(...m.childNodes); p.normalize(); });
+  limpiarMarcasSvg(document);
 
   // ── Buscador ──
   if (ACTIVAS.has('buscador')) {
@@ -1712,19 +1804,78 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   bus.alAbrir = () => campo.focus();
   const MAX = 500;
   let marcas = [], actual = -1;
+  let svgHits = [], observador = null;
+  let pendiente = 0;
+  const colocarTodo = () => { cancelAnimationFrame(pendiente); pendiente = requestAnimationFrame(() => svgHits.forEach(colocarHit)); };
+  addEventListener('resize', () => { if (svgHits.length) colocarTodo(); });
   function limpiar() {
     for (const m of main.querySelectorAll('mark.bd-hit')) {
       const padre = m.parentNode;
       padre.replaceChild(document.createTextNode(m.textContent), m);
       padre.normalize();
     }
+    svgHits.forEach(g => g.remove());
+    svgHits = [];
+    if (observador) { observador.disconnect(); observador = null; }
     marcas = []; actual = -1;
+  }
+  // Las coincidencias dentro de los textos de un SVG: el texto de cada «unidad» (los <text> hermanos, con sus <tspan>;
+  // entre un <text> y otro, un espacio) y, por cada una, sus trozos de nodo de texto.
+  function buscarEnSvg(nodos, q, nuevas) {
+    const unidades = new Map();
+    for (const n of nodos) {
+      const t = textoSvg(n), u = t.parentNode;
+      if (!unidades.has(u)) unidades.set(u, []);
+      unidades.get(u).push([n, t]);
+    }
+    const grupos = new Map(), vistos = new Map();
+    for (const lista of unidades.values()) {
+      let texto = '', ult = null;
+      const segs = [];
+      for (const [n, t] of lista) {
+        if (ult && t !== ult) texto += ' ';
+        segs.push([n, texto.length, t]); texto += n.data; ult = t;
+      }
+      let norma = '';
+      const pos = [];
+      for (let i = 0; i < texto.length; i++) for (const c of norm(texto[i])) { norma += c; pos.push(i); }
+      for (let p = norma.indexOf(q); p !== -1; p = norma.indexOf(q, p + q.length)) {
+        const a = pos[p], b = pos[p + q.length - 1] + 1;
+        const trozos = segs.filter(([n, ini]) => ini < b && ini + n.data.length > a)
+          .map(([n, ini]) => [n, Math.max(a, ini) - ini, Math.min(b, ini + n.data.length) - ini]).filter(([n, s, e]) => n.data.slice(s, e).trim());
+        if (!trozos.length) continue;
+        const t = segs.find(([n]) => n === trozos[0][0])[2], svg = t.ownerSVGElement;
+        const g = capaSvg('bd-svg-hit', trozos);
+        svgHits.push(g);
+        // la misma coincidencia en otra combinación de carpetas, o en otra de las copias de la figura (una por ancho), es la misma
+        const fig = t.closest('figure.d-gen');
+        let clave = null;
+        if (fig) {
+          const base = [fig.id, trozos[0][1], ...trozos.map(([n]) => n.data)].join('|');
+          const cuenta = vistos.get(svg) || new Map();
+          vistos.set(svg, cuenta);
+          const k = (cuenta.get(base) || 0);
+          cuenta.set(base, k + 1);
+          clave = base + '|' + k;
+        }
+        const previo = clave && grupos.get(clave);
+        if (previo) { previo._grupo.push(g); g._grupo = previo._grupo; continue; }
+        g._grupo = [g];
+        if (clave) grupos.set(clave, g);
+        const ant = texto.slice(0, a), des = texto.slice(b);
+        g._frag = [ant.length > 60 ? '…' + ant.slice(-60) : ant, texto.slice(a, b), des.length > 80 ? des.slice(0, 80) + '…' : des];
+        nuevas.push(g);
+      }
+    }
   }
   function buscar() {
     limpiar();
     const q = norm(campo.value.trim());
     if (q.length >= 2) {
+      const delSvg = [];
       for (const [nodo] of mapa(main).nodos) {
+        if (textoSvg(nodo)) { if (nodo.data.trim()) delSvg.push(nodo); continue; }
+        if (rotuloSvg(nodo)) continue;
         if (marcas.length >= MAX) break;
         if (!nodo.data.trim()) continue;
         // Texto normalizado con el mapa a las posiciones originales (una letra con tilde puede ocupar dos).
@@ -1745,6 +1896,21 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
           nuevas.unshift(m);
         }
         marcas.push(...nuevas);
+      }
+      if (delSvg.length) {
+        const nuevas = [];
+        buscarEnSvg(delSvg, q, nuevas);
+        // en el orden del documento
+        const sitio = m => m._texto || m;
+        marcas = marcas.concat(nuevas).sort((x, y) => (sitio(x).compareDocumentPosition(sitio(y)) & Node.DOCUMENT_POSITION_FOLLOWING) ? -1 : 1);
+        if (marcas.length > MAX) {
+          for (const m of marcas.slice(MAX)) if (m._grupo) m._grupo.forEach(g => { g.remove(); svgHits = svgHits.filter(x => x !== g); });
+          marcas.length = MAX;
+        }
+        // hijas de una carpeta cerrada, la tabla de pestañas… se colocan al verse
+        observador = new MutationObserver(colocarTodo);
+        observador.observe(main, { attributes: true, attributeFilter: ['hidden', 'open'], subtree: true });
+        colocarTodo();
       }
     }
     pintar();
@@ -1775,6 +1941,13 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     }
   }
   function fragmento(m) {
+    if (m._frag) {
+      const f = document.createElement('span'), fuerte = document.createElement('b');
+      f.className = 'bd-fragmento';
+      fuerte.textContent = m._frag[1];
+      f.append(m._frag[0], fuerte, m._frag[2]);
+      return f;
+    }
     const bloque = m.closest('p, li, dd, dt, h2, h3, h4, td, blockquote') || m.parentElement;
     const antes = document.createRange(), despues = document.createRange();
     antes.setStart(bloque, 0); antes.setEndBefore(m);
@@ -1790,10 +1963,15 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   function ir(i) {
     if (!marcas.length) return;
     actual = (i + marcas.length) % marcas.length;
-    marcas.forEach((m, k) => m.classList.toggle('actual', k === actual));
-    const m = marcas[actual];
-    abrirHasta(m);
-    m.scrollIntoView({ block: 'center', behavior: suave });
+    marcas.forEach((m, k) => (m._grupo || [m]).forEach(x => x.classList.toggle('actual', k === actual)));
+    let m = marcas[actual];
+    if (m._grupo) {  // la copia que se ve, o la primera, enseñada: abre la carpeta del diagrama o la pestaña de la vista
+      m = m._grupo.find(enPantalla) || m._grupo[0];
+      abrirHasta(m);
+      ensenarSvg(m);
+      colocarHit(m);
+    } else abrirHasta(m);
+    (m._texto && !m.firstChild ? m._texto : m).scrollIntoView({ block: 'center', behavior: suave });
     destellar(m);
     for (const b of resultados.querySelectorAll('button')) {  // el grupo del resultado actual, marcado y a la vista
       const activo = actual >= +b.dataset.desde && actual <= +b.dataset.hasta;
@@ -1829,7 +2007,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     campo.focus();
     campo.select();
   });
-  alCopiar.push(c => c.querySelectorAll('mark.bd-hit').forEach(m => m.replaceWith(...m.childNodes)));
+  alCopiar.push(c => { c.querySelectorAll('mark.bd-hit').forEach(m => m.replaceWith(...m.childNodes)); c.querySelectorAll('.bd-svg-hit').forEach(g => g.remove()); });
   }
 
   // ── Notas y barra del documento ──
@@ -1974,12 +2152,56 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 
   const secciones = () => [...main.querySelectorAll(SECCION)];
   const raizNota = n => (n.seccion && document.getElementById(n.seccion)?.matches(SECCION)) ? document.getElementById(n.seccion) : main;
-  function envolver(r, a, b, id) {  // marca el texto entre las posiciones a y b de r, nodo a nodo
+  // Las capas de una nota dentro de un diagrama (g.nota-svg): una por dibujo (el mismo texto está en cada ancho de la figura).
+  const capasNota = new Set();
+  const marcasNota = id => [...main.querySelectorAll(`mark.nota-cita[data-nota="${id}"], .nota-svg[data-nota="${id}"]`)];
+  // Los mismos trozos en los demás dibujos de la figura (uno por ancho y uno por combinación de carpetas): para el lector
+  // es el mismo diagrama. Es la misma aparición: la que ocupa el mismo lugar entre los textos iguales de cada dibujo.
+  function copiasSvg(trozos) {
+    const svg = textoSvg(trozos[0][0]).ownerSVGElement, fig = svg.closest('figure.diagrama, figure.d-gen');
+    if (!fig) return [];
+    const textos = s => { const w = document.createTreeWalker(s, NodeFilter.SHOW_TEXT), l = []; while (w.nextNode()) if (textoSvg(w.currentNode)) l.push(w.currentNode); return l; };
+    const base = textos(svg), idx = trozos.map(([n]) => base.indexOf(n)), dato = trozos[0][0].data;
+    const k = base.slice(0, idx[0]).filter(n => n.data === dato).length;
+    return [...fig.querySelectorAll('svg')].filter(o => o !== svg && !o.parentElement.closest('svg')).map(o => {
+      const l = textos(o), j = l.map((n, i) => n.data === dato ? i : -1).filter(i => i >= 0)[k];
+      if (j === undefined) return null;
+      const t = trozos.map(([, a, b], m) => [l[j + idx[m] - idx[0]], a, b]);
+      return t.every(([n], m) => n && n.data === trozos[m][0].data) ? t : null;
+    }).filter(Boolean);
+  }
+  function capasDeNota(trozos, id) {
+    const grupo = [];
+    for (const ts of [trozos, ...copiasSvg(trozos)]) {
+      const g = capaSvg('nota-svg', ts);
+      g.dataset.nota = id; g._grupo = grupo; grupo.push(g); capasNota.add(g);
+    }
+    colocarNotas();
+  }
+  let pendienteNotas = 0;
+  function colocarNotas() {
+    cancelAnimationFrame(pendienteNotas);
+    pendienteNotas = requestAnimationFrame(() => {
+      // un dibujo que el motor volvió a hacer deja las capas sin su texto: la nota vuelve a ponerse
+      const rotas = new Set([...capasNota].filter(g => !g.isConnected || g._trozos.some(([n]) => !n.isConnected)).map(g => g.dataset.nota));
+      for (const id of rotas) {
+        quitarCapas(id);
+        const n = notas.find(x => x.id === id);
+        if (n && !perdidas.has(id)) localizar(n, true);
+      }
+      capasNota.forEach(colocarHit);
+    });
+  }
+  const quitarCapas = id => [...capasNota].filter(g => g.dataset.nota === id).forEach(g => { capasNota.delete(g); g.remove(); });
+  function envolver(r, a, b, id, soloSvg) {  // marca el texto entre las posiciones a y b de r, nodo a nodo
+    const delSvg = [];
     for (const [n, ini] of mapa(r).nodos) {
       const fin = ini + n.data.length;
       if (fin <= a || ini >= b) continue;
       const s = Math.max(a, ini) - ini, e = Math.min(b, fin) - ini;
       if (!n.data.slice(s, e).trim()) continue;  // sin marcas en los huecos entre celdas o elementos
+      if (textoSvg(n)) { delSvg.push([n, s, e]); continue; }  // en un diagrama, sin <mark>: una capa de rectángulos
+      if (soloSvg || rotuloSvg(n)) continue;
       let nodo = n;
       if (e < nodo.data.length) nodo.splitText(e);
       if (s > 0) nodo = nodo.splitText(s);
@@ -1987,14 +2209,17 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       m.className = 'nota-cita'; m.dataset.nota = id;
       nodo.parentNode.replaceChild(m, nodo); m.appendChild(nodo);
     }
+    const porSvg = new Map();
+    for (const t of delSvg) { const k = textoSvg(t[0]).ownerSVGElement; porSvg.set(k, (porSvg.get(k) || []).concat([t])); }
+    for (const trozos of porSvg.values()) capasDeNota(trozos, id);
   }
-  function localizar(n) {
+  function localizar(n, soloSvg) {
     if (!n.cita) return true;
     const r = raizNota(n), { texto } = mapa(r), pos = [];
     for (let p = texto.indexOf(n.cita); p !== -1; p = texto.indexOf(n.cita, p + 1)) pos.push(p);
     if (!pos.length) return false;
     const a = pos[Math.min(n.ocurrencia || 0, pos.length - 1)];
-    envolver(r, a, a + n.cita.length, n.id);
+    envolver(r, a, a + n.cita.length, n.id, soloSvg);
     return true;
   }
   const perdidas = new Set();
@@ -2010,7 +2235,14 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     }
     seguirSeccion(); pintarNotas();
   } });
-  const quitarMarcas = id => main.querySelectorAll(`mark.nota-cita[data-nota="${id}"]`).forEach(m => { const p = m.parentNode; m.replaceWith(...m.childNodes); p.normalize(); });
+  const quitarMarcas = id => { quitarCapas(id); main.querySelectorAll(`mark.nota-cita[data-nota="${id}"]`).forEach(m => { const p = m.parentNode; m.replaceWith(...m.childNodes); p.normalize(); }); };
+  // Al plegar, desplegar, abrir una carpeta o cambiar de ancho, el texto se mueve: las capas se colocan de nuevo.
+  new MutationObserver(ms => {
+    if (!capasNota.size) return;
+    const propia = m => (m.target.closest && m.target.closest(CAPAS)) || (m.type === 'childList' && [...m.addedNodes, ...m.removedNodes].every(x => x.nodeType === 1 && x.matches(CAPAS)));
+    if (!ms.every(propia)) colocarNotas();
+  }).observe(main, { attributes: true, attributeFilter: ['hidden', 'open', 'class', 'style', 'transform'], childList: true, subtree: true });
+  addEventListener('resize', () => { if (capasNota.size) colocarNotas(); });
 
   // ── La sección en foco: la que se abre o se pulsa; al desplazarse, la que ocupa la parte alta de la pantalla ──
   let secActual = null;
@@ -2216,7 +2448,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   }
   function ir(n) {
     const sec = n.seccion && document.getElementById(n.seccion);
-    if (n.cita && main.querySelector(`mark.nota-cita[data-nota="${n.id}"]`)) irNota(n.id);
+    if (n.cita && marcasNota(n.id).length) irNota(n.id);
     else if (sec) { abrirHasta(sec); sec.scrollIntoView({ block: 'start', behavior: suave }); destellar(sec); }
     if (sec) { secActual = sec; abiertas.set(sec.id, true); pintarNotas(); enfocarNota(n.id); }
   }
@@ -2255,9 +2487,9 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   function convertir(n) {
     const texto = (n.texto || '').trim();
     if (!texto) { enfocarNota(n.id); return; }
-    const m = main.querySelector(`mark.nota-cita[data-nota="${n.id}"]`);
+    const m = marcasNota(n.id)[0];
     const sec = n.seccion && document.getElementById(n.seccion);
-    const tras = m && m.closest('p, li, blockquote, aside, table, .tarjeta, .caso');
+    const tras = m && (m._texto || m).closest('p, li, blockquote, aside, table, .tarjeta, .caso');
     const p = document.createElement('p');
     p.className = 'parrafo-anadido'; p.dataset.anadido = new Date().toISOString();
     texto.split(/\n\s*\n/).forEach((b, i) => { if (i) p.append(document.createElement('br'), document.createElement('br')); p.append(b.replace(/\s*\n\s*/g, ' ')); });
@@ -2283,12 +2515,17 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     li.querySelector('textarea').focus({ preventScroll: true });
   }
   function irNota(id) {
-    const m = main.querySelector(`mark.nota-cita[data-nota="${id}"]`);
+    const todas = marcasNota(id);
+    let m = todas[0];
     if (!m) return;
-    abrirHasta(m);
-    m.scrollIntoView({ block: 'center', behavior: suave });
-    destellar(m);
-    main.querySelectorAll(`mark.nota-cita[data-nota="${id}"]`).forEach(x => { x.classList.add('destello'); setTimeout(() => x.classList.remove('destello'), 1600); });
+    if (m._grupo) {  // en un diagrama: la copia que se ve, con su pestaña o carpeta abierta
+      m = m._grupo.find(enPantalla) || m;
+      abrirHasta(m._texto);
+      ensenarSvg(m);
+    } else abrirHasta(m);
+    (m._texto || m).scrollIntoView({ block: 'center', behavior: suave });
+    destellar(m._texto || m);
+    todas.forEach(x => { x.classList.add('destello'); setTimeout(() => x.classList.remove('destello'), 1600); });
     if (!grande.matches) { abiertaEstrecha = null; aplicar(); }
   }
   function nueva(n) {  // una nota nueva, sin volver a pintar el panel (se está escribiendo en ella)
@@ -2306,13 +2543,15 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     persistir(); pintarNotas(); if (!sitio()) mostrar(notasT); enfocarNota(n.id);
   }
   main.addEventListener('click', e => {
-    const m = e.target.closest('mark.nota-cita');
+    // el texto de un diagrama no tiene <mark>: se pulsa la zona de su capa (las capas no recogen el ratón)
+    const bajo = [...capasNota].find(g => g.isConnected && [...g.querySelectorAll('rect')].some(r => { const c = r.getBoundingClientRect(); return e.clientX >= c.left && e.clientX <= c.right && e.clientY >= c.top && e.clientY <= c.bottom; }));
+    const m = e.target.closest('mark.nota-cita') || bajo;
     if (!m || !getSelection().isCollapsed) return;
     const n = notas.find(x => x.id === m.dataset.nota), sec = n && n.seccion && document.getElementById(n.seccion);
     if (sec) { secActual = sec; abiertas.set(sec.id, true); pintarNotas(); }
     if (!sitio()) mostrar(notasT);
     enfocarNota(m.dataset.nota);
-  });
+  }, true);  // en captura: el diagrama detiene sus propios clics
 
   // «Anotar»: aparece junto al texto seleccionado.
   const anotar = document.createElement('button');
@@ -2365,10 +2604,12 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 
   // «Guardar»: copia limpia del documento, con las notas dentro y la versión siguiente.
   function copiaLimpia(d) {
+    diagramasEnteros(raiz);
     const c = raiz.cloneNode(true);
     c.querySelectorAll('.columna-herramientas, .herramienta, .abrir-herramienta, .botones-herramientas, .boton-anotar, .barra-doc, .dc-anclar, .franja-barra')
       .forEach(x => x.remove());
     c.querySelectorAll('mark.nota-cita').forEach(m => m.replaceWith(...m.childNodes));
+    c.querySelectorAll(CAPAS).forEach(g => g.remove());
     c.querySelectorAll('.destello-seccion').forEach(x => x.classList.remove('destello-seccion'));
     for (const limpiar of alCopiar) { try { limpiar(c); } catch (_) {} }  // cada herramienta deja la copia sin su estado
     c.classList.remove('js', 'con-columna', 'con-barra', 'herr-estrecho', 'redimensionando');
@@ -2433,7 +2674,8 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 
   // Lo que usan las demás piezas del kit (lectura.js, edicion.js).
   window.herramientasDocumento = { VERSION, ACTIVAS, CONVIERTE, main, raiz, SECCION, TITULO, grande, suave, ruta, leer, escribir,
-    herramienta, aplicar, mostrar, abrirHasta, destellar, alCopiar, norm, tituloSec };
+    herramienta, aplicar, mostrar, abrirHasta, destellar, alCopiar, norm, tituloSec,
+    svg: { textoSvg, capaSvg, colocarHit, copiasSvg, CAPAS } };
   aplicar();
 })();
 </script>
@@ -2557,6 +2799,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   let tCerrar = 0, refActiva = null;
   function quitarResalte() {
     main.querySelectorAll('mark.resalta-fuente').forEach(m => { const p = m.parentNode; m.replaceWith(...m.childNodes); p.normalize(); });
+    main.querySelectorAll('.fuente-svg').forEach(g => g.remove());
   }
   // La frase que respalda: desde el final de la frase anterior hasta la referencia (o hasta el grupo de referencias).
   function resaltar(ref) {
@@ -2578,15 +2821,21 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     const re = /[.!?…]["»”)]*\s+/g;
     for (let m; (m = re.exec(cuerpo));) inicio = m.index + m[0].length;
     let pos = 0;
+    const delSvg = new Map();  // el texto de un diagrama no admite <mark>: una capa de rectángulos por dibujo (herramientas.js)
     for (const n of nodos) {
       const a = pos, b = pos + n.data.length; pos = b;
       const s = Math.max(inicio, a) - a, e = Math.min(fin, b) - a;
       if (e <= s || !n.data.slice(s, e).trim()) continue;
+      if (api.svg.textoSvg(n)) { const k = api.svg.textoSvg(n).ownerSVGElement; delSvg.set(k, (delSvg.get(k) || []).concat([[n, s, e]])); continue; }
+      if (n.parentElement.closest('svg') && !n.parentElement.closest('foreignObject')) continue;  // title, desc…
       let nodo = n;
       if (e < nodo.data.length) nodo.splitText(e);
       if (s > 0) nodo = nodo.splitText(s);
       const mk = document.createElement('mark'); mk.className = 'resalta-fuente';
       nodo.parentNode.replaceChild(mk, nodo); mk.appendChild(nodo);
+    }
+    for (const trozos of delSvg.values()) {  // y en los demás dibujos de la figura (otros anchos, otras carpetas)
+      for (const ts of [trozos, ...api.svg.copiasSvg(trozos)]) api.svg.colocarHit(api.svg.capaSvg('fuente-svg', ts));
     }
   }
   function abrirBocadillo(ref) {
@@ -2632,6 +2881,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   alCopiar.push(c => {
     c.querySelectorAll('.bocadillo-fuente').forEach(x => x.remove());
     c.querySelectorAll('mark.resalta-fuente').forEach(m => m.replaceWith(...m.childNodes));
+    c.querySelectorAll('.fuente-svg').forEach(g => g.remove());
     c.querySelectorAll('[aria-describedby="bocadillo-fuente"]').forEach(x => x.removeAttribute('aria-describedby'));
   });
 
@@ -3021,7 +3271,9 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
  *     secciones por su id y su huella (el HTML de cada <details class="seccion">, sin su estado abierto). Se sustituyen
  *     solo las que cambiaron, sin recargar, conservando la posición de lectura, las secciones abiertas y lo elegido sin
  *     enviar; cada pieza del kit se reinicializa sobre la sección nueva (window.sfAlActualizar, ver abajo).
- *   · «recargar» llega cuando Claude vuelve a abrir la página (token nuevo): se recarga entera en la dirección nueva.
+ *     La versión nueva puede ser de otra carpeta de trabajo: sf_proxy pasa a servirla en la misma dirección (tarea 531).
+ *   · «recargar» llega cuando Claude vuelve a abrir la página (token nuevo): se recarga entera en la dirección nueva. Antes de
+ *     cualquier recarga se vuelve a preguntar, porque la dirección pudo cambiar tras la última consulta (tarea 566).
  * Si hay una sección nueva o quitada, cambia la portada o el menú, una pieza no puede reinicializarse o algo falla, se
  * recarga la página entera guardando el sitio donde se leía (sección, desplazamiento y secciones abiertas).
  * Si el propietario envió un comentario hace poco (comentarios.js), se aplica solo: la regeneración es la respuesta; si no,
@@ -3063,10 +3315,12 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   window.addEventListener('beforeprint', () => document.querySelectorAll('.sf-aura').forEach(e => e.remove()));
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
-  const VERSION = '1.3.0', CADA = 4000, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
+  const VERSION = '1.5.0', CADA = 1500, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
   const CLAVE_POS = 'sf-posicion:' + SF.ruta, CLAVE_REC = 'sf-recargada:' + SF.ruta, CLAVE_COM = 'sf-comentario-enviado:' + SF.ruta;
   // Lo que no se puede reinicializar sin más (scripts propios, lector de libros, escenas, lienzos): recarga entera.
-  const SIN_REINICIO = 'script, .lector, .escena, canvas, iframe, video';
+  // Los datos de una figura (el modelo que dibujan motor.js y esquemas.js) no son un script: esas piezas la reinicializan.
+  const DATOS_FIGURA = 'script.d-modelo, script.esq-spec';
+  const SIN_REINICIO = 'script:not(.d-modelo):not(.esq-spec), .lector, .escena, canvas, iframe, video';
   const piezas = window.sfAlActualizar = window.sfAlActualizar || [];
   const principal = document.querySelector('main, .report-body') || document.body;
   const suave = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -3109,13 +3363,15 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     if (t === 'p') return 'párrafo';
     if (/^(ul|ol|dl)$/.test(t)) return 'lista';
     if (t === 'pre' || cl.contains('codigo')) return 'código';
-    if (cl.contains('diagrama') || t === 'svg' || el.querySelector('svg')) return 'diagrama';
+    if (cl.contains('diagrama') || t === 'svg' || el.querySelector('svg, figure.diagrama')) return 'diagrama';
     if (cl.contains('fichas')) return 'fichas';
     if (t === 'blockquote') return 'cita';
     if (t === 'figure' || t === 'img') return 'figura';
     return 'bloque';
   }
   function nombreDe(el, tipo) {
+    const datos = tipo === 'diagrama' && el.querySelector(DATOS_FIGURA);
+    if (datos) { try { return corto(JSON.parse(datos.textContent).titulo || ''); } catch (e) { return ''; } }
     const sub = tipo === 'título' ? null : el.querySelector(tipo === 'tabla' ? 'th' : '.tarjeta-titulo, .recuadro-etiqueta');
     return corto(textoLimpio(sub || el));
   }
@@ -3273,7 +3529,20 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     const el = document.getElementById(a.id);
     if (el) window.scrollBy({ top: el.getBoundingClientRect().top - a.top, behavior: 'auto' });
   }
-  function recargarEntera(url) {
+  // La dirección de esta pestaña deja de valer en cuanto Claude vuelve a abrir la página, aunque la última consulta aún no lo
+  // supiera: se pregunta a sf_proxy justo antes de recargar y se va a la dirección que diga. Sin conexión o sin token que valga no
+  // se recarga (la pestaña acabaría en un error): se queda como está, lo dice y deja la marca «Versión nueva».
+  async function recargarEntera() {
+    let url = '';
+    try {
+      const r = await preguntar();
+      if (r.status === 401) { clearTimeout(temporizador); emitir(false, 'token'); aviso('Esta página ya no está conectada: ábrela de nuevo desde Claude.', 6000); return; }
+      if (!r.ok) throw new Error('estado ' + r.status);
+      url = (await r.json()).recargar || '';
+    } catch (_) {
+      emitir(false); lugarDeLaMarca().hidden = false;
+      aviso('Sin conexión con la sesión de Claude: la página se pondrá al día al reconectar.', 6000); return;
+    }
     const a = ancla();
     try {
       sessionStorage.setItem(CLAVE_POS, JSON.stringify({ ancla: a, abiertas: [...document.querySelectorAll('details[id]')].filter(d => d.open).map(d => d.id), t: Date.now() }));
@@ -3506,46 +3775,54 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     if (enCurso) return;
     enCurso = true;
     try {
-      if (pendiente === 'recargar' && urlRecarga) { recargarEntera(urlRecarga); return; }
+      if (pendiente === 'recargar') { await recargarEntera(); return; }
       const doc = await bajar();
       const plan = planear(doc);
       if (plan.modo === 'nada') { firmas = firmasDe(doc); if (marca) marca.hidden = true; pendiente = null; return; }
-      if (plan.modo === 'entera') { recargarEntera(); return; }
+      if (plan.modo === 'entera') { await recargarEntera(); return; }
       aplicarSecciones(plan, cambios(doc));
       if (marca) marca.hidden = true;
       pendiente = null;
     } catch (_) {
-      if (!porAviso) recargarEntera();
+      if (!porAviso) await recargarEntera();
     } finally { enCurso = false; }
   }
-  // Una versión nueva en el servidor: se aplica sola si acaba de enviarse un comentario y no hay nada a medias; si no, se ofrece.
+  // Una versión nueva en el servidor: se aplica sola si acaba de enviarse un comentario; si no, se ofrece. Con algo a medio
+  // escribir, espera: ni se aplica (una recarga entera lo borraría) ni se ofrece (el aviso se llevaría el foco).
+  let tOcupado = null;
   async function hayVersionNueva() {
     vistaNueva = vistaNueva || Date.now();
+    clearTimeout(tOcupado);
+    if (ocupado()) { tOcupado = setTimeout(hayVersionNueva, 1000); return; }
     try {
       const doc = await bajar();
       const plan = planear(doc);
       if (plan.modo === 'nada') { firmas = firmasDe(doc); return; }
-      if (reciente()) { if (ocupado()) { setTimeout(hayVersionNueva, 2000); return; } pendiente = plan.modo; await ejecutar(true); return; }
+      if (reciente()) { pendiente = plan.modo; await ejecutar(true); return; }
       ofrecer(plan.modo, cambios(doc));
     } catch (_) { ofrecer('entera'); }
   }
 
   // ── Preguntar a sf_proxy ──
-  let conectada = null;
+  let conectada = null, sinDocumento = 0;
   function emitir(c, motivo) {
     if (c === conectada) return;
     conectada = c;
     document.dispatchEvent(new CustomEvent('sf-conexion', { detail: { conectada: c, motivo: motivo || '' } }));
   }
+  const preguntar = () => fetch(SF.estado || '/sf/estado', { headers: { 'X-SF-Token': SF.token }, cache: 'no-store' });
   async function consultar() {
     clearTimeout(temporizador);
     let espera = CADA;
     try {
-      const r = await fetch(SF.estado || '/sf/estado', { headers: { 'X-SF-Token': SF.token }, cache: 'no-store' });
+      const r = await preguntar();
       if (r.status === 401) { emitir(false, 'token'); return; }
       const e = r.ok ? await r.json() : {};
       emitir(true);
       avisosNuevos(e.avisos);
+      // Sin documento en dos preguntas seguidas (no por un hueco de un instante: se reescribe o git cambia de rama): se avisa una vez.
+      if (e.sinDocumento) { sinDocumento++; if (sinDocumento === 2) aviso('Este documento ya no existe en el proyecto (se descartó su tarea o se borró). Lo que ves es lo último cargado; comentar sigue conectado.', 10000); }
+      else sinDocumento = 0;
       if (e.recargar) { const nuevo = e.recargar !== urlRecarga; urlRecarga = e.recargar; if (nuevo) { vistaNueva = vistaNueva || Date.now(); if (dialogo) pendiente = 'recargar'; else ofrecer('recargar'); } }
       else if (e.version && versionVista && e.version !== versionVista) { versionVista = e.version; await hayVersionNueva(); }
     } catch (_) { emitir(false); espera = REINTENTO; }
@@ -3569,20 +3846,26 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
  * el punto. Sin conexión, el comentario se guarda en el navegador (clave sf-comentarios:<página>) y se envía solo al
  * reconectar; también se puede copiar. Desde el disco (sin window.SF) no hace nada. No sale al imprimir.
  * Usa los datos del documento de #sf-documento si están (título, tipo, versión) y la numeración de peticiones de sf_proxy
- * (X-SF-N): si coincide con la de las respuestas, reintenta con el número que le dice el servidor. */
+ * (X-SF-N): si coincide con la de las respuestas, reintenta con el número que le dice el servidor.
+ * En una aplicación en marcha (tarea 558: window.SF.aplicacion, la dirección de la aplicación) no pinta nada de documento: solo
+ * deja en window.sfComentariosNucleo el envío con numeración, el borrador en el navegador y el reintento al reconectar,
+ * que usa aplicacion.js con su ventanita propia. */
 (function () {
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
+  const APP = !!SF.aplicacion;   // una aplicación en marcha, no un documento
   const VERSION = '1.6.0', REINTENTO = 5000, MAX = 4000;
   const limpio = s => String(s || '').replace(/\s+/g, ' ').trim();
   const corto = (s, n) => { s = limpio(s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
   let meta = {};
   try { meta = JSON.parse(document.getElementById('sf-documento').textContent) || {}; } catch (_) {}
-  const titulo = meta.titulo || document.title;
-  const CLAVE = 'sf-comentarios:' + SF.ruta;
+  const titulo = meta.titulo || (APP && SF.pagina) || document.title;
+  const RUTA = SF.ruta || SF.pagina || '';
+  const nucleo = { mensaje: null };   // en una aplicación, aplicacion.js pone aquí cómo se escribe el mensaje
+  const CLAVE = 'sf-comentarios:' + RUTA;
   const leer = () => { try { const v = JSON.parse(localStorage.getItem(CLAVE)); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
   let pendientes = leer();
-  const CLAVE_ENV = 'sf-comentarios-enviados:' + SF.ruta;
+  const CLAVE_ENV = 'sf-comentarios-enviados:' + RUTA;
   let enviados = (() => { try { const v = JSON.parse(localStorage.getItem(CLAVE_ENV)); return Array.isArray(v) ? v : []; } catch (_) { return []; } })();
   const guardarEnviados = () => { try { localStorage.setItem(CLAVE_ENV, JSON.stringify(enviados.slice(-30))); } catch (_) {} };
   const alCambiar = [];  // lo que se repinta al cambiar los comentarios (la herramienta «Comentarios»)
@@ -3668,7 +3951,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   }
 
   // La referencia de cada comentario («c3»): va en el mensaje a Claude, que la devuelve en su aviso (para = comentario, ref = c3).
-  const CLAVE_SEC = 'sf-comentarios-sec:' + SF.ruta;
+  const CLAVE_SEC = 'sf-comentarios-sec:' + RUTA;
   function nuevaRef() {
     let n = 0;
     try { n = Number(localStorage.getItem(CLAVE_SEC)) || 0; localStorage.setItem(CLAVE_SEC, String(n + 1)); } catch (_) { n = Date.now() % 100000; }
@@ -3676,6 +3959,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   }
   // ── El mensaje ──
   function mensaje(c) {
+    if (APP && nucleo.mensaje) return nucleo.mensaje(c);
     const datos = [meta.tipo ? meta.tipo.toLowerCase() + (meta.tarea ? ' de la tarea ' + meta.tarea : '') : meta.tarea ? 'tarea ' + meta.tarea : '',
       meta.version ? 'versión ' + meta.version : ''].filter(Boolean).join(', ');
     const s = c.sitio, sec = s.seccion.titulo ? '«' + s.seccion.titulo + '»' + (s.seccion.ancla ? ' (' + s.seccion.ancla + ')' : '') : '';
@@ -3684,7 +3968,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     const lineas = ['Comentario desde la página «' + titulo + '»' + (datos ? ' (' + datos + ')' : '') + ', en ' + (sec ? sec + ' › ' : '') + el + ':', '',
       c.texto, ''];
     if (s.cerca) lineas.push('Texto cercano: «' + s.cerca + '»');
-    lineas.push('Es un comentario del propietario sobre ese punto de la página (referencia ' + (c.ref || '?') + '): respóndele o, si pide un cambio, aplícalo.');
+    lineas.push('Es un comentario del propietario sobre ese punto de la página (referencia ' + (c.ref || '?') + '): respóndele o, si pide un cambio, aplícalo (los cambios van como pasos de una sola tarea, según la orquestación).');
     if (c.ref) lineas.push('Para contestarle en la página, usa mcp__sf__abrir_pagina con la ruta «' + SF.ruta + '», un «aviso» corto, «para» = comentario y «ref» = ' + c.ref + '.');
     return lineas.join('\n');
   }
@@ -3695,10 +3979,10 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     try {
       r = await fetch(SF.api + 'comentarios', { method: 'POST', cache: 'no-store',
         headers: { 'Content-Type': 'application/json', 'X-SF-Token': SF.token, 'X-SF-N': String(numero + 1) },
-        body: JSON.stringify({ texto: mensaje(c), documento: titulo, ruta: SF.ruta, sitio: c.sitio, comentario: c.texto }) });
+        body: JSON.stringify({ texto: mensaje(c), documento: titulo, ruta: RUTA, sitio: c.sitio, comentario: c.texto }) });
       try { datos = await r.json(); } catch (_) {}
     } catch (_) { return 'sin-conexion'; }
-    if (r.status === 202) { numero = datos.n || numero + 1; try { sessionStorage.setItem('sf-comentario-enviado:' + SF.ruta, String(Date.now())); } catch (_) {} if (window.sfTrabajo) window.sfTrabajo.empezar('comentarios'); return 'ok'; }
+    if (r.status === 202) { numero = datos.n || numero + 1; try { sessionStorage.setItem('sf-comentario-enviado:' + RUTA, String(Date.now())); } catch (_) {} if (window.sfTrabajo) window.sfTrabajo.empezar('comentarios'); return 'ok'; }
     if (r.status === 409 && !otraVez) { numero = Math.max(numero, datos.ultimo || 0); return enviarUno(c, true); }
     if (r.status === 401) return 'caducada';
     return r.status === 429 ? 'sin-conexion' : 'error';
@@ -3718,6 +4002,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   let pastilla = null;
   function pintarPendientes() {
     alCambiar.forEach(f => f());
+    if (APP) return;   // en una aplicación, el aviso de lo pendiente es de su ventanita
     if (!pendientes.length) { if (pastilla) { pastilla.remove(); pastilla = null; } return; }
     if (!pastilla) {
       pastilla = document.createElement('div');
@@ -3865,7 +4150,12 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     // Ir al sitio de un comentario: abre lo plegado, se desplaza y lo destaca un momento.
     function irA(c) {
       let el = null;
-      try { if (c.sitio && c.sitio.ruta) el = document.querySelector(c.sitio.ruta); } catch (_) {}
+      try {
+        if (c.sitio && c.sitio.ruta) {
+          if (window.sfDiagramas && window.sfDiagramas.ensenar) window.sfDiagramas.ensenar(c.sitio.ruta);   // en una carpeta cerrada de un diagrama, la abre
+          el = document.querySelector(c.sitio.ruta);
+        }
+      } catch (_) {}
       if (!el && c.sitio && c.sitio.seccion && c.sitio.seccion.ancla) el = document.querySelector(c.sitio.seccion.ancla);
       if (!el) return;
       for (let d = el; d; d = d.parentElement && d.parentElement.closest('details')) if (d.tagName === 'DETAILS') d.open = true;
@@ -3962,6 +4252,23 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     api.aplicar();   // la herramienta entra en la columna (o en su botón, en pantalla pequeña)
   }
 
+  if (APP) {   // sin la interfaz de documento: solo el núcleo del envío (lo usa aplicacion.js)
+    Object.assign(nucleo, { VERSION, alCambiar, guardar, guardarEnviados, nuevaRef, enviarUno, copiar, titulo,
+      get pendientes() { return pendientes; }, get enviados() { return enviados; },
+      reanudar() { pintarPendientes(); if (pendientes.length) temporizador = setTimeout(vaciar, 1500); },
+      reintentar: vaciar,
+      // Quita comentarios de la lista y del navegador (no deshace nada en Claude).
+      quitar(cs) { const mios = new Set(cs); enviados = enviados.filter(c => !mios.has(c)); pendientes = pendientes.filter(c => !mios.has(c)); guardar(); guardarEnviados(); pintarPendientes(); },
+      // Pone un comentario en la cola de envío y lo intenta ya (el borrador se guarda en el navegador).
+      async enviar(c) {
+        const r = await enviarUno(c);
+        if (r === 'ok') { enviados.push(c); guardarEnviados(); } else { pendientes.push(c); guardar(); if (r !== 'caducada') temporizador = setTimeout(vaciar, REINTENTO); }
+        pintarPendientes();
+        return r;
+      } });
+    window.sfComentariosNucleo = nucleo;
+    return;
+  }
   document.addEventListener('click', ev => {
     if (!(ev.ctrlKey || ev.metaKey) || !ev.shiftKey || ev.button !== 0) return;   // Ctrl+Mayús+clic (Cmd+Mayús+clic)
     if (ev.target.closest('.sf-cm, .sf-barra, .sf-toast, .herramienta, .columna-herramientas, .botones-herramientas, .menu-botones')) return;
