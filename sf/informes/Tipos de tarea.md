@@ -38,24 +38,24 @@ El tipo decide cómo se usa el repositorio. Una tarea de código usa rama, workt
 <rect x="10" y="270" width="230" height="5" rx="2" fill="#1f812d"/>
 <text x="26" y="304" font-size="18" font-weight="700" fill="#1f812d">Documentales</text>
 <text x="26" y="330" font-size="15" style="fill:var(--texto-suave)">especificar y documentar</text>
-<line x1="242" y1="65" x2="316" y2="65" stroke="#1f7a7a" stroke-width="2" marker-end="url(#fl-cod)"/>
-<line x1="242" y1="195" x2="316" y2="195" stroke="#a6501a" stroke-width="2" marker-end="url(#fl-del)"/>
-<line x1="242" y1="310" x2="316" y2="215" stroke="#1f812d" stroke-width="2" marker-end="url(#fl-doc)"/>
-<line x1="242" y1="335" x2="316" y2="335" stroke="#1f812d" stroke-width="2" marker-end="url(#fl-doc)"/>
-<rect x="320" y="10" width="230" height="110" rx="10" fill="none" style="stroke:var(--primario)" stroke-width="1.5"/>
-<text x="336" y="44" font-size="18" font-weight="700" style="fill:var(--oscuro)">Rama y worktree</text>
-<text x="336" y="70" font-size="15" style="fill:var(--texto-suave)">squash en develop</text>
-<text x="336" y="89" font-size="15" style="fill:var(--texto-suave)">prueba y observación</text>
-<rect x="320" y="140" width="230" height="110" rx="10" fill="none" style="stroke:var(--primario)" stroke-width="1.5"/>
-<text x="336" y="174" font-size="18" font-weight="700" style="fill:var(--oscuro)">Documento nuevo</text>
-<text x="336" y="200" font-size="15" style="fill:var(--texto-suave)">respaldo previo en _respaldo/</text>
-<text x="336" y="219" font-size="15" style="fill:var(--texto-suave)">sin rama; a develop</text>
-<text x="336" y="238" font-size="15" style="fill:var(--texto-suave)">aprobación del propietario</text>
-<rect x="320" y="270" width="230" height="110" rx="10" fill="none" style="stroke:var(--primario)" stroke-width="1.5"/>
-<text x="336" y="304" font-size="18" font-weight="700" style="fill:var(--oscuro)">Documento existente</text>
-<text x="336" y="330" font-size="15" style="fill:var(--texto-suave)">respaldo previo en _respaldo/</text>
-<text x="336" y="349" font-size="15" style="fill:var(--texto-suave)">rama de la tarea y squash</text>
-<text x="336" y="368" font-size="15" style="fill:var(--texto-suave)">aprobación del propietario</text>
+<line x1="242" y1="65" x2="296" y2="65" stroke="#1f7a7a" stroke-width="2" marker-end="url(#fl-cod)"/>
+<line x1="242" y1="195" x2="296" y2="195" stroke="#a6501a" stroke-width="2" marker-end="url(#fl-del)"/>
+<line x1="242" y1="310" x2="296" y2="215" stroke="#1f812d" stroke-width="2" marker-end="url(#fl-doc)"/>
+<line x1="242" y1="335" x2="296" y2="335" stroke="#1f812d" stroke-width="2" marker-end="url(#fl-doc)"/>
+<rect x="300" y="10" width="250" height="110" rx="10" fill="none" style="stroke:var(--primario)" stroke-width="1.5"/>
+<text x="316" y="44" font-size="18" font-weight="700" style="fill:var(--oscuro)">Rama y worktree</text>
+<text x="316" y="70" font-size="15" style="fill:var(--texto-suave)">squash en develop</text>
+<text x="316" y="89" font-size="15" style="fill:var(--texto-suave)">prueba y observación</text>
+<rect x="300" y="140" width="250" height="110" rx="10" fill="none" style="stroke:var(--primario)" stroke-width="1.5"/>
+<text x="316" y="174" font-size="18" font-weight="700" style="fill:var(--oscuro)">Documento nuevo</text>
+<text x="316" y="200" font-size="15" style="fill:var(--texto-suave)">respaldo previo en _respaldo/</text>
+<text x="316" y="219" font-size="15" style="fill:var(--texto-suave)">sin rama; a develop</text>
+<text x="316" y="238" font-size="15" style="fill:var(--texto-suave)">aprobación del propietario</text>
+<rect x="300" y="270" width="250" height="110" rx="10" fill="none" style="stroke:var(--primario)" stroke-width="1.5"/>
+<text x="316" y="304" font-size="18" font-weight="700" style="fill:var(--oscuro)">Documento existente</text>
+<text x="316" y="330" font-size="15" style="fill:var(--texto-suave)">respaldo previo en _respaldo/</text>
+<text x="316" y="349" font-size="15" style="fill:var(--texto-suave)">rama de la tarea y squash</text>
+<text x="316" y="368" font-size="15" style="fill:var(--texto-suave)">aprobación del propietario</text>
 </svg>
 <figcaption style="font-size:.82rem;text-align:center;font-style:italic;margin-top:.3rem;">A la izquierda, las familias y sus tipos; a la derecha, el camino que siguen en el repositorio y cómo se cierran.</figcaption>
 </figure>

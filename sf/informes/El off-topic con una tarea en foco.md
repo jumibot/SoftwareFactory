@@ -40,7 +40,7 @@ La propuesta es una regla de precedencia («con foco, todo lo que no es de su ta
 <text x="24" y="369" font-size="15" fill="var(--texto-suave)">«di qué estás haciendo»</text>
 <path d="M260 147 H 280 M260 215 H 280 M260 283 H 280 M260 351 H 280 M280 147 V 351 M280 249 H 298" stroke="var(--primario)" stroke-width="1.5" fill="none"/>
 <path d="M290 243 L300 249 L290 255" stroke="var(--primario)" stroke-width="1.5" fill="none"/>
-<rect x="300" y="118" width="250" height="262" rx="8" fill="none" stroke="var(--oscuro)" stroke-width="2"/>
+<rect x="300" y="118" width="250" height="272" rx="8" fill="none" stroke="var(--oscuro)" stroke-width="2"/>
 <text x="316" y="146" font-size="18" font-weight="600" fill="var(--oscuro)">Respuesta con foco</text>
 <rect x="314" y="160" width="222" height="56" rx="6" fill="var(--fondo)" stroke="var(--linea)"/>
 <text x="326" y="184" font-size="15" font-weight="600" fill="var(--texto)">1 · Línea del foco</text>
@@ -48,7 +48,7 @@ La propuesta es una regla de precedencia («con foco, todo lo que no es de su ta
 <rect x="314" y="226" width="222" height="56" rx="6" fill="var(--fondo)" stroke="var(--linea)"/>
 <text x="326" y="250" font-size="15" font-weight="600" fill="var(--texto)">2 · Lo del foco</text>
 <text x="326" y="271" font-size="15" fill="var(--texto-suave)">¿y si no hay nada?</text>
-<rect x="314" y="292" width="222" height="72" rx="6" fill="var(--fondo)" stroke="var(--linea)"/>
+<rect x="314" y="292" width="222" height="82" rx="6" fill="var(--fondo)" stroke="var(--linea)"/>
 <text x="326" y="316" font-size="15" font-weight="600" fill="var(--texto)">3 · Off-topic al final</text>
 <text x="326" y="337" font-size="15" fill="var(--texto-suave)">una por tarea, breve;</text>
 <text x="326" y="356" font-size="15" fill="var(--texto-suave)">nunca en el cuerpo</text>
