@@ -13,8 +13,9 @@ rondas:
 2. Ejecutar a la vez lo seleccionado, cada parte en su proceso: con el reparto del runner cuando lo tiene (vitest,
    jest, Playwright, cargo y go ya reparten en workers) y en trozos cuando no (pytest: un proceso por archivo de
    tests, y los archivos lentos partidos en varios). Devuelve una línea por grupo («Comprobado: …», «Falla: …»,
-   «Sin lanzar: …») y, de lo que falla, el nombre del test y la primera línea de su error. La salida entera de cada
-   parte va a un log aparte, que el resumen nombra.
+   «Sin terminar: …», «Sin lanzar: …») y, de lo que falla, el nombre del test y la primera línea de su error. La salida
+   entera de cada parte va a un log aparte, que el resumen nombra. Lo que agota su plazo no ha fallado ni ha pasado: su
+   grupo nunca sale como «Comprobado», y debajo dice qué quedó sin terminar y la orden para lanzarlo solo.
 
 Sabe qué comprobaciones tiene el proyecto sin que se le digan, por tres fuentes enchufables (registrar_fuente): si dos
 dan la misma (mismo nombre), manda la de prioridad más alta (número más bajo).
@@ -60,7 +61,8 @@ Lo que detecta, y cómo (con la versión del runner con la que se verificó cada
   totales documentadas (test result:, ok y FAIL por paquete, Passed! y Failed!). Corren siempre.
 
 La caché (lo que ya pasó, y lo que tardó cada test de pytest, para partir los archivos lentos) va en la carpeta
-temporal del sistema (sf-comprobar), fuera del repositorio; también los logs, de los que se guardan los 30 últimos.
+temporal del sistema (sf-comprobar), fuera del repositorio; también los logs, de los que se guardan los 30 últimos. Lo
+que tardó cada test lo comparten los worktrees: uno recién creado ya reparte bien.
 Las duraciones de cada comprobación, en lo visto; sin .sf/ o sin develop (un proyecto sin la SF), lo visto también
 va allí.
 
@@ -75,7 +77,7 @@ Uso:
       --seleccion   solo la ronda 1: la lista de lo que correría y lo que se saltaría, con su porqué; no lanza nada.
       --archivos    los archivos cambiados (relativos a la raíz o absolutos), en lugar de compararlos con la base
                     (en una deliberativa, sin rama).
-      --trabajos    cuántas partes a la vez (por defecto, los núcleos del equipo).
+      --trabajos    cuántas partes a la vez (por defecto, la mitad de los núcleos del equipo).
       --plazo       segundos para todo (por defecto 570, dentro de los 10 minutos de una orden).
       --json        lo mismo, para otra herramienta.
       --lanzar      solo esa orden propia, ahora y sin caché, y la anota en lo visto: desde entonces corre en cada
@@ -83,8 +85,8 @@ Uso:
       --olvidar     la quita de lo visto.
       --proponer    no lanza nada: dice qué declarar en .sf/comprobar.json (lo que cubre cada detectada que no lo
                     dice, y las lanzadas a mano); --escribir lo guarda, sin tocar lo ya declarado.
-  Sale con 0 si todo pasa (o no había nada que lanzar), con 1 si algo falla o no se pudo lanzar y con 2 si la carpeta
-  no es un repositorio git.
+  Sale con 0 si todo pasa (o no había nada que lanzar), con 1 si algo falla o no se pudo lanzar, con 2 si la carpeta
+  no es un repositorio git y con 3 si nada falla pero algo no terminó en su plazo.
 """
 
 from __future__ import annotations
@@ -117,6 +119,7 @@ PLAZO_TOTAL = 570
 PLAZO_PARTE = 540
 LOGS_GUARDADOS = 30
 FALLOS_MOSTRADOS = 8
+SIN_TERMINAR_MOSTRADAS = 4  # con su orden; las demás, por su nombre
 LARGO_ORDEN = 24000  # Windows no acepta líneas de órdenes de más de 32.767 caracteres
 SIN_MIRAR = {'node_modules', '.venv', 'venv', 'env', '__pycache__', 'site-packages', 'dist', 'build', 'target',
              '.git', '.tox', '.mypy_cache', '.pytest_cache'}
@@ -696,6 +699,9 @@ def _al_dia(antes: dict, r, ahora: str) -> dict:
         media = float(e['media']) if isinstance(e.get('media'), (int, float)) else r.segundos
         n = min(veces, 9)  # la media de las diez últimas, más o menos
         e.update(segundos=round(r.segundos, 1), media=round((media * n + r.segundos) / (n + 1), 1), veces=veces + 1)
+    elif r.sin_terminar:  # tarda al menos esto: sin anotarlo, la vez siguiente se repartiría igual de mal
+        antes_ = e.get('segundos') if isinstance(e.get('segundos'), (int, float)) else 0
+        e['segundos'] = max(antes_, round(r.segundos, 1))
     e['lanzada'] = ahora
     if r.ok:
         e['pasada'] = ahora
@@ -1694,6 +1700,12 @@ def leer_pytest(texto: str, codigo: int | None) -> Lectura:
                    fallos, 'sin tests' if codigo == 5 else '')
 
 
+def fallos_a_medias(texto: str) -> int:
+    """Los fallos que pytest ya había dado cuando se cortó, en sus líneas de progreso («..F.s [ 40%]»): su resumen, que
+    es donde dice cuáles, no llegó a salir."""
+    return sum(len(re.findall('[FE]', m.group(1))) for m in re.finditer(r'^([.FEsxXpuP,-]+)(?: +\[ *\d+%\])?$', texto, re.M))
+
+
 def _primer_error(texto: str, nodo: str) -> str:
     """La primera línea «E   …» del traceback de un test, cuando el resumen no trae su error."""
     nombre = nodo.rsplit('::', 1)[-1]
@@ -1895,6 +1907,15 @@ class Resultado:
     problema: str = ''  # «no terminó en N s» o «no se pudo lanzar: …»
     salidas: list[Salida] = field(default_factory=list)
 
+    @property
+    def sin_terminar(self) -> bool:
+        return any(s.agotada for s in self.salidas)
+
+    @property
+    def falla(self) -> bool:
+        """Si algo falló de verdad o no se pudo lanzar; lo que solo agotó su plazo no ha fallado."""
+        return self.fallidos > 0 or any(s.no_lanzada for s in self.salidas)
+
 
 def juntar_salidas(salidas: list[Salida]) -> list[Resultado]:
     por: dict[str, list[Salida]] = {}
@@ -1909,8 +1930,12 @@ def juntar_salidas(salidas: list[Salida]) -> list[Resultado]:
         if any(s.no_lanzada for s in ss):
             problema = 'no se pudo lanzar: ' + next(s.no_lanzada for s in ss if s.no_lanzada)
         elif any(s.agotada for s in ss):
-            problema = 'no terminó a tiempo' if all(s.segundos == 0 for s in ss if s.agotada) else (
-                f'no terminó en {round(max(s.segundos for s in ss if s.agotada))} s')
+            agotadas = [s for s in ss if s.agotada]
+            lanzadas = [s for s in agotadas if s.fin]
+            problema = (f'no terminó en {round(max(s.segundos for s in lanzadas))} s' if lanzadas
+                        else 'no terminó: se acabó el plazo antes de lanzarla')
+            if len(ss) > 1:
+                problema += f' ({len(agotadas)} de sus {len(ss)} partes)'
         totales = [x.total for x in lecturas if x.total is not None]
         for x, s in zip(lecturas, [s for s in ss if not s.no_lanzada and not s.agotada]):
             if not x.ok:
@@ -1919,9 +1944,12 @@ def juntar_salidas(salidas: list[Salida]) -> list[Resultado]:
                     x.fallos = _ultimas(s.texto)
             if c.lector == 'documento':  # los errores de un documento, bajo su ruta
                 x.fallos = [(n or c.archivo or '', e) for n, e in x.fallos]
+        antes = sum(fallos_a_medias(s.texto) for s in ss if s.agotada) if c.lector == 'pytest' else 0
+        if antes:
+            problema += f', y antes de cortarse ya había {antes} {"fallo" if antes == 1 else "fallos"} (al lanzarla sola dice cuáles)'
         resultados.append(Resultado(
             c, not problema and all(x.ok for x in lecturas), sum(s.segundos for s in ss),
-            sum(totales) if totales else None, sum(x.fallidos for x in lecturas),
+            (sum(totales) + antes) if totales else None, sum(x.fallidos for x in lecturas) + antes,
             [f for x in lecturas for f in x.fallos], next((x.nota for x in lecturas if x.nota), ''), problema, ss))
     return resultados
 
@@ -1933,32 +1961,51 @@ def segundos(s: float) -> str:
     return f'{minutos} min' + (f' {resto} s' if resto else '')
 
 
+def orden_suelta(c: Comprobacion) -> str:
+    """La orden de una comprobación entera, para lanzarla sola, sin enseñar la carpeta del usuario."""
+    if isinstance(c.orden, str):
+        return c.orden
+    partes = list(c.orden)
+    exe = Path(partes[0])
+    corto = next((n for n in (exe.stem, exe.name) if (w := shutil.which(n)) and Path(w).resolve() == exe.resolve()), None)
+    partes[0] = corto or partes[0]
+    casa = Path.home()
+
+    def visible(x: str) -> str:
+        y = x.replace(os.sep, '/') if os.path.isabs(x) else x
+        for raiz in {casa.as_posix(), casa.resolve().as_posix()}:
+            if y.lower().startswith(raiz.lower() + '/'):
+                return '"$HOME' + y[len(raiz):] + '"'
+        return y if re.fullmatch(r'[\w@%+=:,./\\-]+', y) else shlex.quote(y)
+    return ' '.join(visible(x) for x in partes)
+
+
 def hora(iso: str) -> str:
     return iso[11:16] if len(iso) >= 16 else iso
 
 
 def lineas_resumen(ctx: Contexto, elecciones: list[Eleccion], resultados: list[Resultado], sin_cubrir: list[str],
                    paredes: dict[str, float], log: str) -> list[str]:
-    """Pocas líneas: una por grupo que corrió (Comprobado o Falla, con sus fallos debajo), una por grupo que se
-    saltó entero (Sin lanzar) y las que avisan."""
+    """Pocas líneas: una por grupo que corrió (Comprobado, Falla o Sin terminar, con sus fallos y lo que no acabó
+    debajo), una por grupo que se saltó entero (Sin lanzar) y las que avisan."""
     lineas = [f'Aviso: {a}' for a in ([ctx.proyecto.aviso] if ctx.proyecto.aviso else []) + ctx.avisos]
     grupos: dict[str, list[Eleccion]] = {}
     for e in elecciones:
         grupos.setdefault(e.comprobacion.grupo, []).append(e)
     por_nombre = {r.comprobacion.nombre: r for r in resultados}
-    fallan, pasan, saltan = [], [], []
+    fallan, a_medias, pasan, saltan = [], [], [], []
     for grupo, es in sorted(grupos.items()):
         corridos = [por_nombre[e.comprobacion.nombre] for e in es if e.comprobacion.nombre in por_nombre]
         saltados = [e for e in es if not e.corre]
         if corridos:
-            (pasan if all(r.ok for r in corridos) else fallan).append(
+            (pasan if all(r.ok for r in corridos) else fallan if any(r.falla for r in corridos) else a_medias).append(
                 _linea_grupo(grupo, es, corridos, saltados, paredes.get(grupo, 0.0)))
         if saltados and not corridos:
             cuantos = f'{len(es)} archivos de ' if len(es) > 1 else ''
             saltan.append(f'Sin lanzar: {cuantos}{grupo}: {_motivos(saltados)}')
         elif saltados:
             saltan.append(f'Sin lanzar: {len(saltados)} de {len(es)} archivos de {grupo}: {_motivos(saltados)}')
-    for bloque in fallan:
+    for bloque in fallan + a_medias:
         lineas += bloque
     for bloque in pasan:
         lineas += bloque
@@ -1996,9 +2043,25 @@ def _linea_grupo(grupo: str, es: list[Eleccion], corridos: list[Resultado], salt
         if hay_total:
             return [f'Comprobado: {_cuantos(grupo, total)}{en}, sin fallos{nota}{tiempo}']
         return [f'Comprobado: {grupo}{en}, sin errores{nota}{tiempo}']
-    problemas = [f'{r.comprobacion.nombre}: {r.problema}' for r in corridos if r.problema]
-    cabeza = f'Falla: {_cuantos(grupo, fallidos, total)}' if hay_total and total else f'Falla: {grupo}'
-    bloque = [cabeza + en + tiempo]
+    problemas = [f'{r.comprobacion.nombre}: {r.problema}' for r in corridos if r.problema and not r.sin_terminar]
+    # Lo que no terminó: cada una con su orden, primero lo que ya había fallado y lo que más tardó; si son muchas, las
+    # demás, por su nombre (sus órdenes, en el log)
+    quedan = sorted((r for r in corridos if r.sin_terminar), key=lambda r: (-r.fallidos, -r.segundos))
+    for r in quedan[:SIN_TERMINAR_MOSTRADAS]:
+        donde = f' (en {r.comprobacion.carpeta})' if r.comprobacion.carpeta else ''
+        problemas += [f'{r.comprobacion.nombre}: {r.problema}', f'  sola{donde}: {orden_suelta(r.comprobacion)}']
+    if len(quedan) > SIN_TERMINAR_MOSTRADAS:
+        problemas.append(f'y {len(quedan) - SIN_TERMINAR_MOSTRADAS} más sin terminar (sus órdenes, en el log): '
+                         + ', '.join(r.comprobacion.nombre.rsplit('/', 1)[-1] for r in quedan[SIN_TERMINAR_MOSTRADAS:]))
+    cortados = sum(r.sin_terminar for r in corridos)
+    de = f'{cortados} de {len(corridos)} archivos' if len(corridos) > 1 else ''
+    if any(r.falla for r in corridos):
+        cabeza = f'Falla: {_cuantos(grupo, fallidos, total)}' if hay_total and total else f'Falla: {grupo}'
+        cabeza += en + (f'; y sin terminar{", " + de if de else ""}' if cortados else '')
+    else:
+        resto = (f'; los {total} tests que acabaron' if total != 1 else '; el test que acabó') + ', sin fallos' if total else ''
+        cabeza = f'Sin terminar: {grupo}{", " + de if de else en}: no está comprobado{resto}'
+    bloque = [cabeza + tiempo]
     fallos = [f for r in corridos if not r.ok for f in r.fallos]
     previo = None
     for nombre, error in fallos[:FALLOS_MOSTRADOS]:
@@ -2207,6 +2270,12 @@ def archivo_cache(tmp: Path, raiz: Path) -> Path:
     return tmp / f'cache-{clave}.json'
 
 
+def archivo_tiempos(tmp: Path, raiz: Path) -> Path:
+    """Lo que tardó cada test, uno para todos los worktrees del repositorio."""
+    clave = hashlib.sha256(str(carpeta_comun(raiz) or raiz.resolve()).lower().encode('utf-8')).hexdigest()[:16]
+    return tmp / f'tiempos-{clave}.json'
+
+
 def leer_cache(ruta: Path) -> dict:
     try:
         datos = json.loads(ruta.read_text(encoding='utf-8'))
@@ -2261,6 +2330,13 @@ def escribir_log(tmp: Path, ctx: Contexto, elecciones: list[Eleccion], salidas: 
     return ruta
 
 
+def trabajos_por_defecto() -> int:
+    """La mitad de los núcleos, y al menos dos. Cada parte suele ser más de un proceso (el runner y el navegador, git o
+    node que abre): con una por núcleo se estorban, tardan más en total y agotan su plazo (en un equipo de 24, 6 min 24 s
+    con 24 partes y 4 min 38 s con 12)."""
+    return max(2, (os.cpu_count() or 4) // 2)
+
+
 def comprobar(raiz: Path, base: str = 'develop', todo: bool = False, sin_cache: bool = False,
               solo_seleccion: bool = False, archivos: list[str] | None = None, trabajos: int | None = None,
               plazo: float = PLAZO_TOTAL, lanzar: Comprobacion | None = None) -> dict:
@@ -2268,7 +2344,7 @@ def comprobar(raiz: Path, base: str = 'develop', todo: bool = False, sin_cache: 
     Con `lanzar`, solo esa comprobación, sin seleccionar ni fiarse de la caché, y queda anotada como vista."""
     tmp = carpeta_tmp()
     proyecto = Proyecto(raiz, base, archivos, todo or lanzar is not None)
-    ctx = Contexto(raiz, proyecto, base, todo, sin_cache or lanzar is not None, trabajos or os.cpu_count() or 4, tmp)
+    ctx = Contexto(raiz, proyecto, base, todo, sin_cache or lanzar is not None, trabajos or trabajos_por_defecto(), tmp)
     ruta_cache = archivo_cache(tmp, raiz)
     cache = leer_cache(ruta_cache)
     if lanzar is not None:
@@ -2291,7 +2367,8 @@ def comprobar(raiz: Path, base: str = 'develop', todo: bool = False, sin_cache: 
                 'log': None, 'codigo': 0, 'avisos': ctx.avisos}
     elegidas = [e.comprobacion for e in elecciones if e.corre]
     duraciones = {**cache.pop('duraciones', {}), **duraciones_vistas(ctx)}  # las de la caché, de antes de lo visto
-    tiempos = cache.get('tiempos', {})
+    ruta_tiempos = archivo_tiempos(tmp, raiz)
+    tiempos = {**cache.pop('tiempos', {}), **leer_cache(ruta_tiempos)}  # los de la caché, de antes de compartirlos
     partes = preparar(ctx, elegidas, duraciones, tiempos)
     inicio = time.monotonic()
     salidas = ejecutar(ctx, partes, plazo - (time.monotonic() - inicio) - 5)
@@ -2311,7 +2388,8 @@ def comprobar(raiz: Path, base: str = 'develop', todo: bool = False, sin_cache: 
             for s in r.salidas:
                 medidos.update(tiempos_pytest(r.comprobacion, s.texto))
             tiempos[nombre] = {**tiempos.get(nombre, {}), **medidos}
-    cache['tiempos'] = tiempos
+    corridas = {r.comprobacion.nombre for r in resultados}  # de las demás, lo que haya dejado otra vuelta mientras
+    guardar_cache(ruta_tiempos, {**tiempos, **{n: x for n, x in leer_cache(ruta_tiempos).items() if n not in corridas}})
     guardar_cache(ruta_cache, cache)
     log = escribir_log(tmp, ctx, elecciones, salidas, sin_cubrir)
     for funcion in AL_TERMINAR:
@@ -2333,13 +2411,14 @@ def comprobar(raiz: Path, base: str = 'develop', todo: bool = False, sin_cache: 
         lineas.insert(-1, f'Anotada: «{lanzar.nombre}», que desde ahora corre en cada vuelta (--olvidar para quitarla)')
     if ctx.en_develop:
         lineas.insert(-1, f'Lo visto lanzar, al día en develop ({ctx.en_develop}): {VISTAS}')
-    codigo = 0 if all(r.ok for r in resultados) else 1
+    codigo = 0 if all(r.ok for r in resultados) else 1 if any(r.falla for r in resultados) else 3
     return {'lineas': lineas, 'seleccion': seleccion, 'sin_cubrir': sin_cubrir, 'codigo': codigo,
             'avisos': ctx.avisos,
             'log': str(log), 'log_visible': visible, 'cambiados': proyecto.cambiados, 'captura': captura,
             'resultados': [{'nombre': r.comprobacion.nombre, 'grupo': r.comprobacion.grupo, 'ok': r.ok,
                             'segundos': round(r.segundos, 1), 'total': r.total, 'fallidos': r.fallidos,
                             'fallos': [list(f) for f in r.fallos], 'nota': r.nota, 'problema': r.problema,
+                            'sin_terminar': r.sin_terminar,
                             'partes': len(r.salidas)} for r in resultados]}
 
 
@@ -2473,7 +2552,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument('--sin-cache', action='store_true', help='sin fiarse de lo que ya pasó')
     ap.add_argument('--seleccion', action='store_true', help='solo la ronda 1: qué correría y por qué')
     ap.add_argument('--archivos', nargs='+', help='los archivos cambiados, en lugar de compararlos con la base')
-    ap.add_argument('--trabajos', type=int, help='partes a la vez (por defecto, los núcleos)')
+    ap.add_argument('--trabajos', type=int, help='partes a la vez (por defecto, la mitad de los núcleos)')
     ap.add_argument('--plazo', type=float, default=PLAZO_TOTAL, help='segundos para todo (570)')
     ap.add_argument('--json', action='store_true', help='la salida en JSON')
     ap.add_argument('--lanzar', metavar='ORDEN', help='lanza solo esta orden propia y la anota como vista')

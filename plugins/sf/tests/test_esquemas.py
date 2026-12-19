@@ -19,7 +19,9 @@ from pathlib import Path
 SKILL = Path(__file__).resolve().parents[1] / 'skills' / 'diagramas'
 EJEMPLOS = SKILL / 'assets' / 'ejemplos'
 sys.path.insert(0, str(SKILL / 'scripts'))
+sys.path.insert(1, str(Path(__file__).resolve().parent))
 import esquemas  # noqa: E402
+from por_caso import por_caso  # noqa: E402
 
 ARNES = Path(__file__).resolve().parent / 'esquemas' / 'motor.js'
 CASOS = Path(__file__).resolve().parent / 'esquemas'
@@ -475,16 +477,6 @@ class Detectores(unittest.TestCase):
             nav.close()
         return [e for x in r for e in x['errores']], sum(x['estados'] for x in r)
 
-    def test_las_paginas_de_ejemplo_pasan_el_comprobador(self):
-        for n in ('red', 'infraestructura', 'sistemas'):
-            with self.subTest(n):
-                salida = Path(self.dir.name) / f'{n}.html'
-                subprocess.run([sys.executable, '-I', '-X', 'utf8', str(SKILL / 'scripts' / 'generar_diagrama.py'),
-                                str(EJEMPLOS / f'{n}.diagrama'), '-o', str(salida), '--sin-comprobar'], check=True, capture_output=True)
-                for m in self.cd.comprobar(salida, [375, 1440], 6.5, ('claro', 'oscuro')):
-                    self.assertEqual(m['js'], [])
-                    self.assertEqual([e for f in m['figuras'] for e in f['errores']], [], (m['ancho'], m['modo']))
-
     def test_los_ejemplos_pasan_en_todos_los_estados(self):
         err, n = self.evaluar()
         self.assertEqual(err, [])
@@ -683,20 +675,20 @@ class Herramienta(unittest.TestCase):
 
 
 class ComoLosDemas(unittest.TestCase):
-    """Con sus fichas, un esquema pasa el comprobador de todos los diagramas: se pulsa, abre su ficha y sus flechas tocan."""
+    """Con sus fichas, un esquema pasa el comprobador de todos los diagramas: se pulsa, abre su ficha y sus flechas tocan.
+    Las páginas, con la orden del generador, como las hace quien lo usa."""
 
-    def test_cada_esquema_pasa_el_comprobador_general(self):
+    @por_caso([EJEMPLOS / f'{n}.diagrama' for n in EJ] + [CASOS / 'reparto.diagrama', CASOS / 'recorridos.diagrama'], lambda p: p.stem)
+    def test_cada_esquema_pasa_el_comprobador_general(self, ruta):
         import comprobar_diagramas as cd
-        import generar_diagrama as gd
         with tempfile.TemporaryDirectory() as t:
-            for ruta in [EJEMPLOS / f'{n}.diagrama' for n in EJ] + [CASOS / 'reparto.diagrama', CASOS / 'recorridos.diagrama']:
-                with self.subTest(ruta.stem):
-                    salida = Path(t) / (ruta.stem + '.html')
-                    self.assertEqual(gd.main([str(ruta), '-o', str(salida), '--sin-comprobar']), 0)
-                    for m in cd.comprobar(salida, [375, 1440], 6.5, ('claro', 'oscuro')):
-                        self.assertEqual(m['interaccion'], [], (m['ancho'], m['modo']))
-                        self.assertEqual(m['js'], [])
-                        self.assertEqual([e for f in m['figuras'] for e in f['errores']], [], (m['ancho'], m['modo']))
+            salida = Path(t) / (ruta.stem + '.html')
+            subprocess.run([sys.executable, '-I', '-X', 'utf8', str(SKILL / 'scripts' / 'generar_diagrama.py'),
+                            str(ruta), '-o', str(salida), '--sin-comprobar'], check=True, capture_output=True)
+            for m in cd.comprobar(salida, [375, 1440], 6.5, ('claro', 'oscuro')):
+                self.assertEqual(m['interaccion'], [], (m['ancho'], m['modo']))
+                self.assertEqual(m['js'], [])
+                self.assertEqual([e for f in m['figuras'] for e in f['errores']], [], (m['ancho'], m['modo']))
 
 
 class Lectura(unittest.TestCase):

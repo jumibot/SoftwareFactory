@@ -93,7 +93,13 @@ MEDIR = r"""
   const opacidad = el => { let o = 1; for (let e = el; e && e.tagName.toLowerCase() !== 'html'; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o; };
   const visible = el => { const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0; };
   const enDefs = el => !!el.closest('defs, marker, symbol, pattern, clipPath, mask');
-  const caja = el => { const r = el.getBoundingClientRect(); return {x: r.left, y: r.top, w: r.width, h: r.height}; };
+  // Aquí no se cambia nada de la página: lo medido de cada elemento vale para toda la medida, y se calcula una vez.
+  const una = fn => { const hecho = new Map(); return el => { let v = hecho.get(el); if (v === undefined) hecho.set(el, v = fn(el)); return v; }; };
+  const caja = una(el => { const r = el.getBoundingClientRect(); return Object.freeze({x: r.left, y: r.top, w: r.width, h: r.height}); });
+  // Los puntos de un trazo, cada 2, en la pantalla.
+  const puntos = una(el => { const L = el.getTotalLength(), m = el.getScreenCTM(), ps = [];
+    for (let s = 0; s <= L; s += 2) { const p = el.getPointAtLength(s); ps.push([m.a * p.x + m.c * p.y + m.e, m.b * p.x + m.d * p.y + m.f]); }
+    return ps; });
   const corta = (a, b, m = 0) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > m && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > m;
   const dentro = (a, b, t = 1) => a.x >= b.x - t && a.y >= b.y - t && a.x + a.w <= b.x + b.w + t && a.y + a.h <= b.y + b.h + t;
   const escala = el => { const m = el.getScreenCTM(); return m ? Math.hypot(m.a, m.b) : 1; };
@@ -120,7 +126,7 @@ MEDIR = r"""
     pulsables.forEach(e => { const c = caja(e); if (c.w < 24 || c.h < 24) f.errores.push(`«${nombreTexto(e)}» se pulsa en ${Math.round(c.w)}×${Math.round(c.h)} px (mín. 24×24)`); });
 
     // Visible él y todo lo que lo contiene dentro del svg (un grupo oculto oculta a sus hijos: las notas de otro tamaño).
-    const visto = e => { for (let x = e; x && x !== svg; x = x.parentElement) if (!visible(x)) return false; return true; };
+    const visto = una(e => { for (let x = e; x && x !== svg; x = x.parentElement) if (!visible(x)) return false; return true; });
     // Cada elemento, una vez (decisión 428): ni una caja ni una carpeta dos veces en un mismo dibujo.
     const veces = {};
     svg.querySelectorAll('g[data-nodo]').forEach(g => { if (visto(g)) veces['«' + g.dataset.nodo + '»'] = (veces['«' + g.dataset.nodo + '»'] || 0) + 1; });
@@ -171,18 +177,14 @@ MEDIR = r"""
       const cs = getComputedStyle(e);
       f.trazos.push({color: rgba(cs.stroke), opacidad: +cs.strokeOpacity * opacidad(e), flecha: e.hasAttribute('marker-end') || e.hasAttribute('data-de')});
       const cruzados = new Set(), tap = tapados(e);
-      for (let s = 0; s <= L; s += 2) {
-        const p = e.getPointAtLength(s), x = m.a * p.x + m.c * p.y + m.e, y = m.b * p.x + m.d * p.y + m.f;
+      for (const [x, y] of puntos(e)) {
         T.forEach(({t, c}, k) => { if (tap.has(k)) return; if (x > c.x + 1 && x < c.x + c.w - 1 && y > c.y + 1 && y < c.y + c.h - 1) cruzados.add(k); });
       }
       cruzados.forEach(k => f.errores.push(`una línea cruza «${nombreTexto(T[k].t)}»`));
       // Una máscara de etiqueta pintada después no tapa una línea: entre las dos, 6 o más (regla de diagram-design)
       mascaras.filter(mk => antes(e, mk) && T.some(o => dentro(o.c, caja(mk), 2))).forEach(mk => {
         const b = caja(mk), g = 6 * escala(mk) - 0.5; let tapa = false;
-        for (let s = 0; s <= L && !tapa; s += 2) {
-          const p = e.getPointAtLength(s), x = m.a * p.x + m.c * p.y + m.e, y = m.b * p.x + m.d * p.y + m.f;
-          if (x > b.x - g && x < b.x + b.w + g && y > b.y - g && y < b.y + b.h + g) tapa = true;
-        }
+        for (const [x, y] of puntos(e)) if (x > b.x - g && x < b.x + b.w + g && y > b.y - g && y < b.y + b.h + g) { tapa = true; break; }
         if (tapa) f.errores.push(`la máscara de «${nombreTexto(T.find(o => dentro(o.c, b, 2)).t)}» tapa una línea o queda a menos de 6 de ella`);
       });
     });
@@ -811,7 +813,8 @@ def poner_modo(pagina, modo):
         # Sin transiciones: en una figura oculta (la otra orientación) no avanzan y el color medido sería el del claro.
         pagina.add_style_tag(content='*, *::before, *::after { transition: none !important; }')
         pagina.evaluate("document.documentElement.setAttribute('data-theme', 'dark')")
-        pagina.wait_for_timeout(400)
+        # Dos fotogramas: lo que la página haga al cambiar de modo, ya hecho. Sin transiciones, no hay más que esperar.
+        pagina.evaluate('() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
     pagina.evaluate('document.fonts.ready')
 
 

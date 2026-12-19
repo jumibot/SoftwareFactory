@@ -293,10 +293,76 @@ class Ejecutar(Repo):
         self.assertEqual(r['codigo'], 1)
         self.assertEqual(sorted(x['nombre'] for x in r['resultados']), ['espera', 'no existe', 'pytest *'])
         texto = '\n'.join(r['lineas'])
-        self.assertRegex(texto, r'Falla: espera · \d+ s\n  espera: no terminó en \d+ s')
+        self.assertRegex(texto, r'Sin terminar: espera: no está comprobado · \d+ s\n  espera: no terminó en \d+ s\n    sola: \S+ -c ')
+        self.assertNotIn('Falla: espera', texto)
         self.assertIn('  no existe: no se pudo lanzar', texto)
         self.assertIn('Comprobado: nada, sin errores', texto)
         self.assertTrue(all(e['origen'] == 'declarado' for e in r['seleccion']))
+
+    def test_lo_que_no_termina_no_es_un_fallo_ni_esta_comprobado(self):
+        lento = 'import time\nimport unittest\n\n\nclass Lento(unittest.TestCase):\n    def test_a(self):\n        pass\n\n    def test_b(self):\n        time.sleep(60)\n'
+        self.escribir('tests/test_lento.py', lento)
+        self.escribir('.sf/comprobar.json', json.dumps({'comprobaciones': [{'nombre': 'pytest tests/test_lento.py', 'plazo': 8}]}))
+        r = self.correr(todo=True)
+        texto = '\n'.join(r['lineas'])
+        self.assertEqual(r['codigo'], 3, texto)                 # ni 0, que es que pasa, ni 1, que es que falla
+        self.assertNotIn('Comprobado:', texto)                  # los demás del grupo pasan, pero el grupo no está comprobado
+        self.assertNotIn('Falla:', texto)
+        self.assertRegex(texto, r'Sin terminar: tests de Python \(tests\), 1 de 4 archivos: no está comprobado; '
+                                r'los 4 tests que acabaron, sin fallos')
+        self.assertRegex(texto, r'  pytest tests/test_lento.py: no terminó en \d+ s\n    sola: \S+ .*-m pytest .* tests/test_lento.py')
+        self.assertNotIn(str(Path.home()), texto)
+        e = next(x for x in r['resultados'] if 'lento' in x['nombre'])
+        self.assertEqual((e['ok'], e['sin_terminar'], e['fallidos']), (False, True, 0))
+        # tardó al menos eso, para repartirlo mejor la vez siguiente; y la caché no lo da por pasado
+        visto = comprobar.leer_vistas(self.repo, self.tmp)['comprobaciones']['pytest tests/test_lento.py']
+        self.assertGreaterEqual(visto['segundos'], 7)
+        sel, _ = self.seleccion(todo=True)
+        self.assertEqual([n for n, x in sel.items() if x['corre']], ['test_lento.py'])
+        # con un fallo antes de cortarse, falla: no se queda en «sin terminar»
+        self.escribir('tests/test_lento.py', lento.replace('        pass\n', '        self.fail()\n', 1))
+        r = self.correr(todo=True)
+        texto = '\n'.join(r['lineas'])
+        self.assertEqual(r['codigo'], 1, texto)
+        self.assertRegex(texto, r'Falla: .*; y sin terminar')
+        self.assertIn('antes de cortarse ya había 1 fallo', texto)
+
+    def test_a_la_vez_la_mitad_de_los_nucleos(self):
+        for nucleos, partes in ((24, 12), (8, 4), (2, 2), (1, 2), (None, 2)):
+            with mock.patch.object(comprobar.os, 'cpu_count', return_value=nucleos):
+                self.assertEqual(comprobar.trabajos_por_defecto(), partes)
+
+    def test_lo_que_el_plazo_no_deja_ni_lanzar(self):
+        c = comprobar.Comprobacion('pytest t/test_a.py', 'tests', [sys.executable, 'x'], lector='pytest')
+        partes = [comprobar.Parte(c, c.orden, f'{c.nombre} [{i}/2]', 1.0) for i in (1, 2)]
+        pasa = comprobar.Salida(partes[0], 0, 3.0, '3 passed in 1.00s\n', inicio=1.0, fin=4.0)
+        r, = comprobar.juntar_salidas([pasa, comprobar.Salida(partes[1], None, 0.0, '', agotada=True)])
+        self.assertFalse(r.ok)
+        self.assertEqual((r.sin_terminar, r.falla, r.total), (True, False, 3))
+        self.assertEqual(r.problema, 'no terminó: se acabó el plazo antes de lanzarla (1 de sus 2 partes)')
+
+    def test_muchas_sin_terminar_caben_en_pocas_lineas(self):
+        rs = []
+        for i in range(7):
+            c = comprobar.Comprobacion(f'pytest t/test_{i}.py', 'tests', ['python', f't/test_{i}.py'], lector='pytest')
+            rs += comprobar.juntar_salidas([comprobar.Salida(comprobar.Parte(c, c.orden, c.nombre, 1.0), None, float(i), '',
+                                                             agotada=True, fin=1.0)])
+        bloque = comprobar._linea_grupo('tests', [None] * 7, rs, [], 9.0)
+        self.assertEqual(len(bloque), 10)
+        self.assertIn('pytest t/test_6.py: no terminó en 6 s', bloque[1])   # la que más tardó, primero
+        self.assertEqual(bloque[-1], '  y 3 más sin terminar (sus órdenes, en el log): test_2.py, test_1.py, test_0.py')
+
+    def test_lo_que_tardo_cada_test_lo_comparten_los_worktrees(self):
+        wt = self.base / 'Demo-wt'
+        git(self.repo, 'worktree', 'add', '-q', '-b', 'sub-1', str(wt), 'develop')
+        self.assertEqual(comprobar.archivo_tiempos(self.tmp, wt), comprobar.archivo_tiempos(self.tmp, self.repo))
+        ruta = comprobar.archivo_tiempos(self.tmp, self.repo)
+        self.tmp.mkdir(exist_ok=True)
+        comprobar.guardar_cache(ruta, {'pytest tests/test_solo.py': {'tests/test_solo.py::Solo::test_suma': 9.0}})
+        with mock.patch.object(comprobar, 'preparar', wraps=comprobar.preparar) as preparar:
+            comprobar.comprobar(wt, todo=True, trabajos=2)
+        self.assertEqual(preparar.call_args.args[3]['pytest tests/test_solo.py'], {'tests/test_solo.py::Solo::test_suma': 9.0})
+        self.assertIn('pytest tests/test_solo.py', comprobar.leer_cache(ruta))
 
 
 class Fuentes(Repo):

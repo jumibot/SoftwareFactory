@@ -28,17 +28,20 @@ Texto.
 """
 
 
-class FijarEstilo(unittest.TestCase):
+class Proyecto(unittest.TestCase):
+    """Un proyecto temporal, con un documento, y la orden estilo.py sobre él."""
+
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
-        self.raiz = Path(self._tmp.name)
+        self.addCleanup(self._tmp.cleanup)
+        self.en(Path(self._tmp.name))
         (self.raiz / 'docs').mkdir()
         self.doc = self.raiz / 'docs' / 'prueba.md'
         self.doc.write_text(MD, encoding='utf-8')
-        self.ident = self.raiz / 'docs' / 'identidad'
 
-    def tearDown(self):
-        self._tmp.cleanup()
+    def en(self, raiz):
+        self.raiz = raiz
+        self.ident = raiz / 'docs' / 'identidad'
 
     def correr(self, *args, ok=True):
         r = subprocess.run([sys.executable, '-I', '-X', 'utf8', str(ESTILO), '--raiz', str(self.raiz), *args],
@@ -52,8 +55,23 @@ class FijarEstilo(unittest.TestCase):
     def leer(self, nombre):
         return json.loads((self.ident / nombre).read_text(encoding='utf-8'))
 
+
+class CatalogoSinEstilo(Proyecto):
+    """El catálogo de un proyecto sin estilo, hecho una vez para sus dos pruebas, que solo lo leen."""
+
+    @classmethod
+    def setUpClass(cls):
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        cls.addClassCleanup(tmp.cleanup)
+        yo = cls()
+        yo.en(Path(tmp.name))
+        cls.proyecto, cls.salida = yo.raiz, yo.correr('catalogo')
+
+    def setUp(self):
+        self.en(self.proyecto)
+
     def test_catalogo_ensena_cada_tema_en_claro_y_en_oscuro_sin_tocar_el_estilo(self):
-        salida = self.correr('catalogo')
+        salida = self.salida
         carpeta = self.ident / 'catalogo-temas'
         temas = sorted(p.stem for p in (SKILLS / 'fijar_estilo' / 'assets' / 'juegos').glob('*.json'))  # una por tema
         self.assertIn(f"Catálogo de temas: {carpeta / 'catalogo-temas.html'}", salida)
@@ -77,44 +95,12 @@ class FijarEstilo(unittest.TestCase):
         self.assertFalse((self.ident / 'estilo.prueba.json').exists())
         self.assertIn('Es un activo del proyecto', salida)
 
-    def test_el_catalogo_usa_el_estilo_del_proyecto(self):
-        self.correr('partir', 'tinta', 'colores.primario=#f5c400', 'colores.sobre-primario=#1a1a1a')
-        self.correr('aceptar', '--motivo', 'x')
-        self.correr('catalogo')
-        h = (self.ident / 'catalogo-temas' / 'catalogo-temas.html').read_text(encoding='utf-8')
-        self.assertIn('--primario: #f5c400', h)  # el aspecto del catálogo es el del proyecto (353)
-        self.assertIn('estilo v1', h)
-        self.assertFalse((self.ident / 'estilo.catalogo.json').exists())
-
-    def test_partir_de_una_muestra_del_plugin_por_su_nombre(self):
-        self.correr('partir', 'tecnico')
-        e = self.leer('estilo.prueba.json')
-        self.assertEqual(e['origen'], 'pool')  # su tema, como origen (317)
-        self.assertEqual((e['portada']['forma'], e['secciones']['marcador'], e['pagina']['pie']),
-                         ('oscura', 'cuadrado', 'oscuro'))
-
-    def test_el_catalogo_ensena_el_estilo_del_proyecto_tal_cual(self):
-        (self.ident).mkdir(parents=True, exist_ok=True)
-        (self.ident / 'logo.svg').write_text('<svg viewBox="0 0 40 40"><rect fill="#123456"/></svg>', encoding='utf-8')
-        self.correr('partir', 'teal', 'colores.primario=#f5c400', 'colores.sobre-primario=#1a1a1a',
-                    'portada.forma=oscura', 'portada.fondo=primario', 'identidad.logo=["logo.svg"]')
-        self.correr('aceptar', '--motivo', 'x')
-        self.correr('catalogo')
-        h = (self.ident / 'catalogo-temas' / 'catalogo-temas.html').read_text(encoding='utf-8')
-        self.assertIn('G · Estilo del proyecto (v1)', h)
-        self.assertIn('Es el estilo actual', h)
-        muestra = (self.ident / 'catalogo-temas' / 'muestra-proyecto.html').read_text(encoding='utf-8')
-        self.assertIn('<header class="portada oscura">', muestra)  # su portada destacada, tal cual
-        self.assertIn('data:image/svg+xml;base64,', muestra)  # con su logo
-        self.assertEqual(list(self.ident.glob('estilo.catalogo*.json')), [])  # sin archivos de paso
-
     def test_la_miniatura_de_portada_la_ensena_entera(self):
         """El marco de la miniatura (960 × 600, como CSS_CATALOGO) cabe la portada de cada muestra sin cortarla."""
         try:
             from playwright.sync_api import sync_playwright
         except ImportError:
             self.skipTest('sin Playwright')
-        self.correr('catalogo')
         with sync_playwright() as pw:
             nav = None
             for canal in (None, 'chrome', 'msedge'):
@@ -135,6 +121,32 @@ class FijarEstilo(unittest.TestCase):
                         self.assertLess(bajo, 600)
             finally:
                 nav.close()
+
+
+class FijarEstilo(Proyecto):
+    def test_partir_de_una_muestra_del_plugin_por_su_nombre(self):
+        self.correr('partir', 'tecnico')
+        e = self.leer('estilo.prueba.json')
+        self.assertEqual(e['origen'], 'pool')  # su tema, como origen (317)
+        self.assertEqual((e['portada']['forma'], e['secciones']['marcador'], e['pagina']['pie']),
+                         ('oscura', 'cuadrado', 'oscuro'))
+
+    def test_el_catalogo_usa_el_estilo_del_proyecto_y_lo_ensena_tal_cual(self):
+        (self.ident).mkdir(parents=True, exist_ok=True)
+        (self.ident / 'logo.svg').write_text('<svg viewBox="0 0 40 40"><rect fill="#123456"/></svg>', encoding='utf-8')
+        self.correr('partir', 'teal', 'colores.primario=#f5c400', 'colores.sobre-primario=#1a1a1a',
+                    'portada.forma=oscura', 'portada.fondo=primario', 'identidad.logo=["logo.svg"]')
+        self.correr('aceptar', '--motivo', 'x')
+        self.correr('catalogo')
+        h = (self.ident / 'catalogo-temas' / 'catalogo-temas.html').read_text(encoding='utf-8')
+        self.assertIn('G · Estilo del proyecto (v1)', h)
+        self.assertIn('Es el estilo actual', h)
+        self.assertIn('--primario: #f5c400', h)  # el aspecto del catálogo es el del proyecto (353)
+        self.assertIn('estilo v1', h)
+        muestra = (self.ident / 'catalogo-temas' / 'muestra-proyecto.html').read_text(encoding='utf-8')
+        self.assertIn('<header class="portada oscura">', muestra)  # su portada destacada, tal cual
+        self.assertIn('data:image/svg+xml;base64,', muestra)  # con su logo
+        self.assertEqual(list(self.ident.glob('estilo.catalogo*.json')), [])  # sin archivos de paso
 
     def test_el_estilo_puede_tener_nombre_y_el_catalogo_lo_usa(self):
         self.correr('partir', 'teal')

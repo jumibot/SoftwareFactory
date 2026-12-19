@@ -18,6 +18,7 @@ spec.loader.exec_module(cd)
 sys.path[:0] = [str(SKILL / 'scripts'), str(Path(__file__).resolve().parent)]
 import generar_diagrama as gd  # noqa: E402
 import motor_py as mo  # noqa: E402 — el dibujo, con Node
+from por_caso import por_caso  # noqa: E402
 
 
 def figura_dibujada(m, tema=''):
@@ -1626,26 +1627,20 @@ class PorNiveles(unittest.TestCase):
 class Peticiones(unittest.TestCase):
     """Tarea 483: casos fijos, cada uno con la petición de la que sale su .diagrama (los del piloto del documento «Cómo
     maneja el repositorio la Software Factory»): se generan sin errores y, con carpetas, por niveles."""
-    CARPETA = Path(__file__).parent / 'diagramas' / 'peticiones'
+    CASOS = [p.with_name(p.name.replace('.peticion.md', '.diagrama'))
+             for p in sorted((Path(__file__).parent / 'diagramas' / 'peticiones').glob('*.peticion.md'))]
 
-    def casos(self):
-        pets = sorted(self.CARPETA.glob('*.peticion.md'))
-        self.assertTrue(pets)
-        return [p.with_name(p.name.replace('.peticion.md', '.diagrama')) for p in pets]
+    @por_caso(CASOS, lambda p: p.stem)
+    def test_cada_peticion_con_su_diagrama_y_su_figura(self, datos):
+        m = dict(gd.modelo(gd.leer(datos.read_text(encoding='utf-8'))), id=datos.stem)
+        self.assertIn('<svg', figura_dibujada(m))                 # cada vista, verificada (428)
+        if mo.por_niveles(m) and m['zonas']:      # sin carpetas (solo lo exterior, 447): una sola vista
+            PorNiveles.comprobar_vistas(self, m)
 
-    def test_cada_peticion_con_su_diagrama_y_su_figura(self):
-        for datos in self.casos():
-            with self.subTest(datos.name):
-                m = dict(gd.modelo(gd.leer(datos.read_text(encoding='utf-8'))), id=datos.stem)
-                self.assertIn('<svg', figura_dibujada(m))                 # cada vista, verificada (428)
-                if mo.por_niveles(m) and m['zonas']:      # sin carpetas (solo lo exterior, 447): una sola vista
-                    PorNiveles.comprobar_vistas(self, m)
-
-    def test_las_figuras_de_las_peticiones_sin_errores_en_el_navegador(self):
+    @por_caso(CASOS, lambda p: p.stem)
+    def test_las_figuras_de_las_peticiones_sin_errores_en_el_navegador(self, datos):
         with tempfile.TemporaryDirectory() as d:
-            for datos in self.casos():
-                with self.subTest(datos.name):
-                    self.assertEqual(gd.main([str(datos), '-o', str(Path(d) / (datos.stem + '.html'))]), 0)
+            self.assertEqual(gd.main([str(datos), '-o', str(Path(d) / (datos.stem + '.html'))]), 0)
 
 
 class EnNavegador(unittest.TestCase):
@@ -1657,16 +1652,15 @@ class EnNavegador(unittest.TestCase):
             self.assertEqual(m['js'], [])
             self.assertEqual([e for f in m['figuras'] for e in f['errores']], [], m['ancho'])
 
-    def test_cada_tipo_generado_pasa(self):
+    @por_caso(EJEMPLOS, lambda p: p.stem)
+    def test_cada_tipo_generado_pasa(self, ruta):
         with tempfile.TemporaryDirectory() as d:
-            for ruta in EJEMPLOS:
-                with self.subTest(ruta.stem):
-                    salida = Path(d) / (ruta.stem + '.html')
-                    self.assertEqual(gd.main([str(ruta), '-o', str(salida), '--sin-comprobar']), 0)
-                    for m in cd.comprobar(salida, [375, 1440], 6.5, ('claro', 'oscuro')):
-                        self.assertEqual(m['interaccion'], [], (m['ancho'], m['modo']))
-                        self.assertEqual(m['js'], [])
-                        self.assertEqual([e for f in m['figuras'] for e in f['errores']], [], (m['ancho'], m['modo']))
+            salida = Path(d) / (ruta.stem + '.html')
+            self.assertEqual(gd.main([str(ruta), '-o', str(salida), '--sin-comprobar']), 0)
+            for m in cd.comprobar(salida, [375, 1440], 6.5, ('claro', 'oscuro')):
+                self.assertEqual(m['interaccion'], [], (m['ancho'], m['modo']))
+                self.assertEqual(m['js'], [])
+                self.assertEqual([e for f in m['figuras'] for e in f['errores']], [], (m['ancho'], m['modo']))
 
     def test_con_el_tema_del_documento(self):
         """Una figura sin tema: «Por defecto» vuelve al del documento, el fondo «Claro» es su papel y los rótulos de
@@ -1704,24 +1698,24 @@ class EnNavegador(unittest.TestCase):
                 self.assertEqual(p.evaluate("document.querySelector('figure.diagrama').dataset.dTema"), 'tinta')
                 b.close()
 
-    def test_los_diagramas_pasan_con_cada_tema_del_catalogo(self):
+    @por_caso(sorted(p.stem for p in (TEMAS / 'assets' / 'temas').glob('*.json')))
+    def test_los_diagramas_pasan_con_cada_tema_del_catalogo(self, tema):
         """Los seis diagramas del documento de ejemplo, con cada tema, en claro y en oscuro: contraste incluido
         (con el morado, la cabecera de las notas daba 3,66:1)."""
         import subprocess
         import sys
-        temas = sorted(p.stem for p in (SKILL.parent / 'crear_documentos' / 'assets' / 'temas').glob('*.json'))
-        self.assertIn('morado', temas)
         with tempfile.TemporaryDirectory() as d:
             shutil.copytree(SKILL / 'assets' / 'ejemplos', Path(d) / 'ejemplos')
-            for tema in temas:
-                with self.subTest(tema):
-                    md = Path(d) / f'doc-{tema}.md'
-                    shutil.copy(SKILL / 'assets' / 'ejemplo-documento.md', md)
-                    r = subprocess.run([sys.executable, '-X', 'utf8', str(DOCUMENTO), str(md), '--identidad', 'ninguna', '--logo', 'ninguno', '--tema', tema],
-                                       capture_output=True, text=True, encoding='utf-8')
-                    self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
-                    for m in cd.comprobar(md.with_suffix('.html'), [1440], 6.5, ('claro', 'oscuro')):
-                        self.assertEqual([e for f in m['figuras'] for e in f['errores']], [], (tema, m['modo']))
+            md = Path(d) / f'doc-{tema}.md'
+            shutil.copy(SKILL / 'assets' / 'ejemplo-documento.md', md)
+            r = subprocess.run([sys.executable, '-X', 'utf8', str(DOCUMENTO), str(md), '--identidad', 'ninguna', '--logo', 'ninguno', '--tema', tema],
+                               capture_output=True, text=True, encoding='utf-8')
+            self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
+            for m in cd.comprobar(md.with_suffix('.html'), [1440], 6.5, ('claro', 'oscuro')):
+                self.assertEqual([e for f in m['figuras'] for e in f['errores']], [], (tema, m['modo']))
+
+    def test_el_morado_esta_entre_los_temas(self):
+        self.assertTrue(hasattr(self, 'test_los_diagramas_pasan_con_cada_tema_del_catalogo__morado'))
 
     def test_el_documento_de_ejemplo_pasa_y_su_herramienta_cambia_todas(self):
         ruta = SKILL / 'assets' / 'ejemplo-documento.html'
@@ -1800,21 +1794,21 @@ class EnNavegador(unittest.TestCase):
         self.assertIn('«a» se dibuja 2 veces: cada elemento, una vez', errores)
         self.assertIn('la carpeta «Z» se dibuja 2 veces: cada elemento, una vez', errores)
 
-    def test_los_casos_475_por_actor_sin_errores_a_375_y_a_1440(self):
+    @por_caso((3, 4))
+    def test_los_casos_475_por_actor_sin_errores_a_375_y_a_1440(self, n):
         """Paso 10: los casos de tres y cuatro actores (475) se generan y se comprueban sin errores en los dos anchos,
         también la horizontal con scroll y la vista con chips."""
-        for n in (3, 4):
-            with self.subTest(actores=n), tempfile.TemporaryDirectory() as d:
-                ruta = Path(d) / f'actores-{n}.html'
-                datos = Path(__file__).parent / 'diagramas' / f'piloto-475-actores-{n}.diagrama'
-                self.assertEqual(gd.main([str(datos), '-o', str(ruta), '--sin-comprobar']), 0)
-                medidas = cd.comprobar(ruta, [375, 1440], 6.5)
-                self.assertEqual([m['ancho'] for m in medidas], [375, 1440])
-                for m in medidas:
-                    self.assertIsNone(m['pagina'])
-                    self.assertTrue(m['figuras'])
-                    self.assertEqual([(f['nombre'], f['errores']) for f in m['figuras'] if f['errores']], [], m['ancho'])
-                    self.assertEqual(m['js'], [])
+        with tempfile.TemporaryDirectory() as d:
+            ruta = Path(d) / f'actores-{n}.html'
+            datos = Path(__file__).parent / 'diagramas' / f'piloto-475-actores-{n}.diagrama'
+            self.assertEqual(gd.main([str(datos), '-o', str(ruta), '--sin-comprobar']), 0)
+            medidas = cd.comprobar(ruta, [375, 1440], 6.5)
+            self.assertEqual([m['ancho'] for m in medidas], [375, 1440])
+            for m in medidas:
+                self.assertIsNone(m['pagina'])
+                self.assertTrue(m['figuras'])
+                self.assertEqual([(f['nombre'], f['errores']) for f in m['figuras'] if f['errores']], [], m['ancho'])
+                self.assertEqual(m['js'], [])
 
     def test_una_flecha_que_no_toca_su_caja(self):
         pagina = ('<!doctype html><html><head><meta name="viewport" content="width=device-width"></head><body style="margin:0">'

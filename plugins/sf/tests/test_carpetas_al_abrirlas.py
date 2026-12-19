@@ -151,7 +151,8 @@ class EnLaPagina(Caso):
         self.assertNotIn('todo', p.evaluate(PENDIENTES))
         p = self.abrir()
         p.emulate_media(media='print')
-        self.assertTrue(self.ver(p, '.d-vista[data-vista="todo"] svg'))
+        # el navegador avisa del cambio de medio en el fotograma siguiente: se dibuja entonces
+        p.locator('.d-vista[data-vista="todo"] svg:visible').first.wait_for()
         self.assertEqual(p.evaluate(VISTA), 'cerrado')                 # en pantalla, como estaba
 
     def test_teclado_foco_ficha_y_escape_en_una_recien_dibujada(self):
