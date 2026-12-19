@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-destino="proyecto" data-herramientas="buscador lectura cabecera tablas">
+<html lang="es" data-destino="proyecto" data-herramientas="buscador lectura cabecera tablas diagramas">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -687,6 +687,11 @@ mark.bd-hit.actual { background: var(--oscuro); color: #fff; box-shadow: none; }
 .bd-svg-hit { pointer-events: none; }
 .bd-svg-hit rect { fill: var(--acento); fill-opacity: .22; stroke: var(--acento); stroke-width: 1.2; stroke-dasharray: 3 2; }
 .bd-svg-hit.actual rect { fill-opacity: .42; stroke-width: 2.5; stroke-dasharray: none; }
+/* Lo anotado y lo que respalda una fuente, dentro de un diagrama (como mark.nota-cita y mark.resalta-fuente fuera de él) */
+.nota-svg, .fuente-svg { pointer-events: none; }
+.nota-svg rect { fill: var(--acento); fill-opacity: .2; stroke: var(--acento); stroke-width: 1.2; }
+.nota-svg.destello rect { fill-opacity: .6; stroke-width: 2.5; transition: fill-opacity .3s; }
+.fuente-svg rect { fill: var(--acento); fill-opacity: .24; }
 /* Barra del documento: versión (sube al guardar), estado de las notas, versión de las herramientas y «Guardar». */
 .barra-doc { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .35rem .8rem; font-size: .8125rem; color: var(--texto-suave); }
 .report-header .barra-doc { display: flex; margin-top: .45rem; }
@@ -793,7 +798,7 @@ html.redimensionando, html.redimensionando * { cursor: col-resize !important; us
 /* Destello de la sección a la que se salta (buscador, notas o enlace). */
 .destello-seccion > summary { animation: destello-seccion 1.2s ease-out; border-radius: 6px; }
 @keyframes destello-seccion { from { background: var(--acento-fondo); box-shadow: 0 0 0 4px var(--acento-fondo); } to { background: transparent; box-shadow: 0 0 0 4px transparent; } }
-@media (prefers-reduced-motion: reduce) { .destello-seccion > summary { animation: none; } mark.nota-cita.destello { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .destello-seccion > summary { animation: none; } mark.nota-cita.destello, .nota-svg.destello rect { transition: none; } }
 /* Enlaces externos: se abren aparte y lo dicen con ↗ (lo marcan los generadores). */
 a.externo::after { content: " ↗"; font-size: .85em; }
 
@@ -919,7 +924,8 @@ p.editando { outline: 2px solid var(--primario); outline-offset: 4px; border-rad
   .columna-herramientas, .herramienta, .abrir-herramienta { display: none !important; }
   html.con-columna body { padding-right: 0 !important; }
   mark.bd-hit { background: none !important; color: inherit !important; box-shadow: none !important; }
-  .bd-svg-hit { display: none !important; }
+  .bd-svg-hit, .fuente-svg { display: none !important; }
+  .nota-svg { display: none !important; }
   html[data-modo="oscuro"], html[data-modo="oscuro"] img, html[data-modo="oscuro"] svg { filter: none !important; }
   summary.titulo-fijo { transform: none !important; box-shadow: none !important; }
   .bocadillo-fuente, .leyenda-doc, .btn-editar, .ed-barra, .btn-retirar, .redim-th { display: none !important; }
@@ -1541,7 +1547,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </head>
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
-<header class="portada oscura"><div class="portada-dentro"><p class="portada-estado">Versión 2.12 · 19/12/2026</p><p class="marca"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDggNjAiIHdpZHRoPSIxMDgiIGhlaWdodD0iNjAiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iU29mdHdhcmUgRmFjdG9yeSIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj4KPHJlY3QgeD0iMTIuMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTguMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIxOC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2YyZjJmMCIvPgo8cmVjdCB4PSIxMi4wIiB5PSIxMi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTguMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTIuMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjJmMmYwIi8+CjxyZWN0IHg9IjAuMCIgeT0iNDIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIzNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTIuMCIgeT0iMzYuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMzAuMCIgeT0iNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIzNi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0Mi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0OC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI1NC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3OC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI4NC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5MC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5Ni4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIxMDIuMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iMzAuMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjM2LjAiIHk9IjEyLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIxMi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzguMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjMwLjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iNi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjM2LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0Mi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNDguMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjU0LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIzMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzguMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9Ijg0LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5MC4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iOTYuMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjU0LjAiIHk9IjM2LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIzNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzIuMCIgeT0iMzYuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9Ijc4LjAiIHk9IjM2LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIzMC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iMzYuMCIgeT0iNDguMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjQyLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0OC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNTQuMCIgeT0iNDguMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjYwLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iNi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjcyLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3OC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPC9zdmc+Cg==" alt="" width="72" height="40">Software Factory · Informe de diseño · Diciembre 2026</p><p class="tipo-doc portada-tarea">Tarea 549</p><h1 class="titular">Comentar una aplicación web en marcha<span class="lema">Señalas un elemento de tu aplicación y escribes qué cambiar;<br>Claude lo cambia y la pantalla se pone al día sola, sin recargar.</span></h1><p class="subtitulo">Cómo puede el sf_proxy de hoy envolver, con cambios mínimos, el frontal React de un proyecto en desarrollo, en la misma máquina, para comentarlo como un documento y ver el cambio al momento.</p></div></header>
+<header class="portada oscura"><div class="portada-dentro"><p class="portada-estado">Versión 2.13 · 19/12/2026</p><p class="marca"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDggNjAiIHdpZHRoPSIxMDgiIGhlaWdodD0iNjAiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iU29mdHdhcmUgRmFjdG9yeSIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj4KPHJlY3QgeD0iMTIuMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTguMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIxOC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2YyZjJmMCIvPgo8cmVjdCB4PSIxMi4wIiB5PSIxMi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTguMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTIuMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjJmMmYwIi8+CjxyZWN0IHg9IjAuMCIgeT0iNDIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIzNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTIuMCIgeT0iMzYuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMzAuMCIgeT0iNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIzNi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0Mi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0OC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI1NC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3OC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI4NC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5MC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5Ni4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIxMDIuMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iMzAuMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjM2LjAiIHk9IjEyLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIxMi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzguMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjMwLjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iNi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjM2LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0Mi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNDguMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjU0LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIzMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzguMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9Ijg0LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5MC4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iOTYuMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjU0LjAiIHk9IjM2LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIzNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzIuMCIgeT0iMzYuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9Ijc4LjAiIHk9IjM2LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIzMC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iMzYuMCIgeT0iNDguMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjQyLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0OC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNTQuMCIgeT0iNDguMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjYwLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iNi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjcyLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3OC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPC9zdmc+Cg==" alt="" width="72" height="40">Software Factory · Informe de diseño · Diciembre 2026</p><p class="tipo-doc portada-tarea">Tarea 549</p><h1 class="titular">Comentar una aplicación web en marcha<span class="lema">Señalas un elemento de tu aplicación y escribes qué cambiar;<br>Claude lo cambia y la pantalla se pone al día sola, sin recargar.</span></h1><p class="subtitulo">Cómo puede el sf_proxy de hoy envolver, con cambios mínimos, el frontal React de un proyecto en desarrollo, en la misma máquina, para comentarlo como un documento y ver el cambio al momento.</p></div></header>
 <nav class="menu" aria-label="Secciones del documento"><div class="menu-dentro"><a href="#resumen">Resumen</a><a href="#propuesta">Propuesta</a><a href="#virtualbox">VirtualBox</a><a href="#recomendacion-virtualbox">Recomendación</a><a href="#elemento">Elemento</a><a href="#en-caliente">En caliente</a><a href="#abrir">Entrar</a><a href="#despues">Después</a><a href="#mas-adelante">Más adelante</a><a href="#separar">Separar</a><a href="#tareas">Tareas</a><a href="#decidido">Decisiones</a><span class="menu-botones"><button type="button" class="plegar">Plegar todo</button><button type="button" class="imprimir" onclick="window.print()">Imprimir / PDF</button></span></div></nav>
 <div class="hoja">
   <main id="contenido" tabindex="-1"><div class="avisos-globales"><aside class="recuadro"><p class="recuadro-etiqueta">Alcance</p><p>Solo para el desarrollo y en local, en el equipo donde corre Claude. <strong>El caso principal es el del propietario</strong>: Windows Home, con los contenedores Docker de la aplicación dentro de una máquina virtual de VirtualBox en ese equipo, a la que se llega por los reenvíos de puertos de su tarjeta NAT (así está montado ReHuse). <strong>La primera prueba piloto será ReHuse</strong>, en ese equipo. También vale con la aplicación directamente en Windows o en Docker del propio Windows. Primero, frontales React con Vite y React Fast Refresh; otros frameworks y las aplicaciones sin servidor de desarrollo quedan para después. Nada de producción, servidores remotos ni acceso desde otras máquinas. <strong>Solo para desarrollo local; la aplicación no se expone fuera de la LAN, así que no se diseña protección.</strong></p></aside></div><details class="seccion" id="resumen" open><summary class="seccion-titulo"><span class="etiqueta">01 / Resumen</span><h2>Un retoque de interfaz en caliente, de punta a punta</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Señalas un elemento de tu aplicación mientras funciona, escribes qué cambiar y Claude lo cambia en el código; la pantalla se pone al día sola.</p>
@@ -1560,70 +1566,102 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <li data-de="C" style="--c:var(--primario-texto, var(--primario))"><b>C</b> El websocket pasa tal cual por sf_proxy, sin tocar el kit.</li>
 <li data-de="/api" style="--c:var(--texto)"><b>/api</b> Es la API de tu aplicación, con su base de datos.</li>
 </ul>
-<figure class="diagrama d-no-tarjeta" data-diagrama="data-diagrama" data-plegadas="app kit resto coment avisos vite mod claude api codigo">
+<figure class="diagrama d-gen d-no-letra d-no-carriles d-no-chips d-no-recuento d-no-tarjeta" data-d-antetitulo="oculto" data-d-ayuda="oculta" data-d-borde="fino" data-d-cabecera-nota="mono" data-d-cajas="plegadas" data-d-desc="oculta" data-d-detalle="sans" data-d-esquinas="redondeadas" data-d-fondo="papel" data-d-fondo-nota="ninguno" data-d-forma="redondeada" data-d-grosor="fino" data-d-lienzo="papel" data-d-lugar-nota="lado" data-d-orientacion="auto" data-d-pie="oculto" data-d-punta="llena" data-d-recorrido="grueso" data-d-recuadro="sin" data-d-tamano-nota="normal" data-d-titulo="oculto" data-diagrama="data-diagrama" data-plegadas="app kit resto coment avisos vite mod claude api codigo">
 <style>
-#ciclo-retoque { --men: var(--segundo, #2f5597); --mod: var(--primario-linea, var(--primario)); --fon: var(--texto-suave); --mo: ui-monospace, Consolas, monospace; --rot: color-mix(in srgb, var(--texto-tenue) 55%, var(--texto)); }
-#ciclo-retoque svg.ancho { max-width: 946px; }
-#ciclo-retoque svg.vertical { max-width: 440px; }
-#ciclo-retoque .d-cauces { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; margin: 0 0 .6rem; font: .75rem/1.4 var(--mono, ui-monospace, monospace); letter-spacing: .06em; text-transform: uppercase; color: var(--texto-suave); }
-#ciclo-retoque .d-cauce { display: inline-flex; align-items: center; gap: .4rem; }
-#ciclo-retoque .d-cauce-m { display: inline-block; width: 1.6em; border-top: 3px solid var(--c); }
-#ciclo-retoque .cr-ico { color: var(--texto-suave); }
-#ciclo-retoque .cr-rotulo .cr-ico { color: var(--rot); }
-#ciclo-retoque .cr-plegado .cr-ico { color: var(--texto); }
-#ciclo-retoque .cr-marco { fill: none; stroke: color-mix(in srgb, var(--texto-tenue) 75%, var(--borde)); stroke-width: 1; }
-#ciclo-retoque .d-caja { fill: var(--superficie); stroke: var(--texto-suave); stroke-width: 1.2; }
-#ciclo-retoque .d-caja.d-toque, #ciclo-retoque .cr-toque { fill: transparent; stroke: none !important; pointer-events: all; }
-#ciclo-retoque .d-on .d-caja, #ciclo-retoque [data-nodo]:focus-visible .d-caja, #ciclo-retoque g:has(+ .cr-plega:focus-visible) .d-caja { stroke: var(--primario-linea, var(--primario)); stroke-width: 2.4; }
-#ciclo-retoque .cr-nom { font-size: 14px; font-weight: 650; fill: var(--texto); }
-#ciclo-retoque .cr-sub { font-size: 10.5px; fill: var(--texto-suave); }
-#ciclo-retoque .cr-mono { font-family: var(--mo); font-size: 10px; fill: var(--texto-suave); }
-#ciclo-retoque .cr-rot { font-family: var(--mo); font-size: 9.5px; font-weight: 600; fill: var(--rot); }
-#ciclo-retoque .cr-fl { fill: none; stroke-width: 1.6; }
-#ciclo-retoque .cr-fl.cr-men { stroke: var(--men); }
-#ciclo-retoque .cr-fl.cr-mod { stroke: var(--mod); }
-#ciclo-retoque .cr-fl.cr-fon { stroke: var(--fon); stroke-width: 1.2; }
-#ciclo-retoque .cr-fl.cr-disc { stroke-dasharray: 5 4; }
-#ciclo-retoque .cr-fl.d-on { stroke-width: 2.6; }
-#ciclo-retoque .cr-p-men path { fill: var(--men); }
-#ciclo-retoque .cr-p-mod path { fill: var(--mod); }
-#ciclo-retoque .cr-p-fon path { fill: var(--fon); }
-#ciclo-retoque .cr-tx, #ciclo-retoque .cr-n { font-family: var(--mo); font-size: 9.5px; fill: var(--texto-suave); }
-#ciclo-retoque .cr-n { font-weight: 700; }
-#ciclo-retoque .cr-t-men text { fill: var(--men); }
-#ciclo-retoque .cr-t-mod text { fill: var(--primario-texto, var(--primario)); }
-#ciclo-retoque .cr-menos { fill: var(--pagina); stroke: var(--texto-suave); stroke-width: 1; }
-#ciclo-retoque .cr-menos-s { fill: none; stroke: var(--texto-suave); stroke-width: 1.2; }
-#ciclo-retoque .cr-mas { fill: var(--pagina); stroke: var(--texto-suave); stroke-width: 1.1; }
-#ciclo-retoque .cr-mas-s { fill: none; stroke: var(--texto-suave); stroke-width: 1.3; }
-#ciclo-retoque [data-pliega] { cursor: pointer; outline: none; }
-#ciclo-retoque :is(.cr-plegado:focus-visible, .cr-rotulo:focus-visible, .cr-plegado.d-on) .cr-ico { color: var(--primario-linea, var(--primario)); }
-#ciclo-retoque :is(.cr-plegado, .cr-rotulo):focus-visible text { fill: var(--primario-texto, var(--primario)); text-decoration: underline; }
-#ciclo-retoque .cr-abre:focus-visible .cr-mas { stroke: var(--primario-linea, var(--primario)); stroke-width: 2.4; }
-#ciclo-retoque .cr-tec { margin-top: .6rem; padding-top: .5rem; border-top: 1px solid var(--borde); font-size: .875rem; color: var(--texto-suave); }
+#ciclo-retoque { --mo: ui-monospace, Consolas, monospace; }
+:where(#ciclo-retoque) .d-gen { --rot: color-mix(in srgb, var(--texto-tenue) 55%, var(--texto)); }
+:where(#ciclo-retoque) .d-gen svg.ancho { max-width: 946px; }
+:where(#ciclo-retoque) .d-gen svg.vertical { max-width: 440px; }
+:where(#ciclo-retoque) .d-gen .d-cauces { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; margin: 0 0 .6rem; font: .75rem/1.4 var(--mono, ui-monospace, monospace); letter-spacing: .06em; text-transform: uppercase; color: var(--texto-suave); }
+:where(#ciclo-retoque) .d-gen .d-cauce { display: inline-flex; align-items: center; gap: .4rem; }
+:where(#ciclo-retoque) .d-gen .d-cauce-m:not([class*="d-c-"]) { border-color: var(--texto-suave); }
+:where(#ciclo-retoque) .d-gen .cr-ico { color: var(--texto-suave); }
+:where(#ciclo-retoque) .d-gen .cr-rotulo .cr-ico { color: var(--rot); }
+:where(#ciclo-retoque) .d-gen .cr-plegado .cr-ico { color: var(--texto); }
+:where(#ciclo-retoque) .d-gen .cr-marco { fill: none; stroke: color-mix(in srgb, var(--texto-tenue) 75%, var(--borde)); stroke-width: 1; }
+:where(#ciclo-retoque) .d-gen .d-caja { fill: var(--superficie); stroke: var(--texto-suave); stroke-width: 1.2; }
+:where(#ciclo-retoque) .d-gen .d-caja.d-toque, :where(#ciclo-retoque) .d-gen .cr-toque { fill: transparent; stroke: none !important; pointer-events: all; }
+:where(#ciclo-retoque) .d-gen .d-on .d-caja, :where(#ciclo-retoque) .d-gen [data-nodo]:focus-visible .d-caja, :where(#ciclo-retoque) .d-gen g:has(+ .cr-plega:focus-visible) .d-caja { stroke: var(--primario-linea, var(--primario)); stroke-width: 2.4; }
+:where(#ciclo-retoque) .d-gen .cr-nom { font-size: 14px; font-weight: 650; fill: var(--texto); }
+:where(#ciclo-retoque) .d-gen .cr-sub { font-size: 10.5px; fill: var(--texto-suave); }
+:where(#ciclo-retoque) .d-gen .cr-mono { font-family: var(--mo); font-size: 10px; fill: var(--texto-suave); }
+:where(#ciclo-retoque) .d-gen .cr-rot { font-family: var(--mo); font-size: 9.5px; font-weight: 600; fill: var(--rot); }
+:where(#ciclo-retoque) .d-gen .cr-fl { fill: none; stroke-width: calc(var(--d-fl) + .4); }
+:where(#ciclo-retoque) .d-gen .cr-fl.cr-fon { stroke: var(--texto-suave); stroke-width: var(--d-fl); }
+:where(#ciclo-retoque) .d-gen .d-discontinua { stroke-dasharray: 5 4; }
+/* el recorrido «Más grueso», el de partida: cada flecha con su color y la caja con el acento */
+:where(#ciclo-retoque) .d-gen[data-d-recorrido="grueso"] .cr-fl[data-de].d-on { stroke-width: calc(var(--d-fl) * 2 + .2); }
+:where(#ciclo-retoque) .d-gen[data-d-recorrido="grueso"]:not(.d-no-color) .cr-men[data-de].d-on { stroke: var(--segundo); }
+:where(#ciclo-retoque) .d-gen[data-d-recorrido="grueso"]:not(.d-no-color) .cr-mod[data-de].d-on { stroke: var(--primario-linea, var(--primario)); }
+:where(#ciclo-retoque) .d-gen[data-d-recorrido="grueso"] .d-nodo.d-on > .d-caja { stroke: var(--primario-linea, var(--primario)); stroke-width: 2.4; }
+:where(#ciclo-retoque) .d-gen .cr-p-men path { fill: var(--segundo); fill: context-stroke; }
+:where(#ciclo-retoque) .d-gen .cr-p-mod path { fill: var(--primario-linea, var(--primario)); fill: context-stroke; }
+:where(#ciclo-retoque) .d-gen .cr-p-fon path { fill: var(--texto-suave); fill: context-stroke; }
+:where(#ciclo-retoque) .d-gen .cr-tx, :where(#ciclo-retoque) .d-gen .cr-n { font-family: var(--mo); font-size: 9.5px; fill: var(--texto-suave); }
+:where(#ciclo-retoque) .d-gen .cr-n { font-weight: 700; }
+:where(#ciclo-retoque) .d-gen .cr-menos { fill: var(--d-papel); stroke: var(--texto-suave); stroke-width: 1; }
+:where(#ciclo-retoque) .d-gen .cr-menos-s { fill: none; stroke: var(--texto-suave); stroke-width: 1.2; }
+:where(#ciclo-retoque) .d-gen .cr-mas { fill: var(--d-papel); stroke: var(--texto-suave); stroke-width: 1.1; }
+:where(#ciclo-retoque) .d-gen .cr-mas-s { fill: none; stroke: var(--texto-suave); stroke-width: 1.3; }
+:where(#ciclo-retoque) .d-gen [data-pliega] { cursor: pointer; outline: none; }
+:where(#ciclo-retoque) .d-gen :is(.cr-plegado:focus-visible, .cr-rotulo:focus-visible, .cr-plegado.d-on) .cr-ico { color: var(--primario-linea, var(--primario)); }
+:where(#ciclo-retoque) .d-gen[data-d-recorrido="segundo"] .cr-plegado.d-on .cr-ico { color: var(--segundo); }
+:where(#ciclo-retoque) .d-gen :is(.cr-plegado, .cr-rotulo):focus-visible text { fill: var(--primario-texto, var(--primario)); text-decoration: underline; }
+:where(#ciclo-retoque) .d-gen .cr-abre:focus-visible .cr-mas { stroke: var(--primario-linea, var(--primario)); stroke-width: 2.4; }
+:where(#ciclo-retoque) .d-gen .cr-tec { margin-top: .6rem; padding-top: .5rem; border-top: 1px solid var(--borde); font-size: .875rem; color: var(--texto-suave); }
 #ciclo-retoque { container-type: inline-size; }
 #ciclo-retoque .cr-notas { list-style: none; margin: 1.2rem 0 0; padding: 0; font-size: .9rem; line-height: 1.45; color: var(--texto-suave); }
 #ciclo-retoque .cr-notas li { margin: 0 0 .45rem; padding: 0; }
 #ciclo-retoque .cr-notas li::before { content: none; }
 #ciclo-retoque .cr-notas b { margin-right: .35em; font: 700 .95em/1 var(--mo); color: var(--c, var(--texto)); }
 #ciclo-retoque .cr-notas + figure { margin-top: 1rem; }
+#ciclo-retoque .cr-anotado:has(> :is([data-d-lugar-nota="hueco"], [data-d-lugar-nota="debajo"])) { display: flex; flex-direction: column; }
+#ciclo-retoque .cr-anotado > figure { min-width: 0; width: 100%; box-sizing: border-box; }
+#ciclo-retoque .cr-anotado:has(> .d-no-notas) > .cr-notas { display: none; }
+#ciclo-retoque .cr-anotado:has(> :is([data-d-lugar-nota="hueco"], [data-d-lugar-nota="debajo"])) > .cr-notas { order: 1; margin-top: 1rem; }
 @container (min-width: 998px) {
-#ciclo-retoque .cr-anotado { display: grid; grid-template-columns: minmax(0, 1fr) 946px; column-gap: 10px; margin: 0 -24px 0 -20px; }
-#ciclo-retoque .cr-notas { position: relative; margin: 0; font-size: .75rem; line-height: 1.35; hyphens: auto; }
-#ciclo-retoque .cr-notas.cr-puestas li { position: absolute; left: 0; right: 0; margin: 0; }
+#ciclo-retoque .cr-anotado:has(> [data-d-lugar-nota="lado"]:not(.d-no-notas)) { display: grid; grid-template-columns: minmax(0, 1fr) 946px; column-gap: 10px; margin: 0 -24px 0 -20px; }
+#ciclo-retoque .cr-anotado:has(> [data-d-lugar-nota="lado"]) > .cr-notas { position: relative; margin: 0; font-size: .75rem; line-height: 1.35; hyphens: auto; }
+#ciclo-retoque .cr-anotado:has(> [data-d-lugar-nota="lado"]) > .cr-notas.cr-puestas li { position: absolute; left: 0; right: 0; margin: 0; }
 }
 @container (min-width: 1160px) {
-#ciclo-retoque .cr-anotado { column-gap: 20px; margin-inline: 0; }
-#ciclo-retoque .cr-notas { font-size: .875rem; line-height: 1.4; hyphens: manual; }
+#ciclo-retoque .cr-anotado:has(> [data-d-lugar-nota="lado"]:not(.d-no-notas)) { column-gap: 20px; margin-inline: 0; }
+#ciclo-retoque .cr-anotado:has(> [data-d-lugar-nota="lado"]) > .cr-notas { font-size: .875rem; line-height: 1.4; hyphens: manual; }
 }
+#ciclo-retoque .cr-anotado:has(> [data-d-tamano-nota="compacto"]) > .cr-notas li { font-size: .88em; }
+#ciclo-retoque .cr-anotado:has(> [data-d-tamano-nota="amplio"]) > .cr-notas li { font-size: 1.14em; }
+#ciclo-retoque .cr-anotado:has(> [data-d-cabecera-nota="negrita"]) > .cr-notas b { font-family: inherit; }
+#ciclo-retoque .cr-anotado:has(> :is([data-d-fondo-nota="papel"], [data-d-fondo-nota="tintado"], [data-d-recuadro="fino"])) > .cr-notas li { padding: 5px 7px; }
+#ciclo-retoque .cr-anotado:has(> [data-d-fondo-nota="papel"]) > .cr-notas li { background: var(--superficie); }
+#ciclo-retoque .cr-anotado:has(> [data-d-fondo-nota="tintado"]) > .cr-notas li { background: var(--fondo-medio); color: var(--texto); }
+#ciclo-retoque .cr-anotado:has(> [data-d-recuadro="fino"]) > .cr-notas li { border: 1px solid var(--borde); }
+#ciclo-retoque .cr-anotado:has(> [data-d-recuadro="barra"]) > .cr-notas li { border-left: 3px solid var(--primario-linea, var(--primario)); padding-left: 8px; }
+:where(#ciclo-retoque) .d-gen:not(.d-no-letra) svg :is(.d-et.cr-et, .d-nodo > [text-anchor="start"]) { transform-origin: left center; }
+:where(#ciclo-retoque) .d-gen:not(.d-no-letra) svg .d-et.cr-izq { transform-origin: right center; }
+/* lo que enciende la herramienta «Diagramas»: cabecera, ayuda, pie y la horizontal donde no cabe */
+:where(#ciclo-retoque) .d-gen[data-d-antetitulo="oculto"][data-d-titulo="oculto"][data-d-desc="oculta"] .d-cabecera { display: none; }
+:where(#ciclo-retoque) .d-gen[data-d-orientacion="horizontal"] .cr-lienzo { overflow-x: auto; }
+:where(#ciclo-retoque) .d-gen[data-d-orientacion="horizontal"] svg.ancho { min-width: 860px; }
 @media print {
 #ciclo-retoque .cr-anotado { break-inside: avoid; }
- #ciclo-retoque svg.ancho { display: block !important; } #ciclo-retoque svg.vertical, #ciclo-retoque .cr-plega, #ciclo-retoque :is(.cr-mas, .cr-mas-s), #ciclo-retoque .cr-rotulo :is(.cr-menos, .cr-menos-s) { display: none !important; } }
+#ciclo-retoque .d-gen[data-d-lienzo="papel"]:not([data-d-tema]) { background: none; }
+#ciclo-retoque .d-gen .cr-lienzo svg { max-height: none; width: 100%; }
+#ciclo-retoque .d-gen svg.ancho { min-width: 0 !important; }
+#ciclo-retoque .d-gen:not([data-d-orientacion="vertical"]) svg.ancho { display: block !important; }
+#ciclo-retoque .d-gen:not([data-d-orientacion="vertical"]) svg.vertical, #ciclo-retoque .cr-plega, #ciclo-retoque :is(.cr-mas, .cr-mas-s), #ciclo-retoque .cr-rotulo :is(.cr-menos, .cr-menos-s) { display: none !important; }
+}
 </style>
 <svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0"><defs><symbol id="cr-navegador" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M6 6.5h.01M8.6 6.5h.01" stroke-width="2"/></g></symbol><symbol id="cr-terminal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9.5l3 2.5-3 2.5M12.5 15h4.5"/></g></symbol><symbol id="cr-proxy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="4.5" width="8" height="15" rx="1.5"/><path d="M2 8.5h8.5a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 0 1.5 1.5H21.5M19 13l2.5 2.5L19 18"/></g></symbol><symbol id="cr-equipo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></g></symbol><symbol id="cr-servidor" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="8" rx="1.5"/><rect x="4" y="13" width="16" height="8" rx="1.5"/><path d="M7.5 7h.01M7.5 17h.01" stroke-width="2"/><path d="M11 7h6M11 17h6"/></g></symbol><symbol id="cr-almacen" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2.5" width="16" height="19" rx="2"/><circle cx="12" cy="10" r="5"/><circle cx="12" cy="10" r="1"/><path d="M16.5 17.5l-3.6-6.6"/><path d="M7.2 18.5h.01" stroke-width="2"/></g></symbol><symbol id="cr-api" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4H6a2 2 0 0 0-2 2v3.6c0 1.1-.7 2-1.6 2.4.9.4 1.6 1.3 1.6 2.4V18a2 2 0 0 0 2 2h1"/><path d="M17 4h1a2 2 0 0 1 2 2v3.6c0 1.1.7 2 1.6 2.4-.9.4-1.6 1.3-1.6 2.4V18a2 2 0 0 1-2 2h-1"/><path d="M10.3 8V6M13.7 8V6"/><rect x="9" y="8" width="6" height="5" rx="1.2"/><path d="M12 13v4.5"/></g></symbol><symbol id="cr-servicio" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9.5 10l-2 2 2 2M14.5 10l2 2-2 2M12.8 9.3l-1.6 5.4"/></g></symbol><symbol id="cr-correo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6 8.5-6"/></g></symbol></defs></svg>
-<p class="d-cauces" role="note"><span class="d-cauce"><span class="d-cauce-m" style="--c:var(--men)" aria-hidden="true"></span>Mensajes</span><span class="d-cauce"><span class="d-cauce-m" style="--c:var(--mod)" aria-hidden="true"></span>Modificaciones</span><span class="d-cauce"><span class="d-cauce-m" style="--c:var(--fon)" aria-hidden="true"></span>Lo demás que pide la aplicación</span></p>
-<div class="cr-lienzo"><svg class="ancho solo-ancho" viewBox="0 0 860 767" role="group" aria-labelledby="cra-t cra-d"><title id="cra-t">sf_proxy recibe todo lo que sale del navegador y lo reparte según el tipo de petición</title><desc id="cra-d">Mensajes: el kit envía el comentario a sf_proxy, que lo pasa al mod y este a Claude; Claude contesta por el mod, sf_proxy guarda el aviso y el kit lo recoge al preguntar. Modificaciones: Claude edita el código del proyecto, Vite lo ve y manda la recarga por el websocket, a través de sf_proxy, hasta la aplicación. Todo lo demás que pide la aplicación pasa por sf_proxy a Vite, y Vite lleva /api a la API.</desc><defs><marker id="cra-men" class="cr-p-men" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" viewBox="0 0 10 10" refX="9" refY="5" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z"/></marker><marker id="cra-mod" class="cr-p-mod" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" viewBox="0 0 10 10" refX="9" refY="5" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z"/></marker><marker id="cra-fon" class="cr-p-fon" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" viewBox="0 0 10 10" refX="9" refY="5" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z"/></marker></defs><path class="cr-marco" d="M12,4H848q8,0 8,8V107q0,8 -8,8H12q-8,0 -8,-8V12q0,-8 8,-8Z"/><path class="cr-marco" d="M12,173H848q8,0 8,8V298q0,8 -8,8H12q-8,0 -8,-8V181q0,-8 8,-8Z"/><path class="cr-marco" d="M448,364H848q8,0 8,8V584q0,8 -8,8H448q-8,0 -8,-8V372q0,-8 8,-8Z"/><path class="cr-marco" d="M12,650H848q8,0 8,8V753q0,8 -8,8H12q-8,0 -8,-8V658q0,-8 8,-8Z"/><path class="cr-fl cr-fon" data-de="app" data-a="resto" marker-end="url(#cra-fon)" d="M130,60L162,60Q170,60 170,68L170,230Q170,238 162,238L132,238"/><path class="cr-fl cr-fon" data-de="resto" data-a="vite" marker-end="url(#cra-fon)" d="M130,251L162,251Q170,251 170,259L170,369Q170,377 162,377L132,377"/><path class="cr-fl cr-fon" data-de="vite" data-a="api" marker-end="url(#cra-fon)" d="M84,396.5L70,396.5Q62,396.5 62,404.5L62,684"/><path class="cr-fl cr-men" data-de="kit" data-a="coment" marker-end="url(#cra-men)" d="M625,60L508,60Q500,60 500,68L500,229"/><path class="cr-fl cr-men" data-de="coment" data-a="mod" marker-end="url(#cra-men)" d="M500,294L500,405.5Q500,413.5 508,413.5L623,413.5"/><path class="cr-fl cr-men" data-de="mod" data-a="claude" marker-end="url(#cra-men)" d="M625,426.5L508,426.5Q500,426.5 500,434.5L500,529Q500,537 508,537L623,537"/><path class="cr-fl cr-men" data-de="claude" data-a="mod" marker-end="url(#cra-men)" d="M671,537L808,537Q816,537 816,529L816,428Q816,420 808,420L673,420"/><path class="cr-fl cr-men" data-de="mod" data-a="avisos" marker-end="url(#cra-men)" d="M671,407L808,407Q816,407 816,399L816,259Q816,251 808,251L757,251"/><path class="cr-fl cr-men" data-de="avisos" data-a="kit" marker-end="url(#cra-men)" d="M755,238L808,238Q816,238 816,230L816,68Q816,60 808,60L673,60"/><path class="cr-fl cr-men cr-disc" data-de="kit" data-a="avisos" marker-end="url(#cra-men)" d="M648,103L648,243Q648,251 656,251L707,251"/><path class="cr-fl cr-mod" data-de="claude" data-a="codigo" marker-end="url(#cra-mod)" d="M648,580L648,698Q648,706 640,706L434,706"/><path class="cr-fl cr-mod" data-de="codigo" data-a="vite" marker-end="url(#cra-mod)" d="M386,706L178,706Q170,706 170,698L170,398Q170,390 162,390L132,390"/><path class="cr-fl cr-mod" data-de="vite" data-a="resto" marker-end="url(#cra-mod)" d="M84,383.5L52,383.5Q44,383.5 44,375.5L44,265.5Q44,257.5 52,257.5L82,257.5"/><path class="cr-fl cr-mod" data-de="resto" data-a="app" marker-end="url(#cra-mod)" d="M84,244.5L52,244.5Q44,244.5 44,236.5L44,68Q44,60 52,60L82,60"/><g data-nodo="app" class="cr-plegado" ><path class="d-caja d-toque" d="M84,40H130V84H84ZM69.5,84H144.5V101H69.5Z"/><use class="cr-ico" href="#cr-navegador" x="87" y="40" width="40" height="40"/><text class="cr-nom" x="107" y="97" text-anchor="middle">Aplicación</text></g><g class="cr-plega cr-abre" data-pliega="app" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Aplicación"><rect class="cr-toque" x="121" y="60" width="28" height="28"/><circle class="cr-mas" cx="135" cy="74" r="6.5"/><path class="cr-mas-s" d="M131.5,74H138.5M135,70.5V77.5"/></g><g data-nodo="kit" class="cr-plegado" ><path class="d-caja d-toque" d="M625,40H671V84H625ZM580.5,84H715.5V101H580.5Z"/><use class="cr-ico" href="#cr-terminal" x="628" y="40" width="40" height="40"/><text class="cr-nom" x="648" y="97" text-anchor="middle">Kit de comentarios</text></g><g class="cr-plega cr-abre" data-pliega="kit" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Kit de comentarios"><rect class="cr-toque" x="662" y="60" width="28" height="28"/><circle class="cr-mas" cx="676" cy="74" r="6.5"/><path class="cr-mas-s" d="M672.5,74H679.5M676,70.5V77.5"/></g><g class="cr-rotulo" data-pliega="nav" tabindex="0" role="button" aria-expanded="true" aria-label="Plegar Navegador"><rect class="cr-toque" x="16" y="5" width="276" height="29"/><use class="cr-ico" href="#cr-navegador" x="20" y="13" width="14" height="14"/><text class="cr-rot" x="40" y="24">NAVEGADOR · la pestaña de tu aplicación</text><circle class="cr-menos" cx="278" cy="20" r="6"/><path class="cr-menos-s" d="M275,20H281"/></g><g data-nodo="resto" class="cr-plegado" ><path class="d-caja d-toque" d="M84,231H130V275H84ZM77,275H137V292H77Z"/><use class="cr-ico" href="#cr-servidor" x="87" y="231" width="40" height="40"/><text class="cr-nom" x="107" y="288" text-anchor="middle">Lo demás</text></g><g class="cr-plega cr-abre" data-pliega="resto" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Lo demás"><rect class="cr-toque" x="121" y="251" width="28" height="28"/><circle class="cr-mas" cx="135" cy="265" r="6.5"/><path class="cr-mas-s" d="M131.5,265H138.5M135,261.5V268.5"/></g><g data-nodo="coment" class="cr-plegado" ><path class="d-caja d-toque" d="M477,231H523V275H477ZM458.75,275H541.25V292H458.75Z"/><use class="cr-ico" href="#cr-correo" x="480" y="231" width="40" height="40"/><text class="cr-nom" x="500" y="288" text-anchor="middle">Comentarios</text></g><g class="cr-plega cr-abre" data-pliega="coment" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Comentarios"><rect class="cr-toque" x="514" y="251" width="28" height="28"/><circle class="cr-mas" cx="528" cy="265" r="6.5"/><path class="cr-mas-s" d="M524.5,265H531.5M528,261.5V268.5"/></g><g data-nodo="avisos" class="cr-plegado" ><path class="d-caja d-toque" d="M709,231H755V275H709ZM709.5,275H754.5V292H709.5Z"/><use class="cr-ico" href="#cr-api" x="712" y="231" width="40" height="40"/><text class="cr-nom" x="732" y="288" text-anchor="middle">Avisos</text></g><g class="cr-plega cr-abre" data-pliega="avisos" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Avisos"><rect class="cr-toque" x="746" y="251" width="28" height="28"/><circle class="cr-mas" cx="760" cy="265" r="6.5"/><path class="cr-mas-s" d="M756.5,265H763.5M760,261.5V268.5"/></g><g class="cr-rotulo" data-pliega="proxy" tabindex="0" role="button" aria-expanded="true" aria-label="Plegar sf_proxy"><rect class="cr-toque" x="180" y="174" width="305" height="29"/><use class="cr-ico" href="#cr-proxy" x="184" y="182" width="14" height="14"/><text class="cr-rot" x="204" y="193">SF_PROXY · reparte según el tipo de petición</text><circle class="cr-menos" cx="471" cy="189" r="6"/><path class="cr-menos-s" d="M468,189H474"/></g><g data-nodo="mod" class="cr-plegado" ><path class="d-caja d-toque" d="M625,400H671V444H625ZM603,444H693V461H603Z"/><use class="cr-ico" href="#cr-servicio" x="628" y="400" width="40" height="40"/><text class="cr-nom" x="648" y="457" text-anchor="middle">Mod de la SF</text></g><g class="cr-plega cr-abre" data-pliega="mod" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Mod de la SF"><rect class="cr-toque" x="662" y="420" width="28" height="28"/><circle class="cr-mas" cx="676" cy="434" r="6.5"/><path class="cr-mas-s" d="M672.5,434H679.5M676,430.5V437.5"/></g><g data-nodo="claude" class="cr-plegado" ><path class="d-caja d-toque" d="M625,517H671V561H625ZM625.5,561H670.5V578H625.5Z"/><use class="cr-ico" href="#cr-terminal" x="628" y="517" width="40" height="40"/><text class="cr-nom" x="648" y="574" text-anchor="middle">Claude</text></g><g class="cr-plega cr-abre" data-pliega="claude" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Claude"><rect class="cr-toque" x="662" y="537" width="28" height="28"/><circle class="cr-mas" cx="676" cy="551" r="6.5"/><path class="cr-mas-s" d="M672.5,551H679.5M676,547.5V554.5"/></g><g class="cr-rotulo" data-pliega="cc" tabindex="0" role="button" aria-expanded="true" aria-label="Plegar Claude Code"><rect class="cr-toque" x="510" y="365" width="196" height="29"/><use class="cr-ico" href="#cr-equipo" x="514" y="373" width="14" height="14"/><text class="cr-rot" x="534" y="384">CLAUDE CODE · el programa</text><circle class="cr-menos" cx="692" cy="380" r="6"/><path class="cr-menos-s" d="M689,380H695"/></g><g data-nodo="vite" class="cr-plegado" ><path class="d-caja d-toque" d="M84,370H130V414H84ZM92,414H122V431H92Z"/><use class="cr-ico" href="#cr-servidor" x="87" y="370" width="40" height="40"/><text class="cr-nom" x="107" y="427" text-anchor="middle">Vite</text></g><g class="cr-plega cr-abre" data-pliega="vite" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Vite"><rect class="cr-toque" x="121" y="390" width="28" height="28"/><circle class="cr-mas" cx="135" cy="404" r="6.5"/><path class="cr-mas-s" d="M131.5,404H138.5M135,400.5V407.5"/></g><g data-nodo="api" class="cr-plegado" ><path class="d-caja d-toque" d="M39,686H85V730H39ZM50.75,730H73.25V747H50.75Z"/><use class="cr-ico" href="#cr-api" x="42" y="686" width="40" height="40"/><text class="cr-nom" x="62" y="743" text-anchor="middle">API</text></g><g class="cr-plega cr-abre" data-pliega="api" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar API"><rect class="cr-toque" x="76" y="706" width="28" height="28"/><circle class="cr-mas" cx="90" cy="720" r="6.5"/><path class="cr-mas-s" d="M86.5,720H93.5M90,716.5V723.5"/></g><g data-nodo="codigo" class="cr-plegado" ><path class="d-caja d-toque" d="M386,686H432V730H386ZM386.5,730H431.5V747H386.5Z"/><use class="cr-ico" href="#cr-almacen" x="389" y="686" width="40" height="40"/><text class="cr-nom" x="409" y="743" text-anchor="middle">Código</text></g><g class="cr-plega cr-abre" data-pliega="codigo" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Código"><rect class="cr-toque" x="423" y="706" width="28" height="28"/><circle class="cr-mas" cx="437" cy="720" r="6.5"/><path class="cr-mas-s" d="M433.5,720H440.5M437,716.5V723.5"/></g><g class="cr-rotulo" data-pliega="proy" tabindex="0" role="button" aria-expanded="true" aria-label="Plegar Proyecto"><rect class="cr-toque" x="180" y="651" width="340" height="29"/><use class="cr-ico" href="#cr-almacen" x="184" y="659" width="14" height="14"/><text class="cr-rot" x="204" y="670">PROYECTO · el código de tu aplicación, en el disco</text><circle class="cr-menos" cx="506" cy="666" r="6"/><path class="cr-menos-s" d="M503,666H509"/></g><g class="cr-et cr-t-fon" data-de="app" data-a="resto"><text class="cr-tx" x="179" y="139">Pide todo lo demás:</text><text class="cr-tx" x="179" y="151">páginas, código, /api</text><text class="cr-tx" x="179" y="218">si es cualquier otra cosa</text></g><g class="cr-et cr-t-fon" data-de="resto" data-a="vite"><text class="cr-tx" x="179" y="336">Lo pasa tal cual</text></g><g class="cr-et cr-t-fon" data-de="vite" data-a="api"><text class="cr-tx" x="71" y="622">/api</text></g><g class="cr-et cr-t-men" data-de="kit" data-a="coment"><text class="cr-n" x="509" y="139">1</text><text class="cr-tx" x="521" y="139">Envía tu comentario</text><text class="cr-tx" x="521" y="151">con X-SF-Token</text><text class="cr-tx" x="509" y="218">si es un comentario</text></g><g class="cr-et cr-t-men" data-de="coment" data-a="mod"><text class="cr-n" x="509" y="330">2</text><text class="cr-tx" x="521" y="330">Pasa el comentario</text><text class="cr-tx" x="521" y="342">una línea JSON</text></g><g class="cr-et cr-t-men" data-de="mod" data-a="claude"><text class="cr-n" x="509" y="489">3</text><text class="cr-tx" x="521" y="489">Llega al chat</text></g><g class="cr-et cr-t-men" data-de="claude" data-a="mod"><text class="cr-n" x="729" y="483">4</text><text class="cr-tx" x="741" y="483">Contesta</text><text class="cr-tx" x="741" y="495">abrir_pagina</text></g><g class="cr-et cr-t-men" data-de="mod" data-a="avisos"><text class="cr-n" x="723.5" y="330">5</text><text class="cr-tx" x="735.5" y="330">Deja el aviso</text><text class="cr-tx" x="735.5" y="342">HTTP /_mod/</text></g><g class="cr-et cr-t-men" data-de="kit" data-a="avisos"><text class="cr-n" x="657" y="139">6</text><text class="cr-tx" x="669" y="139">Pregunta cada 3 s</text><text class="cr-tx" x="669" y="151">y recoge el aviso</text><text class="cr-tx" x="657" y="218">si pregunta por avisos</text></g><g class="cr-et cr-t-mod" data-de="claude" data-a="codigo"><text class="cr-n" x="657" y="622">A</text><text class="cr-tx" x="669" y="622">Edita el código</text></g><g class="cr-et cr-t-mod" data-de="codigo" data-a="vite"><text class="cr-n" x="179" y="616">B</text><text class="cr-tx" x="191" y="616">Vite lo vigila</text><text class="cr-tx" x="191" y="628">y ve el cambio</text></g><g class="cr-et cr-t-mod" data-de="vite" data-a="resto"><text class="cr-n" x="53" y="330">C</text><text class="cr-tx" x="65" y="330">La recarga,</text><text class="cr-tx" x="65" y="342">por websocket</text></g><g class="cr-et cr-t-mod" data-de="resto" data-a="app"><text class="cr-n" x="53" y="139">D</text><text class="cr-tx" x="65" y="139">La pantalla</text><text class="cr-tx" x="65" y="151">cambia sola</text></g></svg>
-<svg class="vertical solo-estrecho" viewBox="0 0 400 789" role="group" aria-labelledby="crb-t crb-d"><title id="crb-t">sf_proxy recibe todo lo que sale del navegador y lo reparte según el tipo de petición</title><desc id="crb-d">Mensajes: el kit envía el comentario a sf_proxy, que lo pasa al mod y este a Claude; Claude contesta por el mod, sf_proxy guarda el aviso y el kit lo recoge al preguntar. Modificaciones: Claude edita el código del proyecto, Vite lo ve y manda la recarga por el websocket, a través de sf_proxy, hasta la aplicación. Todo lo demás que pide la aplicación pasa por sf_proxy a Vite, y Vite lleva /api a la API.</desc><defs><marker id="crb-men" class="cr-p-men" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" viewBox="0 0 10 10" refX="9" refY="5" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z"/></marker><marker id="crb-mod" class="cr-p-mod" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" viewBox="0 0 10 10" refX="9" refY="5" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z"/></marker><marker id="crb-fon" class="cr-p-fon" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" viewBox="0 0 10 10" refX="9" refY="5" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z"/></marker></defs><path class="cr-marco" d="M10,4H390q8,0 8,8V107q0,8 -8,8H10q-8,0 -8,-8V12q0,-8 8,-8Z"/><path class="cr-marco" d="M10,173H390q8,0 8,8V320q0,8 -8,8H10q-8,0 -8,-8V181q0,-8 8,-8Z"/><path class="cr-marco" d="M154,386H390q8,0 8,8V606q0,8 -8,8H154q-8,0 -8,-8V394q0,-8 8,-8Z"/><path class="cr-marco" d="M10,672H390q8,0 8,8V775q0,8 -8,8H10q-8,0 -8,-8V680q0,-8 8,-8Z"/><path class="cr-fl cr-fon" data-de="app" data-a="resto" marker-end="url(#crb-fon)" d="M90,60L106,60Q114,60 114,68L114,252Q114,260 106,260L92,260"/><path class="cr-fl cr-fon" data-de="resto" data-a="vite" marker-end="url(#crb-fon)" d="M90,273L106,273Q114,273 114,281L114,391Q114,399 106,399L92,399"/><path class="cr-fl cr-fon" data-de="vite" data-a="api" marker-end="url(#crb-fon)" d="M44,418.5L36,418.5Q28,418.5 28,426.5L28,706"/><path class="cr-fl cr-men" data-de="kit" data-a="coment" marker-end="url(#crb-men)" d="M263,60L188,60Q180,60 180,68L180,251"/><path class="cr-fl cr-men" data-de="coment" data-a="mod" marker-end="url(#crb-men)" d="M180,316L180,427.5Q180,435.5 188,435.5L251,435.5"/><path class="cr-fl cr-men" data-de="mod" data-a="claude" marker-end="url(#crb-men)" d="M253,448.5L188,448.5Q180,448.5 180,456.5L180,551Q180,559 188,559L251,559"/><path class="cr-fl cr-men" data-de="claude" data-a="mod" marker-end="url(#crb-men)" d="M299,559L372,559Q380,559 380,551L380,450Q380,442 372,442L301,442"/><path class="cr-fl cr-men" data-de="mod" data-a="avisos" marker-end="url(#crb-men)" d="M299,429L372,429Q380,429 380,421L380,281Q380,273 372,273L358,273"/><path class="cr-fl cr-men" data-de="avisos" data-a="kit" marker-end="url(#crb-men)" d="M356,260L372,260Q380,260 380,252L380,68Q380,60 372,60L311,60"/><path class="cr-fl cr-men cr-disc" data-de="kit" data-a="avisos" marker-end="url(#crb-men)" d="M286,103L286,265Q286,273 294,273L308,273"/><path class="cr-fl cr-mod" data-de="claude" data-a="codigo" marker-end="url(#crb-mod)" d="M276,602L276,720Q276,728 268,728L220,728"/><path class="cr-fl cr-mod" data-de="codigo" data-a="vite" marker-end="url(#crb-mod)" d="M172,728L122,728Q114,728 114,720L114,420Q114,412 106,412L92,412"/><path class="cr-fl cr-mod" data-de="vite" data-a="resto" marker-end="url(#crb-mod)" d="M44,405.5L28,405.5Q20,405.5 20,397.5L20,287.5Q20,279.5 28,279.5L42,279.5"/><path class="cr-fl cr-mod" data-de="resto" data-a="app" marker-end="url(#crb-mod)" d="M44,266.5L28,266.5Q20,266.5 20,258.5L20,68Q20,60 28,60L42,60"/><g data-nodo="app" class="cr-plegado" ><path class="d-caja d-toque" d="M44,40H90V84H44ZM29.5,84H104.5V101H29.5Z"/><use class="cr-ico" href="#cr-navegador" x="47" y="40" width="40" height="40"/><text class="cr-nom" x="67" y="97" text-anchor="middle">Aplicación</text></g><g class="cr-plega cr-abre" data-pliega="app" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Aplicación"><rect class="cr-toque" x="81" y="60" width="28" height="28"/><circle class="cr-mas" cx="95" cy="74" r="6.5"/><path class="cr-mas-s" d="M91.5,74H98.5M95,70.5V77.5"/></g><g data-nodo="kit" class="cr-plegado" ><path class="d-caja d-toque" d="M263,40H309V84H263ZM218.5,84H353.5V101H218.5Z"/><use class="cr-ico" href="#cr-terminal" x="266" y="40" width="40" height="40"/><text class="cr-nom" x="286" y="97" text-anchor="middle">Kit de comentarios</text></g><g class="cr-plega cr-abre" data-pliega="kit" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Kit de comentarios"><rect class="cr-toque" x="300" y="60" width="28" height="28"/><circle class="cr-mas" cx="314" cy="74" r="6.5"/><path class="cr-mas-s" d="M310.5,74H317.5M314,70.5V77.5"/></g><g class="cr-rotulo" data-pliega="nav" tabindex="0" role="button" aria-expanded="true" aria-label="Plegar Navegador"><rect class="cr-toque" x="8" y="5" width="179" height="29"/><use class="cr-ico" href="#cr-navegador" x="12" y="13" width="14" height="14"/><text class="cr-rot" x="32" y="24">NAVEGADOR · tu pestaña</text><circle class="cr-menos" cx="173" cy="20" r="6"/><path class="cr-menos-s" d="M170,20H176"/></g><g data-nodo="resto" class="cr-plegado" ><path class="d-caja d-toque" d="M44,253H90V297H44ZM37,297H97V314H37Z"/><use class="cr-ico" href="#cr-servidor" x="47" y="253" width="40" height="40"/><text class="cr-nom" x="67" y="310" text-anchor="middle">Lo demás</text></g><g class="cr-plega cr-abre" data-pliega="resto" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Lo demás"><rect class="cr-toque" x="81" y="273" width="28" height="28"/><circle class="cr-mas" cx="95" cy="287" r="6.5"/><path class="cr-mas-s" d="M91.5,287H98.5M95,283.5V290.5"/></g><g data-nodo="coment" class="cr-plegado" ><path class="d-caja d-toque" d="M157,253H203V297H157ZM138.75,297H221.25V314H138.75Z"/><use class="cr-ico" href="#cr-correo" x="160" y="253" width="40" height="40"/><text class="cr-nom" x="180" y="310" text-anchor="middle">Comentarios</text></g><g class="cr-plega cr-abre" data-pliega="coment" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Comentarios"><rect class="cr-toque" x="194" y="273" width="28" height="28"/><circle class="cr-mas" cx="208" cy="287" r="6.5"/><path class="cr-mas-s" d="M204.5,287H211.5M208,283.5V290.5"/></g><g data-nodo="avisos" class="cr-plegado" ><path class="d-caja d-toque" d="M310,253H356V297H310ZM310.5,297H355.5V314H310.5Z"/><use class="cr-ico" href="#cr-api" x="313" y="253" width="40" height="40"/><text class="cr-nom" x="333" y="310" text-anchor="middle">Avisos</text></g><g class="cr-plega cr-abre" data-pliega="avisos" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Avisos"><rect class="cr-toque" x="347" y="273" width="28" height="28"/><circle class="cr-mas" cx="361" cy="287" r="6.5"/><path class="cr-mas-s" d="M357.5,287H364.5M361,283.5V290.5"/></g><g class="cr-rotulo" data-pliega="proxy" tabindex="0" role="button" aria-expanded="true" aria-label="Plegar sf_proxy"><rect class="cr-toque" x="184" y="174" width="98" height="29"/><use class="cr-ico" href="#cr-proxy" x="188" y="182" width="14" height="14"/><text class="cr-rot" x="208" y="193">SF_PROXY</text><text class="cr-rot" x="189" y="207">reparte según el</text><text class="cr-rot" x="189" y="219">tipo de petición</text><circle class="cr-menos" cx="268" cy="189" r="6"/><path class="cr-menos-s" d="M265,189H271"/></g><g data-nodo="mod" class="cr-plegado" ><path class="d-caja d-toque" d="M253,422H299V466H253ZM231,466H321V483H231Z"/><use class="cr-ico" href="#cr-servicio" x="256" y="422" width="40" height="40"/><text class="cr-nom" x="276" y="479" text-anchor="middle">Mod de la SF</text></g><g class="cr-plega cr-abre" data-pliega="mod" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Mod de la SF"><rect class="cr-toque" x="290" y="442" width="28" height="28"/><circle class="cr-mas" cx="304" cy="456" r="6.5"/><path class="cr-mas-s" d="M300.5,456H307.5M304,452.5V459.5"/></g><g data-nodo="claude" class="cr-plegado" ><path class="d-caja d-toque" d="M253,539H299V583H253ZM253.5,583H298.5V600H253.5Z"/><use class="cr-ico" href="#cr-terminal" x="256" y="539" width="40" height="40"/><text class="cr-nom" x="276" y="596" text-anchor="middle">Claude</text></g><g class="cr-plega cr-abre" data-pliega="claude" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Claude"><rect class="cr-toque" x="290" y="559" width="28" height="28"/><circle class="cr-mas" cx="304" cy="573" r="6.5"/><path class="cr-mas-s" d="M300.5,573H307.5M304,569.5V576.5"/></g><g class="cr-rotulo" data-pliega="cc" tabindex="0" role="button" aria-expanded="true" aria-label="Plegar Claude Code"><rect class="cr-toque" x="192" y="387" width="115" height="29"/><use class="cr-ico" href="#cr-equipo" x="196" y="395" width="14" height="14"/><text class="cr-rot" x="216" y="406">CLAUDE CODE</text><circle class="cr-menos" cx="293" cy="402" r="6"/><path class="cr-menos-s" d="M290,402H296"/></g><g data-nodo="vite" class="cr-plegado" ><path class="d-caja d-toque" d="M44,392H90V436H44ZM52,436H82V453H52Z"/><use class="cr-ico" href="#cr-servidor" x="47" y="392" width="40" height="40"/><text class="cr-nom" x="67" y="449" text-anchor="middle">Vite</text></g><g class="cr-plega cr-abre" data-pliega="vite" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Vite"><rect class="cr-toque" x="81" y="412" width="28" height="28"/><circle class="cr-mas" cx="95" cy="426" r="6.5"/><path class="cr-mas-s" d="M91.5,426H98.5M95,422.5V429.5"/></g><g data-nodo="api" class="cr-plegado" ><path class="d-caja d-toque" d="M9,708H55V752H9ZM20.75,752H43.25V769H20.75Z"/><use class="cr-ico" href="#cr-api" x="12" y="708" width="40" height="40"/><text class="cr-nom" x="32" y="765" text-anchor="middle">API</text></g><g class="cr-plega cr-abre" data-pliega="api" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar API"><rect class="cr-toque" x="46" y="728" width="28" height="28"/><circle class="cr-mas" cx="60" cy="742" r="6.5"/><path class="cr-mas-s" d="M56.5,742H63.5M60,738.5V745.5"/></g><g data-nodo="codigo" class="cr-plegado" ><path class="d-caja d-toque" d="M172,708H218V752H172ZM172.5,752H217.5V769H172.5Z"/><use class="cr-ico" href="#cr-almacen" x="175" y="708" width="40" height="40"/><text class="cr-nom" x="195" y="765" text-anchor="middle">Código</text></g><g class="cr-plega cr-abre" data-pliega="codigo" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Código"><rect class="cr-toque" x="209" y="728" width="28" height="28"/><circle class="cr-mas" cx="223" cy="742" r="6.5"/><path class="cr-mas-s" d="M219.5,742H226.5M223,738.5V745.5"/></g><g class="cr-rotulo" data-pliega="proy" tabindex="0" role="button" aria-expanded="true" aria-label="Plegar Proyecto"><rect class="cr-toque" x="120" y="673" width="150" height="29"/><use class="cr-ico" href="#cr-almacen" x="124" y="681" width="14" height="14"/><text class="cr-rot" x="144" y="692">PROYECTO · código</text><circle class="cr-menos" cx="256" cy="688" r="6"/><path class="cr-menos-s" d="M253,688H259"/></g><g class="cr-et cr-t-fon" data-de="app" data-a="resto"><text class="cr-tx" x="123" y="145">El resto</text><text class="cr-tx" x="123" y="240">si no</text></g><g class="cr-et cr-t-fon" data-de="resto" data-a="vite"><text class="cr-tx" x="123" y="358">El resto</text></g><g class="cr-et cr-t-fon" data-de="vite" data-a="api"><text class="cr-tx" x="37" y="644">/api</text></g><g class="cr-et cr-t-men" data-de="kit" data-a="coment"><text class="cr-n" x="189" y="145">1</text><text class="cr-tx" x="201" y="145">Comentario</text><text class="cr-tx" x="189" y="240">si comentas</text></g><g class="cr-et cr-t-men" data-de="coment" data-a="mod"><text class="cr-n" x="189" y="358">2</text><text class="cr-tx" x="201" y="358">Comentario</text></g><g class="cr-et cr-t-men" data-de="mod" data-a="claude"><text class="cr-n" x="189" y="511">3</text><text class="cr-tx" x="201" y="511">Al chat</text></g><g class="cr-et cr-t-men" data-de="claude" data-a="mod"><text class="cr-n" x="315" y="511">4</text><text class="cr-tx" x="327" y="511">Contesta</text></g><g class="cr-et cr-t-men" data-de="mod" data-a="avisos"><text class="cr-n" x="331.5" y="358">5</text><text class="cr-tx" x="343.5" y="358">Aviso</text></g><g class="cr-et cr-t-men" data-de="kit" data-a="avisos"><text class="cr-n" x="295" y="145">6</text><text class="cr-tx" x="307" y="145">¿Avisos?</text><text class="cr-tx" x="295" y="240">si pregunta</text></g><g class="cr-et cr-t-mod" data-de="claude" data-a="codigo"><text class="cr-n" x="285" y="644">A</text><text class="cr-tx" x="297" y="644">Edita</text></g><g class="cr-et cr-t-mod" data-de="codigo" data-a="vite"><text class="cr-n" x="123" y="644">B</text><text class="cr-tx" x="135" y="644">Vite lo ve</text></g><g class="cr-et cr-t-mod" data-de="vite" data-a="resto"><text class="cr-n" x="29" y="358">C</text><text class="cr-tx" x="41" y="358">Recarga</text></g><g class="cr-et cr-t-mod" data-de="resto" data-a="app"><text class="cr-n" x="29" y="145">D</text><text class="cr-tx" x="41" y="145">Cambia</text></g></svg></div>
+<div class="d-cabecera">
+<p class="d-antetitulo">ARQUITECTURA</p>
+<p class="d-titulo">sf_proxy reparte todo lo que sale del navegador</p>
+<p class="d-desc"><span class="d-desc-1">Los comentarios van a Claude Code y lo demás, a Vite.</span><span class="d-desc-resto"> Las respuestas de Claude esperan en sf_proxy a que el kit pregunte por ellas.</span></p>
+</div>
+<p class="d-ayuda">Pulsa una caja para ver su ficha; el «+» y el «−» la despliegan y la pliegan. Pasa el ratón o llega con el tabulador para resaltar su recorrido. Escape cierra la ficha.</p>
+<p class="d-cauces" role="note"><span class="d-cauce"><span class="d-cauce-m d-c-segundo" aria-hidden="true"></span>Mensajes</span><span class="d-cauce"><span class="d-cauce-m d-c-acento" aria-hidden="true"></span>Modificaciones</span><span class="d-cauce"><span class="d-cauce-m" aria-hidden="true"></span>Lo demás que pide la aplicación</span></p>
+<div class="cr-lienzo"><svg class="ancho solo-ancho" viewBox="0 0 860 767" role="group" aria-labelledby="cra-t cra-d"><title id="cra-t">sf_proxy recibe todo lo que sale del navegador y lo reparte según el tipo de petición</title><desc id="cra-d">Mensajes: el kit envía el comentario a sf_proxy, que lo pasa al mod y este a Claude; Claude contesta por el mod, sf_proxy guarda el aviso y el kit lo recoge al preguntar. Modificaciones: Claude edita el código del proyecto, Vite lo ve y manda la recarga por el websocket, a través de sf_proxy, hasta la aplicación. Todo lo demás que pide la aplicación pasa por sf_proxy a Vite, y Vite lleva /api a la API.</desc><defs><marker id="cra-men" class="cr-p-men" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" viewBox="0 0 10 10" refX="9" refY="5" orient="auto-start-reverse"><path class="d-punta d-pl" d="M0,0L10,5L0,10z"/><path class="d-punta d-pa" d="M0,0L10,5L0,10L0,7.6L5.5,5L0,2.4z"/></marker><marker id="cra-mod" class="cr-p-mod" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" viewBox="0 0 10 10" refX="9" refY="5" orient="auto-start-reverse"><path class="d-punta d-pl" d="M0,0L10,5L0,10z"/><path class="d-punta d-pa" d="M0,0L10,5L0,10L0,7.6L5.5,5L0,2.4z"/></marker><marker id="cra-fon" class="cr-p-fon" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" viewBox="0 0 10 10" refX="9" refY="5" orient="auto-start-reverse"><path class="d-punta d-pl" d="M0,0L10,5L0,10z"/><path class="d-punta d-pa" d="M0,0L10,5L0,10L0,7.6L5.5,5L0,2.4z"/></marker></defs><path class="cr-marco" d="M12,4H848q8,0 8,8V107q0,8 -8,8H12q-8,0 -8,-8V12q0,-8 8,-8Z"/><path class="cr-marco" d="M12,173H848q8,0 8,8V298q0,8 -8,8H12q-8,0 -8,-8V181q0,-8 8,-8Z"/><path class="cr-marco" d="M448,364H848q8,0 8,8V584q0,8 -8,8H448q-8,0 -8,-8V372q0,-8 8,-8Z"/><path class="cr-marco" d="M12,650H848q8,0 8,8V753q0,8 -8,8H12q-8,0 -8,-8V658q0,-8 8,-8Z"/><path class="d-fl cr-fl cr-fon" data-de="app" data-a="resto" marker-end="url(#cra-fon)" data-da="M130,60L170,60L170,238L132,238" d="M130,60L162,60Q170,60 170,68L170,230Q170,238 162,238L132,238"/><path class="d-fl cr-fl cr-fon" data-de="resto" data-a="vite" marker-end="url(#cra-fon)" data-da="M130,251L170,251L170,377L132,377" d="M130,251L162,251Q170,251 170,259L170,369Q170,377 162,377L132,377"/><path class="d-fl cr-fl cr-fon" data-de="vite" data-a="api" marker-end="url(#cra-fon)" data-da="M84,396.5L62,396.5L62,684" d="M84,396.5L70,396.5Q62,396.5 62,404.5L62,684"/><path class="d-fl cr-fl cr-men d-l-segundo" data-de="kit" data-a="coment" marker-end="url(#cra-men)" data-da="M625,60L500,60L500,229" d="M625,60L508,60Q500,60 500,68L500,229"/><path class="d-fl cr-fl cr-men d-l-segundo" data-de="coment" data-a="mod" marker-end="url(#cra-men)" data-da="M500,294L500,413.5L623,413.5" d="M500,294L500,405.5Q500,413.5 508,413.5L623,413.5"/><path class="d-fl cr-fl cr-men d-l-segundo" data-de="mod" data-a="claude" marker-end="url(#cra-men)" data-da="M625,426.5L500,426.5L500,537L623,537" d="M625,426.5L508,426.5Q500,426.5 500,434.5L500,529Q500,537 508,537L623,537"/><path class="d-fl cr-fl cr-men d-l-segundo" data-de="claude" data-a="mod" marker-end="url(#cra-men)" data-da="M671,537L816,537L816,420L673,420" d="M671,537L808,537Q816,537 816,529L816,428Q816,420 808,420L673,420"/><path class="d-fl cr-fl cr-men d-l-segundo" data-de="mod" data-a="avisos" marker-end="url(#cra-men)" data-da="M671,407L816,407L816,251L757,251" d="M671,407L808,407Q816,407 816,399L816,259Q816,251 808,251L757,251"/><path class="d-fl cr-fl cr-men d-l-segundo" data-de="avisos" data-a="kit" marker-end="url(#cra-men)" data-da="M755,238L816,238L816,60L673,60" d="M755,238L808,238Q816,238 816,230L816,68Q816,60 808,60L673,60"/><path class="d-fl cr-fl cr-men d-l-segundo d-discontinua" data-de="kit" data-a="avisos" marker-end="url(#cra-men)" data-da="M648,103L648,251L707,251" d="M648,103L648,243Q648,251 656,251L707,251"/><path class="d-fl cr-fl cr-mod d-l-acento" data-de="claude" data-a="codigo" marker-end="url(#cra-mod)" data-da="M648,580L648,706L434,706" d="M648,580L648,698Q648,706 640,706L434,706"/><path class="d-fl cr-fl cr-mod d-l-acento" data-de="codigo" data-a="vite" marker-end="url(#cra-mod)" data-da="M386,706L170,706L170,390L132,390" d="M386,706L178,706Q170,706 170,698L170,398Q170,390 162,390L132,390"/><path class="d-fl cr-fl cr-mod d-l-acento" data-de="vite" data-a="resto" marker-end="url(#cra-mod)" data-da="M84,383.5L44,383.5L44,257.5L82,257.5" d="M84,383.5L52,383.5Q44,383.5 44,375.5L44,265.5Q44,257.5 52,257.5L82,257.5"/><path class="d-fl cr-fl cr-mod d-l-acento" data-de="resto" data-a="app" marker-end="url(#cra-mod)" data-da="M84,244.5L44,244.5L44,60L82,60" d="M84,244.5L52,244.5Q44,244.5 44,236.5L44,68Q44,60 52,60L82,60"/><g data-nodo="app" class="d-nodo cr-plegado" ><path class="d-caja d-toque" d="M84,40H130V84H84ZM69.5,84H144.5V101H69.5Z"/><use class="cr-ico" href="#cr-navegador" x="87" y="40" width="40" height="40"/><text class="d-nn cr-nom" x="107" y="97" text-anchor="middle">Aplicación</text></g><g class="cr-plega cr-abre" data-pliega="app" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Aplicación"><rect class="cr-toque" x="121" y="60" width="28" height="28"/><circle class="cr-mas" cx="135" cy="74" r="6.5"/><path class="cr-mas-s" d="M131.5,74H138.5M135,70.5V77.5"/></g><g data-nodo="kit" class="d-nodo cr-plegado" ><path class="d-caja d-toque" d="M625,40H671V84H625ZM580.5,84H715.5V101H580.5Z"/><use class="cr-ico" href="#cr-terminal" x="628" y="40" width="40" height="40"/><text class="d-nn cr-nom" x="648" y="97" text-anchor="middle">Kit de comentarios</text></g><g class="cr-plega cr-abre" data-pliega="kit" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Kit de comentarios"><rect class="cr-toque" x="662" y="60" width="28" height="28"/><circle class="cr-mas" cx="676" cy="74" r="6.5"/><path class="cr-mas-s" d="M672.5,74H679.5M676,70.5V77.5"/></g><g class="cr-rotulo" data-pliega="nav" tabindex="0" role="button" aria-expanded="true" aria-label="Plegar Navegador"><rect class="cr-toque" x="16" y="5" width="276" height="29"/><use class="cr-ico" href="#cr-navegador" x="20" y="13" width="14" height="14"/><text class="cr-rot" x="40" y="24">NAVEGADOR · la pestaña de tu aplicación</text><circle class="cr-menos" cx="278" cy="20" r="6"/><path class="cr-menos-s" d="M275,20H281"/></g><g data-nodo="resto" class="d-nodo cr-plegado" ><path class="d-caja d-toque" d="M84,231H130V275H84ZM77,275H137V292H77Z"/><use class="cr-ico" href="#cr-servidor" x="87" y="231" width="40" height="40"/><text class="d-nn cr-nom" x="107" y="288" text-anchor="middle">Lo demás</text></g><g class="cr-plega cr-abre" data-pliega="resto" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Lo demás"><rect class="cr-toque" x="121" y="251" width="28" height="28"/><circle class="cr-mas" cx="135" cy="265" r="6.5"/><path class="cr-mas-s" d="M131.5,265H138.5M135,261.5V268.5"/></g><g data-nodo="coment" class="d-nodo cr-plegado" ><path class="d-caja d-toque" d="M477,231H523V275H477ZM458.75,275H541.25V292H458.75Z"/><use class="cr-ico" href="#cr-correo" x="480" y="231" width="40" height="40"/><text class="d-nn cr-nom" x="500" y="288" text-anchor="middle">Comentarios</text></g><g class="cr-plega cr-abre" data-pliega="coment" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Comentarios"><rect class="cr-toque" x="514" y="251" width="28" height="28"/><circle class="cr-mas" cx="528" cy="265" r="6.5"/><path class="cr-mas-s" d="M524.5,265H531.5M528,261.5V268.5"/></g><g data-nodo="avisos" class="d-nodo cr-plegado" ><path class="d-caja d-toque" d="M709,231H755V275H709ZM709.5,275H754.5V292H709.5Z"/><use class="cr-ico" href="#cr-api" x="712" y="231" width="40" height="40"/><text class="d-nn cr-nom" x="732" y="288" text-anchor="middle">Avisos</text></g><g class="cr-plega cr-abre" data-pliega="avisos" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Avisos"><rect class="cr-toque" x="746" y="251" width="28" height="28"/><circle class="cr-mas" cx="760" cy="265" r="6.5"/><path class="cr-mas-s" d="M756.5,265H763.5M760,261.5V268.5"/></g><g class="cr-rotulo" data-pliega="proxy" tabindex="0" role="button" aria-expanded="true" aria-label="Plegar sf_proxy"><rect class="cr-toque" x="180" y="174" width="305" height="29"/><use class="cr-ico" href="#cr-proxy" x="184" y="182" width="14" height="14"/><text class="cr-rot" x="204" y="193">SF_PROXY · reparte según el tipo de petición</text><circle class="cr-menos" cx="471" cy="189" r="6"/><path class="cr-menos-s" d="M468,189H474"/></g><g data-nodo="mod" class="d-nodo cr-plegado" ><path class="d-caja d-toque" d="M625,400H671V444H625ZM603,444H693V461H603Z"/><use class="cr-ico" href="#cr-servicio" x="628" y="400" width="40" height="40"/><text class="d-nn cr-nom" x="648" y="457" text-anchor="middle">Mod de la SF</text></g><g class="cr-plega cr-abre" data-pliega="mod" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Mod de la SF"><rect class="cr-toque" x="662" y="420" width="28" height="28"/><circle class="cr-mas" cx="676" cy="434" r="6.5"/><path class="cr-mas-s" d="M672.5,434H679.5M676,430.5V437.5"/></g><g data-nodo="claude" class="d-nodo cr-plegado" ><path class="d-caja d-toque" d="M625,517H671V561H625ZM625.5,561H670.5V578H625.5Z"/><use class="cr-ico" href="#cr-terminal" x="628" y="517" width="40" height="40"/><text class="d-nn cr-nom" x="648" y="574" text-anchor="middle">Claude</text></g><g class="cr-plega cr-abre" data-pliega="claude" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Claude"><rect class="cr-toque" x="662" y="537" width="28" height="28"/><circle class="cr-mas" cx="676" cy="551" r="6.5"/><path class="cr-mas-s" d="M672.5,551H679.5M676,547.5V554.5"/></g><g class="cr-rotulo" data-pliega="cc" tabindex="0" role="button" aria-expanded="true" aria-label="Plegar Claude Code"><rect class="cr-toque" x="510" y="365" width="196" height="29"/><use class="cr-ico" href="#cr-equipo" x="514" y="373" width="14" height="14"/><text class="cr-rot" x="534" y="384">CLAUDE CODE · el programa</text><circle class="cr-menos" cx="692" cy="380" r="6"/><path class="cr-menos-s" d="M689,380H695"/></g><g data-nodo="vite" class="d-nodo cr-plegado" ><path class="d-caja d-toque" d="M84,370H130V414H84ZM92,414H122V431H92Z"/><use class="cr-ico" href="#cr-servidor" x="87" y="370" width="40" height="40"/><text class="d-nn cr-nom" x="107" y="427" text-anchor="middle">Vite</text></g><g class="cr-plega cr-abre" data-pliega="vite" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Vite"><rect class="cr-toque" x="121" y="390" width="28" height="28"/><circle class="cr-mas" cx="135" cy="404" r="6.5"/><path class="cr-mas-s" d="M131.5,404H138.5M135,400.5V407.5"/></g><g data-nodo="api" class="d-nodo cr-plegado" ><path class="d-caja d-toque" d="M39,686H85V730H39ZM50.75,730H73.25V747H50.75Z"/><use class="cr-ico" href="#cr-api" x="42" y="686" width="40" height="40"/><text class="d-nn cr-nom" x="62" y="743" text-anchor="middle">API</text></g><g class="cr-plega cr-abre" data-pliega="api" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar API"><rect class="cr-toque" x="76" y="706" width="28" height="28"/><circle class="cr-mas" cx="90" cy="720" r="6.5"/><path class="cr-mas-s" d="M86.5,720H93.5M90,716.5V723.5"/></g><g data-nodo="codigo" class="d-nodo cr-plegado" ><path class="d-caja d-toque" d="M386,686H432V730H386ZM386.5,730H431.5V747H386.5Z"/><use class="cr-ico" href="#cr-almacen" x="389" y="686" width="40" height="40"/><text class="d-nn cr-nom" x="409" y="743" text-anchor="middle">Código</text></g><g class="cr-plega cr-abre" data-pliega="codigo" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Código"><rect class="cr-toque" x="423" y="706" width="28" height="28"/><circle class="cr-mas" cx="437" cy="720" r="6.5"/><path class="cr-mas-s" d="M433.5,720H440.5M437,716.5V723.5"/></g><g class="cr-rotulo" data-pliega="proy" tabindex="0" role="button" aria-expanded="true" aria-label="Plegar Proyecto"><rect class="cr-toque" x="180" y="651" width="340" height="29"/><use class="cr-ico" href="#cr-almacen" x="184" y="659" width="14" height="14"/><text class="cr-rot" x="204" y="670">PROYECTO · el código de tu aplicación, en el disco</text><circle class="cr-menos" cx="506" cy="666" r="6"/><path class="cr-menos-s" d="M503,666H509"/></g><g class="d-et cr-et" data-de="app" data-a="resto"><text class="cr-tx" x="179" y="139">Pide todo lo demás:</text><text class="cr-tx" x="179" y="151">páginas, código, /api</text></g><g class="d-et cr-et" data-de="app" data-a="resto"><text class="cr-tx" x="179" y="218">si es cualquier otra cosa</text></g><g class="d-et cr-et" data-de="resto" data-a="vite"><text class="cr-tx" x="179" y="336">Lo pasa tal cual</text></g><g class="d-et cr-et" data-de="vite" data-a="api"><text class="cr-tx" x="71" y="622">/api</text></g><g class="d-et cr-et" data-de="kit" data-a="coment"><text class="cr-n d-b-segundo" x="509" y="139">1</text><text class="cr-tx d-b-segundo" x="521" y="139">Envía tu comentario</text><text class="cr-tx d-b-segundo" x="521" y="151">con X-SF-Token</text></g><g class="d-et cr-et" data-de="kit" data-a="coment"><text class="cr-tx d-b-segundo" x="509" y="218">si es un comentario</text></g><g class="d-et cr-et" data-de="coment" data-a="mod"><text class="cr-n d-b-segundo" x="509" y="330">2</text><text class="cr-tx d-b-segundo" x="521" y="330">Pasa el comentario</text><text class="cr-tx d-b-segundo" x="521" y="342">una línea JSON</text></g><g class="d-et cr-et" data-de="mod" data-a="claude"><text class="cr-n d-b-segundo" x="509" y="489">3</text><text class="cr-tx d-b-segundo" x="521" y="489">Llega al chat</text></g><g class="d-et cr-et cr-izq" data-de="claude" data-a="mod"><text class="cr-n d-b-segundo" x="729" y="483">4</text><text class="cr-tx d-b-segundo" x="741" y="483">Contesta</text><text class="cr-tx d-b-segundo" x="741" y="495">abrir_pagina</text></g><g class="d-et cr-et cr-izq" data-de="mod" data-a="avisos"><text class="cr-n d-b-segundo" x="723.5" y="330">5</text><text class="cr-tx d-b-segundo" x="735.5" y="330">Deja el aviso</text><text class="cr-tx d-b-segundo" x="735.5" y="342">HTTP /_mod/</text></g><g class="d-et cr-et" data-de="kit" data-a="avisos"><text class="cr-n d-b-segundo" x="657" y="139">6</text><text class="cr-tx d-b-segundo" x="669" y="139">Pregunta cada 3 s</text><text class="cr-tx d-b-segundo" x="669" y="151">y recoge el aviso</text></g><g class="d-et cr-et" data-de="kit" data-a="avisos"><text class="cr-tx d-b-segundo" x="657" y="218">si pregunta por avisos</text></g><g class="d-et cr-et" data-de="claude" data-a="codigo"><text class="cr-n d-b-acento" x="657" y="622">A</text><text class="cr-tx d-b-acento" x="669" y="622">Edita el código</text></g><g class="d-et cr-et" data-de="codigo" data-a="vite"><text class="cr-n d-b-acento" x="179" y="616">B</text><text class="cr-tx d-b-acento" x="191" y="616">Vite lo vigila</text><text class="cr-tx d-b-acento" x="191" y="628">y ve el cambio</text></g><g class="d-et cr-et" data-de="vite" data-a="resto"><text class="cr-n d-b-acento" x="53" y="330">C</text><text class="cr-tx d-b-acento" x="65" y="330">La recarga,</text><text class="cr-tx d-b-acento" x="65" y="342">por websocket</text></g><g class="d-et cr-et" data-de="resto" data-a="app"><text class="cr-n d-b-acento" x="53" y="139">D</text><text class="cr-tx d-b-acento" x="65" y="139">La pantalla</text><text class="cr-tx d-b-acento" x="65" y="151">cambia sola</text></g></svg>
+<svg class="vertical solo-estrecho" viewBox="0 0 400 789" role="group" aria-labelledby="crb-t crb-d"><title id="crb-t">sf_proxy recibe todo lo que sale del navegador y lo reparte según el tipo de petición</title><desc id="crb-d">Mensajes: el kit envía el comentario a sf_proxy, que lo pasa al mod y este a Claude; Claude contesta por el mod, sf_proxy guarda el aviso y el kit lo recoge al preguntar. Modificaciones: Claude edita el código del proyecto, Vite lo ve y manda la recarga por el websocket, a través de sf_proxy, hasta la aplicación. Todo lo demás que pide la aplicación pasa por sf_proxy a Vite, y Vite lleva /api a la API.</desc><defs><marker id="crb-men" class="cr-p-men" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" viewBox="0 0 10 10" refX="9" refY="5" orient="auto-start-reverse"><path class="d-punta d-pl" d="M0,0L10,5L0,10z"/><path class="d-punta d-pa" d="M0,0L10,5L0,10L0,7.6L5.5,5L0,2.4z"/></marker><marker id="crb-mod" class="cr-p-mod" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" viewBox="0 0 10 10" refX="9" refY="5" orient="auto-start-reverse"><path class="d-punta d-pl" d="M0,0L10,5L0,10z"/><path class="d-punta d-pa" d="M0,0L10,5L0,10L0,7.6L5.5,5L0,2.4z"/></marker><marker id="crb-fon" class="cr-p-fon" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" viewBox="0 0 10 10" refX="9" refY="5" orient="auto-start-reverse"><path class="d-punta d-pl" d="M0,0L10,5L0,10z"/><path class="d-punta d-pa" d="M0,0L10,5L0,10L0,7.6L5.5,5L0,2.4z"/></marker></defs><path class="cr-marco" d="M10,4H390q8,0 8,8V107q0,8 -8,8H10q-8,0 -8,-8V12q0,-8 8,-8Z"/><path class="cr-marco" d="M10,173H390q8,0 8,8V320q0,8 -8,8H10q-8,0 -8,-8V181q0,-8 8,-8Z"/><path class="cr-marco" d="M154,386H390q8,0 8,8V606q0,8 -8,8H154q-8,0 -8,-8V394q0,-8 8,-8Z"/><path class="cr-marco" d="M10,672H390q8,0 8,8V775q0,8 -8,8H10q-8,0 -8,-8V680q0,-8 8,-8Z"/><path class="d-fl cr-fl cr-fon" data-de="app" data-a="resto" marker-end="url(#crb-fon)" data-da="M90,60L114,60L114,260L92,260" d="M90,60L106,60Q114,60 114,68L114,252Q114,260 106,260L92,260"/><path class="d-fl cr-fl cr-fon" data-de="resto" data-a="vite" marker-end="url(#crb-fon)" data-da="M90,273L114,273L114,399L92,399" d="M90,273L106,273Q114,273 114,281L114,391Q114,399 106,399L92,399"/><path class="d-fl cr-fl cr-fon" data-de="vite" data-a="api" marker-end="url(#crb-fon)" data-da="M44,418.5L28,418.5L28,706" d="M44,418.5L36,418.5Q28,418.5 28,426.5L28,706"/><path class="d-fl cr-fl cr-men d-l-segundo" data-de="kit" data-a="coment" marker-end="url(#crb-men)" data-da="M263,60L180,60L180,251" d="M263,60L188,60Q180,60 180,68L180,251"/><path class="d-fl cr-fl cr-men d-l-segundo" data-de="coment" data-a="mod" marker-end="url(#crb-men)" data-da="M180,316L180,435.5L251,435.5" d="M180,316L180,427.5Q180,435.5 188,435.5L251,435.5"/><path class="d-fl cr-fl cr-men d-l-segundo" data-de="mod" data-a="claude" marker-end="url(#crb-men)" data-da="M253,448.5L180,448.5L180,559L251,559" d="M253,448.5L188,448.5Q180,448.5 180,456.5L180,551Q180,559 188,559L251,559"/><path class="d-fl cr-fl cr-men d-l-segundo" data-de="claude" data-a="mod" marker-end="url(#crb-men)" data-da="M299,559L380,559L380,442L301,442" d="M299,559L372,559Q380,559 380,551L380,450Q380,442 372,442L301,442"/><path class="d-fl cr-fl cr-men d-l-segundo" data-de="mod" data-a="avisos" marker-end="url(#crb-men)" data-da="M299,429L380,429L380,273L358,273" d="M299,429L372,429Q380,429 380,421L380,281Q380,273 372,273L358,273"/><path class="d-fl cr-fl cr-men d-l-segundo" data-de="avisos" data-a="kit" marker-end="url(#crb-men)" data-da="M356,260L380,260L380,60L311,60" d="M356,260L372,260Q380,260 380,252L380,68Q380,60 372,60L311,60"/><path class="d-fl cr-fl cr-men d-l-segundo d-discontinua" data-de="kit" data-a="avisos" marker-end="url(#crb-men)" data-da="M286,103L286,273L308,273" d="M286,103L286,265Q286,273 294,273L308,273"/><path class="d-fl cr-fl cr-mod d-l-acento" data-de="claude" data-a="codigo" marker-end="url(#crb-mod)" data-da="M276,602L276,728L220,728" d="M276,602L276,720Q276,728 268,728L220,728"/><path class="d-fl cr-fl cr-mod d-l-acento" data-de="codigo" data-a="vite" marker-end="url(#crb-mod)" data-da="M172,728L114,728L114,412L92,412" d="M172,728L122,728Q114,728 114,720L114,420Q114,412 106,412L92,412"/><path class="d-fl cr-fl cr-mod d-l-acento" data-de="vite" data-a="resto" marker-end="url(#crb-mod)" data-da="M44,405.5L20,405.5L20,279.5L42,279.5" d="M44,405.5L28,405.5Q20,405.5 20,397.5L20,287.5Q20,279.5 28,279.5L42,279.5"/><path class="d-fl cr-fl cr-mod d-l-acento" data-de="resto" data-a="app" marker-end="url(#crb-mod)" data-da="M44,266.5L20,266.5L20,60L42,60" d="M44,266.5L28,266.5Q20,266.5 20,258.5L20,68Q20,60 28,60L42,60"/><g data-nodo="app" class="d-nodo cr-plegado" ><path class="d-caja d-toque" d="M44,40H90V84H44ZM29.5,84H104.5V101H29.5Z"/><use class="cr-ico" href="#cr-navegador" x="47" y="40" width="40" height="40"/><text class="d-nn cr-nom" x="67" y="97" text-anchor="middle">Aplicación</text></g><g class="cr-plega cr-abre" data-pliega="app" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Aplicación"><rect class="cr-toque" x="81" y="60" width="28" height="28"/><circle class="cr-mas" cx="95" cy="74" r="6.5"/><path class="cr-mas-s" d="M91.5,74H98.5M95,70.5V77.5"/></g><g data-nodo="kit" class="d-nodo cr-plegado" ><path class="d-caja d-toque" d="M263,40H309V84H263ZM218.5,84H353.5V101H218.5Z"/><use class="cr-ico" href="#cr-terminal" x="266" y="40" width="40" height="40"/><text class="d-nn cr-nom" x="286" y="97" text-anchor="middle">Kit de comentarios</text></g><g class="cr-plega cr-abre" data-pliega="kit" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Kit de comentarios"><rect class="cr-toque" x="300" y="60" width="28" height="28"/><circle class="cr-mas" cx="314" cy="74" r="6.5"/><path class="cr-mas-s" d="M310.5,74H317.5M314,70.5V77.5"/></g><g class="cr-rotulo" data-pliega="nav" tabindex="0" role="button" aria-expanded="true" aria-label="Plegar Navegador"><rect class="cr-toque" x="8" y="5" width="179" height="29"/><use class="cr-ico" href="#cr-navegador" x="12" y="13" width="14" height="14"/><text class="cr-rot" x="32" y="24">NAVEGADOR · tu pestaña</text><circle class="cr-menos" cx="173" cy="20" r="6"/><path class="cr-menos-s" d="M170,20H176"/></g><g data-nodo="resto" class="d-nodo cr-plegado" ><path class="d-caja d-toque" d="M44,253H90V297H44ZM37,297H97V314H37Z"/><use class="cr-ico" href="#cr-servidor" x="47" y="253" width="40" height="40"/><text class="d-nn cr-nom" x="67" y="310" text-anchor="middle">Lo demás</text></g><g class="cr-plega cr-abre" data-pliega="resto" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Lo demás"><rect class="cr-toque" x="81" y="273" width="28" height="28"/><circle class="cr-mas" cx="95" cy="287" r="6.5"/><path class="cr-mas-s" d="M91.5,287H98.5M95,283.5V290.5"/></g><g data-nodo="coment" class="d-nodo cr-plegado" ><path class="d-caja d-toque" d="M157,253H203V297H157ZM138.75,297H221.25V314H138.75Z"/><use class="cr-ico" href="#cr-correo" x="160" y="253" width="40" height="40"/><text class="d-nn cr-nom" x="180" y="310" text-anchor="middle">Comentarios</text></g><g class="cr-plega cr-abre" data-pliega="coment" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Comentarios"><rect class="cr-toque" x="194" y="273" width="28" height="28"/><circle class="cr-mas" cx="208" cy="287" r="6.5"/><path class="cr-mas-s" d="M204.5,287H211.5M208,283.5V290.5"/></g><g data-nodo="avisos" class="d-nodo cr-plegado" ><path class="d-caja d-toque" d="M310,253H356V297H310ZM310.5,297H355.5V314H310.5Z"/><use class="cr-ico" href="#cr-api" x="313" y="253" width="40" height="40"/><text class="d-nn cr-nom" x="333" y="310" text-anchor="middle">Avisos</text></g><g class="cr-plega cr-abre" data-pliega="avisos" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Avisos"><rect class="cr-toque" x="347" y="273" width="28" height="28"/><circle class="cr-mas" cx="361" cy="287" r="6.5"/><path class="cr-mas-s" d="M357.5,287H364.5M361,283.5V290.5"/></g><g class="cr-rotulo" data-pliega="proxy" tabindex="0" role="button" aria-expanded="true" aria-label="Plegar sf_proxy"><rect class="cr-toque" x="184" y="174" width="98" height="29"/><use class="cr-ico" href="#cr-proxy" x="188" y="182" width="14" height="14"/><text class="cr-rot" x="208" y="193">SF_PROXY</text><text class="cr-rot" x="189" y="207">reparte según el</text><text class="cr-rot" x="189" y="219">tipo de petición</text><circle class="cr-menos" cx="268" cy="189" r="6"/><path class="cr-menos-s" d="M265,189H271"/></g><g data-nodo="mod" class="d-nodo cr-plegado" ><path class="d-caja d-toque" d="M253,422H299V466H253ZM231,466H321V483H231Z"/><use class="cr-ico" href="#cr-servicio" x="256" y="422" width="40" height="40"/><text class="d-nn cr-nom" x="276" y="479" text-anchor="middle">Mod de la SF</text></g><g class="cr-plega cr-abre" data-pliega="mod" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Mod de la SF"><rect class="cr-toque" x="290" y="442" width="28" height="28"/><circle class="cr-mas" cx="304" cy="456" r="6.5"/><path class="cr-mas-s" d="M300.5,456H307.5M304,452.5V459.5"/></g><g data-nodo="claude" class="d-nodo cr-plegado" ><path class="d-caja d-toque" d="M253,539H299V583H253ZM253.5,583H298.5V600H253.5Z"/><use class="cr-ico" href="#cr-terminal" x="256" y="539" width="40" height="40"/><text class="d-nn cr-nom" x="276" y="596" text-anchor="middle">Claude</text></g><g class="cr-plega cr-abre" data-pliega="claude" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Claude"><rect class="cr-toque" x="290" y="559" width="28" height="28"/><circle class="cr-mas" cx="304" cy="573" r="6.5"/><path class="cr-mas-s" d="M300.5,573H307.5M304,569.5V576.5"/></g><g class="cr-rotulo" data-pliega="cc" tabindex="0" role="button" aria-expanded="true" aria-label="Plegar Claude Code"><rect class="cr-toque" x="192" y="387" width="115" height="29"/><use class="cr-ico" href="#cr-equipo" x="196" y="395" width="14" height="14"/><text class="cr-rot" x="216" y="406">CLAUDE CODE</text><circle class="cr-menos" cx="293" cy="402" r="6"/><path class="cr-menos-s" d="M290,402H296"/></g><g data-nodo="vite" class="d-nodo cr-plegado" ><path class="d-caja d-toque" d="M44,392H90V436H44ZM52,436H82V453H52Z"/><use class="cr-ico" href="#cr-servidor" x="47" y="392" width="40" height="40"/><text class="d-nn cr-nom" x="67" y="449" text-anchor="middle">Vite</text></g><g class="cr-plega cr-abre" data-pliega="vite" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Vite"><rect class="cr-toque" x="81" y="412" width="28" height="28"/><circle class="cr-mas" cx="95" cy="426" r="6.5"/><path class="cr-mas-s" d="M91.5,426H98.5M95,422.5V429.5"/></g><g data-nodo="api" class="d-nodo cr-plegado" ><path class="d-caja d-toque" d="M9,708H55V752H9ZM20.75,752H43.25V769H20.75Z"/><use class="cr-ico" href="#cr-api" x="12" y="708" width="40" height="40"/><text class="d-nn cr-nom" x="32" y="765" text-anchor="middle">API</text></g><g class="cr-plega cr-abre" data-pliega="api" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar API"><rect class="cr-toque" x="46" y="728" width="28" height="28"/><circle class="cr-mas" cx="60" cy="742" r="6.5"/><path class="cr-mas-s" d="M56.5,742H63.5M60,738.5V745.5"/></g><g data-nodo="codigo" class="d-nodo cr-plegado" ><path class="d-caja d-toque" d="M172,708H218V752H172ZM172.5,752H217.5V769H172.5Z"/><use class="cr-ico" href="#cr-almacen" x="175" y="708" width="40" height="40"/><text class="d-nn cr-nom" x="195" y="765" text-anchor="middle">Código</text></g><g class="cr-plega cr-abre" data-pliega="codigo" tabindex="0" role="button" aria-expanded="false" aria-label="Desplegar Código"><rect class="cr-toque" x="209" y="728" width="28" height="28"/><circle class="cr-mas" cx="223" cy="742" r="6.5"/><path class="cr-mas-s" d="M219.5,742H226.5M223,738.5V745.5"/></g><g class="cr-rotulo" data-pliega="proy" tabindex="0" role="button" aria-expanded="true" aria-label="Plegar Proyecto"><rect class="cr-toque" x="120" y="673" width="150" height="29"/><use class="cr-ico" href="#cr-almacen" x="124" y="681" width="14" height="14"/><text class="cr-rot" x="144" y="692">PROYECTO · código</text><circle class="cr-menos" cx="256" cy="688" r="6"/><path class="cr-menos-s" d="M253,688H259"/></g><g class="d-et cr-et" data-de="app" data-a="resto"><text class="cr-tx" x="123" y="145">El resto</text></g><g class="d-et cr-et" data-de="app" data-a="resto"><text class="cr-tx" x="123" y="240">si no</text></g><g class="d-et cr-et" data-de="resto" data-a="vite"><text class="cr-tx" x="123" y="358">El resto</text></g><g class="d-et cr-et" data-de="vite" data-a="api"><text class="cr-tx" x="37" y="644">/api</text></g><g class="d-et cr-et" data-de="kit" data-a="coment"><text class="cr-n d-b-segundo" x="189" y="145">1</text><text class="cr-tx d-b-segundo" x="201" y="145">Comentario</text></g><g class="d-et cr-et" data-de="kit" data-a="coment"><text class="cr-tx d-b-segundo" x="189" y="240">si comentas</text></g><g class="d-et cr-et" data-de="coment" data-a="mod"><text class="cr-n d-b-segundo" x="189" y="358">2</text><text class="cr-tx d-b-segundo" x="201" y="358">Comentario</text></g><g class="d-et cr-et" data-de="mod" data-a="claude"><text class="cr-n d-b-segundo" x="189" y="511">3</text><text class="cr-tx d-b-segundo" x="201" y="511">Al chat</text></g><g class="d-et cr-et cr-izq" data-de="claude" data-a="mod"><text class="cr-n d-b-segundo" x="315" y="511">4</text><text class="cr-tx d-b-segundo" x="327" y="511">Contesta</text></g><g class="d-et cr-et cr-izq" data-de="mod" data-a="avisos"><text class="cr-n d-b-segundo" x="331.5" y="358">5</text><text class="cr-tx d-b-segundo" x="343.5" y="358">Aviso</text></g><g class="d-et cr-et" data-de="kit" data-a="avisos"><text class="cr-n d-b-segundo" x="295" y="145">6</text><text class="cr-tx d-b-segundo" x="307" y="145">¿Avisos?</text></g><g class="d-et cr-et" data-de="kit" data-a="avisos"><text class="cr-tx d-b-segundo" x="295" y="240">si pregunta</text></g><g class="d-et cr-et" data-de="claude" data-a="codigo"><text class="cr-n d-b-acento" x="285" y="644">A</text><text class="cr-tx d-b-acento" x="297" y="644">Edita</text></g><g class="d-et cr-et" data-de="codigo" data-a="vite"><text class="cr-n d-b-acento" x="123" y="644">B</text><text class="cr-tx d-b-acento" x="135" y="644">Vite lo ve</text></g><g class="d-et cr-et" data-de="vite" data-a="resto"><text class="cr-n d-b-acento" x="29" y="358">C</text><text class="cr-tx d-b-acento" x="41" y="358">Recarga</text></g><g class="d-et cr-et" data-de="resto" data-a="app"><text class="cr-n d-b-acento" x="29" y="145">D</text><text class="cr-tx d-b-acento" x="41" y="145">Cambia</text></g></svg></div>
+<div class="d-pie"><span>COMENTAR UNA APLICACIÓN WEB EN MARCHA</span><span>COMUNICACIONES <span class="d-recuento">· 10 NODOS · 14 FLECHAS</span></span></div>
 <div class="d-fichas" hidden="hidden">
 <div data-ficha="app" data-nombre="Aplicación">
 <p>Tu frontal React, servido por Vite a través de sf_proxy. No habla con el kit por red: comparten pestaña, pero van por separado. Cuando llega la recarga en caliente, cambia el componente sin recargar la página ni perder el estado.</p>
@@ -1659,7 +1697,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <p>Recibe el comentario en el chat, cambia el código y contesta con la herramienta <code>abrir_pagina</code>.</p>
 </div>
 <div data-ficha="api" data-nombre="API">
-<p>El back-end de la aplicación, que no cambia. Recibe de Vite las llamadas a <code>/api</code>.</p>
+<p>El back-end de la aplicación. Recibe de Vite las llamadas a <code>/api</code>.</p>
 </div>
 <div data-ficha="codigo" data-nombre="Código">
 <p>El código del frontal, en el disco: la parte de la aplicación que ves en el navegador. Claude lo edita y Vite lo vigila.</p>
@@ -1706,8 +1744,12 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       junta: ["1", "r", "Comentario", "y pregunta"], vuelta: ["6", "l", "Aviso"], juntaC: ["1", "r", "Comentario", "y pregunta"], restoC: ["", "l", "El resto"], f3p: ["", "r", "si no"], m2p: ["2", "r", "si comentas"], m5p: ["5", "l", "Aviso"] } };
   var T = "sf_proxy recibe todo lo que sale del navegador y lo reparte según el tipo de petición";
   var DES = "Mensajes: el kit envía el comentario a sf_proxy, que lo pasa al mod y este a Claude; Claude contesta por el mod, sf_proxy guarda el aviso y el kit lo recoge al preguntar. Modificaciones: Claude edita el código del proyecto, Vite lo ve y manda la recarga por el websocket, a través de sf_proxy, hasta la aplicación. Todo lo demás que pide la aplicación pasa por sf_proxy a Vite, y Vite lleva /api a la API.";
+  // los colores de las líneas y de su letra, con las clases del motor, para que sigan la herramienta «Diagramas»
+  var LINEA = { men: " d-l-segundo", mod: " d-l-acento", fon: "" }, LETRA = { men: " d-b-segundo", mod: " d-b-acento", fon: "" };
   var H = 48, HC = 62, PAD = 12, CAB = 32, BANDA = 58;
-  function dibuja(k, pl) {
+  // lo que entra una caja de extremos redondos (croqueta) en la vertical x, para que la flecha toque su curva
+  function borde(x, a, b, r) { var d = Math.min(r, Math.max(0, x < a + r ? a + r - x : x - b + r)); return r - Math.sqrt(r * r - d * d); }
+  function dibuja(k, pl, croq) {
     var o = { m: [], f: [], c: [], e: [] }, g = {}, ban = {}, IC = k.IC, ancho = k.W > 500;
     var es = function (id) { return pl.indexOf(id) >= 0; };
     var rep = function (id) { return DENTRO[id] && es(DENTRO[id]) ? DENTRO[id] : id; };
@@ -1725,20 +1767,20 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       g[id] = { chip: 1, cx: cx, top: y, bot: bot, nw: nw, lados: { i: [], d: [] } };
       // una caja plegada abre su ficha, como abierta, y se despliega con su «+»; sf_proxy, que es una carpeta, también tiene ficha; las demás se despliegan enteras
       var mx = cx + IC / 2 + 8, my = y + IC - 6, mas = boton(id, mx, my, true), suya = DENTRO[id] || id === "vite" || id === "proxy";
-      o.c.push('<g data-nodo="' + id + '" class="cr-plegado" ' + (suya ? "" : control(id, true)) + '><path class="d-caja d-toque" d="' + r(x0 - 3, y, x0 + IC + 3, y + IC + 4) + r(cx - nw, y + IC + 4, cx + nw, bot) + '"/>' +
-        usa(ICONO[id], x0, y, IC) + (suya ? "" : mas) + '<text class="cr-nom" x="' + cx + '" y="' + ny + '" text-anchor="middle">' + NOMBRE[id] + "</text></g>" +
+      o.c.push('<g data-nodo="' + id + '" class="d-nodo cr-plegado" ' + (suya ? "" : control(id, true)) + '><path class="d-caja d-toque" d="' + r(x0 - 3, y, x0 + IC + 3, y + IC + 4) + r(cx - nw, y + IC + 4, cx + nw, bot) + '"/>' +
+        usa(ICONO[id], x0, y, IC) + (suya ? "" : mas) + '<text class="d-nn cr-nom" x="' + cx + '" y="' + ny + '" text-anchor="middle">' + NOMBRE[id] + "</text></g>" +
         (suya ? '<g class="cr-plega cr-abre" ' + control(id, true) + '><rect class="cr-toque" x="' + (mx - 14) + '" y="' + (my - 14) + '" width="28" height="28"/>' + mas + "</g>" : ""));
       return bot;
     }
     function caja(id, y, h) {
       var c = k.caja[id], x = c[0], w = c[1] - x, sub = k.sub[id], n = NOMBRE[id];
-      g[id] = { x: x, x2: c[1], top: y, bot: y + h };
+      var rx = croq ? Math.min(h, w) / 2 : 6; g[id] = { x: x, x2: c[1], top: y, bot: y + h, rx: croq ? rx : 0 };
       var conIc = w >= 190, ti = 24, an = Math.max(wN(n), sub.reduce(function (m, s) { return Math.max(m, s.length * 5.1); }, 0));
       var dx = conIc || w < 70 ? 0 : -6, xt = conIc ? x + (w - an - ti - 10) / 2 + ti + 10 : w < 70 ? x + w / 2 - 8 : x + w / 2 + dx, a = conIc ? "start" : "middle";
-      var yt = y + (h - 10.5 - 14 * sub.length) / 2 + 10.5, bx = c[1] - (conIc ? 14 : 11), by = y + (conIc ? 14 : 11);
-      o.c.push('<g data-nodo="' + id + '"><rect class="d-caja" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="6"/>' +
-        (conIc ? usa(ICONO[id], Math.round(xt - ti - 10), y + h / 2 - ti / 2, ti) : "") + '<text class="cr-nom" x="' + xt.toFixed(1) + '" y="' + yt.toFixed(1) + '" text-anchor="' + a + '">' + n + "</text>" +
-        sub.map(function (s, i) { return '<text class="' + (/^(POST|GET) /.test(s) ? "cr-mono" : "cr-sub") + '" x="' + (xt - (a === "middle" ? dx : 0)).toFixed(1) + '" y="' + (yt + 14.5 * (i + 1)).toFixed(1) + '" text-anchor="' + a + '">' + s + "</text>"; }).join("") + "</g>" +
+      var yt = y + (h - 10.5 - 14 * sub.length) / 2 + 10.5, bx = c[1] - (conIc ? 14 : 11), by = y + (conIc ? 14 : 11); if (croq) { bx = c[1] - rx * .293; by = y + rx * .293; }
+      o.c.push('<g data-nodo="' + id + '" class="d-nodo"><rect class="d-caja" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + rx + '"/>' +
+        (conIc ? usa(ICONO[id], Math.round(xt - ti - 10), y + h / 2 - ti / 2, ti) : "") + '<text class="d-nn cr-nom" x="' + xt.toFixed(1) + '" y="' + yt.toFixed(1) + '" text-anchor="' + a + '">' + n + "</text>" +
+        sub.map(function (s, i) { return '<text class="' + (/^(POST|GET) /.test(s) ? "d-sb cr-mono" : "d-sb cr-sub") + '" x="' + (xt - (a === "middle" ? dx : 0)).toFixed(1) + '" y="' + (yt + 14.5 * (i + 1)).toFixed(1) + '" text-anchor="' + a + '">' + s + "</text>"; }).join("") + "</g>" +
         '<g class="cr-plega" ' + control(id, false) + '><rect class="cr-toque" x="' + (bx - 14.5) + '" y="' + (by - 14.5) + '" width="29" height="29"/>' + boton(id, bx, by, false) + "</g>");
       return y + h;
     }
@@ -1780,7 +1822,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     });
     function pide(v, id, arriba) {   // el extremo de una flecha: recto en una caja, o en el icono si lo tiene de frente; si no, por su lado
       var n = g[id], d = v.x - n.cx, e = { n: n, x: v.x };
-      if (!n.chip) e.y = arriba ? n.bot : n.top;
+      if (!n.chip) { var c = n.rx ? borde(v.x, n.x, n.x2, n.rx) : 0; e.y = arriba ? n.bot - c : n.top + c; }
       else if (Math.abs(d) <= (arriba ? Math.max(IC / 2 - 4, n.nw) : IC / 2 - 4)) e.y = arriba ? n.bot + 2 : n.top;
       else { e.lado = d < 0 ? -1 : 1; e.dist = Math.abs(d); e.desde = arriba ? "abajo" : "arriba"; n.lados[d < 0 ? "i" : "d"].push(e); }
       return e;
@@ -1800,14 +1842,14 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       if (!v.baja) p.reverse();
       var u = p[p.length - 1], w = p[p.length - 2], s = function (n) { return n > 0 ? 1 : n < 0 ? -1 : 0; };
       p[p.length - 1] = [u[0] - 2 * s(u[0] - w[0]), u[1] - 2 * s(u[1] - w[1])];
-      var d = "M" + p[0];
+      var d = "M" + p[0], recto = "M" + p.join("L");
       for (var i = 1; i < p.length; i++) {
         var a = p[i - 1], b = p[i], c = p[i + 1];
         if (!c) { d += "L" + b; break; }
         d += "L" + [b[0] - 8 * s(b[0] - a[0]), b[1] - 8 * s(b[1] - a[1])] + "Q" + b + " " + [b[0] + 8 * s(c[0] - b[0]), b[1] + 8 * s(c[1] - b[1])];
       }
       var de = v.baja ? v.a : v.b, al = v.baja ? v.b : v.a, dat = 'data-de="' + de + '" data-a="' + al + '"';
-      o.f.push('<path class="cr-fl cr-' + v.c + (v.disc ? " cr-disc" : "") + '" ' + dat + ' marker-end="url(#' + k.p + "-" + v.c + ')" d="' + d + '"/>');
+      o.f.push('<path class="d-fl cr-fl cr-' + v.c + LINEA[v.c] + (v.disc ? " d-discontinua" : "") + '" ' + dat + ' marker-end="url(#' + k.p + "-" + v.c + ')" data-da="' + recto + '" d="' + d + '"/>');
       // su etiqueta, en la banda libre entre las dos filas
       var t = v.id, junta = es("proxy");
       if (v.id === "m1" && junta) t = carril ? "juntaC" : "junta";
@@ -1817,13 +1859,14 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       var q = k.et[t], lado = carril && v.id === "D" ? "l" : carril && v.id === "m6" ? "r" : q[1], li = q.slice(2), b2 = ban[v.banda];
       var num = q[0] ? 12 : 0, an = Math.max.apply(null, li.map(function (s) { return s.length * 5.5; })), x = lado === "r" ? v.x + 9 : v.x - 9 - num - an;
       var ym = (b2[0] + b2[1]) / 2 - (li.length - 1) * 6 + 1, tx = function (cl, x, y, t) { return '<text class="' + cl + '" x="' + x + '" y="' + y + '">' + t + "</text>"; };
-      o.e.push('<g class="cr-et cr-t-' + v.c + '" ' + dat + ">" + (num ? tx("cr-n", x, ym, q[0]) : "") + li.map(function (s, i) { return tx("cr-tx", x + num, ym + i * 12, s); }).join("") +
-        (ban.b && k.si[v.id] ? tx("cr-tx", v.x + 9, (ban.b[0] + ban.b[1]) / 2 + 2, k.si[v.id]) : "") + "</g>");
+var si = '<g class="d-et cr-et" ' + dat + ">", et = lado === "l" ? si.replace("cr-et", "cr-et cr-izq") : si, co = "cr-tx" + LETRA[v.c];
+      o.e.push(et + (num ? tx("cr-n" + LETRA[v.c], x, ym, q[0]) : "") + li.map(function (s, i) { return tx(co, x + num, ym + i * 12, s); }).join("") + "</g>" +
+        (ban.b && k.si[v.id] ? si + tx(co, v.x + 9, (ban.b[0] + ban.b[1]) / 2 + 2, k.si[v.id]) + "</g>" : ""));
     });
-    var m = ["men", "mod", "fon"].map(function (q) { return '<marker id="' + k.p + "-" + q + '" class="cr-p-' + q + '" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" viewBox="0 0 10 10" refX="9" refY="5" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z"/></marker>'; }).join("");
+    var m = ["men", "mod", "fon"].map(function (q) { return '<marker id="' + k.p + "-" + q + '" class="cr-p-' + q + '" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" viewBox="0 0 10 10" refX="9" refY="5" orient="auto-start-reverse"><path class="d-punta d-pl" d="M0,0L10,5L0,10z"/><path class="d-punta d-pa" d="M0,0L10,5L0,10L0,7.6L5.5,5L0,2.4z"/></marker>'; }).join("");
     return '<svg class="' + k.clase + '" viewBox="0 0 ' + k.W + " " + alto + '" role="group" aria-labelledby="' + k.p + "-t " + k.p + '-d"><title id="' + k.p + '-t">' + T + '</title><desc id="' + k.p + '-d">' + DES + "</desc><defs>" + m + "</defs>" + o.m.join("") + o.f.join("") + o.c.join("") + o.e.join("") + "</svg>";
   }
-  function todo(pl) { return dibuja(ANCHO, pl) + "\n" + dibuja(ESTRECHO, pl); }
+  function todo(pl, croq) { return dibuja(ANCHO, pl, croq) + "\n" + dibuja(ESTRECHO, pl, croq); }
   // de partida, plegado lo que no es carpeta y la carpeta con un solo elemento
   var INICIO = Object.keys(NOMBRE).filter(function (id) { return Object.keys(DENTRO).filter(function (x) { return DENTRO[x] === id; }).length < 2; });
   if (typeof module !== "undefined") { module.exports = { todo: todo, INICIO: INICIO }; return; }
@@ -1832,7 +1875,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   var estado = function () { return (fig.dataset.plegadas || "").split(" ").filter(Boolean); };
   var notas = document.querySelector("#ciclo-retoque .cr-notas");
   function anota() {   // cada nota, a la altura de la etiqueta que explica, sin pisar la de encima
-    if (!notas) return;
+    if (!notas || !notas.getClientRects().length) return;
     notas.classList.add("cr-puestas");
     var svg = [].slice.call(lienzo.querySelectorAll("svg")).find(function (x) { return x.getBoundingClientRect().width; }); if (!svg) return;
     var y0 = notas.getBoundingClientRect().top, libre = 0;
@@ -1844,14 +1887,34 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   function pon(pl, foco, pulsado) {
     var hud = fig.querySelector(".d-hud:not([hidden]) .d-cerrar"); if (hud) hud.click();
     var y = pulsado && pulsado.getBoundingClientRect().top;
-    fig.dataset.plegadas = pl.join(" "); lienzo.innerHTML = todo(pl);
+    fig.dataset.plegadas = pl.join(" "); lienzo.innerHTML = todo(pl, fig.dataset.dForma === "croqueta");
     if (fig._alDibujar) fig._alDibujar(lienzo);
     anota();
     if (!foco) return;
     var n = [].slice.call(lienzo.querySelectorAll('[data-pliega="' + foco + '"]')).find(function (x) { return x.getBoundingClientRect().width; }); if (!n) return;
     n.focus({ preventScroll: true }); window.scrollBy({ top: n.getBoundingClientRect().top - y, behavior: "instant" });
   }
-  function cambia(b) { var id = b.dataset.pliega, pl = estado(); pon(pl.indexOf(id) >= 0 ? pl.filter(function (x) { return x !== id; }) : pl.concat(id), id, b); }
+  var caja = function (id) { return INICIO.indexOf(id) >= 0; };   // lo que no es carpeta
+  function cambia(b) {
+    var id = b.dataset.pliega, pl = estado(), abre = pl.indexOf(id) >= 0;
+    if (abre && caja(id) && fig.dataset.dCajas === "acordeon") pl = pl.concat(INICIO.filter(function (x) { return pl.indexOf(x) < 0; }));   // una sola desplegada
+    pon(abre ? pl.filter(function (x) { return x !== id; }) : pl.concat(id), id, b);
+  }
+  // los ajustes de la herramienta «Diagramas» que cambian el dibujo: plegado y forma; y los de las notas, que las recolocan
+  var cajas = fig.dataset.dCajas, forma = fig.dataset.dForma;
+  new MutationObserver(function () {
+    var c = fig.dataset.dCajas, f = fig.dataset.dForma;
+    if (c !== cajas) { cajas = c; forma = f; pon(c === "desplegadas" ? [] : INICIO); }
+    else if (f !== forma) { forma = f; pon(estado()); }
+    else anota();
+  }).observe(fig, { attributes: true, attributeFilter: ["class", "data-d-cajas", "data-d-forma", "data-d-recuadro", "data-d-tamano-nota", "data-d-lugar-nota", "data-d-cabecera-nota", "data-d-fondo-nota"] });
+  // la copia que guarda el documento, como la dejó su autor
+  (window.alCopiarDocumento = window.alCopiarDocumento || []).push(function (c) {
+    var f = c.querySelector("#ciclo-retoque figure"); if (!f) return;
+    f.dataset.plegadas = INICIO.join(" "); f.querySelector(".cr-lienzo").innerHTML = todo(INICIO);
+    [].forEach.call(c.querySelectorAll("#ciclo-retoque .cr-notas li"), function (n) { n.hidden = false; n.style.removeProperty("top"); });
+    c.querySelector("#ciclo-retoque .cr-notas").classList.remove("cr-puestas");
+  });
   fig.addEventListener("click", function (e) {
     var b = e.target.closest("[data-pliega]");
     if (b) { e.stopPropagation(); cambia(b); }
@@ -1861,7 +1924,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     e.preventDefault(); e.stopPropagation(); cambia(b);
   }, true);
   anota(); window.addEventListener("load", anota);
-  if (window.ResizeObserver) new ResizeObserver(anota).observe(lienzo);
+  if (window.ResizeObserver) { var ro = new ResizeObserver(anota); ro.observe(lienzo); ro.observe(fig); }
 })();
 </script>
 </figure>
@@ -2081,7 +2144,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <li>Los atributos estables, si los hay: <code>id</code>, <code>data-testid</code>, <code>name</code>, <code>aria-label</code>.</li>
 <li>Un selector CSS corto, con el atributo estable más cercano como ancla.</li>
 <li><strong>La cadena de componentes React</strong> (<code>PacientesPagina › FormularioPaciente › BotonGuardar</code>), sacada del nodo interno de React del elemento.</li>
-<li><strong>El archivo de cada componente</strong>, de su pila de creación en desarrollo (<code>src/pages/Pacientes.tsx</code>); la línea, si sale, como aproximada.</li>
+<li><strong>El archivo de cada componente</strong>, de su pila de creación en desarrollo (<code>src/pages/Pacientes.tsx</code>), y su línea solo si el kit sabe la del archivo original: React 18 la da; con React 19 la busca en el mapa de fuentes de Vite y la comprueba. Si no la sabe, manda el archivo sin línea.</li>
 </ul>
 </div>
 </article>
@@ -2259,7 +2322,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </tr>
 </tbody>
 </table></div></details></main>
-  <footer class="pie"><p>SoftwareFactory · Informe de diseño · Versión 2.12 · 19/12/2026 · Propuesta · Tarea 549</p><p>Informe de la tarea «Comentar la interfaz de una aplicación web en marcha con sf_proxy» (549). Parte del código de sf_proxy (tools/sf_proxy.py), del mod (hooks/proxy.ts) y del kit de comentarios (kit_documentos/comentarios.js) de la SF, del frontal, el nginx y los scripts de la máquina virtual de ReHuse, y de Vite 5.4 y React 18 instalados en otro proyecto del equipo. Espera la decisión del propietario de la Software Factory.</p><p class="procedencia">Generado el 19/12/2026 11:58 · fuente Comentar una aplicación web en marcha.md · huella 842790e949c3 · commit dfc89e6 (con cambios sin commit) · estilo v8</p></footer>
+  <footer class="pie"><p>SoftwareFactory · Informe de diseño · Versión 2.13 · 19/12/2026 · Propuesta · Tarea 549</p><p>Informe de la tarea «Comentar la interfaz de una aplicación web en marcha con sf_proxy» (549). Parte del código de sf_proxy (tools/sf_proxy.py), del mod (hooks/proxy.ts) y del kit de comentarios (kit_documentos/comentarios.js) de la SF, del frontal, el nginx y los scripts de la máquina virtual de ReHuse, y de Vite 5.4 y React 18 instalados en otro proyecto del equipo. Espera la decisión del propietario de la Software Factory.</p><p class="procedencia">Generado el 19/12/2026 12:11 · fuente Comentar una aplicación web en marcha.md · huella 5fc0c502779e · commit 9841b48 (con cambios sin commit) · estilo v8</p></footer>
 </div>
 <script data-kit="skills/crear_documentos/assets/plegado.js">
 /* Secciones y tarjetas plegables de los documentos del generador común (skill crear_documentos).
@@ -2352,7 +2415,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
  *   #notas-documento) y sube la versión. Esa copia se puede pasar al autor: tools/kit_documentos/extraer_notas.py las lista.
  * Sin JavaScript no aparece nada; no se imprime. */
 (function () {
-  const VERSION = '1.11.2';
+  const VERSION = '1.12.0';
   const main = document.querySelector('main, .report-body');
   if (!main) return;
   const SECCION = 'details.seccion, details.bloque', TITULO = '.etiqueta, .bloque-title, .seccion-titulo h2';
@@ -2541,7 +2604,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   }
   const fuera = n => n.parentElement.closest('script, style, button, .herramienta, .buscador, .leyenda-doc, .ed-meta, .ed-barra, .bocadillo-fuente, .nota-espejo, .nt-sitio, .nt-sitio-inicio');
   // Las carpetas de un diagrama se dibujan al abrirlas: buscar, anotar y guardar cuentan con todas.
-  const diagramasEnteros = el => { if (window.sfMotor && window.sfMotor.completar) window.sfMotor.completar(el); };
+  const diagramasEnteros = el => { if (window.sfMotor && window.sfMotor.completar) window.sfMotor.completar(el); limpiarMarcasSvg(el); };
   function mapa(el) {  // el texto de un elemento y, por cada nodo de texto, dónde empieza
     diagramasEnteros(el);
     const nodos = []; let texto = '';
@@ -2549,6 +2612,60 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     while (w.nextNode()) { nodos.push([w.currentNode, texto.length]); texto += w.currentNode.data; }
     return { texto, nodos };
   }
+
+  // ── Señalar texto dentro de un diagrama (SVG) sin tocarlo ──
+  // Dentro de un SVG un <mark> no se pinta (y se lleva el texto): lo encontrado, anotado o citado se señala con rectángulos
+  // en una capa aparte, añadida al final del propio SVG (un <g> con pointer-events none) y quitada al limpiar; el texto
+  // no se toca. Las usan el buscador (g.bd-svg-hit), las notas sobre un texto (g.nota-svg, que persisten) y el resalte de
+  // la fuente de una referencia (g.fuente-svg, en lectura.js). Cada capa guarda sus trozos [nodo de texto, desde, hasta].
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const textoSvg = n => { const t = n.parentElement && n.parentElement.closest('text'); return t && t.ownerSVGElement ? t : null; };
+  const rotuloSvg = n => n.parentElement.closest('svg') && !n.parentElement.closest('foreignObject') && !textoSvg(n);  // title, desc…
+  const enPantalla = el => { const s = el.ownerSVGElement; return !!(s && s.getClientRects().length && !el.closest('[hidden]')); };
+  const CAPAS = '.bd-svg-hit, .nota-svg, .fuente-svg';
+  function capaSvg(clase, trozos) {  // una capa nueva en el SVG del primer trozo (sin rectángulos hasta colocarla)
+    const t = textoSvg(trozos[0][0]), g = document.createElementNS(SVG_NS, 'g');
+    g.setAttribute('class', clase); g.setAttribute('aria-hidden', 'true');
+    g._trozos = trozos; g._texto = t;
+    t.ownerSVGElement.appendChild(g);
+    return g;
+  }
+  function colocarHit(g) {  // los rectángulos de cada trozo, en las coordenadas de su SVG (si no se ve, sin ellos)
+    g.textContent = '';
+    const svg = g.ownerSVGElement, ctm = enPantalla(g) && svg.getScreenCTM();
+    if (!ctm) return;
+    const inv = ctm.inverse();
+    const p = (x, y) => { const q = svg.createSVGPoint(); q.x = x; q.y = y; return q.matrixTransform(inv); };
+    for (const [nodo, s, e] of g._trozos) {
+      if (!nodo.isConnected) continue;
+      const r = document.createRange();
+      r.setStart(nodo, s); r.setEnd(nodo, e);
+      for (const c of r.getClientRects()) {
+        if (!c.width || !c.height) continue;
+        const a = p(c.left, c.top), z = p(c.right, c.bottom);
+        const rect = document.createElementNS(SVG_NS, 'rect');
+        rect.setAttribute('x', Math.min(a.x, z.x) - 1.5); rect.setAttribute('y', Math.min(a.y, z.y) - 1);
+        rect.setAttribute('width', Math.abs(z.x - a.x) + 3); rect.setAttribute('height', Math.abs(z.y - a.y) + 2);
+        rect.setAttribute('rx', 2);
+        g.appendChild(rect);
+      }
+    }
+  }
+  function ensenarSvg(g) {  // abre la pestaña o la combinación de carpetas del dibujo de la capa y la vuelve a colocar
+    const panel = g.closest('.vistas-panel[hidden]');
+    const pestana = panel && document.getElementById(panel.getAttribute('aria-labelledby'));
+    if (pestana) pestana.click();
+    const v = g._texto.closest('.d-vista');
+    if (v && v.hidden) {
+      const fig = v.parentElement;
+      if (window.sfDiagramas && window.sfDiagramas.ensenar && fig.id) window.sfDiagramas.ensenar(`#${CSS.escape(fig.id)} > .d-vista[data-vista="${v.dataset.vista}"]`);
+      else if (fig._ver) fig._ver(v.dataset.vista);
+    }
+    (g._grupo || [g]).forEach(colocarHit);
+  }
+  // Un documento guardado con el kit anterior puede traer un <mark> dentro de un <text>: no se pinta y se lleva el texto.
+  const limpiarMarcasSvg = el => el.querySelectorAll('svg mark').forEach(m => { if (m.closest('foreignObject')) return; const p = m.parentNode; m.replaceWith(...m.childNodes); p.normalize(); });
+  limpiarMarcasSvg(document);
 
   // ── Buscador ──
   if (ACTIVAS.has('buscador')) {
@@ -2565,35 +2682,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   bus.alAbrir = () => campo.focus();
   const MAX = 500;
   let marcas = [], actual = -1;
-  // Dentro de un SVG un <mark> no se pinta (y se lleva el texto): lo encontrado se señala con rectángulos en una capa
-  // aparte, añadidos al final del propio SVG (g.bd-svg-hit, con pointer-events none) y quitados al limpiar; el texto
-  // no se toca. Un resultado puede estar repetido en varias combinaciones de carpetas (cada una con su dibujo): cuenta
-  // una vez, con sus copias en `_grupo`.
-  const SVG_NS = 'http://www.w3.org/2000/svg';
   let svgHits = [], observador = null;
-  const textoSvg = n => { const t = n.parentElement && n.parentElement.closest('text'); return t && t.ownerSVGElement ? t : null; };
-  const rotuloSvg = n => n.parentElement.closest('svg') && !n.parentElement.closest('foreignObject') && !textoSvg(n);  // title, desc…
-  const enPantalla = el => { const s = el.ownerSVGElement; return !!(s && s.getClientRects().length && !el.closest('[hidden]')); };
-  function colocarHit(g) {  // los rectángulos de cada trozo, en las coordenadas de su SVG (si no se ve, sin ellos)
-    g.textContent = '';
-    const svg = g.ownerSVGElement, ctm = enPantalla(g) && svg.getScreenCTM();
-    if (!ctm) return;
-    const inv = ctm.inverse();
-    const p = (x, y) => { const q = svg.createSVGPoint(); q.x = x; q.y = y; return q.matrixTransform(inv); };
-    for (const [nodo, s, e] of g._trozos) {
-      const r = document.createRange();
-      r.setStart(nodo, s); r.setEnd(nodo, e);
-      for (const c of r.getClientRects()) {
-        if (!c.width || !c.height) continue;
-        const a = p(c.left, c.top), z = p(c.right, c.bottom);
-        const rect = document.createElementNS(SVG_NS, 'rect');
-        rect.setAttribute('x', Math.min(a.x, z.x) - 1.5); rect.setAttribute('y', Math.min(a.y, z.y) - 1);
-        rect.setAttribute('width', Math.abs(z.x - a.x) + 3); rect.setAttribute('height', Math.abs(z.y - a.y) + 2);
-        rect.setAttribute('rx', 2);
-        g.appendChild(rect);
-      }
-    }
-  }
   let pendiente = 0;
   const colocarTodo = () => { cancelAnimationFrame(pendiente); pendiente = requestAnimationFrame(() => svgHits.forEach(colocarHit)); };
   addEventListener('resize', () => { if (svgHits.length) colocarTodo(); });
@@ -2634,10 +2723,8 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
           .map(([n, ini]) => [n, Math.max(a, ini) - ini, Math.min(b, ini + n.data.length) - ini]).filter(([n, s, e]) => n.data.slice(s, e).trim());
         if (!trozos.length) continue;
         const t = segs.find(([n]) => n === trozos[0][0])[2], svg = t.ownerSVGElement;
-        const g = document.createElementNS(SVG_NS, 'g');
-        g.setAttribute('class', 'bd-svg-hit'); g.setAttribute('aria-hidden', 'true');
-        g._trozos = trozos; g._texto = t;
-        svg.appendChild(g); svgHits.push(g);
+        const g = capaSvg('bd-svg-hit', trozos);
+        svgHits.push(g);
         // la misma coincidencia en otra combinación de carpetas, o en otra de las copias de la figura (una por ancho), es la misma
         const fig = t.closest('figure.d-gen');
         let clave = null;
@@ -2750,18 +2837,6 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     fuerte.textContent = m.textContent;
     f.append(a.length > 60 ? '…' + a.slice(-60) : a, fuerte, d.length > 80 ? d.slice(0, 80) + '…' : d);
     return f;
-  }
-  function ensenarSvg(g) {
-    const panel = g.closest('.vistas-panel[hidden]');
-    const pestana = panel && document.getElementById(panel.getAttribute('aria-labelledby'));
-    if (pestana) pestana.click();
-    const v = g._texto.closest('.d-vista');
-    if (v && v.hidden) {
-      const fig = v.parentElement;
-      if (window.sfDiagramas && window.sfDiagramas.ensenar && fig.id) window.sfDiagramas.ensenar(`#${CSS.escape(fig.id)} > .d-vista[data-vista="${v.dataset.vista}"]`);
-      else if (fig._ver) fig._ver(v.dataset.vista);
-    }
-    (g._grupo || [g]).forEach(colocarHit);
   }
   function ir(i) {
     if (!marcas.length) return;
@@ -2955,12 +3030,56 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 
   const secciones = () => [...main.querySelectorAll(SECCION)];
   const raizNota = n => (n.seccion && document.getElementById(n.seccion)?.matches(SECCION)) ? document.getElementById(n.seccion) : main;
-  function envolver(r, a, b, id) {  // marca el texto entre las posiciones a y b de r, nodo a nodo
+  // Las capas de una nota dentro de un diagrama (g.nota-svg): una por dibujo (el mismo texto está en cada ancho de la figura).
+  const capasNota = new Set();
+  const marcasNota = id => [...main.querySelectorAll(`mark.nota-cita[data-nota="${id}"], .nota-svg[data-nota="${id}"]`)];
+  // Los mismos trozos en los demás dibujos de la figura (uno por ancho y uno por combinación de carpetas): para el lector
+  // es el mismo diagrama. Es la misma aparición: la que ocupa el mismo lugar entre los textos iguales de cada dibujo.
+  function copiasSvg(trozos) {
+    const svg = textoSvg(trozos[0][0]).ownerSVGElement, fig = svg.closest('figure.diagrama, figure.d-gen');
+    if (!fig) return [];
+    const textos = s => { const w = document.createTreeWalker(s, NodeFilter.SHOW_TEXT), l = []; while (w.nextNode()) if (textoSvg(w.currentNode)) l.push(w.currentNode); return l; };
+    const base = textos(svg), idx = trozos.map(([n]) => base.indexOf(n)), dato = trozos[0][0].data;
+    const k = base.slice(0, idx[0]).filter(n => n.data === dato).length;
+    return [...fig.querySelectorAll('svg')].filter(o => o !== svg && !o.parentElement.closest('svg')).map(o => {
+      const l = textos(o), j = l.map((n, i) => n.data === dato ? i : -1).filter(i => i >= 0)[k];
+      if (j === undefined) return null;
+      const t = trozos.map(([, a, b], m) => [l[j + idx[m] - idx[0]], a, b]);
+      return t.every(([n], m) => n && n.data === trozos[m][0].data) ? t : null;
+    }).filter(Boolean);
+  }
+  function capasDeNota(trozos, id) {
+    const grupo = [];
+    for (const ts of [trozos, ...copiasSvg(trozos)]) {
+      const g = capaSvg('nota-svg', ts);
+      g.dataset.nota = id; g._grupo = grupo; grupo.push(g); capasNota.add(g);
+    }
+    colocarNotas();
+  }
+  let pendienteNotas = 0;
+  function colocarNotas() {
+    cancelAnimationFrame(pendienteNotas);
+    pendienteNotas = requestAnimationFrame(() => {
+      // un dibujo que el motor volvió a hacer deja las capas sin su texto: la nota vuelve a ponerse
+      const rotas = new Set([...capasNota].filter(g => !g.isConnected || g._trozos.some(([n]) => !n.isConnected)).map(g => g.dataset.nota));
+      for (const id of rotas) {
+        quitarCapas(id);
+        const n = notas.find(x => x.id === id);
+        if (n && !perdidas.has(id)) localizar(n, true);
+      }
+      capasNota.forEach(colocarHit);
+    });
+  }
+  const quitarCapas = id => [...capasNota].filter(g => g.dataset.nota === id).forEach(g => { capasNota.delete(g); g.remove(); });
+  function envolver(r, a, b, id, soloSvg) {  // marca el texto entre las posiciones a y b de r, nodo a nodo
+    const delSvg = [];
     for (const [n, ini] of mapa(r).nodos) {
       const fin = ini + n.data.length;
       if (fin <= a || ini >= b) continue;
       const s = Math.max(a, ini) - ini, e = Math.min(b, fin) - ini;
       if (!n.data.slice(s, e).trim()) continue;  // sin marcas en los huecos entre celdas o elementos
+      if (textoSvg(n)) { delSvg.push([n, s, e]); continue; }  // en un diagrama, sin <mark>: una capa de rectángulos
+      if (soloSvg || rotuloSvg(n)) continue;
       let nodo = n;
       if (e < nodo.data.length) nodo.splitText(e);
       if (s > 0) nodo = nodo.splitText(s);
@@ -2968,14 +3087,17 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       m.className = 'nota-cita'; m.dataset.nota = id;
       nodo.parentNode.replaceChild(m, nodo); m.appendChild(nodo);
     }
+    const porSvg = new Map();
+    for (const t of delSvg) { const k = textoSvg(t[0]).ownerSVGElement; porSvg.set(k, (porSvg.get(k) || []).concat([t])); }
+    for (const trozos of porSvg.values()) capasDeNota(trozos, id);
   }
-  function localizar(n) {
+  function localizar(n, soloSvg) {
     if (!n.cita) return true;
     const r = raizNota(n), { texto } = mapa(r), pos = [];
     for (let p = texto.indexOf(n.cita); p !== -1; p = texto.indexOf(n.cita, p + 1)) pos.push(p);
     if (!pos.length) return false;
     const a = pos[Math.min(n.ocurrencia || 0, pos.length - 1)];
-    envolver(r, a, a + n.cita.length, n.id);
+    envolver(r, a, a + n.cita.length, n.id, soloSvg);
     return true;
   }
   const perdidas = new Set();
@@ -2991,7 +3113,14 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     }
     seguirSeccion(); pintarNotas();
   } });
-  const quitarMarcas = id => main.querySelectorAll(`mark.nota-cita[data-nota="${id}"]`).forEach(m => { const p = m.parentNode; m.replaceWith(...m.childNodes); p.normalize(); });
+  const quitarMarcas = id => { quitarCapas(id); main.querySelectorAll(`mark.nota-cita[data-nota="${id}"]`).forEach(m => { const p = m.parentNode; m.replaceWith(...m.childNodes); p.normalize(); }); };
+  // Al plegar, desplegar, abrir una carpeta o cambiar de ancho, el texto se mueve: las capas se colocan de nuevo.
+  new MutationObserver(ms => {
+    if (!capasNota.size) return;
+    const propia = m => (m.target.closest && m.target.closest(CAPAS)) || (m.type === 'childList' && [...m.addedNodes, ...m.removedNodes].every(x => x.nodeType === 1 && x.matches(CAPAS)));
+    if (!ms.every(propia)) colocarNotas();
+  }).observe(main, { attributes: true, attributeFilter: ['hidden', 'open', 'class', 'style', 'transform'], childList: true, subtree: true });
+  addEventListener('resize', () => { if (capasNota.size) colocarNotas(); });
 
   // ── La sección en foco: la que se abre o se pulsa; al desplazarse, la que ocupa la parte alta de la pantalla ──
   let secActual = null;
@@ -3197,7 +3326,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   }
   function ir(n) {
     const sec = n.seccion && document.getElementById(n.seccion);
-    if (n.cita && main.querySelector(`mark.nota-cita[data-nota="${n.id}"]`)) irNota(n.id);
+    if (n.cita && marcasNota(n.id).length) irNota(n.id);
     else if (sec) { abrirHasta(sec); sec.scrollIntoView({ block: 'start', behavior: suave }); destellar(sec); }
     if (sec) { secActual = sec; abiertas.set(sec.id, true); pintarNotas(); enfocarNota(n.id); }
   }
@@ -3236,9 +3365,9 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   function convertir(n) {
     const texto = (n.texto || '').trim();
     if (!texto) { enfocarNota(n.id); return; }
-    const m = main.querySelector(`mark.nota-cita[data-nota="${n.id}"]`);
+    const m = marcasNota(n.id)[0];
     const sec = n.seccion && document.getElementById(n.seccion);
-    const tras = m && m.closest('p, li, blockquote, aside, table, .tarjeta, .caso');
+    const tras = m && (m._texto || m).closest('p, li, blockquote, aside, table, .tarjeta, .caso');
     const p = document.createElement('p');
     p.className = 'parrafo-anadido'; p.dataset.anadido = new Date().toISOString();
     texto.split(/\n\s*\n/).forEach((b, i) => { if (i) p.append(document.createElement('br'), document.createElement('br')); p.append(b.replace(/\s*\n\s*/g, ' ')); });
@@ -3264,12 +3393,17 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     li.querySelector('textarea').focus({ preventScroll: true });
   }
   function irNota(id) {
-    const m = main.querySelector(`mark.nota-cita[data-nota="${id}"]`);
+    const todas = marcasNota(id);
+    let m = todas[0];
     if (!m) return;
-    abrirHasta(m);
-    m.scrollIntoView({ block: 'center', behavior: suave });
-    destellar(m);
-    main.querySelectorAll(`mark.nota-cita[data-nota="${id}"]`).forEach(x => { x.classList.add('destello'); setTimeout(() => x.classList.remove('destello'), 1600); });
+    if (m._grupo) {  // en un diagrama: la copia que se ve, con su pestaña o carpeta abierta
+      m = m._grupo.find(enPantalla) || m;
+      abrirHasta(m._texto);
+      ensenarSvg(m);
+    } else abrirHasta(m);
+    (m._texto || m).scrollIntoView({ block: 'center', behavior: suave });
+    destellar(m._texto || m);
+    todas.forEach(x => { x.classList.add('destello'); setTimeout(() => x.classList.remove('destello'), 1600); });
     if (!grande.matches) { abiertaEstrecha = null; aplicar(); }
   }
   function nueva(n) {  // una nota nueva, sin volver a pintar el panel (se está escribiendo en ella)
@@ -3287,13 +3421,15 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     persistir(); pintarNotas(); if (!sitio()) mostrar(notasT); enfocarNota(n.id);
   }
   main.addEventListener('click', e => {
-    const m = e.target.closest('mark.nota-cita');
+    // el texto de un diagrama no tiene <mark>: se pulsa la zona de su capa (las capas no recogen el ratón)
+    const bajo = [...capasNota].find(g => g.isConnected && [...g.querySelectorAll('rect')].some(r => { const c = r.getBoundingClientRect(); return e.clientX >= c.left && e.clientX <= c.right && e.clientY >= c.top && e.clientY <= c.bottom; }));
+    const m = e.target.closest('mark.nota-cita') || bajo;
     if (!m || !getSelection().isCollapsed) return;
     const n = notas.find(x => x.id === m.dataset.nota), sec = n && n.seccion && document.getElementById(n.seccion);
     if (sec) { secActual = sec; abiertas.set(sec.id, true); pintarNotas(); }
     if (!sitio()) mostrar(notasT);
     enfocarNota(m.dataset.nota);
-  });
+  }, true);  // en captura: el diagrama detiene sus propios clics
 
   // «Anotar»: aparece junto al texto seleccionado.
   const anotar = document.createElement('button');
@@ -3351,6 +3487,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     c.querySelectorAll('.columna-herramientas, .herramienta, .abrir-herramienta, .botones-herramientas, .boton-anotar, .barra-doc, .dc-anclar, .franja-barra')
       .forEach(x => x.remove());
     c.querySelectorAll('mark.nota-cita').forEach(m => m.replaceWith(...m.childNodes));
+    c.querySelectorAll(CAPAS).forEach(g => g.remove());
     c.querySelectorAll('.destello-seccion').forEach(x => x.classList.remove('destello-seccion'));
     for (const limpiar of alCopiar) { try { limpiar(c); } catch (_) {} }  // cada herramienta deja la copia sin su estado
     c.classList.remove('js', 'con-columna', 'con-barra', 'herr-estrecho', 'redimensionando');
@@ -3415,7 +3552,8 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 
   // Lo que usan las demás piezas del kit (lectura.js, edicion.js).
   window.herramientasDocumento = { VERSION, ACTIVAS, CONVIERTE, main, raiz, SECCION, TITULO, grande, suave, ruta, leer, escribir,
-    herramienta, aplicar, mostrar, abrirHasta, destellar, alCopiar, norm, tituloSec };
+    herramienta, aplicar, mostrar, abrirHasta, destellar, alCopiar, norm, tituloSec,
+    svg: { textoSvg, capaSvg, colocarHit, copiasSvg, CAPAS } };
   aplicar();
 })();
 </script>
@@ -3539,6 +3677,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   let tCerrar = 0, refActiva = null;
   function quitarResalte() {
     main.querySelectorAll('mark.resalta-fuente').forEach(m => { const p = m.parentNode; m.replaceWith(...m.childNodes); p.normalize(); });
+    main.querySelectorAll('.fuente-svg').forEach(g => g.remove());
   }
   // La frase que respalda: desde el final de la frase anterior hasta la referencia (o hasta el grupo de referencias).
   function resaltar(ref) {
@@ -3560,15 +3699,21 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     const re = /[.!?…]["»”)]*\s+/g;
     for (let m; (m = re.exec(cuerpo));) inicio = m.index + m[0].length;
     let pos = 0;
+    const delSvg = new Map();  // el texto de un diagrama no admite <mark>: una capa de rectángulos por dibujo (herramientas.js)
     for (const n of nodos) {
       const a = pos, b = pos + n.data.length; pos = b;
       const s = Math.max(inicio, a) - a, e = Math.min(fin, b) - a;
       if (e <= s || !n.data.slice(s, e).trim()) continue;
+      if (api.svg.textoSvg(n)) { const k = api.svg.textoSvg(n).ownerSVGElement; delSvg.set(k, (delSvg.get(k) || []).concat([[n, s, e]])); continue; }
+      if (n.parentElement.closest('svg') && !n.parentElement.closest('foreignObject')) continue;  // title, desc…
       let nodo = n;
       if (e < nodo.data.length) nodo.splitText(e);
       if (s > 0) nodo = nodo.splitText(s);
       const mk = document.createElement('mark'); mk.className = 'resalta-fuente';
       nodo.parentNode.replaceChild(mk, nodo); mk.appendChild(nodo);
+    }
+    for (const trozos of delSvg.values()) {  // y en los demás dibujos de la figura (otros anchos, otras carpetas)
+      for (const ts of [trozos, ...api.svg.copiasSvg(trozos)]) api.svg.colocarHit(api.svg.capaSvg('fuente-svg', ts));
     }
   }
   function abrirBocadillo(ref) {
@@ -3614,6 +3759,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   alCopiar.push(c => {
     c.querySelectorAll('.bocadillo-fuente').forEach(x => x.remove());
     c.querySelectorAll('mark.resalta-fuente').forEach(m => m.replaceWith(...m.childNodes));
+    c.querySelectorAll('.fuente-svg').forEach(g => g.remove());
     c.querySelectorAll('[aria-describedby="bocadillo-fuente"]').forEach(x => x.removeAttribute('aria-describedby'));
   });
 
@@ -4569,7 +4715,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   window.sfActualizar = { VERSION, trabajo, piezas, planear, cambios, aplicar: ejecutar, ofrecer, aviso, irA, get porVer() { return porVer.length; }, get conectada() { return conectada; }, get pendiente() { return pendiente; } };
 })();
 </script>
-<script type="application/json" id="sf-documento">{"titulo": "Comentar una aplicación web en marcha", "tipo": "Informe de diseño", "version": "2.12", "tarea": "549", "fuente": "Comentar una aplicación web en marcha.md", "huella": "842790e949c3", "skill": "informe_deliberativa", "alResponder": ""}</script>
+<script type="application/json" id="sf-documento">{"titulo": "Comentar una aplicación web en marcha", "tipo": "Informe de diseño", "version": "2.13", "tarea": "549", "fuente": "Comentar una aplicación web en marcha.md", "huella": "5fc0c502779e", "skill": "informe_deliberativa", "alResponder": ""}</script>
 <script data-kit="tools/kit_documentos/comentarios.js">
 /* Comentarios en la página (kit de la SF, tarea 475): en una página conectada, Ctrl+Mayús+clic (o Cmd+Mayús+clic) sobre cualquier punto
  * abre una ventana para escribir un comentario; al enviarlo, llega a Claude por sf_proxy como un mensaje del propietario
@@ -5497,6 +5643,167 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   const iniciar = (raiz = document) => { raiz.querySelectorAll('[data-diagrama]').forEach(montar); raiz.querySelectorAll('figure.d-gen').forEach(f => { esquinas(f); plegado(f); rotulos(f); zonas(f); bloques(f); }); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => iniciar()); else iniciar();
   (window.sfAlActualizar = window.sfAlActualizar || []).push({ nombre: 'diagramas', reiniciar: nueva => iniciar(nueva) });
+})();
+</script>
+<script data-kit="tools/kit_documentos/diagramas.js">
+/* Herramienta «diagramas» del documento (biblioteca tools/kit_documentos/, tras herramientas.js y lectura.js).
+ * Ajustes de los diagramas de la skill diagramas (decisión 302) en una herramienta de la barra lateral, como el buscador
+ * o las notas: se ancla en la columna, flota o, en pantalla pequeña, se abre con su botón. Solo aparece si el documento
+ * tiene diagramas (<figure class="diagrama">) y está en <html data-herramientas>. Cada cambio vale para todas las figuras.
+ * Cada figura parte de lo que eligió su autor: casillas como clases d-no-<ajuste>, selectores como data-d-<ajuste>,
+ * tema como data-d-tema (los colores de cada tema los trae el documento, en .diagrama[data-d-tema]). Lo que cambia el
+ * lector se recuerda en su navegador, por documento; la copia guardada lleva lo del autor.
+ * Grupos de lo general a lo fino: Aspecto general, Cabecera, Cajas, Flechas y etiquetas, Notas, Interacción y Pie;
+ * empiezan plegados y se recuerda cuáles abre el lector. «Por defecto» pone los
+ * favoritos del propietario (decisión 302) y el tema con que se generó cada figura (decisión 307); «Como el
+ * original», lo que hace diagram-design, con tinta. */
+(function () {
+  const api = window.herramientasDocumento;
+  if (!api || !api.ACTIVAS.has('diagramas')) return;
+  let figs = [...document.querySelectorAll('figure.diagrama')];
+  if (!figs.length) return;
+  const { ruta, leer, escribir, alCopiar, herramienta, aplicar } = api;
+  const temas = (() => { try { return JSON.parse(document.getElementById('diagramas-temas').textContent); } catch (_) { return []; } })();
+
+  // [clave, texto, grupo, por defecto, como el original]; los selectores llevan además sus opciones. Las etiquetas de los
+  // selectores, cortas y de una línea (el grupo ya dice de qué son); las opciones, sin cortar en el ancho de la barra.
+  // Solo ajustes que valen en cualquier diagrama: el color y el estilo de cada flecha y etiqueta los dan sus datos.
+  const CASILLAS = [
+    ['tarjeta', 'Tarjeta: fondo claro, borde fino y esquinas', 'aspecto', true, true],
+    ['letra', 'Letra más grande', 'aspecto', false, false],
+    ['foco', 'Acento de foco', 'aspecto', true, true],
+    ['carriles', 'Carriles con nombre', 'aspecto', false, true],
+    ['chips', 'Chips de tipo', 'cajas', false, true],
+    ['color', 'Colores de los datos', 'flechas', true, false],
+    ['estilos', 'Estilos de los datos (cursiva y discontinua)', 'flechas', true, true],
+    ['notas', 'Notas', 'notas', true, false],
+    ['resaltado', 'Resaltado del recorrido al pasar', 'interaccion', true, false],
+    ['fichas', 'Fichas y HUD al pulsar', 'interaccion', true, false],
+    ['regla', 'Línea sobre el pie', 'pie', true, true],
+    ['recuento', 'Recuento de nodos y flechas', 'pie', false, true],
+  ];
+  const SELECTORES = [
+    ['tema', 'Tema', 'aspecto', [['documento', 'El del documento']].concat(temas), null, 'tinta'],   // por defecto: el de cada figura
+    ['lienzo', 'Fondo', 'aspecto', [['ninguno', 'Sin fondo'], ['papel', 'Claro'], ['tintado', 'Tintado']], 'papel', 'papel'],
+    ['orientacion', 'Orientación', 'aspecto', [['auto', 'Automática'], ['vertical', 'Vertical'], ['horizontal', 'Horizontal']], 'auto', 'horizontal'],
+    ['antetitulo', 'Antetítulo', 'cabecera', [['oculto', 'Oculto'], ['encima', 'Encima del título'], ['lado', 'Al lado del título']], 'oculto', 'encima'],
+    ['titulo', 'Título', 'cabecera', [['sans', 'Sans'], ['serifa', 'Serifa grande'], ['serifa-p', 'Serifa pequeña'], ['mono', 'Mono'], ['oculto', 'Oculto']], 'sans', 'serifa'],
+    ['desc', 'Descripción', 'cabecera', [['linea', 'En una línea'], ['completa', 'Completa'], ['corta', 'Primera frase'], ['oculta', 'Oculta']], 'linea', 'completa'],
+    ['forma', 'Forma', 'cajas', [['redondeada', 'Redondeada'], ['croqueta', 'Croqueta']], 'redondeada', 'redondeada'],
+    ['borde', 'Borde', 'cajas', [['fino', 'Fino'], ['ninguno', 'Sin borde'], ['grueso', 'Grueso']], 'fino', 'fino'],
+    ['fondo', 'Fondo', 'cajas', [['ninguno', 'Sin fondo'], ['papel', 'Claro'], ['tintado', 'Tintado']], 'papel', 'papel'],
+    ['detalle', 'Detalle', 'cajas', [['sans', 'Sans'], ['mono', 'Mono']], 'sans', 'mono'],
+    ['grosor', 'Grosor', 'flechas', [['fino', 'Fino'], ['normal', 'Normal'], ['grueso', 'Grueso']], 'fino', 'fino'],
+    ['punta', 'Punta', 'flechas', [['llena', 'Triángulo lleno'], ['abierta', 'Abierta'], ['ninguna', 'Ninguna']], 'llena', 'llena'],
+    ['esquinas', 'Esquinas', 'flechas', [['redondeadas', 'Redondeadas'], ['rectas', 'En ángulo recto']], 'redondeadas', 'redondeadas'],
+    ['recuadro', 'Recuadro', 'notas', [['sin', 'Sin borde'], ['fino', 'Borde fino'], ['barra', 'Barra de acento']], 'sin', 'sin'],
+    ['fondo-nota', 'Fondo', 'notas', [['ninguno', 'Sin fondo'], ['papel', 'Claro'], ['tintado', 'Tintado']], 'tintado', 'tintado'],
+    ['tamano-nota', 'Tamaño', 'notas', [['compacto', 'Compacto'], ['normal', 'Normal'], ['amplio', 'Amplio']], 'normal', 'normal'],
+    ['lugar-nota', 'Ubicación', 'notas', [['hueco', 'En el hueco libre'], ['debajo', 'Debajo'], ['lado', 'Al lado']], 'hueco', 'hueco'],
+    ['cabecera-nota', 'Cabecera', 'notas', [['mono', 'Mono'], ['negrita', 'Negrita']], 'mono', 'mono'],
+    ['ayuda', 'Ayuda', 'interaccion', [['encima', 'Encima'], ['debajo', 'Debajo'], ['discreta', 'Debajo, discreta'], ['oculta', 'Oculta']], 'encima', 'oculta'],
+    ['cajas', 'Plegado', 'interaccion', [['desplegadas', 'Todas desplegadas'], ['plegadas', 'Todas plegadas'], ['acordeon', 'Máximo una desplegada']], 'desplegadas', 'desplegadas'],
+    ['recorrido', 'Recorrido', 'interaccion', [['segundo', 'Segundo color'], ['acento', 'Acento'], ['grueso', 'Más grueso']], 'segundo', 'acento'],
+    ['pie', 'Pie', 'pie', [['dos', 'A dos lados'], ['izquierda', 'Todo a la izquierda'], ['derecha', 'Todo a la derecha'], ['centrado', 'Centrado'], ['oculto', 'Oculto']], 'dos', 'dos'],
+  ];
+  const GRUPOS = [['aspecto', 'Aspecto general'], ['cabecera', 'Cabecera'], ['cajas', 'Cajas'], ['flechas', 'Flechas y etiquetas'],
+    ['notas', 'Notas'], ['interaccion', 'Interacción'], ['pie', 'Pie']];
+  if (!temas.some(t => t[0] === 'tinta')) SELECTORES[0][5] = 'documento';
+
+  // Lo que eligió el autor en cada figura, para la copia guardada.
+  let autor = figs.map(f => ({ clase: f.className, tema: f.getAttribute('data-d-tema'),
+    datos: Object.fromEntries(SELECTORES.slice(1).map(([k]) => [k, f.getAttribute('data-d-' + k)])) }));
+  const leerFig = (f, k) => k === 'tema' ? (f.getAttribute('data-d-tema') || 'documento') : f.getAttribute('data-d-' + k);
+  function poner(f, k, v) {
+    if (typeof v === 'boolean') f.classList.toggle('d-no-' + k, !v);
+    else if (k === 'tema') { if (v === 'documento') f.removeAttribute('data-d-tema'); else f.setAttribute('data-d-tema', v); }
+    else f.setAttribute('data-d-' + k, v);
+  }
+  const CLAVE = 'documento-diagramas:' + ruta;
+  let pref = leer(CLAVE, {}) || {};
+  const todo = () => { figs.forEach(f => Object.entries(pref).forEach(([k, v]) => poner(f, k, v))); };
+  todo();
+  // Poner al día por secciones (actualizar.js, decisión 471): las figuras nuevas entran en la lista y reciben los ajustes.
+  (window.sfAlActualizar = window.sfAlActualizar || []).push({ nombre: 'diagramas-ajustes', reiniciar: () => {
+    const conocidas = new Map(figs.map((f, i) => [f, autor[i]]));
+    figs = [...document.querySelectorAll('figure.diagrama')];
+    autor = figs.map(f => conocidas.get(f) || { clase: f.className, tema: f.getAttribute('data-d-tema'),
+      datos: Object.fromEntries(SELECTORES.slice(1).map(([k]) => [k, f.getAttribute('data-d-' + k)])) });
+    todo();
+  } });
+
+  // Carriles y chips solo existen si los datos de la figura los pidieron: si ninguna los lleva, la casilla no se usa.
+  // (Los chips de una carpeta cerrada aún no están dibujados: lo dice su data-chips.)
+  const hay = { carriles: !!document.querySelector('.diagrama .d-carril-g'), chips: !!document.querySelector('.diagrama .d-chip, .diagrama .d-vista[data-chips]'),
+    fichas: !!document.querySelector('.diagrama [data-ficha]') };
+  const fila = ([k, texto]) => {
+    const falta = k in hay && !hay[k];
+    return `<label class="lc-fila"${falta ? ' title="Ninguna figura los lleva: se piden en sus datos"' : ''}><input type="checkbox" data-dg="${k}"${falta ? ' disabled' : ''}> ${texto}</label>`;
+  };
+  const selector = ([k, texto, , ops]) => `<label class="lc-fila lc-modo dg-sel"><span>${texto}</span><select data-dg="${k}">` +
+    ops.map(([v, t]) => `<option value="${v}">${t}</option>`).join('') + '</select></label>';
+  const grupo = ([g, titulo]) => `<details class="dg-grupo" data-grupo="${g}"><summary>${titulo}</summary>` +
+    SELECTORES.filter(x => x[2] === g).map(selector).join('') + CASILLAS.filter(x => x[2] === g).map(fila).join('') + '</details>';
+  const t = herramienta('diagramas', 'Diagramas', 'Diagramas',
+    '<div class="herr-lectura dg-ajustes"><div class="dg-acciones"><button type="button" class="lc-tablas" data-dg-poner="def">Por defecto</button>' +
+    '<button type="button" class="lc-tablas" data-dg-poner="orig">Como el original</button></div>' + GRUPOS.map(grupo).join('') +
+    `<p class="lc-ayuda">Vale para ${figs.length === 1 ? 'la figura' : 'las ' + figs.length + ' figuras'} del documento. Se recuerda en este navegador, para este documento.</p></div>`);
+  // Los grupos empiezan plegados; el que abra el lector se recuerda, como los ajustes («Por defecto» no los toca).
+  const CLAVE_G = 'documento-diagramas-grupos:' + ruta;
+  const abiertos = leer(CLAVE_G, []) || [];
+  t.el.querySelectorAll('.dg-grupo').forEach(d => {
+    d.open = abiertos.includes(d.dataset.grupo);
+    d.addEventListener('toggle', () => escribir(CLAVE_G, [...t.el.querySelectorAll('.dg-grupo[open]')].map(x => x.dataset.grupo)));
+  });
+
+  const controles = [...t.el.querySelectorAll('[data-dg]')];
+
+  // La horizontal que no cabe (data-sin-h en la figura, con las variantes que no la tienen): si no cabe en ninguna
+  // figura, la opción se desactiva; si no cabe en algunas, al elegirla se dice cuántas se quedan en vertical.
+  const sinH = f => (f.dataset.sinH || '').split(' ').filter(Boolean).length;
+  const opH = t.el.querySelector('select[data-dg="orientacion"] option[value="horizontal"]');
+  if (opH && figs.every(f => sinH(f) === 4)) { opH.disabled = true; opH.textContent = 'Horizontal (no cabe)'; }
+  const avisoH = document.createElement('p');
+  avisoH.className = 'lc-ayuda dg-aviso-h'; avisoH.hidden = true;
+  const selH = t.el.querySelector('select[data-dg="orientacion"]');
+  if (selH) selH.closest('label').after(avisoH);
+
+  function pintar() {
+    const f = figs[0];
+    for (const c of controles) {
+      const k = c.dataset.dg;
+      if (c.type === 'checkbox') c.checked = !f.classList.contains('d-no-' + k) && !c.disabled;
+      else c.value = leerFig(f, k) || c.options[0].value;
+    }
+    const n = figs.filter(f => sinH(f)).length;
+    avisoH.hidden = !(selH && selH.value === 'horizontal' && n);
+    avisoH.textContent = n === figs.length ? 'No cabe en horizontal: se ve en vertical.'
+      : `${n} de ${figs.length} no caben en horizontal: se ven en vertical.`;
+  }
+  controles.forEach(c => c.addEventListener('change', () => {
+    pref[c.dataset.dg] = c.type === 'checkbox' ? c.checked : c.value;
+    escribir(CLAVE, pref); todo(); pintar();
+  }));
+  t.el.querySelectorAll('[data-dg-poner]').forEach(b => b.addEventListener('click', () => {
+    const orig = b.dataset.dgPoner === 'orig';
+    pref = {};
+    CASILLAS.forEach(x => { if (!(x[0] in hay) || hay[x[0]]) pref[x[0]] = x[orig ? 4 : 3]; });
+    SELECTORES.forEach(x => { pref[x[0]] = x[orig ? 5 : 4]; });
+    // «Por defecto», el tema con que se generó cada figura (el del documento si no lleva ninguno: decisión 307);
+    // «Como el original», tinta, la piel de diagram-design.
+    if (!orig) { delete pref.tema; figs.forEach((f, i) => poner(f, 'tema', autor[i].tema || 'documento')); }
+    escribir(CLAVE, pref); todo(); pintar();
+  }));
+  pintar();
+  aplicar();
+
+  // En la copia guardada, cada figura como la dejó su autor.
+  alCopiar.push(c => c.querySelectorAll('figure.diagrama').forEach((f, i) => {
+    const a = autor[i]; if (!a) return;
+    f.className = a.clase;
+    if (a.tema) f.setAttribute('data-d-tema', a.tema); else f.removeAttribute('data-d-tema');
+    Object.entries(a.datos).forEach(([k, v]) => { if (v == null) f.removeAttribute('data-d-' + k); else f.setAttribute('data-d-' + k, v); });
+  }));
 })();
 </script>
 </body>
