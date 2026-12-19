@@ -43,6 +43,19 @@ def referencias(md: str) -> list[tuple[int, str]]:
     return out
 
 
+def huella_dibujos(md: Path) -> str:
+    """Huella (12 caracteres) de los .diagrama que cita el .md, o "" si no cita ninguno. Un cambio en un dibujo
+    deja viejo el HTML aunque el .md no cambie (tarea 470)."""
+    import hashlib
+    rutas = sorted({(md.parent / r).resolve() for _, r in referencias(md.read_text(encoding="utf-8"))})
+    if not rutas:
+        return ""
+    h = hashlib.sha256()
+    for r in rutas:
+        h.update(r.name.encode("utf-8") + b"\0" + (r.read_bytes().replace(b"\r\n", b"\n") if r.is_file() else b"") + b"\0")
+    return h.hexdigest()[:12]
+
+
 def dibujar(ruta: Path) -> str:
     """La <figure> del .diagrama, del motor de la skill de diagramas, sin tema (la del documento)."""
     if not ruta.is_file():

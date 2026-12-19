@@ -585,11 +585,24 @@ def enlaces_externos(html: str) -> str:
     return re.sub(r'<a(\s[^>]*href="https?://[^"]*"[^>]*)>(.*?)</a>', uno, html, flags=re.S)
 
 
+def huella_md(md: Path) -> str:
+    """Huella (12 caracteres) del .md sin depender de los finales de línea: un checkout con CRLF y otro con LF dan la
+    misma (tarea 470)."""
+    import hashlib
+    return hashlib.sha256(md.read_bytes().replace(b"\r\n", b"\n")).hexdigest()[:12]
+
+
 def procedencia(md: Path) -> str:
     """Pie con la procedencia: fecha de generación, huella del .md, commit corto y aviso de cambios sin commit."""
     import datetime, hashlib, subprocess
     partes = ["Generado el " + datetime.datetime.now().strftime("%d/%m/%Y %H:%M"),
-              f"fuente {md.name} · huella {hashlib.sha256(md.read_bytes()).hexdigest()[:12]}"]
+              f"fuente {md.name} · huella {huella_md(md)}"]
+    try:
+        from diagramas_recurso import huella_dibujos
+        if huella_dibujos(md):  # solo con dibujos: el pie de un documento sin ellos no cambia
+            partes[1] += f" · dibujos {huella_dibujos(md)}"
+    except Exception:
+        pass
     try:
         run = lambda *a: subprocess.run(["git", *a], cwd=md.parent, capture_output=True, text=True, timeout=10)
         c = run("log", "-1", "--format=%h", "--", md.name)

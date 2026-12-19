@@ -4,6 +4,8 @@ Uso:
     python <skills>/crear_documentos/scripts/documento_a_html.py <documento>.md [--perfil <perfil.json>]
         [--estilo <ruta>|ninguno] [--tema <nombre>|<ruta .json>] [--identidad <carpeta>|ninguna] [--logo <ruta>|ninguno]
         [--producto "..."] [--tipo "..."] [--destino proyecto|usuario] [--herramientas "..."]
+    python <skills>/crear_documentos/scripts/documento_a_html.py --comprobar [<proyecto>]
+    python <skills>/crear_documentos/scripts/documento_a_html.py --regenerar [<proyecto>|<documento>.md ...]
 
 Genera el .html junto al .md. La sintaxis de los recursos está en la skill crear_documentos (SKILL.md,
 «Catálogo de recursos»). Cada tipo de documento (fundacional, informe…) tiene su perfil (perfil.json en su skill):
@@ -25,7 +27,7 @@ AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 from tema_identidad import (BASE, BLANCO, CLAVES_IDENTIDAD, NEGRO, bloque_kit, buscar_identidad, cargar_tema,  # noqa: E402
                             colores_a_variables, contraste, destino_documento, diagramas_estilos, diagramas_scripts, enlaces_externos,
-                            herramientas_activas, kit_estilos, legible, legible_sobre_su_fondo, kit_scripts, luminancia,
+                            herramientas_activas, huella_md, kit_estilos, legible, legible_sobre_su_fondo, kit_scripts, luminancia,
                             lector_estilos, lector_scripts,
                             logo_data_uri, oscuro_de, procedencia, traducir_colores, variables_css)
 import diagramas_recurso  # noqa: E402
@@ -451,7 +453,7 @@ def datos_respuestas(nombre: str, tipo: str, datos: dict, src: Path, perfil: dic
     # «Versión 2.3 · 27/11/2026» → 2.3; «29-11-2026 · sf 2.0.1» → 2.0.1: primero el número con punto
     numero = re.search(r"\d+(?:\.\d+)+", version) or re.search(r"\d+", version)
     meta = {"titulo": nombre, "tipo": tipo, "version": numero.group(0) if numero else version, "tarea": numero_tarea(datos),
-            "fuente": src.name, "huella": hashlib.sha256(src.read_bytes()).hexdigest()[:12], "skill": skill,
+            "fuente": src.name, "huella": huella_md(src), "skill": skill,
             "alResponder": datos.get("al-responder", "")}
     js = json.dumps(meta, ensure_ascii=False).replace("<", "\\u003c")
     return f'<script type="application/json" id="sf-documento">{js}</script>'
@@ -997,7 +999,14 @@ def main():
     global PERMITIDOS, NOMBRE_PERFIL, CARPETA_DOC, SUBSECCIONES, ANCLAS, COLOR_UNICO
     OCULTAS.clear()
     ap = argparse.ArgumentParser(description="Documento .md → HTML editorial (generador común de crear_documentos)")
-    ap.add_argument("md")
+    ap.add_argument("md", nargs="*", help="el documento .md; con --comprobar, la carpeta del proyecto; con --regenerar, "
+                    "carpetas o documentos (por defecto, la carpeta actual)")
+    ap.add_argument("--regenerar", action="store_true", help="regenera los HTML desfasados (los de --comprobar) con el perfil de "
+                    "su tipo, tomado del HTML anterior o de la cabecera del .md; antes respalda en _respaldo/ y no toca el "
+                    "que no sepa de qué tipo es")
+    ap.add_argument("--comprobar", action="store_true", help="no genera nada: lista los HTML cuya huella no corresponde a su .md "
+                    "(o a un .diagrama que cita) y los .md de documento sin HTML; sale con 1 si hay alguno. Salta _respaldo/ "
+                    "y el material sin HTML (decisión 514)")
     ap.add_argument("--perfil", default=None, help="perfil.json del tipo de documento (lo pasa el generador de cada skill de tipo)")
     ap.add_argument("--estilo", default=None, help="estilo.json del proyecto o 'ninguno'; por defecto, el de la carpeta de "
                     "--identidad o docs/identidad/estilo.json subiendo desde el .md")
@@ -1013,6 +1022,15 @@ def main():
     ap.add_argument("--herramientas", default=None, help="recomendadas, todas, ninguna, una lista o cambios («+leyenda -tablas»); "
                     "manda sobre la cabecera, el estilo y la identidad. Sin herramientas, error")
     args = ap.parse_args()
+    if args.comprobar:
+        import html_desfasados
+        sys.exit(html_desfasados.informar(Path(args.md[0] if args.md else ".")))
+    if args.regenerar:
+        import html_desfasados
+        sys.exit(html_desfasados.regenerar([Path(x) for x in args.md]))
+    if len(args.md) != 1:
+        ap.error("falta el documento .md (uno solo)")
+    args.md = args.md[0]
     perfil = cargar_perfil(args.perfil)
     PERMITIDOS = set(perfil.get("recursos", BLOQUES))
     NOMBRE_PERFIL = perfil.get("tipo", "").lower()
