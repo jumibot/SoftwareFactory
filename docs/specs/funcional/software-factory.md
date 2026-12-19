@@ -59,6 +59,8 @@ Contendrá:
 - Historial de versiones y cambios.
 - Registro de [decisiones](../../../sf/decisiones/README.md) y de [propuestas](../../../sf/propuestas.md), separados (acuerdo del propietario, 2026-10-27). Cada decisión, en su archivo de `docs/decisiones/`, con un índice generado por comando (acuerdo del propietario, 2026-10-29).
 
+**Configuración inicial.** Al incorporar un proyecto, la SF gestiona siempre sus tareas, su repositorio y su registro de decisiones. No se eligen. Lo que se elige es la metodología: `.sf/proyecto.json` dice si el proyecto la sigue, y el panel enseña la fase solo si la sigue. Se cambia después con `/sf_config` (decisión «Lo mínimo de todo proyecto SF son las tareas, el repositorio y el registro de decisiones; la metodología se elige», 410; sustituye a la 138 y la 140).
+
 La organización del repositorio que no está fijada en la sección 2 sigue abierta (propuesta «Organización del repositorio de la SF»).
 
 Las skills se editan en este repositorio, no en copias instaladas dispersas. Desde aquí se publican versiones identificables para utilizar en otros proyectos.
