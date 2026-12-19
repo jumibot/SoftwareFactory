@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Señalas un elemento de tu aplicación y escribes qué cambiar; // Claude lo cambia y la pantalla se pone al día sola, sin recargar.
 subtitulo: Cómo puede el sf_proxy de hoy envolver, con cambios mínimos, el frontal React de un proyecto en desarrollo, en la misma máquina, para comentarlo como un documento y ver el cambio al momento.
-version: Versión 2.11 · 19/12/2026
+version: Versión 2.12 · 19/12/2026
 estado: Propuesta · Tarea 549
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
@@ -17,23 +17,22 @@ pie: Informe de la tarea «Comentar la interfaz de una aplicación web en marcha
 
 ## Resumen | Un retoque de interfaz en caliente, de punta a punta | Resumen {#resumen}
 
-Se propone la **versión mínima**: el sf_proxy de hoy, **uno por sesión, hijo del mod y con el puerto de su proyecto**, se pone delante del servidor de desarrollo del frontal (Vite, con `npm run dev`; no el back-end) y le mete al servirla el kit de comentarios (decisión «Comentar una aplicación en marcha empieza con el sf_proxy de hoy y cambios mínimos», 537). La aplicación sigue corriendo donde siempre; **lo único que cambia es la dirección por la que se entra**, `http://127.0.0.1:<puerto de sf_proxy>/`, que Claude abre con su herramienta. El propietario entra con su usuario como siempre, señala un elemento y escribe «esto más pequeño» en una ventanita del kit dentro de la página. El comentario llega al chat como los de un documento, con la pantalla (la ruta), el elemento, su texto, el componente React y su archivo. Claude cambia el código, Vite manda la actualización por su websocket, que pasa por sf_proxy, y **React Fast Refresh cambia el componente sin recargar la página ni perder el estado ni la sesión**.
+Señalas un elemento de tu aplicación mientras funciona, escribes qué cambiar y Claude lo cambia en el código; la pantalla se pone al día sola.
 
-Lo nuevo es poco y está en [Qué cambia en sf_proxy y en el mod](#minimo): en sf_proxy, un destino de tipo aplicación (reenviar en vez de servir un archivo, websockets incluidos) y el kit en su HTML; en el mod, que `abrir_pagina` acepte la dirección de una aplicación; y en el kit, la ventanita propia y la forma de encontrar el componente en el árbol de React. Lo que la versión mínima no puede, en [Lo que no se puede](#limites). Un solo proxy y un solo puerto para todos los proyectos, los subdominios por aplicación y la isla de escritorio quedan para [Más adelante](#mas-adelante).
+Claude abre la aplicación por la dirección de sf_proxy, `http://127.0.0.1:<puerto de sf_proxy>/`, y entras con tu usuario. Señalas un elemento y escribes, por ejemplo, «esto más pequeño» en una ventanita dentro de la página. El comentario llega al chat de Claude con la pantalla, el elemento, su texto, el componente React y su archivo. Claude cambia ese código y **el componente se actualiza sin recargar la página ni perder el estado ni la sesión**.
 
-Para el caso del propietario, con la aplicación en VirtualBox, la propuesta concreta está en [Recomendación para el caso de VirtualBox](#recomendacion-virtualbox). **No queda ninguna pregunta abierta.** Salen **cinco tareas**, más la 554 ya creada.
+Lo hacen tres piezas de la SF, alrededor de tu aplicación y de Vite, su servidor de desarrollo:
 
-**El servidor de desarrollo es solo el del frontal.** El back-end no cambia: las llamadas de la web a `/api` pasan tal cual por sf_proxy y por Vite hasta la API que ya corre en la máquina virtual, con su base de datos y su nginx.
+- **sf_proxy** va delante de Vite y mete el kit en las páginas. Hay uno por sesión de Claude, con el puerto de su proyecto.
+- **El kit de comentarios** es la ventanita: deja señalar, averigua de qué componente se trata y enseña la respuesta.
+- **El mod de la SF**, dentro de Claude Code, arranca sf_proxy y une la página con el chat.
 
-El esquema es el mapa de las comunicaciones. **sf_proxy recibe todo lo que sale del navegador y lo reparte según el tipo de petición:** los comentarios del kit van a Claude Code; las preguntas del kit por los avisos las contesta él con lo que tiene guardado; y todo lo demás de la aplicación (páginas, código, imágenes, `/api`, websocket) sigue a Vite, que lleva `/api` a la API. Por ahí pasan dos caminos:
-
-- **Mensajes.** El kit envía tu comentario a sf_proxy (`POST /api/comentarios`, con `X-SF-Token`), que lo pasa al mod con una línea JSON, y el mod lo pone en el chat de Claude. Claude contesta con `abrir_pagina`, el mod deja el aviso en sf_proxy y el kit lo recoge al preguntar (`GET /sf/estado`, cada 3 s, o cada 10 s con la pestaña oculta). sf_proxy nunca empieza una comunicación hacia el kit.
-- **Modificaciones.** Claude edita el código, Vite lo vigila y manda la recarga en caliente por su websocket, que sf_proxy copia sin pasarlo por el kit, y la aplicación cambia en la pantalla.
-
-En la misma pestaña, la aplicación y el kit de comentarios no se hablan por red: **el kit solo habla con sf_proxy**.
+Cada pieza, por dentro, en [Cómo funcionan sf_proxy, el mod y el kit](#minimo). Antes de usarlo conviene leer [lo que no se puede](#limites) y, si tu aplicación está en VirtualBox, [cómo se monta](#recomendacion-virtualbox).
 
 <div id="ciclo-retoque" markdown="1">
 
+<div class="cr-anotado">
+<ul class="cr-notas"><li data-de="6" style="--c:var(--segundo)"><b>6</b> sf_proxy nunca llama al kit: por eso es el kit quien pregunta, cada 10 s si la pestaña está oculta.</li><li data-de="C" style="--c:var(--primario-texto, var(--primario))"><b>C</b> El websocket pasa tal cual por sf_proxy, sin tocar el kit.</li><li data-de="/api" style="--c:var(--texto)"><b>/api</b> Es la API de tu aplicación, con su base de datos.</li></ul>
 <figure class="diagrama" data-diagrama data-plegadas="app kit resto coment avisos vite mod claude api codigo">
 <style>
 #ciclo-retoque { --men: var(--segundo, #2f5597); --mod: var(--primario-linea, var(--primario)); --fon: var(--texto-suave); --mo: ui-monospace, Consolas, monospace; --rot: color-mix(in srgb, var(--texto-tenue) 55%, var(--texto)); }
@@ -75,7 +74,24 @@ En la misma pestaña, la aplicación y el kit de comentarios no se hablan por re
 #ciclo-retoque :is(.cr-plegado, .cr-rotulo):focus-visible text { fill: var(--primario-texto, var(--primario)); text-decoration: underline; }
 #ciclo-retoque .cr-abre:focus-visible .cr-mas { stroke: var(--primario-linea, var(--primario)); stroke-width: 2.4; }
 #ciclo-retoque .cr-tec { margin-top: .6rem; padding-top: .5rem; border-top: 1px solid var(--borde); font-size: .875rem; color: var(--texto-suave); }
-@media print { #ciclo-retoque svg.ancho { display: block !important; } #ciclo-retoque svg.vertical, #ciclo-retoque .cr-plega, #ciclo-retoque :is(.cr-mas, .cr-mas-s), #ciclo-retoque .cr-rotulo :is(.cr-menos, .cr-menos-s) { display: none !important; } }
+#ciclo-retoque { container-type: inline-size; }
+#ciclo-retoque .cr-notas { list-style: none; margin: 1.2rem 0 0; padding: 0; font-size: .9rem; line-height: 1.45; color: var(--texto-suave); }
+#ciclo-retoque .cr-notas li { margin: 0 0 .45rem; padding: 0; }
+#ciclo-retoque .cr-notas li::before { content: none; }
+#ciclo-retoque .cr-notas b { margin-right: .35em; font: 700 .95em/1 var(--mo); color: var(--c, var(--texto)); }
+#ciclo-retoque .cr-notas + figure { margin-top: 1rem; }
+@container (min-width: 998px) {
+#ciclo-retoque .cr-anotado { display: grid; grid-template-columns: minmax(0, 1fr) 946px; column-gap: 10px; margin: 0 -24px 0 -20px; }
+#ciclo-retoque .cr-notas { position: relative; margin: 0; font-size: .75rem; line-height: 1.35; hyphens: auto; }
+#ciclo-retoque .cr-notas.cr-puestas li { position: absolute; left: 0; right: 0; margin: 0; }
+}
+@container (min-width: 1160px) {
+#ciclo-retoque .cr-anotado { column-gap: 20px; margin-inline: 0; }
+#ciclo-retoque .cr-notas { font-size: .875rem; line-height: 1.4; hyphens: manual; }
+}
+@media print {
+#ciclo-retoque .cr-anotado { break-inside: avoid; }
+ #ciclo-retoque svg.ancho { display: block !important; } #ciclo-retoque svg.vertical, #ciclo-retoque .cr-plega, #ciclo-retoque :is(.cr-mas, .cr-mas-s), #ciclo-retoque .cr-rotulo :is(.cr-menos, .cr-menos-s) { display: none !important; } }
 </style>
 <svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0"><defs><symbol id="cr-navegador" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M6 6.5h.01M8.6 6.5h.01" stroke-width="2"/></g></symbol><symbol id="cr-terminal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9.5l3 2.5-3 2.5M12.5 15h4.5"/></g></symbol><symbol id="cr-proxy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="4.5" width="8" height="15" rx="1.5"/><path d="M2 8.5h8.5a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 0 1.5 1.5H21.5M19 13l2.5 2.5L19 18"/></g></symbol><symbol id="cr-equipo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></g></symbol><symbol id="cr-servidor" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="8" rx="1.5"/><rect x="4" y="13" width="16" height="8" rx="1.5"/><path d="M7.5 7h.01M7.5 17h.01" stroke-width="2"/><path d="M11 7h6M11 17h6"/></g></symbol><symbol id="cr-almacen" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2.5" width="16" height="19" rx="2"/><circle cx="12" cy="10" r="5"/><circle cx="12" cy="10" r="1"/><path d="M16.5 17.5l-3.6-6.6"/><path d="M7.2 18.5h.01" stroke-width="2"/></g></symbol><symbol id="cr-api" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4H6a2 2 0 0 0-2 2v3.6c0 1.1-.7 2-1.6 2.4.9.4 1.6 1.3 1.6 2.4V18a2 2 0 0 0 2 2h1"/><path d="M17 4h1a2 2 0 0 1 2 2v3.6c0 1.1.7 2 1.6 2.4-.9.4-1.6 1.3-1.6 2.4V18a2 2 0 0 1-2 2h-1"/><path d="M10.3 8V6M13.7 8V6"/><rect x="9" y="8" width="6" height="5" rx="1.2"/><path d="M12 13v4.5"/></g></symbol><symbol id="cr-servicio" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9.5 10l-2 2 2 2M14.5 10l2 2-2 2M12.8 9.3l-1.6 5.4"/></g></symbol><symbol id="cr-correo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6 8.5-6"/></g></symbol></defs></svg>
 <p class="d-cauces" role="note"><span class="d-cauce"><span class="d-cauce-m" style="--c:var(--men)" aria-hidden="true"></span>Mensajes</span><span class="d-cauce"><span class="d-cauce-m" style="--c:var(--mod)" aria-hidden="true"></span>Modificaciones</span><span class="d-cauce"><span class="d-cauce-m" style="--c:var(--fon)" aria-hidden="true"></span>Lo demás que pide la aplicación</span></p>
@@ -247,11 +263,23 @@ En la misma pestaña, la aplicación y el kit de comentarios no se hablan por re
   // --- en la página: plegar y desplegar
   var fig = document.querySelector("#ciclo-retoque figure"), lienzo = fig && fig.querySelector(".cr-lienzo"); if (!lienzo) return;
   var estado = function () { return (fig.dataset.plegadas || "").split(" ").filter(Boolean); };
+  var notas = document.querySelector("#ciclo-retoque .cr-notas");
+  function anota() {   // cada nota, a la altura de la etiqueta que explica, sin pisar la de encima
+    if (!notas) return;
+    notas.classList.add("cr-puestas");
+    var svg = [].slice.call(lienzo.querySelectorAll("svg")).find(function (x) { return x.getBoundingClientRect().width; }); if (!svg) return;
+    var y0 = notas.getBoundingClientRect().top, libre = 0;
+    [].forEach.call(notas.children, function (n) {
+      var t = [].slice.call(svg.querySelectorAll(".cr-et text")).find(function (x) { return x.textContent === n.dataset.de; }); n.hidden = !t; if (!t) return;
+      var y = Math.max(libre, t.getBoundingClientRect().top - y0 - 3); n.style.top = y.toFixed(1) + "px"; libre = y + n.offsetHeight + 10;
+    });
+  }
   function pon(pl, foco, pulsado) {
     var hud = fig.querySelector(".d-hud:not([hidden]) .d-cerrar"); if (hud) hud.click();
     var y = pulsado && pulsado.getBoundingClientRect().top;
     fig.dataset.plegadas = pl.join(" "); lienzo.innerHTML = todo(pl);
     if (fig._alDibujar) fig._alDibujar(lienzo);
+    anota();
     if (!foco) return;
     var n = [].slice.call(lienzo.querySelectorAll('[data-pliega="' + foco + '"]')).find(function (x) { return x.getBoundingClientRect().width; }); if (!n) return;
     n.focus({ preventScroll: true }); window.scrollBy({ top: n.getBoundingClientRect().top - y, behavior: "instant" });
@@ -265,9 +293,12 @@ En la misma pestaña, la aplicación y el kit de comentarios no se hablan por re
     var b = e.target.closest("[data-pliega]"); if (!b || (e.key !== "Enter" && e.key !== " ")) return;
     e.preventDefault(); e.stopPropagation(); cambia(b);
   }, true);
+  anota(); window.addEventListener("load", anota);
+  if (window.ResizeObserver) new ResizeObserver(anota).observe(lienzo);
 })();
 </script>
 </figure>
+</div>
 
 </div>
 
@@ -332,31 +363,32 @@ Decisión
 
 :::
 
-### Qué cambia en sf_proxy y en el mod {#minimo}
+### Cómo funcionan sf_proxy, el mod y el kit {#minimo}
 
-Leído el código (`tools/sf_proxy.py`, 742 líneas; `hooks/proxy.ts`, 466), esto es lo que cambia, y nada más.
+Qué hace cada pieza, desde que Claude abre la aplicación hasta que enseña su respuesta en la página.
 
 ::: tarjetas 3 plegables
 
-### En sf_proxy {color=turquesa icono=codigo}
+### sf_proxy {color=turquesa icono=codigo}
 
-- **Registrar una aplicación**: `registrar` acepta `{"aplicacion": "http://localhost:5173", "nombre": …}` en lugar de `archivo`. Crea una página sin archivo (`Pagina` con su `destino`), con su token; solo vale una, la última. Devuelve `http://127.0.0.1:<puerto>/`. Su token, su puerto y sus avisos van en la instantánea de siempre.
-- **Reenviar**: en `atender`, con una aplicación activa, lo que no es de sf_proxy se reenvía con `http.client` (cuerpo hasta 64 KB, respuesta entera); el HTML pasa por una variante de `con_sf` que añade el `<script src="/__sf/kit.js">`.
-- **El túnel del websocket**: al ver `Upgrade`, abre un socket con Vite y copia los bytes en los dos sentidos, en dos hilos.
-- **Dos rutas nuevas**: `/__sf/kit.js` (el kit de aplicación con `window.SF`) y los avisos y el estado de una aplicación por su dirección, sin `version`.
-- **No cambian**: el token, la numeración y el ritmo de las peticiones del kit, `/api/comentarios`, los acuses, el puerto guardado ni la línea que le llega al mod.
+- **Sirve una aplicación de tu equipo** en la raíz de su puerto. Al abrir otra, la anterior deja de valer; si se abre la misma, su pestaña sigue funcionando.
+- **Mete el kit al principio de cada página**, con `<script src="/__sf/kit.js">`, para que esté listo antes que la aplicación.
+- **Se hace pasar por la dirección de la aplicación**: le manda su propio `Host` y, si ella redirige a otra página, la lleva de vuelta a sf_proxy, sin salir de él.
+- **Si la aplicación no responde**, lo dice en la pantalla y pregunta si su servidor de desarrollo está en marcha.
+- **Solo escucha en tu equipo** (`127.0.0.1`) y solo acepta comentarios que traigan el token de la página.
 
-### En el mod {color=naranja icono=rama}
+### El mod {color=naranja icono=rama}
 
-- `abrir_pagina` admite `url` (la de Vite) en lugar de `ruta`: `abrirPagina` llama a `registrar` con `aplicacion` y abre `http://127.0.0.1:<puerto>/`; `ESPEC_PAGINA` ya no pide `ruta` obligatoria, sino una de las dos.
-- `avisarPaginaAbierta` manda `aplicacion` en vez de `archivo`, para que Claude conteste a un comentario («En curso», «Resuelto») como en un documento.
-- **No cambian**: cómo se enciende sf_proxy, el puerto de la sesión, la instantánea, la entrega de cada petición al chat ni sus acuses: el comentario llega como «Desde la página «ReHuse web»…».
+- **Abre la aplicación.** Claude le da la dirección de su servidor de desarrollo con `abrir_pagina` (`url`). El mod enciende sf_proxy si está apagado, registra la aplicación con el nombre del proyecto y abre el navegador. Si ya está abierta, no abre otra pestaña.
+- **Entrega el comentario en el chat** como un mensaje tuyo, que empieza por «Desde la aplicación «ReHuse web»…», con su dirección.
+- **Lleva la respuesta a la página.** Claude contesta con la misma herramienta: un texto corto y si el comentario está en curso o resuelto.
 
-### En el kit {color=verde icono=documento}
+### El kit {color=verde icono=documento}
 
-- Una pieza nueva para aplicaciones: una **ventanita propia dentro de la página** (en un shadow DOM, para que no choque con los estilos de la aplicación), con el botón de comentar, la lista de comentarios, su estado y la respuesta de Claude.
-- El **modo señalar** (Ctrl+Mayús+clic, resaltado y Alt+↑) y la descripción del elemento de [Qué elemento se comenta](#elemento).
-- Se reaprovecha de `comentarios.js` el envío con numeración, el borrador en el navegador y el reintento al reconectar.
+- **La ventanita**: un botón y un panel dentro de la página, aislados de los estilos de la aplicación (en un shadow DOM). Los dos se mueven arrastrando, el panel cambia de tamaño por su esquina, y recuerdan su sitio.
+- **Señalar**: con Ctrl+Mayús+clic o el botón «Señalar». Resalta el elemento bajo el ratón; Alt+↑ sube al contenedor, Alt+↓ vuelve y Esc sale. Mientras señalas, la aplicación no recibe los clics. Lo que recoge del elemento está en [Qué elemento se comenta](#elemento).
+- **La lista de comentarios**: cada uno con su estado (Sin enviar, Enviado, En curso o Resuelto) y la respuesta de Claude. Al pulsarlo, te lleva a su elemento.
+- **No se pierde lo escrito**: el borrador se guarda en el navegador y, si se corta la conexión, el comentario sale solo al volver.
 
 :::
 
@@ -804,7 +836,7 @@ El diseño de la isla pasa a «Diseñar la isla dinámica de la SF» (551), con 
 | Orden | Tarea | Tipo | Qué hace |
 | --- | --- | --- | --- |
 | 1 | Preparar ReHuse para desarrollar con Vite en la máquina virtual | implementar | En el proyecto ReHuse, en paralelo a las de la SF: Vite en la máquina virtual (o un contenedor de ella) sobre la carpeta compartida de Windows, con `server.host`, `usePolling`, `node_modules` fuera de la carpeta compartida, `server.proxy` a la API de la propia máquina, el reenvío del 5173 y su arranque en el script de administración; comprobar que abre y se entra con un usuario, y que un cambio en Windows se ve. Es una tarea del proyecto ReHuse. |
-| 2 | Que sf_proxy reenvíe una aplicación en marcha y le meta el kit | implementar | Lo de [Qué cambia en sf_proxy y en el mod](#minimo): registrar una aplicación, reenviar con el túnel del websocket, `Host` y `Location`, el `<script src="/__sf/kit.js">` en el HTML, los avisos y el estado por dirección, y `url` en `abrir_pagina`. Con pruebas contra un Vite de prueba. Empieza cuando se cierre la 548. |
+| 2 | Que sf_proxy reenvíe una aplicación en marcha y le meta el kit | implementar | Lo de [Cómo funcionan sf_proxy, el mod y el kit](#minimo): registrar una aplicación, reenviar con el túnel del websocket, `Host` y `Location`, el `<script src="/__sf/kit.js">` en el HTML, los avisos y el estado por dirección, y `url` en `abrir_pagina`. Con pruebas contra un Vite de prueba. Empieza cuando se cierre la 548. |
 | 3 | Que el kit comente una aplicación React | implementar | La ventanita propia del kit y el modo señalar, con las pistas del elemento (ruta, accesibilidad, atributos, selector, texto cercano, componente React y su archivo) y la numeración y el borrador de `comentarios.js` en un shadow DOM, dentro de la página (decisión 567). |
 | 4 | Prueba piloto con ReHuse | probar | En el equipo del propietario, con las tres anteriores: abrir el frontal de ReHuse desde Claude, entrar, comprobar el túnel del websocket de Vite, el reenvío del 5173 y la cookie de refresco en `http://127.0.0.1`, y hacer retoques de punta a punta (comentario, cambio, pantalla al día, «Resuelto» por Claude). Lo que falle vuelve a la tarea que toca. |
 | 5 | Las reglas de los retoques en caliente | documentar | En la orquestación y el flujo de tareas, la tarea de retoques con su rama activa y que siempre aplica un subagente (decisión 532), y en «Cómo funciona…» el uso, con lo aprendido en la prueba piloto. |
