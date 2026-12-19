@@ -3,28 +3,32 @@ vista: logica
 titulo: Cómo se comunican las piezas de un retoque en caliente
 descripcion: En la pestaña, la aplicación y el kit de comentarios no se hablan por red. El kit habla solo con sf_proxy, que le reenvía la aplicación a Vite, pasa los comentarios al mod y guarda los avisos de Claude hasta que el kit los pregunta.
 pie: sf_proxy nunca empieza una comunicación hacia el kit: el kit manda el comentario y pregunta por los avisos cada 3 s (10 s con la pestaña oculta). El websocket (WS) es la recarga en caliente: sf_proxy lo copia en los dos sentidos y no pasa por el kit.
-foco: proxy
+foco: prx
 zonas:
+  prx: sf_proxy | proceso propio | icono=proxy | contiene=avisos, coment, resto
   nav: Navegador | dos piezas separadas | icono=navegador | contiene=kit, app
   cc: Claude Code | el programa | icono=equipo | contiene=mod, claude
   front: Proyecto | en el equipo | icono=almacen | contiene=api, codigo
 nodos:
   app: Aplicación | React | icono=navegador
   kit: Kit | solo lee la página | icono=terminal
-  proxy: sf_proxy | proceso propio | icono=proxy
+  coment: Comentarios | POST con token | icono=api
+  avisos: Avisos | GET /sf/estado | icono=api
+  resto: Lo demás | páginas, /api, recarga | icono=api
   mod: Mod de la SF | proceso padre | icono=servicio
   claude: Claude | edita el código | icono=servicio
   vite: Vite | servidor de desarrollo | icono=servidor
   api: API | de la aplicación | icono=api
   codigo: Código | del frontal | icono=almacen
 flechas:
-  proxy > vite: HTTP · WS
-  kit > proxy: POST · GET 3 s | principal
-  app > proxy: HTTP · WS
-  vite > api: HTTP /api
-  proxy > mod: LÍNEA JSON | principal
+  kit > coment: POST | principal
+  kit > avisos: GET 3 s
+  app > resto: HTTP · WS
+  coment > mod: LÍNEA JSON | principal
+  mod > avisos: HTTP /_mod/
+  resto > vite: HTTP · WS
   mod > claude: CHAT | principal
   claude > mod: abrir_pagina
-  mod > proxy: HTTP /_mod/
+  vite > api: HTTP /api
   claude > codigo: EDITA
   vite > codigo: VIGILA

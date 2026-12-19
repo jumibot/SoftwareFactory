@@ -2,7 +2,7 @@
 antetitulo: Software Factory · Informe de diseño · Diciembre 2026
 lema: Señalas un elemento de tu aplicación y escribes qué cambiar; // Claude lo cambia y la pantalla se pone al día sola, sin recargar.
 subtitulo: Cómo puede el sf_proxy de hoy envolver, con cambios mínimos, el frontal React de un proyecto en desarrollo, en la misma máquina, para comentarlo como un documento y ver el cambio al momento.
-version: Versión 2.4 · 19/12/2026
+version: Versión 2.5 · 19/12/2026
 estado: Propuesta · Tarea 549
 destino: proyecto
 herramientas: buscador lectura cabecera tablas
@@ -27,7 +27,7 @@ Para el caso del propietario, con la aplicación en VirtualBox, la propuesta con
 
 **La primera prueba piloto es ReHuse**, en el equipo del propietario: las tareas están ordenadas para llegar cuanto antes a un retoque de punta a punta en su frontal.
 
-El esquema es el mapa de las comunicaciones: qué pieza habla con cuál y por qué canal. En la misma pestaña, la aplicación y el kit de comentarios no se hablan por red: **el kit solo habla con sf_proxy**, y las respuestas de Claude le llegan porque el kit las pregunta cada pocos segundos; sf_proxy nunca empieza una comunicación hacia el kit. La recarga en caliente va por su websocket, que sf_proxy copia sin pasarlo por el kit.
+El esquema es el mapa de las comunicaciones: qué pieza habla con cuál y por qué canal. En la misma pestaña, la aplicación y el kit de comentarios no se hablan por red: **el kit solo habla con sf_proxy**, y las respuestas de Claude le llegan porque el kit las pregunta cada pocos segundos; sf_proxy nunca empieza una comunicación hacia el kit. **sf_proxy reparte lo que entra por el navegador en dos:** los comentarios del kit se los queda y viajan como mensajes a Claude Code (y la respuesta vuelve por el mismo camino); todo lo demás de la aplicación (páginas, código, `/api`, websocket) sigue a Vite. Cuando Claude edita el código, Vite lo vigila y la modificación vuelve a la pantalla por el websocket, a través de sf_proxy. **sf_proxy reparte lo que entra por el navegador:** los comentarios del kit se los queda y van, como mensajes, a Claude Code (la respuesta vuelve por el mismo camino, cuando el kit pregunta por los avisos); todo lo demás de la aplicación (páginas, código, `/api`, websocket) sigue a Vite. Cuando Claude edita el código, Vite lo vigila y la modificación llega a la pantalla por el websocket, a través de sf_proxy. La recarga en caliente va por su websocket, que sf_proxy copia sin pasarlo por el kit.
 
 <div id="ciclo-retoque" markdown="1">
 
