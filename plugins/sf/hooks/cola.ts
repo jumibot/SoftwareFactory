@@ -221,6 +221,14 @@ const pasoDeTrabajo = (detalle: string | null) => {
 export function pasoDeTrabajoPendiente(x: Paso): boolean {
   return x.estado !== 'hecho' && x.ayuda !== true && !PASOS_DE_CIERRE.includes(x.texto) && !x.texto.trim().startsWith(PREFIJO_ESPERA)
 }
+// Las «Actualizar <documento>» abiertas con pasos de trabajo sin hacer (decisión 394): al publicar, esos documentos
+// saldrían desfasados y RELEASE lo avisa. Solo documentales, o sin tipo, como las busca cola.py.
+export function actualizarPendientes(peticiones: readonly Peticion[]): number[] {
+  return peticiones
+    .filter(p => (p.estado === 'en-cola' || p.estado === 'en-curso') && /^actualizar\s/i.test(p.texto.trim()) &&
+      (!p.tipo || p.tipo === 'documentar' || p.tipo === 'especificar') && p.pasos.some(pasoDeTrabajoPendiente))
+    .map(p => p.id)
+}
 export function listaParaProbar(p: Peticion): boolean {
   if (p.estado !== 'en-curso') return false
   const listo = p.historial.map(e => e.evento).lastIndexOf('listo')

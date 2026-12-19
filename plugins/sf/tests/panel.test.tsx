@@ -4960,6 +4960,28 @@ test('RELEASE: sin nada en observación, no avisa', async (...m) => {
   await ui.unmount()
 })
 
+test('RELEASE: al confirmar, avisa de las «Actualizar…» con pasos pendientes, sin bloquear (394)', async (...m) => {
+  const pendiente = [{ texto: 'Reflejar «Algo» (9)', estado: 'pendiente' }]
+  const cola: Pet[] = [
+    { id: 1, texto: 'En curso', estado: 'en-curso' },
+    { id: 20, texto: 'Actualizar Cómo funciona el panel', estado: 'en-cola', tipo: 'documentar', pasos: pendiente },
+    { id: 21, texto: 'Actualizar la metodología', estado: 'en-curso', pasos: pendiente },
+    // No: hecha salvo los de cierre, una de código, sin pasos y en observación.
+    { id: 22, texto: 'Actualizar el manual', estado: 'en-curso', tipo: 'documentar', pasos: [{ texto: 'Reflejar «Algo» (9)', estado: 'hecho' }, { texto: 'Cerrar la tarea', estado: 'pendiente' }] },
+    { id: 23, texto: 'Actualizar las dependencias', estado: 'en-cola', tipo: 'implementar', pasos: pendiente },
+    { id: 24, texto: 'Actualizar la guía', estado: 'en-cola', tipo: 'documentar' },
+    { id: 25, texto: 'Actualizar el índice', estado: 'en-observacion', tipo: 'documentar', pasos: pendiente },
+  ]
+  const { ordenes, ui } = await release(m, { cola })
+  expect(await ui.find({ type: 'Text', text: /«Actualizar…» con pasos/ })).toBe(undefined)
+  await elegir(ui, '0.35.0', false)
+  expect(await hay(ui, { type: 'Text', text: /2 «Actualizar…» con pasos pendientes: 20, 21$/ })).toBe(true)
+  expect(await hay(ui, { type: 'Text', text: /1 en observación: 25/ })).toBe(true)
+  await ui.press({ key: 'release-v:0.35.0' })
+  expect(ordenes).toContain('git push origin develop main v0.35.0')
+  await ui.unmount()
+})
+
 test('RELEASE: confirmado, sube la versión con su commit, fast-forward, tag y push, en orden y sin Claude', async (...m) => {
   const { archivos, ordenes, entradas, toasts, prompts, ui } = await release(m)
   await elegir(ui, '0.35.0')

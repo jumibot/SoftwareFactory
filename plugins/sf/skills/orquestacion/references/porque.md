@@ -103,14 +103,16 @@ El porqué, los datos y la decisión de cada regla de la skill, en el orden de s
 
 ## Documentos compartidos
 
-- **Tarea aparte** («Cada documento compartido se actualiza en su propia tarea, «Actualizar <documento>»», 377; 116): cada cierre chocaba en esos documentos; el paso de documentar bloqueaba Cerrar, y ahora es «Creada la tarea NN…», hecho.
+- **Tarea aparte** («Cada documento compartido se actualiza en su propia tarea, «Actualizar <documento>»», 377; 116): cada cierre chocaba en esos documentos; el paso de documentar bloqueaba Cerrar, y ahora se anota qué documento toca (394).
 - **También por subagente, de una en una** («Documentos compartidos, también por subagente», 152; 377): de una en una para no tener dos en paralelo sobre el mismo documento, no para que las hiciera el principal.
+- **«Reflejar» lo añade cola.py al entrar en `develop`** («Las «Actualizar…» no se quedan atrás», 394): nace cuando ya hay un squash que mirar y no se repite. RELEASE avisa de las pendientes porque publicar es cuando un documento desfasado hace daño.
 - **Las de código, sin pasos de documentación** («Las tareas de código no llevan pasos de documentación», 240): en sprite_animation, «Hacer el código de la demo más legible para los alumnos» acabó con un paso para explicar algo en el material del curso. Una documental solo toca su documento; una de código, solo el código y lo que va con él. Crear un documento cuenta igual que cambiarlo («Una tarea de código tampoco crea documentos», 369): un catálogo o un informe generado que salga de una tarea de código también va a una documental (tarea «Afinar las reglas del foco con el uso», 417).
 - **Una tarea por documento, con un paso por tarea** (377, 147): la de «Cómo funciona el panel» llegó a 19 pasos casi iguales. **Las reglas del método, en una sola** (148): los tres documentos repetían lo mismo.
 
 ## Libre
 
 - **Desbloquear las tareas en curso** («Libre, el orquestador desbloquea las tareas en curso», 102): se quedaban paradas esperando respuestas que nadie pedía. Solo sin foco: con él, preguntar por otras tareas al final de cada turno le sacaba del foco (357).
+- **Las «Actualizar…» atrasadas, primero** (394): se quedaban en la cola acumulando pasos; diez pasos o una semana marcan cuándo proponerlas antes que otras.
 
 ## Preguntar
 

@@ -2948,6 +2948,157 @@ class Esperas(Base):
         self.assertEqual(self.tarea(13)['espera'], 12)
 
 
+class Documentos(Base):
+    """«documentos N "…"» y el «Reflejar» que nace al entrar la tarea en develop (decisión 394)."""
+    git = True
+
+    def preparar(self, *docs, actualizar=()):
+        """Las «Actualizar…» dadas (11, 12…) y, detrás, una tarea en curso con rama, un commit y esos documentos."""
+        for texto in actualizar:
+            self.orden('crear', texto, '--tipo', 'documentar')
+        n = self.respuesta('crear', 'Tarea', '--en-curso', '--tipo', 'implementar')['id']
+        self.orden('rama', str(n), 'tarea')
+        self.commit_en(f'feature/{n}-tarea', 'b.txt', 'b\n')
+        if docs:
+            self.orden('documentos', str(n), *docs)
+        return str(n)
+
+    def reflejar(self, id_):
+        return [(x['texto'], x['estado']) for x in self.tarea(id_).get('pasos', []) if 'eflej' in x['texto']]
+
+    def test_anotar_ver_cambiar_y_quitar(self):
+        n = self.preparar(actualizar=['Actualizar Cómo funciona el panel'])
+        self.assertIn('no tiene documentos', self.orden('documentos', n))
+        m = self.orden('documentos', n, 'cómo funciona el PANEL', 'Actualizar la guía', 'La guía')
+        self.assertIn('irá a la 11, «Actualizar Cómo funciona el panel» y «Actualizar la guía», que se creará', m)
+        self.assertEqual(self.tarea(12)['documentos'], ['cómo funciona el PANEL', 'la guía'])
+        self.assertEqual(self.tarea(12)['historial'][-1]['evento'], 'documentos')
+        self.assertIn('toca «cómo funciona el PANEL» y «la guía»', self.orden('documentos', n))
+        self.orden('documentos', n, 'x', '--quitar', ok=False)
+        self.orden('documentos', n, '«»', ok=False)
+        self.orden('documentos', n, '--quitar')
+        self.assertNotIn('documentos', self.tarea(12))
+        self.assertEqual(self.reflejar(11), [])  # nada antes de entrar en develop
+
+    def test_cerrar_lo_añade_antes_de_los_de_cierre(self):
+        n = self.preparar('Cómo funciona el panel', actualizar=['Actualizar Cómo funciona el panel'])
+        self.orden('en-curso', '11')
+        self.assertIn('Añadido su «Reflejar» a la 11', self.orden('cerrar', n))
+        p = self.tarea(11)['pasos']
+        self.assertEqual(p[0], {'texto': 'Reflejar «Tarea» (12)', 'estado': 'pendiente', 'refleja': 12})
+        self.assertEqual(p[-1]['texto'], 'Cerrar la tarea')
+
+    def test_sin_actualizar_la_crea(self):
+        n = self.preparar('la guía')
+        self.assertIn('Creada la 12, «Actualizar la guía»', self.orden('a-observacion', n))
+        t = self.tarea(12)
+        self.assertEqual((t['estado'], t['tipo'], self.leer()['ultimo']), ('en-cola', 'documentar', 12))
+        self.assertTrue(t['descripcion'])
+        self.assertEqual(self.reflejar(12), [('Reflejar «Tarea» (11)', 'pendiente')])
+
+    def test_la_de_codigo_la_cerrada_y_la_de_otro_nombre_no_valen(self):
+        self.orden('crear', 'Actualizar la guía', '--tipo', 'implementar')  # 11
+        self.orden('crear', 'Actualizar la guíada', '--tipo', 'documentar')  # 12
+        self.assertIn('Creada la 14', self.orden('cerrar', self.preparar('la guía')))
+
+    def test_dos_documentos_en_la_misma_un_paso(self):
+        n = self.preparar('metodología', 'plantilla', actualizar=['Actualizar las reglas: metodología y plantilla'])
+        self.orden('cerrar', n)
+        self.assertEqual(len(self.reflejar(11)), 1)
+
+    def test_el_escrito_a_mano_no_se_repite(self):
+        n = self.preparar('la guía', actualizar=['Actualizar la guía'])
+        self.orden('paso', 'añadir', '11', 'Reflejar «Nombre de antes» (12): su sección nueva')
+        self.assertIn('ya estaba', self.orden('cerrar', n))
+        self.assertEqual(len(self.reflejar(11)), 1)
+
+    def reabrir(self, n):
+        self.orden('reabrir', n, 'falla', '--rama', 'otra')
+        self.commit_en(f'feature/{n}-otra', 'c.txt', 'c\n')
+
+    def test_al_volver_a_entrar_sigue_uno_solo(self):
+        n = self.preparar('la guía', actualizar=['Actualizar la guía'])
+        self.orden('a-observacion', n)
+        self.reabrir(n)
+        self.orden('renombrar', n, 'Otro nombre')
+        self.assertIn('ya estaba', self.orden('a-observacion', n))
+        self.orden('paso', 'marcar', '11', '1', 'hecho', '--texto', 'Puesta al día la guía')
+        self.orden('cerrar', n)  # en observación: no entra otra vez
+        self.assertEqual(self.tarea(11)['pasos'][0]['estado'], 'hecho')
+        self.orden('reabrir', n, 'falla otra vez', '--rama', 'tercera')
+        self.commit_en(f'feature/{n}-tercera', 'd.txt', 'd\n')
+        self.assertIn('vuelve a pendiente', self.orden('cerrar', n))
+        self.assertEqual(len(self.tarea(11)['pasos']), 1)
+
+    def test_revertir_quita_el_pendiente(self):
+        for destino in ('--eliminar', '--pendiente'):
+            for orden in ('a-observacion', 'cerrar'):
+                with self.subTest(destino=destino, orden=orden):
+                    self.tearDown()
+                    self.setUp()
+                    n = self.preparar('la guía', actualizar=['Actualizar la guía'])
+                    self.orden(orden, n)
+                    self.assertIn('Quitado su «Reflejar» de la 11', self.orden('revertir', n, destino))
+                    self.assertEqual(self.reflejar(11), [])
+
+    def test_revertir_no_quita_el_hecho_y_lo_dice(self):
+        n = self.preparar('la guía', actualizar=['Actualizar la guía'])
+        self.orden('a-observacion', n)
+        self.orden('paso', 'marcar', '11', '1', 'hecho')
+        self.assertIn('está hecho y no se quita', self.orden('revertir', n, '--pendiente'))
+        self.assertEqual(len(self.reflejar(11)), 1)
+
+    def test_revertir_lo_dice_tambien_con_la_actualizar_cerrada(self):
+        n = self.preparar('la guía', actualizar=['Actualizar la guía'])
+        self.orden('a-observacion', n)
+        self.orden('en-curso', '11')
+        self.orden('paso', 'marcar', '11', '1', 'hecho')
+        self.orden('cerrar', '11')
+        self.assertIn('«Actualizar la guía» (cerrada) está hecho', self.orden('revertir', n, '--eliminar'))
+
+    def test_descartar_quita_el_pendiente_salvo_con_un_commit_en_develop(self):
+        n = self.preparar('la guía', actualizar=['Actualizar la guía'])
+        self.orden('paso', 'añadir', '11', 'Reflejar «Tarea» (12)')
+        self.assertIn('que queda sin pasos', self.orden('descartar', n))
+        self.assertEqual(self.reflejar(11), [])
+        self.reabrir(n)
+        self.orden('a-observacion', n)
+        self.orden('reabrir', n, 'falla', '--rama', 'tercera')
+        self.assertNotIn('Reflejar', self.orden('descartar', n))
+        self.assertEqual(len(self.reflejar(11)), 1)
+
+    def test_en_observacion_se_pone_y_se_quita_en_el_momento(self):
+        n = self.preparar('la guía', actualizar=['Actualizar la guía', 'Actualizar el manual'])
+        self.orden('a-observacion', n)
+        self.orden('paso', 'marcar', '11', '1', 'hecho')
+        self.assertNotIn('la 11', self.orden('documentos', n, 'la guía', 'el manual'))
+        self.assertEqual((len(self.reflejar(12)), self.reflejar(11)[0][1]), (1, 'hecho'))
+        self.orden('documentos', n, 'la guía')
+        self.assertEqual(self.reflejar(12), [])
+
+    def test_sin_commit_no_se_añade_y_lo_dice(self):
+        self.orden('crear', 'Sin rama', '--en-curso')
+        self.orden('documentos', '11', 'la guía')
+        self.assertIn('Sin commit, no se añade su «Reflejar»', self.orden('cerrar', '11'))
+        self.assertEqual(self.leer()['peticiones'], [])
+
+    def test_una_tarea_sin_el_campo_sigue_igual(self):
+        n = self.preparar(actualizar=['Actualizar la guía'])
+        self.orden('paso', 'añadir', '11', 'Reflejar «Tarea» (12)')
+        self.orden('paso', 'marcar', '11', '1', 'hecho')
+        antes = self.tarea(11)
+        for orden in (('a-observacion', n), ('revertir', n, '--pendiente')):
+            self.assertNotIn('Reflejar', self.orden(*orden))
+        self.assertEqual(self.tarea(11), antes)
+
+    def test_fusionar_junta_los_documentos(self):
+        for texto, doc in (('Una', 'la guía'), ('Otra', 'el manual')):
+            n = self.respuesta('crear', texto)['id']
+            self.orden('documentos', str(n), doc)
+        self.orden('fusionar', '11', '12')
+        self.assertEqual(self.tarea(12)['documentos'], ['el manual', 'la guía'])
+
+
 class Foco(Base):
     """El foco, guardado en la cola (tarea 436)."""
     git = True

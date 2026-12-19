@@ -22,6 +22,8 @@ Uso:
            los pasos dichos, anota lo comprobado y, con --prueba, la deja lista
   rama N nombre [--sin-activar | --anotar]           paso añadir N "a" ["b" …] [--prueba] | paso marcar N P estado [--texto T]
   paso quitar N P | paso mover N DE A                renombrar N "texto" | tipo N T
+  documentos N ["Cómo funciona el panel" …] | --quitar   los documentos compartidos que toca (394): al entrar la N en develop
+           (cerrar, a-observacion), su «Actualizar <documento>» recibe «Reflejar «<título>» (N)»; sin nombres, los dice
   subagente N --worktree RUTA [--rama AUX]           informe N --terminado|--interrumpido ["texto"]
   listo N --prueba "qué mirar"                       comprobado N "texto"
   probar N | observando N | seguir N                 cerrar N | a-observacion N [--prueba P] [--coautor L]
@@ -84,6 +86,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import unicodedata
 from pathlib import Path
 
 ESTADOS = ('en-cola', 'en-curso', 'en-observacion', 'descartada')
@@ -1419,6 +1422,157 @@ def o_espera(cola: Cola, a) -> str:
             + f': su subagente no trabaja hasta que la {a.n} se cierre o pase a observación; entonces se avisa.')
 
 
+# ---------- Documentos compartidos (decisión 394) ----------
+
+# Los tipos de una «Actualizar <documento>»: una tarea de código que empiece igual no lo es. Las de antes, sin tipo, sí.
+DOCUMENTALES = ('documentar', 'especificar', None)
+# El paso escrito a mano, «Reflejar «<título>» (N)…», también ya en participio, con el número de su tarea.
+PASO_REFLEJAR = re.compile(r'^reflej\w*\s+«.*?»\s*\((\d+)\)', re.I)
+
+
+def palabras(texto) -> str:
+    """El texto para comparar nombres: sin tildes, mayúsculas ni signos, con un espacio a cada lado de cada palabra."""
+    plano = ''.join(c for c in unicodedata.normalize('NFD', str(texto or '')) if not unicodedata.combining(c))
+    return ' ' + ' '.join(re.findall(r'\w+', plano.lower())) + ' '
+
+
+def documentos_de(t: dict) -> list:
+    d = t.get('documentos')
+    return [x for x in d if isinstance(x, str) and x.strip()] if isinstance(d, list) else []
+
+
+def es_actualizar(t) -> bool:
+    return (isinstance(t, dict) and palabras(t.get('texto')).startswith(' actualizar ')
+            and t.get('tipo') in DOCUMENTALES)
+
+
+def actualizar_de(cola: Cola, documento: str, salvo: int) -> dict | None:
+    """La «Actualizar…» abierta de ese documento: la que se llama justo así o, si no, la primera que lo nombra."""
+    suyas = [t for t in cola.tareas if es_actualizar(t) and t.get('estado') in ABIERTAS and t.get('id') != salvo]
+    nombre = palabras(documento)
+    justa = next((t for t in suyas if palabras(t['texto']) == ' actualizar' + nombre), None)
+    return justa or next((t for t in suyas if nombra(t, [documento])), None)
+
+
+def refleja(x, n: int) -> bool:
+    """Si el paso es el «Reflejar» de la N: el que puso cola.py lleva su número, aunque se le cambie el texto."""
+    if not isinstance(x, dict):
+        return False
+    if 'refleja' in x:
+        return x['refleja'] == n
+    m = PASO_REFLEJAR.match(str(x.get('texto') or ''))
+    return bool(m) and int(m.group(1)) == n
+
+
+def reflejar(cola: Cola, t: dict, documentos: list | None = None) -> str:
+    """La tarea ha entrado en develop: su «Reflejar», uno solo, en la «Actualizar…» de cada documento que toca; sin
+    ella, la crea en cola. El que ya estaba hecho vuelve a pendiente: hay un squash nuevo que mirar. No guarda."""
+    n, avisos, vistas = t['id'], [], set()
+    for documento in documentos_de(t) if documentos is None else documentos:
+        doc, nueva = actualizar_de(cola, documento, n), False
+        if doc is None:
+            nueva, id_ = True, cola.siguiente()
+            doc = {'id': id_, 'texto': f'Actualizar {documento}', 'estado': 'en-cola', 'tipo': 'documentar',
+                   'descripcion': f'Poner al día {documento} con lo que ha entrado en develop: un paso «Reflejar» por tarea.'}
+            cola.anotar(doc, 'creada', 'en-cola')
+            cola.tareas.append(doc)
+            cola.datos['ultimo'] = id_
+        if doc['id'] in vistas:  # dos documentos en la misma «Actualizar…»: un paso
+            continue
+        vistas.add(doc['id'])
+        p = pasos(doc)
+        i = next((i for i, x in enumerate(p) if refleja(x, n)), None)
+        donde = f'la {doc["id"]}, «{doc["texto"]}»'
+        if i is None:
+            i = next((i for i, x in enumerate(p) if es_de_cierre(x.get('texto')) or es_ayuda(x)), len(p))
+            p.insert(i, {'texto': f'Reflejar «{t.get("texto")}» ({n})', 'estado': 'pendiente', 'refleja': n})
+            cola.anotar(doc, 'paso', f'añadido {i + 1}: {p[i]["texto"]}')
+            avisos.append(f'Creada {donde}, con su «Reflejar»' if nueva else f'Añadido su «Reflejar» a {donde}')
+        elif p[i].get('estado') == 'hecho':
+            p[i]['estado'] = 'pendiente'
+            cola.anotar(doc, 'paso', f'{i + 1} pendiente: {p[i]["texto"]}')
+            avisos.append(f'Su «Reflejar» de {donde} estaba hecho y vuelve a pendiente')
+        else:
+            avisos.append(f'Su «Reflejar» ya estaba en {donde}')
+            continue
+        probar_otra_vez(doc)
+    return ''.join(f' {x}.' for x in avisos)
+
+
+def nombra(doc: dict, documentos: list) -> bool:
+    return any(palabras(x) in palabras(doc.get('texto')) for x in documentos)
+
+
+def quitar_reflejar(cola: Cola, t: dict, sobran: list | None = None) -> str:
+    """La tarea ya no está en develop: quita sus «Reflejar» pendientes; con `sobran`, solo los de esos documentos, que ya
+    no toca. El empezado o hecho se queda y se dice, también en una «Actualizar…» ya cerrada: el documento la describe.
+    Sin documentos anotados (una tarea de antes), nada. No guarda."""
+    if not documentos_de(t):
+        return ''
+    n, avisos = t['id'], []
+    en_cola = {x.get('id') for x in cola.tareas}
+    cerradas = [x for i, x in cola.archivadas().items() if i not in en_cola and x.get('estado') == 'cerrada']
+    for doc in [*cola.tareas, *cerradas]:
+        if doc.get('id') == n or not es_actualizar(doc) or not isinstance(doc.get('pasos'), list):
+            continue
+        if sobran is not None and (not nombra(doc, sobran) or nombra(doc, [x for x in documentos_de(t) if x not in sobran])):
+            continue
+        donde = f'la {doc["id"]}, «{doc["texto"]}» ({nombre_estado(doc)})'
+        for x in [x for x in doc['pasos'] if refleja(x, n)]:
+            if doc.get('estado') in ABIERTAS and x.get('estado') == 'pendiente':
+                i = next(i for i, y in enumerate(doc['pasos']) if y is x)
+                doc['pasos'].pop(i)
+                cola.anotar(doc, 'paso', f'quitado {i + 1}: {x.get("texto")}')
+                vacia = not any(not es_de_cierre(y.get('texto')) for y in doc['pasos'])
+                avisos.append(f'Quitado su «Reflejar» de {donde}' + (', que queda sin pasos' if vacia else ''))
+            elif x.get('estado') != 'pendiente':
+                avisos.append(f'Aviso: su «Reflejar» de {donde} está {str(x.get("estado")).replace("-", " ")} y no se '
+                              f'quita: mira si el documento aún la describe')
+    return ''.join(f' {x}.' for x in avisos)
+
+
+def sin_reflejar(t: dict) -> str:
+    """Se cierra sin commit: no hay squash que mirar."""
+    d = documentos_de(t)
+    return f' Sin commit, no se añade su «Reflejar» ({enumerar([f"«{x}»" for x in d])}).' if d else ''
+
+
+def o_documentos(cola: Cola, a) -> str:
+    """Los documentos compartidos que toca la tarea, en su campo «documentos» (394). La lista dada sustituye a la que
+    hubiera. En observación ya entró en develop: su «Reflejar» se pone, o se quita, en el momento."""
+    t = cola.tarea(a.n, 'en-cola', 'en-curso', 'en-observacion')
+    antes = documentos_de(t)
+    if a.quitar and a.documento:
+        raise Rechazo(f'Con --quitar, sin nombres: documentos {a.n} --quitar.')
+    if not a.quitar and not a.documento:
+        return f'La {a.n} toca {enumerar([f"«{x}»" for x in antes])}.' if antes else f'La {a.n} no tiene documentos anotados.'
+    nuevos: list = []
+    for x in a.documento:
+        x = re.sub(r'^actualizar\s+', '', x.strip(), flags=re.I)
+        if not palabras(x).strip():
+            raise Rechazo('El documento necesita un nombre.')
+        if palabras(x) not in [palabras(y) for y in nuevos]:
+            nuevos.append(x)
+    if nuevos == antes:
+        return f'La {a.n} ya lo tenía así.' if antes else f'La {a.n} no tiene documentos anotados.'
+    dentro = t.get('estado') == 'en-observacion'
+    mas = quitar_reflejar(cola, t, [x for x in antes if x not in nuevos]) if dentro else ''
+    if nuevos:
+        t['documentos'] = nuevos
+    else:
+        del t['documentos']
+    cola.anotar(t, 'documentos', ', '.join(nuevos) or f'quitados: {", ".join(antes)}')
+    if dentro:
+        mas += reflejar(cola, t, [x for x in nuevos if x not in antes])
+    elif nuevos:
+        sitios = [(x, actualizar_de(cola, x, a.n)) for x in nuevos]
+        mas = ' Al entrar en develop, su «Reflejar» irá a ' + enumerar(
+            [f'la {d["id"]}, «{d["texto"]}»' if d else f'«Actualizar {x}», que se creará' for x, d in sitios]) + '.'
+    cola.guardar()
+    return (f'La {a.n} toca {enumerar([f"«{x}»" for x in nuevos])}.' if nuevos
+            else f'La {a.n}, sin documentos anotados.') + mas
+
+
 def o_foco(cola: Cola, a) -> str:
     """El foco, guardado en la cola (tarea 436): lo fijan las palabras del propietario («foco N») y Activar rama del
     panel; se quita al salir la tarea de la cola o al descartarla (Cola.repasar), o con --quitar. Sin número, lo dice."""
@@ -1827,9 +1981,10 @@ def o_cerrar(cola: Cola, a) -> str:
         t, hash_, avisos = cierre_git(cola, t, 'cerrada', coautor_de(a))
         mensaje = (f'Cerrada la {a.n} en develop ({hash_}).' if hash_ else
                    f'Cerrada la {a.n}, sin commit: su rama no tenía cambios respecto a develop y se ha borrado.')
+        mensaje += reflejar(cola, t) if hash_ else sin_reflejar(t)
     else:
         cola.anotar(t, 'cerrada', 'sin rama')
-        mensaje = f'Cerrada la {a.n}, sin rama.'
+        mensaje = f'Cerrada la {a.n}, sin rama.' + sin_reflejar(t)
     mensaje += recogida(cola, t, sin_integrar) + ''.join(f' Aviso: {x}.' for x in avisos)
     for p in pasos(t):  # Cerrar es el OK del propietario: «Activar rama para poder probar», si está, queda hecho
         if p.get('texto') in PASOS_CIERRE:
@@ -1863,7 +2018,7 @@ def o_a_observacion(cola: Cola, a) -> str:
             cola.sacar(t, 'cerrada')
             cola.guardar()
             return (f'Cerrada la {a.n}, sin commit: lo de su rama ya estaba en develop; no pasa a observación.'
-                    + recogido + ''.join(f' Aviso: {x}.' for x in avisos))
+                    + sin_reflejar(t) + recogido + ''.join(f' Aviso: {x}.' for x in avisos))
         detalle = f' en develop ({hash_})'
     else:
         cola.anotar(t, 'a-observacion', a.commit)
@@ -1877,8 +2032,9 @@ def o_a_observacion(cola: Cola, a) -> str:
     if a.prueba:
         t['prueba'] = a.prueba
     recogido = recogida(cola, t, sin_integrar)
+    reflejado = reflejar(cola, t) if rama or a.commit else sin_reflejar(t)
     cola.guardar()
-    return f'La {a.n}, en observación{detalle}.' + recogido + ''.join(f' Aviso: {x}.' for x in avisos)
+    return f'La {a.n}, en observación{detalle}.' + reflejado + recogido + ''.join(f' Aviso: {x}.' for x in avisos)
 
 
 def cerrar_observada(cola: Cola, t: dict, n: int) -> str:
@@ -1947,6 +2103,9 @@ def o_descartar(cola: Cola, a) -> str:
     # El descarte descarta todo: también la auxiliar con commits que no entraron y el worktree con cambios sin commit
     # (decisión 189).
     recogido = recogida(cola, t, {}, forzar=True)
+    # Reabierta, con su squash anterior aún en develop: el documento sigue teniendo que contarlo (394).
+    if not hashes_de(t):
+        recogido += quitar_reflejar(cola, t)
     cola.guardar()
     return (f'Descartada la {a.n}: rama {rama} {"borrada" if existe else "ya no existía"}.' + (' Activa: develop.' if activa else '')
             + recogido)
@@ -2009,7 +2168,7 @@ def o_revertir(cola: Cola, a) -> str:
     # Lo que quedó al pasarla a observación o cerrarla, antes de «revertida»: restaurar mira si va justo antes de «eliminada».
     recogido = recogida(cola, t, sin_integrar)
     cola.anotar(t, 'revertida', f'develop {hash_} revierte {" ".join(hashes)}')
-    activa = (' Activa: develop.' if antes != 'develop' else '') + recogido
+    activa = (' Activa: develop.' if antes != 'develop' else '') + recogido + quitar_reflejar(cola, t)
     # Decisión 134: nunca queda revertida en Cerradas; sale eliminada, sin rastro, o vuelve a Pendientes.
     # Sale sin rama, y la de la tarea que siga viva se borra, sin forzar: con commits que nunca entraron en develop,
     # u ocupada, queda en git y se avisa (decisión 170). Así ni restaurarla ni reabrirla la devuelve a la cola con rama.
@@ -2029,6 +2188,8 @@ def o_revertir(cola: Cola, a) -> str:
         else:
             t['estado'] = 'eliminada'
             cola.archivar(t)
+            if documentos_de(t):  # su «Reflejar», quitado de la «Actualizar…» (394)
+                cola.guardar()
         return f'Revertida la {a.n} en develop ({hash_}), sin push, y eliminada; su número no se reutiliza.' + activa
     t['estado'] = 'en-cola'
     t['reabierta'] = True
@@ -2646,6 +2807,9 @@ def o_fusionar(cola: Cola, a) -> str:
         queda['tipo'] = tipo
     if queda['estado'] == 'en-curso':  # con su tipo y su rama ya puestos: una deliberativa sin rama no se prueba (278)
         asegurar_cierre(queda)
+    documentos = list(dict.fromkeys(x for t in todas for x in documentos_de(t)))
+    if documentos:
+        queda['documentos'] = documentos
     otras = [t['id'] for t in salen]
     # Las que absorbieron antes las que salen, también en el detalle: sus subagentes siguen con su número y el mod
     # los reconoce como de la que queda por los números del «absorbe» (tarea 426).
@@ -3125,6 +3289,10 @@ def analizador() -> argparse.ArgumentParser:
     s = orden('foco', o_foco, 'fija el foco en la N (las palabras del propietario); sin número, lo dice (tarea 436)')
     s.add_argument('n', type=int, nargs='?')
     s.add_argument('--quitar', action='store_true', help='quita el foco')
+    s = orden('documentos', o_documentos, 'los documentos compartidos que toca: al entrar en develop, su «Reflejar» va a '
+              'la «Actualizar <documento>» (decisión 394); sin nombres, los dice', 'n')
+    s.add_argument('documento', nargs='*', help='cada nombre, entre comillas, como en «Actualizar <documento>»')
+    s.add_argument('--quitar', action='store_true', help='la deja sin documentos anotados')
     orden('copias', o_copias, 'lista las copias de la cola')
     orden('recuperar', o_recuperar, 'pone una copia como cola', 'copia')
     s = orden('choques', o_choques, 'archivos que comparte con las en curso o en observación (sale con 3 si hay)', 'n')

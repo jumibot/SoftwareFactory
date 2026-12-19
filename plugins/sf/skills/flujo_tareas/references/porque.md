@@ -81,6 +81,7 @@ El porqué de cada regla de la skill, en el orden de sus secciones y tarjetas (p
 - **El subagente, en una auxiliar** (115, puntos 14, 15 y 17): la rama de la tarea puede estar ocupada; el subagente trabaja en una auxiliar y el principal la trae con `git merge --ff-only`.
 - **La marca del subagente** («La marca del subagente, verde trabajando y roja en espera», 162): verde mientras trabaja, roja mientras espera instrucciones; parado, sin marca.
 - **Volver de un subagente** (083; 115, punto 15; «Borrar las ramas del subagente al volver», 135; 149; 151; 169): al quitar el worktree, la auxiliar y la `worktree-agent-<id>` quedaban sueltas; se borran tras comprobar que no tienen commits fuera de la rama de la tarea. El subagente sigue vivo hasta el cierre: los ajustes de la prueba ocupaban al principal (una tarea llevó 12 ajustes en unas 2,5 horas).
+- **«Reflejar» nace al entrar en `develop`** («Las «Actualizar…» no se quedan atrás: Reflejar nace al entrar la tarea en develop y RELEASE avisa de las pendientes», 394): puesto a mano al empezar, se olvidaba o se repetía, y quedaba aunque la tarea se descartara. Al entrar hay un squash que mirar. El hecho no se quita al revertir: el documento ya lo cuenta y hay que deshacerlo allí.
 - **Commit de guardado** (082): los pasos van en la rama de la tarea, que entra en `develop` por squash.
 
 ### Prueba

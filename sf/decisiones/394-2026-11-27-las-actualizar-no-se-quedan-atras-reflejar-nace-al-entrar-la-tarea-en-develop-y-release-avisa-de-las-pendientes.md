@@ -6,4 +6,4 @@ RELEASE avisa de las «Actualizar…» con pasos pendientes, porque la versión 
 
 Porqué: el paso nace cuando ya hay un squash que mirar y no se repite; publicar es cuando un documento desfasado hace daño. El propietario da el OK a las recomendaciones del informe «Tareas de documentos de punta a punta» (tarea 303).
 
-Aplicada en: sin aplicar: «Reflejar» no nace al entrar la tarea en develop ni RELEASE avisa de las «Actualizar…» pendientes. Pendiente en la tarea 473.
+Aplicada en: `plugins/sf/tools/cola.py` (`documentos`, `reflejar` y `quitar_reflejar`); el mod (`actualizarPendientes` en `plugins/sf/hooks/cola.ts` y el aviso de RELEASE en `panel.tsx`), y sus pruebas; `sf:flujo_tareas` (`estados.md`, 11 ter y 32); `sf:orquestacion` («Poner en curso», «Documentos compartidos» y «Libre»).

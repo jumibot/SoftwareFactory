@@ -140,7 +140,7 @@ Máximo seis en curso (383): salvo que el propietario las ponga en curso a mano,
 1. Si el enunciado no basta, lo que falte va como primeros pasos («Concretar …», «Decidir …») y se pregunta como paso de la tarea.
 2. `cola.py choques N`; con choques, decir con cuál y qué archivos, recomendar esperar o fusionar y seguir solo con el OK.
 3. Planificar los pasos con cuidado y anotarlos en la cola, sin pedir aprobación; el propietario los corrige cuando quiera.
-4. Si creará o cambiará un documento compartido o, siendo de código, cualquier documento, el paso en su tarea documental (abajo).
+4. Si hará falta cambiar un documento compartido o, siendo de código, cualquier documento, anotar cuál: `cola.py documentos N "<documento>"` («Documentos compartidos»).
 5. Con `cola.py en-curso N --rama nombre`, de una vez: estado, rama sin activar, worktree con su `sub-NN` y subagente apuntado (también si ya está en curso, desde el panel; en una deliberativa, solo el estado). Después, `encargo N` y lanzarlo, avisando con los pasos en pocas líneas: toda tarea en curso tiene el suyo, también las de diseño.
 
 ## Pasos
@@ -190,13 +190,13 @@ Máximo seis en curso (383): salvo que el propietario las ponga en curso a mano,
 
 ## Documentos compartidos
 
-Una tarea que necesita crear o cambiar «Cómo funciona…», la metodología, la plantilla `claude-sf.md` o el `CLAUDE.md` no los crea ni los cambia: añade el paso «Reflejar «<título>» (NN)» a la tarea «Actualizar <documento>» (si no existe, se crea) y anota en la suya, hecho, «Creada la tarea NN para actualizar la documentación». Dos tareas del mismo documento se fusionan directamente (377). La metodología, la plantilla y el CLAUDE.md de la SF comparten una. Se hacen de una en una, cada una con su subagente.
+Una tarea que necesita crear o cambiar «Cómo funciona…», la metodología, la plantilla `claude-sf.md` o el `CLAUDE.md` no los crea ni los cambia: se anota cuál toca, al ponerla en curso o en cuanto se ve, con `cola.py documentos N "<documento>"`, que dice a qué «Actualizar <documento>» irá. El paso «Reflejar «<título>» (NN)» no se escribe a mano: cola.py lo añade al entrar la tarea en `develop` (cerrar o a observación), uno solo, crea la «Actualizar…» si no existe y lo quita al descartar o revertir; si ya estaba hecho, lo avisa, y se deshace en el documento (394). Si el paso necesita más detalle (qué sección, qué texto propuso el subagente), se completa con `paso marcar … --texto`. Dos tareas del mismo documento se fusionan directamente (377). La metodología, la plantilla y el CLAUDE.md de la SF comparten una. Se hacen de una en una, cada una con su subagente.
 
-Una tarea de código (implementar, corregir) tampoco crea ni cambia ningún otro documento (369): ni la especificación, ni un manual, ni el material de un curso, ni uno nuevo, como un catálogo o un informe generado. Lo delega en una documental (especificar, documentar): para actualizarlo, la «Actualizar <documento>» si existe, con el paso «Reflejar «<título>» (NN)», o una nueva; para crearlo, una nueva que lo cree; en la de código queda, hecho, «Creada la tarea NN para …» o «Añadido el paso a la NN». Vale al poner la tarea en curso y al anotar cada paso. Los comentarios del código y la documentación técnica que va con él (docstrings, el README del módulo) sí son de la tarea de código.
+Una tarea de código (implementar, corregir) tampoco crea ni cambia ningún otro documento (369): ni la especificación, ni un manual, ni el material de un curso, ni uno nuevo, como un catálogo o un informe generado. Lo delega en una documental (especificar, documentar): para actualizarlo, igual, con `cola.py documentos`; para crearlo, una tarea nueva que lo cree, y en la de código queda, hecho, «Creada la tarea NN para …». Vale al poner la tarea en curso y al anotar cada paso. Los comentarios del código y la documentación técnica que va con él (docstrings, el README del módulo) sí son de la tarea de código.
 
 ## Libre
 
-Libre es sin foco; con foco, vale solo «Si el foco espera». Lo primero: desbloquear y cerrar lo que está en curso (157). Preguntar al propietario lo que esperan de él las tareas en curso (no las en observación), empezando por la más prioritaria; solo después, proponer abrir otras, sin pasar de seis en curso (383).
+Libre es sin foco; con foco, vale solo «Si el foco espera». Lo primero: desbloquear y cerrar lo que está en curso (157). Preguntar al propietario lo que esperan de él las tareas en curso (no las en observación), empezando por la más prioritaria; solo después, proponer abrir otras, sin pasar de seis en curso (383). De las que se abren, primero las «Actualizar…» con más de diez pasos pendientes o con más de una semana desde que se crearon (los pasos, en `cola.py lista`; la fecha, en el historial de `ver N`) (394).
 
 ## Preguntar
 

@@ -13,7 +13,7 @@ import { ORDEN_CONTINUAR, borrarIncorporacion, terminada } from './contexto'
 import { COLOR_PRUEBA, cambiarPrueba, desdeCopia, enLaFuente } from './prueba'
 import type { $ } from './lectura'
 import { emergente, emergenteError, emergenteRespuesta } from './emergentes'
-import { subirDevelop } from './cola'
+import { actualizarPendientes, subirDevelop } from './cola'
 import { sfApagada } from './latido'
 import { arbolDocumentos } from './documentos'
 import { recuperarAlCargar } from './proxy'
@@ -1664,9 +1664,13 @@ export function registrarPanel(on: Parameters<Register>[0]): void {
           )}
         </Box>
       )
-    // Con una versión por confirmar, el aviso de las tareas que quedan en observación, sin bloquear.
-    const avisoRelease =
-      elegida && enObservacion.length > 0 ? `${String(enObservacion.length)} en observación: ${enObservacion.join(', ')}` : null
+    // Con una versión por confirmar, los avisos, sin bloquear: las «Actualizar…» con pasos pendientes, cuyos documentos
+    // saldrían desfasados (decisión 394), y las tareas que quedan en observación. Una línea cada uno.
+    const sinActualizar = actualizarPendientes(est.peticiones)
+    const avisosRelease = !elegida ? [] : [
+      ...(sinActualizar.length ? [`${String(sinActualizar.length)} «Actualizar…» con pasos pendientes: ${sinActualizar.join(', ')}`] : []),
+      ...(enObservacion.length ? [`${String(enObservacion.length)} en observación: ${enObservacion.join(', ')}`] : []),
+    ]
 
     // El proyecto se incorporó con una SF anterior: se dice y cómo ponerlo al día (decisión del propietario, 2026-10-28).
     // O, al día de versión, si su CLAUDE.md aún importa la copia .sf/claude-sf.md de las reglas, que ya entrega el mod
@@ -2022,14 +2026,14 @@ export function registrarPanel(on: Parameters<Register>[0]): void {
         </Box>
         {/* La tercera, si hay rama: la rama sola, a la izquierda, bajo la duración. */}
         {filaRama && <Box flexDirection="row">{filaRama}</Box>}
-        {/* En la fila de relleno, con una versión por confirmar, las tareas que quedan en observación, sin bloquear. */}
-        {avisoRelease && (
+        {/* En la fila de relleno, con una versión por confirmar, las «Actualizar…» pendientes y las que quedan en observación, sin bloquear. */}
+        {avisosRelease.map(aviso => (
           <Box backgroundColor={FONDO_AVISO} paddingX={1}>
             <Text color={COLOR_AVISO} wrap="truncate-end">
-              ⚠ {avisoRelease}
+              ⚠ {aviso}
             </Text>
           </Box>
-        )}
+        ))}
       </Box>
       )
     // Lo que va bajo la cabecera y sube con el scroll: el aviso de prueba y la tarea en curso con sus pasos (decisión
