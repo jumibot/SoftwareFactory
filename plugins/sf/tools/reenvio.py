@@ -12,6 +12,7 @@ import http.server
 import select
 import socket
 import ssl
+import time
 import urllib.parse
 from typing import Callable
 
@@ -21,6 +22,8 @@ MAX_CUERPO = 64 * 1024
 ESPERA_APLICACION = 60.0  # segundos que se espera a la aplicación en cada petición (Vite tarda en el primer módulo)
 ESPERA_CONEXION = 5.0
 TROZO = 65536
+TOPE_VACIAR = 8 * 1024 * 1024  # bytes que se leen y tiran de un cuerpo rechazado, para que el cliente llegue a leer su error
+ESPERA_VACIAR = 3.0  # segundos, en total, para vaciarlo: quien lo escribe despacio no tiene un hilo ocupado
 CADA_PUENTE = 1.0  # segundos entre dos miradas a si un túnel debe seguir
 # Cabeceras de un solo salto: no pasan de un lado al otro. Host, Content-Length y Accept-Encoding se ponen aparte.
 SALTO = {'connection', 'keep-alive', 'proxy-connection', 'te', 'trailer', 'transfer-encoding', 'upgrade'}
@@ -119,10 +122,32 @@ class Reenvio(http.server.BaseHTTPRequestHandler):
     def al_pasar(self) -> None:
         """Ha pasado algo por el túnel."""
 
+    def vaciar_cuerpo(self) -> None:
+        """Antes de contestar con un error sin haber leído el cuerpo: se lee y se tira, con un tope de bytes y de tiempo. Si se
+        cierra con datos sin leer, Windows corta la conexión (WinError 10053) y el cliente no llega a ver la respuesta."""
+        if self.leido:
+            return
+        self.leido = True
+        if self.headers.get('Transfer-Encoding'):
+            return  # sin Content-Length no se sabe cuánto hay
+        try:
+            falta = min(int(self.headers.get('Content-Length') or 0), TOPE_VACIAR)
+        except ValueError:
+            return
+        limite = time.monotonic() + ESPERA_VACIAR
+        try:
+            while falta > 0 and (resto := limite - time.monotonic()) > 0:
+                self.connection.settimeout(resto)
+                dato = self.rfile.read1(min(TROZO, falta))
+                if not dato:
+                    break
+                falta -= len(dato)
+        except OSError:
+            pass
+
     def leer_cuerpo(self) -> bytes | None:
         """El cuerpo, o None si ya se ha contestado con un error (troceado o mayor que MAX_CUERPO)."""
         if self.headers.get('Transfer-Encoding'):
-            self.leido = True
             self.error(411, 'Hace falta Content-Length.')
             return None
         try:
@@ -130,7 +155,6 @@ class Reenvio(http.server.BaseHTTPRequestHandler):
         except ValueError:
             largo = -1
         if largo < 0 or largo > MAX_CUERPO:
-            self.leido = True
             self.error(413, f'La petición pasa de {MAX_CUERPO // 1024} KB.')
             return None
         self.leido = True

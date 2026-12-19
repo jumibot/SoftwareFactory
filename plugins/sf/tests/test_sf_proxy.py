@@ -315,6 +315,33 @@ class Peticiones(Base):
         self.assertEqual(self.enviar(r['token'], 2, 'x' * (sp.MAX_CUERPO + 1))[0], 413)
         self.assertEqual(len(self.lineas), 1)
 
+    def test_cuerpo_muy_grande_recibe_su_413(self):
+        # Antes, el servidor contestaba y cerraba sin leer lo recibido: Windows cortaba la conexión (WinError 10053).
+        r = self.registrar()
+        for n in range(3):
+            self.assertEqual(self.enviar(r['token'], n + 1, 'x' * (4 * 1024 * 1024))[0], 413)
+        self.assertEqual(self.lineas, [])
+
+    def test_cuerpo_que_se_escribe_despacio_no_ocupa_un_hilo(self):
+        r = self.registrar()
+        s = socket.create_connection(('127.0.0.1', self.srv.puerto), timeout=10)
+        s.sendall((f'POST /api/respuestas HTTP/1.1\r\nHost: 127.0.0.1:{self.srv.puerto}\r\nOrigin: {self.origen}\r\n'
+                   f'X-SF-Token: {r["token"]}\r\nX-SF-N: 1\r\nContent-Length: 100000000\r\n\r\n').encode())
+        s.sendall(b'x' * 1000)  # y no manda más
+        t = time.monotonic()
+        datos = b''
+        while True:
+            try:
+                d = s.recv(65536)
+            except OSError:
+                break
+            if not d:
+                break
+            datos += d
+        s.close()
+        self.assertTrue(datos.startswith(b'HTTP/1.1 413'), datos[:60])
+        self.assertLess(time.monotonic() - t, 8)
+
     def test_cuerpo_que_no_es_utf8(self):
         r = self.registrar()
         self.assertEqual(self.enviar(r['token'], 1, b'\xff\xfe')[0], 400)

@@ -300,6 +300,7 @@ class AtenderMovil(Reenvio):
             self.wfile.write(cuerpo)
 
     def error(self, codigo: int, mensaje: str) -> None:
+        self.vaciar_cuerpo()  # con tope de bytes y de tiempo: esta entrada atiende a la red local
         self.close_connection = True
         self.responder(codigo, mensaje.encode('utf-8'), 'text/plain; charset=utf-8')
 

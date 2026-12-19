@@ -199,6 +199,24 @@ class SoloLaAplicacion(ConMovil):
         self.assertEqual(self.movil('/redir')[1]['Location'], f'{self.suyo}/entrar?x=1')
         self.assertEqual(self.movil('/api/x', 'POST', b'x' * (sp.MAX_CUERPO + 1), {'Origin': self.suyo})[0], 413)
 
+    def test_cuerpo_muy_grande_recibe_su_413_y_uno_lento_no_ocupa_un_hilo(self):
+        self.encender()
+        for _ in range(2):
+            self.assertEqual(self.movil('/api/x', 'POST', b'x' * (4 * 1024 * 1024), {'Origin': self.suyo})[0], 413)
+        s = sin_verificar().wrap_socket(socket.create_connection((AQUI, self.puerto), timeout=10), server_hostname=AQUI)
+        s.sendall((f'POST /api/x HTTP/1.1\r\nHost: {self.e["lugar"]}\r\nCookie: {self.galleta()}\r\nOrigin: {self.suyo}\r\n'
+                   'Content-Length: 100000000\r\n\r\n').encode() + b'x' * 1000)  # y no manda más
+        t = time.monotonic()
+        datos = b''
+        try:
+            while d := s.recv(65536):
+                datos += d
+        except OSError:
+            pass
+        s.close()
+        self.assertTrue(datos.startswith(b'HTTP/1.1 413'), datos[:60])
+        self.assertLess(time.monotonic() - t, 8)
+
     def test_las_rutas_de_la_sf_no_existen_ni_con_el_token(self):
         self.encender()
         documento = self.registrar()

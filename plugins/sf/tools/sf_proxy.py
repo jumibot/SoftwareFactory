@@ -922,16 +922,9 @@ class Atender(Reenvio):
         self.responder(codigo, json.dumps(datos, ensure_ascii=False).encode('utf-8'), 'application/json; charset=utf-8')
 
     def error(self, codigo: int, mensaje: str, **mas) -> None:
-        # Tras un error, la conexión se cierra: lo que quede del cuerpo no se toma por otra petición. Antes se lee
-        # el cuerpo si es pequeño: cerrar con datos sin leer corta la conexión y la página no vería la respuesta.
-        if not self.leido:
-            try:
-                largo = int(self.headers.get('Content-Length') or 0)
-            except ValueError:
-                largo = -1
-            if 0 < largo <= MAX_CUERPO and not self.headers.get('Transfer-Encoding'):
-                self.rfile.read(largo)
-            self.leido = True
+        # Tras un error, la conexión se cierra: lo que quede del cuerpo no se toma por otra petición. Antes se vacía el
+        # cuerpo (con tope): cerrar con datos sin leer corta la conexión y la página no vería la respuesta.
+        self.vaciar_cuerpo()
         self.close_connection = True
         self.enviar_json(codigo, {'error': mensaje, **mas})
 
