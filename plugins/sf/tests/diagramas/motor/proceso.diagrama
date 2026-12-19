@@ -11,10 +11,10 @@ puntos-clave:
 nodos:
   eleg: Elegir envío | normal, urgente o tienda
   dec: ¿Hay stock? | dec
-  ver: Apartar | albarán «P-1234»
-  carga: almacén → furgoneta | etiqueta y precinto
-  aviso: Avisar | cliente, ruta y hora
-  no: No envía | dice qué falta | fin
+  ver: Apartar las unidades | albarán «P-1234»
+  carga: Cargar en la furgoneta | etiqueta y precinto
+  aviso: Avisar al cliente | cliente, ruta y hora
+  no: Parar sin enviar | dice qué falta | fin
 flechas:
   inicio > eleg
   eleg > dec

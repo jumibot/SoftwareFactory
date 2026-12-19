@@ -9,12 +9,12 @@ puntos-clave:
   Se afina hasta que gusta. | cambiar > muestras > dec > cambiar
   Aceptar cierra el estilo. | dec > acep
 nodos:
-  cat: Catálogo | estilo.py catalogo
-  partir: Partir | estilo.py partir
-  cambiar: Afinar | estilo.py cambiar
-  muestras: Muestras | sobre un documento real
+  cat: Ver el catálogo | estilo.py catalogo
+  partir: Partir de un tema | estilo.py partir
+  cambiar: Afinar el estilo | estilo.py cambiar
+  muestras: Mirar las muestras | sobre un documento real
   dec: ¿Le gusta? | dec
-  acep: Aceptar | estilo.py aceptar | fin
+  acep: Aceptar el estilo | estilo.py aceptar | fin
 flechas:
   inicio > cat
   cat > partir

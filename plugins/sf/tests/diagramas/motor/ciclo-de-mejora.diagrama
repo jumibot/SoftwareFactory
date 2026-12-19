@@ -12,10 +12,10 @@ puntos-clave:
 nodos:
   usar: Usar la SF | en la SF o en otro proyecto
   anot: Anotar sin parar | bug a la cola; lo que hay que pensar, a propuestas
-  dec: Decidir | el propietario; se registra al momento en develop
+  dec: Decidir la mejora | el propietario; se registra al momento en develop
   apl: Aplicar en una tarea | rama feature/NN-nombre, con su subagente
   pro: Probar y cerrar | Activar rama; con su OK, squash en develop
-  pub: Publicar | develop a main, con el tag vX.Y.Z
+  pub: Publicar una versión | develop a main, con el tag vX.Y.Z
 flechas:
   inicio > usar
   usar > anot

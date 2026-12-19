@@ -8,11 +8,11 @@ puntos-clave:
   Se genera y se mira. | esc > gen > dec
   Si se lee bien, se publica; si no, se revisa. | dec > pub, dec > rev
 nodos:
-  esc: Escribir | el .md
-  gen: Generar | el HTML
+  esc: Escribir el documento | el .md
+  gen: Generar el HTML | desde el .md
   dec: ¿Se lee bien? | dec
-  pub: Publicar | en docs/ | fin
-  rev: Revisar | vuelve a escribir
+  pub: Publicar el documento | en docs/ | fin
+  rev: Revisar el texto | vuelve a escribir
 flechas:
   inicio > esc
   esc > gen

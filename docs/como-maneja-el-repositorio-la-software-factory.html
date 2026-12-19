@@ -470,6 +470,7 @@ pre code .sx-c { color: var(--sx-comentario); font-style: italic; }
   /* Código: las líneas largas se parten en la hoja en vez de cortarse; sin «Copiar» */
   .codigo-copiar, .codigo-lineas, .codigo-plegar::before, .codigo-barra:not(:has(.codigo-lenguaje:not(.codigo-generico))) {
     display: none !important; }
+  .codigo-plegar { margin-left: 0; padding-left: 0; }  /* sin la flecha, la compensación de su margen sacaba el botón de la hoja */
   .codigo > pre[hidden] { display: block !important; }  /* plegado en pantalla, desplegado en la hoja */
   .amb-flecha, .amb-marca { display: none !important; }
   .amb-cuerpo[hidden] { display: inline !important; }
@@ -1083,8 +1084,9 @@ html.con-columna .columna-herramientas > .herr-notas.por-seccion[data-modo="colu
   .d-gen:has(.d-notas-svg) svg { max-height: 620px; }
   /* y la que así quedaría ilegible va en varias páginas, a su tamaño (diagramas.js, «Al imprimir en A4») */
   .d-gen .d-partida { display: none !important; }
-  .diagrama.d-en-partes { break-inside: auto; }
+  .diagrama.d-en-partes { break-inside: auto; break-before: page; }     /* con su título y su subtítulo, en una página limpia */
   .d-en-partes > .d-cabecera { break-after: avoid; }
+  .d-gen .d-trozo svg.d-parte { max-height: none !important; }          /* a su tamaño: los topes de arriba son de la figura entera */
   .d-trozo { break-inside: avoid; }
   .d-trozo + .d-trozo { break-before: page; }
   .d-sigue { margin: .4rem 0 0; text-align: center; font: .72rem ui-monospace, Consolas, monospace; color: var(--texto-suave, #555); }
@@ -1878,7 +1880,7 @@ SF-Tarea: 92
 </tr>
 </tbody>
 </table></details></div></details></main>
-  <footer class="pie"><p>SoftwareFactory · Documento explicativo · Versión 1 · 29/11/2026 · Borrador · Documento explicativo</p><p>Explica cómo lleva git la SF, para su propietario y para quien desarrolla un proyecto con ella.</p><p class="procedencia">Generado el 19/12/2026 15:41 · fuente como-maneja-el-repositorio-la-software-factory.md · huella abab0ad9f130 · dibujos 18514029a2d2 · commit 7400892 · estilo v8</p></footer>
+  <footer class="pie"><p>SoftwareFactory · Documento explicativo · Versión 1 · 29/11/2026 · Borrador · Documento explicativo</p><p>Explica cómo lleva git la SF, para su propietario y para quien desarrolla un proyecto con ella.</p><p class="procedencia">Generado el 19/12/2026 16:07 · fuente como-maneja-el-repositorio-la-software-factory.md · huella abab0ad9f130 · dibujos 18514029a2d2 · commit a5bd524 · estilo v8</p></footer>
 </div>
 <script data-kit="skills/crear_documentos/assets/plegado.js">
 /* Secciones y tarjetas plegables de los documentos del generador común (skill crear_documentos).
@@ -10250,10 +10252,11 @@ SF-Tarea: 92
   };
   // Al imprimir en A4: una figura que, entera en una página, dejaría la letra por debajo del mínimo se parte en varias, a su
   // tamaño; el corte, donde no pase por ninguna caja ni texto (solo lo cruzan flechas y marcos). Si no hay por dónde, se
-  // encoge, como las demás (diagramas.css). Medidas en px: la caja de la página, 680 × 1001, menos el título, el pie y, si las hay,
-  // las notas.
-  const PAGINA = { ancho: 680, alto: 730, conNotas: 620, letra: 6.5 };
-  function cortes(svg, alto) {
+  // encoge, como las demás (diagramas.css). Medidas en px: la caja de la página, 680 × 1001. Para decidir si cabe entera, se le
+  // quita el título, el pie y, si las hay, las notas (alto, conNotas); al partir, cada parte llena la página (hoja) menos la línea
+  // «Parte n de m» (sigue) y, la primera, el título y el subtítulo, que van con ella; la última, el pie y las notas.
+  const PAGINA = { ancho: 680, alto: 730, conNotas: 620, letra: 6.5, hoja: 1001, sigue: 40, margen: 40 };
+  function cortes(svg, capacidad) {
     const vb = svg.viewBox.baseVal, ocupado = [];
     const a = (e, v) => parseFloat(e.getAttribute(v)) || 0;
     svg.querySelectorAll('rect:not(.d-zona), text, circle, polygon').forEach(e => {
@@ -10265,13 +10268,14 @@ SF-Tarea: 92
       else { const ys = e.getAttribute('points').trim().split(/[\s,]+/).filter((_, i) => i % 2).map(Number); y = Math.min(...ys); b = Math.max(...ys); }
       ocupado.push([y - 6, b + 6]);
     });
+    // capacidad(k, ultima): lo que cabe, en unidades del dibujo, en la parte k (la última lleva además el pie y las notas)
     const libre = y => !ocupado.some(([p, q]) => y > p && y < q), fin = vb.y + vb.height, trozos = [];
     for (let y = vb.y; y < fin;) {
-      const faltan = Math.ceil((fin - y) / alto - .001);
-      if (faltan <= 1) { trozos.push([y, fin]); break; }
-      const ideal = y + (fin - y) / faltan;           // trozos parecidos: el corte libre más cercano al reparto
+      const k = trozos.length, cap = capacidad(k, false);
+      if (fin - y <= capacidad(k, true)) { trozos.push([y, fin]); break; }
+      // el corte libre más lejano que cabe en la página: cada parte la llena
       let c = null;
-      for (let d = 0; c === null && d < alto; d += 2) c = [ideal + d, ideal - d].find(v => v <= y + alto && v > y + alto / 3 && libre(v)) ?? null;
+      for (let d = 0; c === null && d < cap * 2 / 3; d += 2) c = [y + cap - d].find(v => v > y + cap / 3 && libre(v)) ?? null;
       if (c === null) return null;
       trozos.push([y, c]);
       y = c;
@@ -10286,7 +10290,11 @@ SF-Tarea: 92
       const letra = Math.min(...[...svg.querySelectorAll('text:not(.d-plegado)')].map(t => parseFloat(t.getAttribute('font-size')) || Infinity));
       const escala = Math.min(1, PAGINA.ancho / vb.width), alto = svg.closest('figure').querySelector('.d-notas-svg') ? PAGINA.conNotas : PAGINA.alto;
       if (letra * Math.min(escala, alto / vb.height) >= PAGINA.letra) return;
-      const trozos = cortes(svg, alto / escala);
+      const fig = svg.closest('figure'), alt = e => e ? e.getBoundingClientRect().height : 0;
+      const notas = fig.querySelector('.d-notas-svg'), nv = notas && notas.viewBox.baseVal;
+      const extra = alt(fig.querySelector(':scope > .d-pie')) + 12 + (nv && nv.width ? Math.min(PAGINA.conNotas, nv.height * Math.min(1, PAGINA.ancho / nv.width)) : 0);
+      const cab = alt(fig.querySelector(':scope > .d-cabecera')) + PAGINA.margen, util = PAGINA.hoja - PAGINA.sigue;
+      const trozos = cortes(svg, (k, ultima) => (util - (k ? 0 : cab) - (ultima ? extra : 0)) / escala);
       if (!trozos || trozos.length < 2) return;
       const ids = [...svg.querySelectorAll('[id]')].map(e => e.id);
       const caja = document.createElement('div');

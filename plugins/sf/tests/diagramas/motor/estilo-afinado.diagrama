@@ -11,12 +11,12 @@ puntos-clave:
   Aceptar sube la versión del estilo. | muestras > acepta
   Lo que no sabe hacer sale como parámetro nuevo. | dec > nuevo
 nodos:
-  pide: Petición | el desarrollador
+  pide: Pedir un cambio | el desarrollador
   dec: ¿Lo sabe hacer? | dec
-  prueba: Valores en prueba | sin tocar estilo.json
-  muestras: Muestras | mismo contenido
-  acepta: Aceptar | versión +1 · historial | fin
-  nuevo: Parámetro | nuevo, con pruebas | fin
+  prueba: Probar los valores | sin tocar estilo.json
+  muestras: Ver las muestras | mismo contenido
+  acepta: Aceptar el estilo | versión +1 · historial | fin
+  nuevo: Añadir un parámetro | al generador, con pruebas | fin
 flechas:
   inicio > pide
   pide > dec

@@ -10,13 +10,13 @@ puntos-clave:
   Lo aprobado se registra, se aplica y se publica. | dec > decis > tarea > ver
   Lo descartado queda con su motivo. | dec > desc
 nodos:
-  det: Se detecta | en la SF o en otro proyecto
-  prop: sf/propuestas.md | aún sin decidir
+  det: Detectar la mejora | en la SF o en otro proyecto
+  prop: Escribir la propuesta | en sf/propuestas.md, sin decidir
   dec: ¿La aprueba? | dec
-  decis: sf/decisiones/ | con su porqué
-  tarea: Aplicada en una tarea | rama, prueba y squash
-  ver: Versión nueva | RELEASE y ACTUALIZAR
-  desc: Descartada | con su motivo | fin
+  decis: Registrar la decisión | en sf/decisiones/, con su porqué
+  tarea: Aplicar en una tarea | rama, prueba y squash
+  ver: Publicar una versión nueva | RELEASE y ACTUALIZAR
+  desc: Descartar la mejora | con su motivo | fin
 flechas:
   inicio > det
   det > prop

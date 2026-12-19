@@ -12,12 +12,12 @@
   "largo": 481327
  },
  "catalogo.diagrama": {
-  "sha256": "84848352d084de5fcac27d47d4b20087861dbb1f8c031d680b144aedab7763ef",
-  "largo": 46182
+  "sha256": "f21bd79bdc554d73609e5c99bb9efe3dcf72d6d2d0757526f53987f89a5632a8",
+  "largo": 45143
  },
  "ciclo-de-mejora.diagrama": {
-  "sha256": "29f1d08e86e82c6e2007c0f5e13ba73a517108cd03f6b4a00efa075c86dbd29e",
-  "largo": 37810
+  "sha256": "ff05c70b57946b90cd1249b5063fe9c1cbfc63300e6fe5f156ba23b04e5d3c5e",
+  "largo": 37856
  },
  "ciclo-retoque.diagrama": {
   "sha256": "eeba8c50375ec82ba0564ea5e22b5dab28ec7b2faf378b12488fa4f6551903a6",
@@ -185,8 +185,8 @@
   "largo": 162330
  },
  "estilo-afinado.diagrama": {
-  "sha256": "e0602980b57b0c5124ce762224c4eb3bc468e5734c7d00443aa51e26d5e9d784",
-  "largo": 53131
+  "sha256": "c1220ff94eb9b7894a993ea37bc94ba0f994ba67d12924d2704d31d51fe1879b",
+  "largo": 54757
  },
  "estilo-donde.diagrama": {
   "sha256": "207367196fbb37a1f0fe38a9dbeb8d6cfa8ee2f960ade0b76b36cb10b96759d8",
@@ -241,8 +241,8 @@
   "largo": 40434
  },
  "muestra.diagrama": {
-  "sha256": "c3865e9b43e0213a78ae759e934b150c9a3b18e33c7cb3477274f23feada104e",
-  "largo": 35924
+  "sha256": "6385e5460ef3cd882474ec763dc74695465de89b493733a9d83dbed0cc39ae30",
+  "largo": 36574
  },
  "piezas.diagrama": {
   "sha256": "366df662304dc4b13f838392b0f77cc19e45b651396632e833ba20e70bf6811f",
@@ -280,8 +280,8 @@
   "error": "fallo de la skill: no sabe dibujar la vertical (2 vueltas largas no caben a la derecha de la columna (328 < 345))"
  },
  "proceso.diagrama": {
-  "sha256": "2b1f3b45be9f0a75272c068f35003a4ea524dc2270c3b4ac8a6eb8e8c671f472",
-  "largo": 43593
+  "sha256": "0b70e732e5c90cad9aa2748971006a53e84e78be4b357c02e165a946502dea10",
+  "largo": 44101
  },
  "propuesta.diagrama": {
   "sha256": "40bebb73308de05de95053c27fafda5cabe7d85d4d5239b441c9b8cb6d8ab3b7",
@@ -421,8 +421,8 @@
   "largo": 51246
  },
  "sf-mejora.diagrama": {
-  "sha256": "3a3ea10e80e947dcc0faac1b49efc846080e4f474b68f6b11d097aaccd72ed21",
-  "largo": 58790
+  "sha256": "048e67cd2eda12c01d74ff2ed13474011fb4bc21128533dfe7ac3d751864a6e4",
+  "largo": 60783
  },
  "sf-panel.diagrama": {
   "sha256": "d208400aad216cb1edd96b88ea980aa8523ad4408ff27312fc5b53a159d43d5d",
