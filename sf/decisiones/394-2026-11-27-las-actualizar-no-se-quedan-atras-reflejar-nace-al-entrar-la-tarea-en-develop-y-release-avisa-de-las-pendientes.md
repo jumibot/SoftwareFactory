@@ -6,4 +6,4 @@ RELEASE avisa de las «Actualizar…» con pasos pendientes, porque la versión 
 
 Porqué: el paso nace cuando ya hay un squash que mirar y no se repite; publicar es cuando un documento desfasado hace daño. El propietario da el OK a las recomendaciones del informe «Tareas de documentos de punta a punta» (tarea 303).
 
-Aplicada en: pendiente, en las tareas que salen de la 303.
+Aplicada en: sin aplicar: «Reflejar» no nace al entrar la tarea en develop ni RELEASE avisa de las «Actualizar…» pendientes. Pendiente en la tarea 473.

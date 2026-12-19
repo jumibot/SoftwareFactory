@@ -6,4 +6,4 @@ Opciones: quitar el color fijado para que lo calcule el generador. No sirve: el 
 
 Porqué: con la tarea 479, el generador comprueba ese contraste y se niega a sacar un documento que no llegue; con #876c00 (4,18:1) dejaría de generar los documentos de la SF.
 
-Aplicada en: pendiente, en la tarea 479 (docs/identidad/estilo.json, con fijar_estilo).
+Aplicada en: `docs/identidad/estilo.json` (`primario-texto` #806700), en la tarea 479 (17d4326).

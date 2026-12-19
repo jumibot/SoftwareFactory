@@ -6,4 +6,4 @@ Opciones: enviar cada respuesta al elegirla, por bloques o con un borrador guard
 
 Porqué: el propietario acepta las dos recomendaciones del informe «Responder a un informe desde la página» (preguntas 7 y 8). Un informe largo puede pasar luego a bloques sin tocar sf_proxy (tarea 475).
 
-Aplicada en: pendiente, en la tarea 475.
+Aplicada en: el kit de respuestas (`tools/kit_documentos/respuestas.js`) y sf_proxy, en la tarea 475 (4cd8a85).

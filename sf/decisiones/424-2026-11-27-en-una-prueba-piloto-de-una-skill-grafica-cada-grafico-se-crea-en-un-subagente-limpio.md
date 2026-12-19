@@ -4,4 +4,4 @@ Regla: en una prueba piloto de una skill gráfica, cada gráfico (cada esquema y
 
 Porqué: la primera vez que se probó la cabecera semántica, el esquema de la tarea 474 salió bien porque lo rehízo el agente principal partiendo del esquema anterior, con todo el contexto de la conversación y mirando el dibujo; desde cero, en el piloto, la estructura se perdió. Para medir la skill y no a quien dibuja, cada gráfico parte de cero (tarea 401).
 
-Aplicada en: pendiente, en la prueba piloto de la tarea 401.
+Aplicada en: sin aplicar: ninguna skill ni documento del plugin lo recoge, y la tarea 401 se cerró sin ello. Ninguna tarea abierta lo lleva.

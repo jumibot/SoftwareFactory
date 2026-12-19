@@ -6,4 +6,4 @@ El documento de la tarea es el mismo que abre Activar rama.
 
 Porqué: el propietario de la Software Factory: «lo que se pide es tener un botón para hacer lo mismo que hace activar la rama que abre el documento pero sin activar la rama» (tarea 452).
 
-Aplicada en: pendiente, en la tarea 452.
+Aplicada en: el botón «Abrir» del panel (`hooks/panel.tsx`), en la tarea 452 (f0c4c33).

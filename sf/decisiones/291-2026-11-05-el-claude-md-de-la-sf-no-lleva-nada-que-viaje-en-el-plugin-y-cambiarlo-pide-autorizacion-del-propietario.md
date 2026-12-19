@@ -7,4 +7,4 @@ Fecha: 2026-11-05. Decidida por el propietario de la Software Factory. Norma exc
 
 Porqué: lo que sirve a los usuarios del plugin tiene que llegarles, y el CLAUDE.md de la SF solo se carga en este repositorio; repetir lo que ya viaja lo carga dos veces y lo deja desfasado cuando cambia la pieza. Y es la puerta de entrada de cada sesión en la SF: el propietario quiere controlar lo que dice.
 
-Aplicada en: pendiente, tarea «Actualizar las reglas del método: metodología, plantilla y CLAUDE.md» (316).
+Aplicada en: `CLAUDE.md` de la SF, en la tarea «Actualizar las reglas del método: metodología, plantilla y CLAUDE.md» (316, e517f69).

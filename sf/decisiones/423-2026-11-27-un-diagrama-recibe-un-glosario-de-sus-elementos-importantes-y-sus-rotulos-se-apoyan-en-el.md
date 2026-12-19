@@ -4,4 +4,4 @@ Regla: los datos de un diagrama llevan «glosario:», los términos de los conce
 
 Porqué: el propietario propone dar al agente de gráficos un glosario en que apoyarse para elegir bien los textos de las cajas, tras ver rótulos como «Elegir a ojo» en el esquema de la tarea 474 (tarea 401).
 
-Aplicada en: pendiente, en la skill de diagramas (tarea 401).
+Aplicada en: `sf:diagramas` (`references/datos.md`, y el aviso de `scripts/generar_diagrama.py`), en la tarea 401 (fae1def).

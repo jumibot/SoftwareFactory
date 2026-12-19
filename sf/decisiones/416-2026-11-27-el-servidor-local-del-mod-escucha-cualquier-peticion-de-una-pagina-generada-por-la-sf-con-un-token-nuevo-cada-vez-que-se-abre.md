@@ -13,4 +13,4 @@ Opciones: renovar el token en cada llamada, para que fuera de un solo uso. Se de
 
 Porqué: el diseño del informe «Responder a un informe desde la página» proponía un servidor que solo recogiera respuestas muy concretas. El propietario prefiere uno genérico para reutilizarlo en otras interfaces, y de momento solo lo usará en su ordenador, así que el token por apertura, las peticiones numeradas y la página generada por la SF le bastan.
 
-Aplicada en: pendiente, en la tarea 475 (su informe y las tareas que salen de él).
+Aplicada en: sf_proxy (`hooks/proxy.ts`, `tools/sf_proxy.py`: token nuevo en cada apertura), en la tarea 475 (4cd8a85).

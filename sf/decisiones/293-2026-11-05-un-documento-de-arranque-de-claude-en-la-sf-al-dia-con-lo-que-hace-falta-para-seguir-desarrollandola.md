@@ -9,4 +9,4 @@ Fecha: 2026-11-05. Decidida por el propietario de la Software Factory. Norma exc
 
 Porqué: la lectura de entrada mandaba leer cinco documentos grandes; con uno compacto, cada sesión arranca con lo necesario y gasta pocos tokens. Y si no se pone al día, la siguiente sesión empieza sin lo aprendido en la anterior.
 
-Aplicada en: pendiente, tarea «Actualizar las reglas del método: metodología, plantilla y CLAUDE.md» (316).
+Aplicada en: `CLAUDE.md` de la SF (316, e517f69) y `docs/arranque-claude.md` (tarea «Actualizar el CLAUDE.md y el arranque de la SF», 422, 5762b4d).

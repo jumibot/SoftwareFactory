@@ -4,4 +4,4 @@ Regla: cada caja de un diagrama se rotula con un verbo y un objeto concretos («
 
 Porqué: con el objetivo, el concepto y los puntos clave escritos antes de dibujar, el esquema «Cómo se testea hoy» de la tarea 474 salió semánticamente mucho mejor, pero con rótulos como «Elegir a ojo», que no dicen quién elige ni qué en el contexto de la tarea (tarea 401).
 
-Aplicada en: pendiente, en la skill de diagramas (tarea 401).
+Aplicada en: a medias: `sf:diagramas` (`references/lectura.md`, `references/datos.md`) recoge los rótulos con verbo y objeto, los actores y las palabras del lector (tarea 401, fae1def). Falta la lectura en frío al acabar: ninguna tarea abierta la lleva.

@@ -8,4 +8,4 @@ Opciones: un camino directo a scripts sin pasar por el chat, encender sf_proxy d
 
 Porqué: el propietario acepta las cinco recomendaciones del informe «Responder a un informe desde la página» y añade que cada documento interactivo es una interfaz propia (tarea 475).
 
-Aplicada en: pendiente, en la tarea 475.
+Aplicada en: sf_proxy y el kit de respuestas (`tools/kit_documentos/respuestas.js`), `sf:crear_documentos` y `sf:orquestacion`, en la tarea 475 (4cd8a85).

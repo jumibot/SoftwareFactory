@@ -6,4 +6,4 @@ Opciones: el corchete, una flecha que actúa sobre varias cajas; solo se dibujab
 
 Porqué: el propietario ve que el corchete obliga a elegir entre perder la horizontal o cambiar lo que se dice, y que para agrupar ya están las carpetas, que se dibujan igual en vertical y en horizontal y se pueden cerrar y abrir (tarea 401).
 
-Aplicada en: pendiente, en la tarea 401 (generador, comprobador y skill de diagramas, y LupDub).
+Aplicada en: el generador de diagramas (`assets/motor.js`, `scripts/generar_diagrama.py`) y `references/datos.md` de `sf:diagramas`, en la tarea 401 (fae1def).

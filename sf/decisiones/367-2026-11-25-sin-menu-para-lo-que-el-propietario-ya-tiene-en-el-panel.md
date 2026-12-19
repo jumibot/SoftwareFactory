@@ -4,4 +4,4 @@ Para probar, cerrar, pasar a observación, descartar, separar pasos o publicar, 
 
 Porqué: el menú en la línea del prompt corta lo que el propietario escribe, y el panel ya tiene el botón. Tarea «Que Claude siga el foco del propietario y no le interrumpa» (372).
 
-Aplicada en: `sf:orquestacion` («Preguntar») y `references/porque.md`; la excepción, pendiente en la skill.
+Aplicada en: `sf:orquestacion` («Preguntar», con la excepción de «¿Cómo va la N?») y `references/porque.md`.

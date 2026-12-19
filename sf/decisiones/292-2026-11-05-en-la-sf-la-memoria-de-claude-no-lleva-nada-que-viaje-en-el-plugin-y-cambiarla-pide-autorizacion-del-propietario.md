@@ -7,4 +7,4 @@ Fecha: 2026-11-05. Decidida por el propietario de la Software Factory. Norma exc
 
 Porqué: la SF tiene que convivir con otros proyectos. Lo que se guarda en su memoria solo se ve en esta carpeta y esta máquina, y no llega a los proyectos ni a los usuarios que usan la SF; si les sirve, debe viajar en el plugin. En los demás proyectos, la memoria es cosa suya.
 
-Aplicada en: pendiente, el CLAUDE.md de la SF, en la tarea «Actualizar las reglas del método: metodología, plantilla y CLAUDE.md» (316).
+Aplicada en: `CLAUDE.md` de la SF, en la tarea «Actualizar las reglas del método: metodología, plantilla y CLAUDE.md» (316, e517f69).

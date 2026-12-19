@@ -10,4 +10,4 @@ Opciones: solo GitHub (solo secretos), una rutina en la nube (no ve las rutas ni
 
 Porqué: hoy la SF solo revisa lo que sale al subir develop y en RELEASE (259), no lo ya publicado; el propietario da el OK a las recomendaciones del informe «Cuidar lo que se publica» (tarea 331).
 
-Aplicada en: pendiente, en las tareas que salen de la 331.
+Aplicada en: sin aplicar: la revisión se hace al subir (`revision_publica.py`, tarea 331), pero no cada 15 días ni con aviso en el panel. Pendiente en la tarea 465.

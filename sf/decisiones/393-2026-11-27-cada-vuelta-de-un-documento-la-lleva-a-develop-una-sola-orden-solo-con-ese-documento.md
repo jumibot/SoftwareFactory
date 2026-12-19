@@ -11,4 +11,4 @@ Una orden de cola.py lleva cada vuelta de un documento a develop: la tarea decla
 
 Porqué: las piezas existen pero van a mano, y se nota: 11 de los 25 HTML no corresponden a su .md y seis informes no tienen HTML. El propietario da el OK a las recomendaciones del informe «Tareas de documentos de punta a punta» (tarea 303).
 
-Aplicada en: pendiente, en las tareas que salen de la 303.
+Aplicada en: sin aplicar: no hay la orden única que lleve cada vuelta de un documento a develop. Pendiente en la tarea 469.
