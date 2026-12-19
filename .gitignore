@@ -35,3 +35,6 @@ sf/decisiones/*.html
 # Lo que Claude Code genera en el plugin al pasar sus pruebas (claude plugin test): no es del plugin ni se publica (tarea 346)
 plugins/sf/tsconfig.json
 plugins/sf/.claude-plugin/types/
+
+# Copias anotadas de un documento (<nombre>.notas-<autor>.html): se guardan junto a él y no se versionan (decisión 393)
+*.notas-*.html
