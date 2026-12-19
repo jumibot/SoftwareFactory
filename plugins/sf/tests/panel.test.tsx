@@ -7,7 +7,7 @@ import { claveIncorporacion, colorDelEstilo, tareasEnDevelop } from '../hooks/le
 import { colorDeSesion } from '../hooks/constantes'
 import { numeroTarea } from '../hooks/foco'
 import { PRUEBA_PYTHON } from '../hooks/python'
-import { AVISO_ARRANQUE_EN_MARCHA, ESPERA_ARRANQUE, FILA_LOGO, motivoModeloAgente, pasosPorPasar, textoArranque } from '../hooks/subagentes'
+import { AVISO_ARRANQUE_EN_MARCHA, ESPERA_ARRANQUE, FILA_LOGO, descripcionConModelo, motivoModeloAgente, pasosPorPasar, textoArranque } from '../hooks/subagentes'
 import { CABECERA_EN_CURSO, NINGUNA, SIN_CAMBIOS, bloqueEnCurso, tituloCorto } from '../hooks/encurso'
 import { abrirPanelSolo, firmaEstructura, firmaLista, pedirArriba, vistaCuerpo } from '../hooks/panel'
 import { NOMBRE, NOMBRE_ANCHO, bienvenida, partir } from '../hooks/bienvenida'
@@ -6566,7 +6566,7 @@ test('Avisos del panel: cada evento, como frase corta, sin la rama ni el detalle
 const informe = (segundos: number) => ({ evento: 'informe', fecha: new Date(AHORA + 1000 * segundos).toISOString(), quien: 'principal', via: 'cli', detalle: 'terminado' })
 // El aviso de lanzar los que faltan (tarea 351): aparte, imperativo y, en el mensaje, el primero.
 const LANZA = (ns: number[], nueva = false) =>
-  `ANTES DE NADA, en este turno y antes de contestar: lanza el subagente de cada tarea en curso que no lo tiene: ${ns.map(n => `la ${String(n)} («Tarea ${String(n)}: …»)`).join(', ')}.` +
+  `ANTES DE NADA, en este turno y antes de contestar: lanza el subagente de cada tarea en curso que no lo tiene: ${ns.map(n => `la ${String(n)} («Tarea ${String(n)} (Modelo): …»)`).join(', ')}.` +
   (nueva ? ' Sesión nueva: los de la anterior ya no viven.' : '')
 const RECOGE = (n: number) => `el subagente de la ${String(n)} ha terminado: recógelo (revisar el diff, merge --ff-only, \`python -I -X utf8 "$HOME/.claude/sf/cola.py" informe ${String(n)}\`, pasos, listo)`
 
@@ -6900,6 +6900,42 @@ test('Agent sin modelo: se deniega y no llega al motor; con modelo pasa; desde u
   expect(lanzados).toBe(2)
 })
 
+test('Agent: el modelo pasa a la descripción «Tarea NN (Modelo): …», sin duplicarlo (decisión 596)', async (...m) => {
+  const vistas: unknown[] = []
+  m[1]('tool.call', { tool: 'Agent' }, (_, e) => {
+    vistas.push((e as { description?: unknown }).description)
+    return { result: 'informe' as never }
+  })
+  await preparar(m, { agentes: [] })
+  const lanza = (description: string, model: string) => m[0].tool.call({ tool: 'Agent', description, prompt: 'x', model } as never)
+  await lanza('Tarea 567: foco', 'opus')
+  await lanza('Tarea 567 (Opus): ya lo lleva', 'opus')
+  await lanza('Buscar algo', 'haiku')
+  expect(vistas).toEqual(['Tarea 567 (Opus): foco', 'Tarea 567 (Opus): ya lo lleva', 'Buscar algo'])
+})
+
+test('descripcionConModelo: nombre del modelo, sin duplicar y sin romper el número de tarea', () => {
+  expect(descripcionConModelo('Tarea 12: cerrar', 'sonnet')).toBe('Tarea 12 (Sonnet): cerrar')
+  expect(descripcionConModelo('tarea 12: cerrar', 'claude-opus-4-5')).toBe('tarea 12 (Opus): cerrar')
+  expect(descripcionConModelo('Tarea 12 (Sonnet): cerrar', 'sonnet')).toBeNull()
+  expect(descripcionConModelo('Revisar', 'sonnet')).toBeNull()
+  expect(descripcionConModelo('Tarea 12: x', '')).toBeNull()
+  expect(descripcionConModelo(undefined, 'opus')).toBeNull()
+})
+
+test('Subagente: «Tarea NN (Modelo): …» sigue siendo el de la tarea NN', async (...m) => {
+  const agentes: Agente[] = []
+  m[1]('agent.spawn', (_, e) => {
+    agentes.push({ description: e.description ?? '', status: 'running' })
+    return { model: 'x', agentId: 'a9' }
+  })
+  await preparar(m, { cola: CERRABLES, agentes, extra: { ...RAMAS_CERRAR, '/sf/.git/HEAD': 'ref: refs/heads/develop\n' } })
+  const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
+  await m[0].agent.spawn({ prompt: 'Cierra la lista', description: 'Tarea 12 (Opus): cerrar la lista' })
+  expect(await hay(ui, { type: 'Button', key: 'subagente-tarea:arriba:12' })).toBe(true)
+  await ui.unmount()
+})
+
 test('Agent sin modelo: con la SF apagada en la sesión, sin freno (decisión 297)', async (...m) => {
   let lanzados = 0
   m[1]('tool.call', { tool: 'Agent' }, () => {
@@ -6920,7 +6956,7 @@ test('motivoModeloAgente: ausente, vacío o fork, con motivo; con modelo, null',
 })
 
 // ── Arranque solo (tarea 400) ──
-const ARRANQUE = /^Arranque de la SF, sin esperar a que el propietario escriba\. Lanza el subagente de cada tarea en curso que no lo tiene: la 1 \(«Tarea 1: …»\), la 4 \(«Tarea 4: …»\)\. Sesión nueva: los de la anterior ya no viven\. Prepara sus encargos/
+const ARRANQUE = /^Arranque de la SF, sin esperar a que el propietario escriba\. Lanza el subagente de cada tarea en curso que no lo tiene: la 1 \(«Tarea 1 \(Modelo\): …»\), la 4 \(«Tarea 4 \(Modelo\): …»\)\. Sesión nueva: los de la anterior ya no viven\. Prepara sus encargos/
 const fin = (m: Motor, turnId: string) => m[0].turn.complete({ turnId, answer: '', durationMs: 1, isAborted: false, reason: 'answer' } as never)
 
 test('Arranque solo: al abrir la sesión, Claude se pone a lanzar los subagentes sin esperar a que el propietario escriba (tarea 400)', async (...m) => {
@@ -7070,7 +7106,7 @@ for (const source of ['clear', 'compact', 'resume'] as const)
     await m[0].classic.SessionStart({ source })
     await reloj!.advance(ESPERA_ARRANQUE)
     expect(prompts.length).toBe(1)
-    expect(prompts[0]).toMatch(/^Arranque de la SF, .* Lanza el subagente de cada tarea en curso que no lo tiene: la 4 \(«Tarea 4: …»\)\./)
+    expect(prompts[0]).toMatch(/^Arranque de la SF, .* Lanza el subagente de cada tarea en curso que no lo tiene: la 4 \(«Tarea 4 \(Modelo\): …»\)\./)
     // El logo, al abrir, reanudar o /clear, al acabar el turno; tras compactar, no: la conversación sigue a medias
     // (tareas 533 y 538).
     expect(prompts[0]).not.toContain('█')

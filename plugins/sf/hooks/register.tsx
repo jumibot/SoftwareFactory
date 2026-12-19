@@ -17,7 +17,7 @@ import { CATALOGO_PRUEBA, apagarAlCerrar, apagarAlEntrar, cambiarPrueba, desdeCo
 import { registrarPanel, turnarAvisos } from './panel'
 import { registrarLogoArranque } from './logoarranque'
 import { leerTema, registrarTema } from './tema'
-import { AVISO_ARRANQUE_EN_MARCHA, ESPERA_ARRANQUE, FUENTES_ARRANQUE, arranqueEnMarcha, arranqueTurnoAcabado, encargarArranque, leerAvisoSubagentes, motivoModeloAgente, rearmarAvisosSubagentes, recuperarSubagentes, SIN_AVISO } from './subagentes'
+import { AVISO_ARRANQUE_EN_MARCHA, ESPERA_ARRANQUE, FUENTES_ARRANQUE, arranqueEnMarcha, arranqueTurnoAcabado, encargarArranque, descripcionConModelo, leerAvisoSubagentes, motivoModeloAgente, rearmarAvisosSubagentes, recuperarSubagentes, SIN_AVISO } from './subagentes'
 import { armarSugerencia, cancelarSugerencia, contextoFoco, frenarMenu, recordatorioFoco } from './foco'
 import { olvidarEnCurso, tomarEnCurso } from './encurso'
 import { asegurarSesion, decidirSesion, forzarActiva, forzarInactiva, latirSesion, sesionSfActual, sfApagada, soltarAlCerrar, tomarAvisoSesion } from './latido'
@@ -375,7 +375,9 @@ export const register: Register = on => {
       const motivo = motivoModeloAgente(e as { model?: unknown; subagent_type?: unknown })
       if (motivo) return { deny: motivo }
     }
-    const r = await next(e)
+    // El modelo, en la descripción del subagente, para que el chat lo muestre siempre (decisión 596).
+    const conModelo = (await sfApagada($).catch(() => true)) ? null : descripcionConModelo((e as { description?: unknown }).description, (e as { model?: unknown }).model)
+    const r = await next(conModelo === null ? e : ({ ...e, description: conModelo } as typeof e))
     if (e.agentId || r.deny !== undefined) return r
     // Con la SF apagada en la sesión, sin avisos de subagentes: son de la sesión que la tiene (decisión 193).
     if (await sfApagada($).catch(() => false)) return r

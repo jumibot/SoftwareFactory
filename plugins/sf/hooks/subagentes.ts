@@ -52,7 +52,7 @@ export function avisosSubagentes(peticiones: Peticion[], vistos: Record<string, 
     if (suyos.some(v => v.estado === 'trabajando')) continue
     const esperan = suyos.filter(v => v.estado === 'esperando')
     if (!esperan.length) {
-      if (conLista && esperaAbierta(p, peticiones) === null) avisos.push({ clave: `sin:${n}`, texto: `la ${n} («Tarea ${n}: …»)`, tarea: p.id })
+      if (conLista && esperaAbierta(p, peticiones) === null) avisos.push({ clave: `sin:${n}`, texto: `la ${n} («Tarea ${n} (Modelo): …»)`, tarea: p.id })
       continue
     }
     const informe = ultimoInforme(p) ?? -Infinity
@@ -291,4 +291,19 @@ export function motivoModeloAgente(e: { model?: unknown; subagent_type?: unknown
   }
   if (typeof e.model === 'string' && e.model.trim() !== '') return null
   return 'Prohibido crear un subagente sin especificar el modelo (decisión 587): sin él hereda el del principal, el más caro. Repite la llamada con `model`. ' + CRITERIOS_MODELO
+}
+
+// ── El modelo, a la vista en la descripción (decisión 596) ──
+// Al lanzarse, «Tarea NN: …» pasa a «Tarea NN (Opus): …», para que el chat, que enseña la descripción del subagente,
+// diga con qué modelo se crea, aunque Claude lo olvide. Sin forma «Tarea NN», o con un paréntesis ya tras el número,
+// la descripción no cambia (no se duplica). tareaDe (lectura.ts) lee el número igual con las dos formas.
+export function nombreModelo(model: string): string {
+  const m = model.trim()
+  const conocido = /opus|sonnet|haiku/i.exec(m)
+  return conocido ? conocido[0][0]!.toUpperCase() + conocido[0].slice(1).toLowerCase() : m
+}
+export function descripcionConModelo(descripcion: unknown, model: unknown): string | null {
+  if (typeof descripcion !== 'string' || typeof model !== 'string' || model.trim() === '') return null
+  const m = /^(\s*Tarea\s+\d+)(?!\d)(?!\s*\()(.*)$/is.exec(descripcion)
+  return m ? `${m[1]} (${nombreModelo(model)})${m[2]}` : null
 }
