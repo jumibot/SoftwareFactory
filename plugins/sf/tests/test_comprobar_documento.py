@@ -163,6 +163,12 @@ class Estaticas(unittest.TestCase):
             self.assertNotIn('entradilla de la portada', avisos(FRASE + '\n\n> **Antes de empezar**\n> ' + FRASE * 4))
 
 
+EJEMPLOS = SCRIPTS.parent.parent / 'diagramas' / 'assets' / 'ejemplos'
+GRAFICO = ('<figure class="vertical"><svg viewBox="0 0 200 60" width="200" role="img" aria-label="Una caja" '
+           'style="font-family:var(--fuente-texto)"><rect x="10" y="10" width="180" height="40" fill="none" stroke="#333333"/>'
+           '<text x="100" y="36" text-anchor="middle" font-size="16" fill="#222222">Caja</text></svg><figcaption>Una caja.</figcaption></figure>')
+
+
 @unittest.skipUnless(hay_navegador(), 'sin Playwright o sin navegador')
 class EnElNavegador(unittest.TestCase):
     @classmethod
@@ -247,3 +253,46 @@ class EnElNavegador(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+@unittest.skipUnless(hay_navegador(), 'sin Playwright o sin navegador')
+class RecuentoDeFiguras(unittest.TestCase):
+    """Tarea 500: el recuento cuenta todas las figuras (gráfico suelto, diagrama del motor, esquema de esquemas.js) y dice
+    cuál no se ha podido comprobar y por qué."""
+
+    def generar(self, cuerpo: str):
+        d = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__('shutil').rmtree(d, ignore_errors=True))
+        for x in ('proceso.diagrama', 'red.diagrama', 'red-topologica.diagrama', 'red-logica.diagrama', 'red-flujo.diagrama'):
+            (d / x).write_text((EJEMPLOS / x).read_text(encoding='utf-8'), encoding='utf-8')
+        md = d / 'doc.md'
+        md.write_text('---\ndestino: proyecto\nherramientas: ninguna\n---\n# Varias figuras\n\n## Uno | Primera {#uno}\n\n' + cuerpo + '\n',
+                      encoding='utf-8')
+        r = subprocess.run([sys.executable, '-I', '-X', 'utf8', str(GENERADOR), str(md), '--identidad', 'ninguna', '--logo', 'ninguno'],
+                           capture_output=True, text=True, encoding='utf-8')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        return d / 'doc.html', d
+
+    def test_cuenta_las_figuras_de_todos_los_tipos(self):
+        html, d = self.generar(GRAFICO + '\n\n![](proceso.diagrama)\n\n![](red.diagrama)')
+        res = cdoc.comprobar(html, d / 'doc.pdf')
+        fg = res['figuras']
+        self.assertEqual((fg['total'], fg['comprobadas'], fg['sin_comprobar']), (6, 6, []), fg)
+        self.assertEqual(fg['tipos'], {'gráfico': 1, 'diagrama': 1, 'esquema': 4})   # la red y sus tres vistas
+
+    def test_un_documento_solo_con_esquemas_se_comprueba(self):
+        html, d = self.generar('![](red.diagrama)')
+        res = cdoc.comprobar(html, d / 'doc.pdf')
+        self.assertIsNotNone(res['diagramas'], 'un documento con solo un esquema no se ha comprobado')
+        self.assertEqual((res['figuras']['total'], res['figuras']['comprobadas']), (4, 4), res['figuras'])
+
+    def test_la_que_no_se_puede_comprobar_se_dice_con_su_motivo(self):
+        oculta = '<div hidden>' + GRAFICO + '</div>'
+        html, d = self.generar(GRAFICO + '\n\n' + oculta)
+        res = cdoc.comprobar(html, d / 'doc.pdf')
+        fg = res['figuras']
+        self.assertEqual((fg['total'], fg['comprobadas']), (2, 1), fg)
+        self.assertIn('hidden', fg['sin_comprobar'][0]['motivo'])
+        lista = cdoc.errores(res)
+        self.assertTrue(any('no se ha podido comprobar la figura 2' in e and 'oculto' in e for e in lista), lista)
+

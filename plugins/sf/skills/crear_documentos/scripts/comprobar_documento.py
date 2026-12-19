@@ -228,6 +228,85 @@ def tiene_diagramas(html: str) -> bool:
     return bool(re.search(r'<figure\b(?:(?!</figure>).)*?<svg\b', cuerpo, re.S)) or 'class="diagrama d-gen d-motor' in cuerpo
 
 
+# Todas las figuras del documento tal como las deja la página al cargar (con las que dibujan el motor y esquemas.js), cada
+# una con los índices de sus <svg> en `figure svg` (el «n» de comprobar_diagramas) y, si no se puede medir, el motivo.
+INVENTARIO = r"""
+() => {
+  const svgs = [...document.querySelectorAll('figure svg')];
+  const esqs = [...document.querySelectorAll('figure[data-esquema]')];
+  const todas = new Set([...document.querySelectorAll('figure.diagrama, figure.esq-figura, figure[data-esquema], figure.d-motor, figure[data-motor-error]'),
+                         ...svgs.map(s => s.closest('figure'))].filter(Boolean));
+  const quien = e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (e.classList.length ? '.' + [...e.classList].slice(0, 2).join('.') : '');
+  const oculto = svg => {
+    if (svg.getAttribute('aria-hidden') === 'true') return 'es decorativo (aria-hidden) y no se mide';
+    for (let e = svg; e; e = e.parentElement) {
+      const cs = getComputedStyle(e);
+      if (cs.display === 'none') return `está dentro de ${quien(e)}, oculto (display: none${e.hidden ? ', atributo hidden' : ''})`;
+      if (cs.visibility === 'hidden') return `está dentro de ${quien(e)}, con visibility: hidden`;
+      if (+cs.opacity === 0) return `está dentro de ${quien(e)}, transparente`;
+    }
+    return svg.getBoundingClientRect().width < 1 ? 'mide menos de 1 px de ancho' : '';
+  };
+  return [...todas].sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1).map(f => {
+    const mios = [...f.querySelectorAll('svg')], indices = mios.map(s => svgs.indexOf(s) + 1);
+    const esq = f.hasAttribute('data-esquema'), motor = f.classList.contains('d-motor') || f.hasAttribute('data-motor-error');
+    let motivo = '';
+    if (f.dataset.motorError) motivo = `el motor no la ha dibujado: ${f.dataset.motorError}`;
+    else if ((esq || motor) && !f._esq) motivo = esq ? 'esquemas.js no la ha dibujado' : 'el motor no la ha dibujado';
+    else if (!mios.length) motivo = 'no lleva ningún <svg>';
+    const ocultos = mios.map((s, k) => [indices[k], oculto(s)]).filter(x => x[1]);
+    const nombre = f.querySelector('svg[aria-label]')?.getAttribute('aria-label') || f.querySelector('svg title')?.textContent
+      || f.querySelector('figcaption')?.textContent.trim().slice(0, 60) || '';
+    return {id: f.id || '', nombre: nombre.trim(), tipo: esq ? 'esquema' : (motor || f.classList.contains('d-gen')) ? 'diagrama' : 'gráfico',
+            indices, esquema: esq ? 'esquema ' + (f.id || esqs.indexOf(f) + 1) : '', motivo, ocultos};
+  });
+}
+"""
+
+
+def inventario(ruta: Path) -> list:
+    """Las figuras del documento, vistas en un escritorio, con el motor dibujándolas enteras (como comprobar_diagramas)."""
+    with cd.playwright() as pw:
+        nav = cd.navegador(pw)
+        try:
+            p = nav.new_page(viewport={'width': 1440, 'height': 900})
+            p.add_init_script(cd.ENTERO)
+            cd.abrir(p, ruta, [], False)
+            p.evaluate('document.fonts.ready')
+            return p.evaluate(INVENTARIO)
+        finally:
+            nav.close()
+
+
+def contar_figuras(inv: list, diagramas: list) -> dict:
+    """Cuántas figuras tiene el documento, cuántas han medido comprobar_diagramas.py y, de las que no, cuál y por qué."""
+    medidas, esquemas = set(), set()
+    for m in diagramas or []:
+        for f in m['figuras']:
+            nombre = f['nombre'] or ''
+            if nombre.startswith('esquema '):
+                esquemas.add(nombre.split(' (')[0])
+            elif f['n'] and not nombre.startswith('puntos clave'):
+                medidas.add(f['n'])
+    sin, parciales = [], []
+    for k, f in enumerate(inv, 1):
+        nombre = f"{f['tipo']} {f['id'] or k}" + (f" ({f['nombre'][:50]})" if f['nombre'] else '')
+        de_esquema = bool(f['esquema']) and f['esquema'] in esquemas         # esquemas.js mide el esquema entero, lo oculto también
+        hecha = any(i in medidas for i in f['indices']) or de_esquema
+        if not hecha:
+            sin.append({'n': k, 'nombre': nombre, 'motivo': f['motivo'] or '; '.join(
+                f"el dibujo {i} {m}" for i, m in f['ocultos']) or 'comprobar_diagramas.py no la ha medido y no dice por qué'})
+        else:
+            # (los dibujos de un diagrama del motor que no se ven son su otra orientación: los mide comprobar_diagramas)
+            falta = [(i, m) for i, m in f['ocultos'] if i not in medidas] if f['tipo'] == 'gráfico' or (f['tipo'] == 'esquema' and not de_esquema) else []
+            if falta:
+                parciales.append({'n': k, 'nombre': nombre, 'motivo': '; '.join(f'el dibujo {i} {m}' for i, m in falta)})
+    tipos = {}
+    for f in inv:
+        tipos[f['tipo']] = tipos.get(f['tipo'], 0) + 1
+    return {'total': len(inv), 'comprobadas': len(inv) - len(sin), 'tipos': tipos, 'sin_comprobar': sin, 'parciales': parciales}
+
+
 def contar_paginas(pdf: Path) -> int:
     return len(re.findall(rb'/Type\s*/Page(?![a-zA-Z])', pdf.read_bytes()))
 
@@ -236,7 +315,7 @@ def comprobar(ruta: Path, pdf: Path, diagramas: bool = True) -> dict:
     from playwright.sync_api import sync_playwright
     html = ruta.read_text(encoding='utf-8', errors='replace')
     modos = ('claro', 'oscuro') if tiene_oscuro(html) else ('claro',)
-    res = {'documento': str(ruta), 'vistas': [], 'seleccion': [], 'a4': None, 'diagramas': None}
+    res = {'documento': str(ruta), 'vistas': [], 'seleccion': [], 'a4': None, 'diagramas': None, 'figuras': None}
     with sync_playwright() as pw:
         nav = cd.navegador(pw)
         try:
@@ -291,10 +370,12 @@ def comprobar(ruta: Path, pdf: Path, diagramas: bool = True) -> dict:
             p.close()
         finally:
             nav.close()
-    if diagramas and tiene_diagramas(html):
+    inv = inventario(ruta) if diagramas else []
+    if diagramas and (inv or tiene_diagramas(html)):
         res['diagramas'] = [{'ancho': m['ancho'], 'modo': m['modo'], 'interaccion': m['interaccion'], 'motor': m['motor'],
                              'figuras': [{k: f[k] for k in ('n', 'nombre', 'errores', 'avisos')} for f in m['figuras']]}
                             for m in cd.comprobar(ruta, [375, 1440], 6.5, modos)]
+        res['figuras'] = contar_figuras(inv, res['diagramas'])
     return res
 
 
@@ -326,6 +407,8 @@ def errores(res) -> list:
             salida.append(f"A4: la portada mide {a4['portada']['alto']} px y no cabe sola en la primera página ({A4_ALTO})")
         salida += [f"A4: {e['elemento']} mide {e['alto']} px, más que una página ({A4_ALTO}): se corta" for e in a4['altas']]
         salida += [f'A4: {e} se puede partir entre dos páginas (sin break-inside: avoid)' for e in a4['partibles']]
+    for f in (res.get('figuras') or {}).get('sin_comprobar', []):
+        salida.append(f"diagramas: no se ha podido comprobar la figura {f['n']} ({f['nombre']}): {f['motivo']}")
     for m in res['diagramas'] or []:
         donde = f"diagramas a {m['ancho']} px, {m['modo']}"
         salida += [f'{donde}: {e}' for e in m['interaccion']]
@@ -344,7 +427,9 @@ def informe(res) -> int:
     if a4:
         print(f"A4: {a4['paginas'] or '?'} página(s), en {a4['pdf']}")
     if res['diagramas'] is not None:
-        print(f"Diagramas: {max((len(m['figuras']) for m in res['diagramas']), default=0)} figura(s)")
+        fg = res['figuras']
+        tipos = ', '.join(f'{n} {t}' for t, n in fg['tipos'].items())
+        print(f"Diagramas: {fg['comprobadas']} de {fg['total']} figura(s) comprobada(s)" + (f' ({tipos})' if tipos else ''))
     vistos = {}
     for e in lista:
         clase = e.split(':', 1)[0]
@@ -360,6 +445,8 @@ def informe(res) -> int:
                   f"{PORTADA_LINEAS})")
         for c in v['consola']:
             print(f"  · {v['vista']}, {v['modo']}: consola: {c[:160]}")
+    for f in (res.get('figuras') or {}).get('parciales', []):
+        print(f"  · diagramas: figura {f['n']} ({f['nombre']}): parte sin comprobar: {f['motivo']}")
     for m in res['diagramas'] or []:
         for a in m['motor']:
             print(f'  · diagramas: {a}')
