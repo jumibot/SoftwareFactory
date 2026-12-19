@@ -127,7 +127,7 @@
     const lineas = ['Comentario desde la página «' + titulo + '»' + (datos ? ' (' + datos + ')' : '') + ', en ' + (sec ? sec + ' › ' : '') + el + ':', '',
       c.texto, ''];
     if (s.cerca) lineas.push('Texto cercano: «' + s.cerca + '»');
-    lineas.push('Es un comentario del propietario sobre ese punto de la página (referencia ' + (c.ref || '?') + '): respóndele o, si pide un cambio, aplícalo.');
+    lineas.push('Es un comentario del propietario sobre ese punto de la página (referencia ' + (c.ref || '?') + '): respóndele o, si pide un cambio, aplícalo (los cambios van como pasos de una sola tarea, según la orquestación).');
     if (c.ref) lineas.push('Para contestarle en la página, usa mcp__sf__abrir_pagina con la ruta «' + SF.ruta + '», un «aviso» corto, «para» = comentario y «ref» = ' + c.ref + '.');
     return lineas.join('\n');
   }

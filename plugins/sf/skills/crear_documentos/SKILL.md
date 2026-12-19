@@ -418,7 +418,7 @@ Todo documento que genera la SF es una página interactiva cuando Claude la abre
 - **La conexión, a la vista**: led verde, rojo o rojo parpadeante mientras reconecta; sin conexión lo dice y reintenta cada 5 s o con «Reconectar», sin perder lo elegido (459, 460). Con la columna lateral abierta, la barra de respuestas va dentro (458).
 - **Al día sola** (`actualizar.js`): al regenerarse el `.html`, se sustituyen solo las secciones cambiadas, sin perder el sitio ni lo elegido; el aviso «Hay una versión nueva de esta página» lista lo que trae antes de aplicarla, y las secciones cambiadas se resaltan al verse (471). Abrirla otra vez la recarga en su pestaña (462).
 - **La forma de la página**: portada de tres líneas como mucho (482), el estado breve arriba a la derecha (486), las subsecciones con su triángulo de plegar (481) y la figura explicada por partes junto a su explicación, fija mientras se lee (491), en «Cabecera de datos», «Portada, avisos y secciones», «El perfil de un tipo de documento» y «Bloques».
-- **Lo que hace Claude con lo que llega** (registrar las respuestas, resolver un comentario en el momento y contestar en la página: 417, 478), en `sf:orquestacion` («Con cada mensaje»).
+- **Lo que hace Claude con lo que llega** (registrar las respuestas, resolver un comentario en el momento, acumulado como paso de una sola tarea, y contestar en la página: 417, 478, 590), en `sf:orquestacion` («Con cada mensaje»).
 - **Se comprueba** con la orden del plugin, que saca la captura de lo cambiado (485): ver «Comprobación».
 
 ## Abrir el documento

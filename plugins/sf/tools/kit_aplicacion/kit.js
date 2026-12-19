@@ -287,7 +287,7 @@
     if (attrs) lineas.push('Atributos: ' + attrs);
     if (el.etiqueta) lineas.push('Elemento: <' + el.etiqueta + '>' + (el.rol ? ', papel ' + el.rol : '') + (el.nombre ? ', nombre «' + el.nombre + '»' : '') + ', ' + el.tamano + ' px en una ventana de ' + (s.pantalla ? s.pantalla.ventana : '?') + '.');
     if (comp && comp.cadena.length) lineas.push('Componentes de React: ' + comp.cadena.join(' › ') + (Object.keys(comp.archivos).length ? ' (archivos: ' + Object.entries(comp.archivos).map(([k, v]) => k + ' = ' + v).join('; ') + (Object.values(comp.archivos).some(v => /:\d+$/.test(v)) ? '; la línea es aproximada' : '') + ')' : '') + '.');
-    lineas.push('Es un comentario del propietario sobre ese elemento de la aplicación (referencia ' + (c.ref || '?') + '): respóndele o, si pide un cambio, aplícalo.');
+    lineas.push('Es un comentario del propietario sobre ese elemento de la aplicación (referencia ' + (c.ref || '?') + '): respóndele o, si pide un cambio, aplícalo (los cambios van como pasos de una sola tarea, según la orquestación).');
     if (c.ref) lineas.push('Para contestarle en la página, usa mcp__sf__abrir_pagina con la url «' + SF.aplicacion + '», un «aviso» corto, «para» = comentario, «ref» = ' + c.ref + ' y «estado» = en-curso al empezar el cambio y resuelto al acabarlo.');
     return lineas.join('\n');
   };
