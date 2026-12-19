@@ -31,8 +31,10 @@ Salida: una línea JSON por evento, en la salida estándar, que lee el mod:
 Rutas:
   POST /_mod/registrar  (mod)  {"archivo": ruta absoluta del .html, "raiz": carpeta de la que puede cargar sus
                                recursos (por omisión, la del archivo), "titulo", "nombre": cómo se nombra (la ruta
-                               relativa al proyecto)} → {"url", "token", "reutilizada", "kitAnadido": las piezas
-                               del kit que se le añaden al servirla, si es antigua (con_kit)}. Sin título, el <title> de la página. Token nuevo en cada apertura: deja sin valor
+                               relativa al proyecto), "documento": si el archivo es una copia temporal, la ruta en el
+                               proyecto del documento que copia} → {"url", "token", "reutilizada", "kitAnadido": las piezas
+                               del kit que se le añaden al servirla, si es antigua (con_kit), "ensena": el archivo que
+                               sirve, si no es el pedido (ya seguía al que se regenera)}. Sin título, el <title> de la página. Token nuevo en cada apertura: deja sin valor
                                el anterior de esa página. La numeración vuelve a empezar con él.
                                O {"aplicacion": "http://localhost:5173", "nombre"} (tarea 557): una aplicación en marcha
                                de esta máquina (localhost, 127.0.0.1 o ::1; http o https, con un certificado propio sin
@@ -41,7 +43,8 @@ Rutas:
                                "reutilizada", "aplicacion": su origen}.
   POST /_mod/acuse      (mod)  {"id", "estado"}: en-el-chat, en-el-prompt o no-entregada.
   POST /_mod/aviso      (mod)  {"texto", "id", "archivo", "aplicacion", "para", "ref", "estado"}: (para: comentario o respuestas, y ref, el de un comentario; estado: en-curso o resuelto) un aviso para la página de la petición «id», o para la
-                               página registrada de ese archivo o para la aplicación de esa dirección (sin ninguno, para
+                               página registrada de ese archivo (vale su ruta en cualquier carpeta de trabajo del
+                               repositorio: destinataria) o para la aplicación de esa dirección (sin ninguno, para
                                todas), que la página enseña al consultar su estado (decisión 419). → {"paginas": cuántas
                                lo reciben}.
   POST /_mod/parar      (mod)  para el servidor.
@@ -65,6 +68,15 @@ Rutas:
                                que copia los bytes en los dos sentidos. Son de sf_proxy, y no de la aplicación, /p/, /sf/,
                                /_mod/, /__sf/ y /api/ con X-SF-Token.
 
+La página sigue al archivo que se regenera (tarea 531, decisión 507). Dos archivos son el mismo documento si tienen la
+misma ruta relativa en dos carpetas de trabajo (worktrees) del mismo repositorio de git. En cada /sf/estado se miran las
+fechas de ese archivo en todas (unas pocas lecturas, sin git); si una cambia, se pregunta a git si lo ha escrito un
+programa (cambio sin registrar o commit hecho allí) o el propio git (checkout, merge…), y solo en el primer caso la página
+pasa a servir ese: misma pestaña, misma dirección y mismo token; cambia su «version», y el kit la pone al día. Con varios,
+el último regenerado. Si se borra la carpeta de trabajo que servía, pasa a la principal del repositorio. Una copia de
+_respaldo/ no sigue a nadie. No abre nada nuevo: solo ese documento, con los recursos de la misma carpeta relativa a su
+raíz; y si la página era una copia temporal, solo los recursos que la copia tenía o que el documento nombra.
+
 Protección: escucha solo en 127.0.0.1; sin token válido no atiende; peticiones numeradas (un número repetido o
 anterior se rechaza); Host y Origin del propio servidor (contra el «rebinding»); Sec-Fetch-Site de la propia página;
 sin cabeceras CORS, así que ninguna web lee lo que contesta ni le manda X-SF-Token; tamaño y ritmo limitados; las
@@ -78,10 +90,12 @@ import http.client
 import http.server
 import json
 import mimetypes
+import os
 import re
 import secrets
 import socket
 import ssl
+import subprocess
 import sys
 import threading
 import time
@@ -106,6 +120,9 @@ ESTADOS_AVISO = ('en-curso', 'resuelto')  # el de un aviso a un comentario: en-c
 MAX_REF = 40
 MAX_ACUSES = 200  # los últimos acuses que viajan en la instantánea
 VIVA = 10.0  # una pestaña que consultó /sf/estado hace menos de estos segundos está viva: abrir la página otra vez la recarga
+CADA_MIRADA = 1.0  # segundos mínimos entre dos miradas al documento en las demás carpetas de trabajo
+ATENTA = 90.0  # una pestaña en segundo plano consulta una vez por minuto: hasta aquí, sigue abierta
+RESPALDO = '_respaldo'
 MARGEN = 8 * 3600.0  # el token viejo de una pestaña pendiente de recargar vale hasta que use el nuevo, o estos segundos
 ESPERA_PUERTO = 5.0  # segundos que espera al puerto de antes, si el sf_proxy anterior aún lo tiene
 # Los recursos que puede cargar una página desde su raíz. Ningún .html más que el registrado.
@@ -125,6 +142,15 @@ class Pagina:
         self.archivo = archivo
         self.raiz = raiz
         self.destino = destino
+        self.abierta = archivo  # el archivo con el que se abrió; `archivo` es el que sirve ahora (tarea 531)
+        self.documento: tuple[Path, str] | None = None  # qué documento es (documento_de)
+        self.copia: Path | None = None  # la raíz de la copia temporal de la que salió, si lo era: limita sus recursos
+        self.fotos: dict[str, str] = {}  # cada archivo del documento ya mirado → su versión
+        self.desde = time.time()  # lo escrito antes no cuenta como regenerado
+        self.mirado: float | None = None
+        self.mirado_en = self.desde
+        self.mirando = threading.Lock()
+        self.enviado = 0.0  # cuándo envió algo por última vez
         self.relativa = archivo.relative_to(raiz).as_posix() if archivo is not None and raiz is not None else ''
         self.titulo = titulo
         self.nombre = nombre
@@ -136,8 +162,8 @@ class Pagina:
 
     @property
     def clave(self) -> str:
-        """Cómo se la conoce: la ruta real de su archivo o, si es una aplicación, su dirección."""
-        return self.destino if self.destino is not None else str(self.archivo)
+        """Cómo se la conoce: la ruta real del archivo con el que se abrió o, si es una aplicación, su dirección."""
+        return self.destino if self.destino is not None else str(self.abierta)
 
 
 def version_de(archivo: Path) -> str:
@@ -147,6 +173,196 @@ def version_de(archivo: Path) -> str:
     except OSError:
         return ''
     return f'{st.st_mtime_ns}-{st.st_size}'
+
+
+# ── El mismo documento en otra carpeta de trabajo del repositorio (tarea 531, decisión 507) ──
+def _clave_ruta(ruta: Path | str) -> str:
+    return os.path.normcase(str(ruta))
+
+
+def carpeta_git(carpeta: Path) -> tuple[Path, Path] | None:
+    """(carpeta de git, carpeta común del repositorio) de una carpeta de trabajo, o None si no lo es."""
+    try:
+        punto = carpeta / '.git'
+        if punto.is_dir():
+            return punto.resolve(), punto.resolve()
+        m = re.match(r'gitdir:\s*(.+?)\s*$', punto.read_text(encoding='utf-8'))
+        if not m:
+            return None
+        suya = (carpeta / m.group(1)).resolve(strict=True)
+        comun = suya / 'commondir'
+        return suya, ((suya / comun.read_text(encoding='utf-8').strip()).resolve(strict=True) if comun.is_file() else suya)
+    except (OSError, ValueError):
+        return None
+
+
+def documento_de(archivo: Path) -> tuple[Path, str] | None:
+    """Qué documento es un archivo: (carpeta común de su repositorio, ruta dentro de él). None fuera de un repositorio o
+    en _respaldo/, que es una versión guardada y no la viva."""
+    for carpeta in archivo.parents:
+        git = carpeta_git(carpeta)
+        if git:
+            relativa = archivo.relative_to(carpeta)
+            return None if RESPALDO in relativa.parts else (git[1], relativa.as_posix())
+    return None
+
+
+def mismo_documento(a: tuple[Path, str] | None, b: tuple[Path, str] | None) -> bool:
+    return a is not None and b is not None and all(_clave_ruta(x) == _clave_ruta(y) for x, y in zip(a, b))
+
+
+def carpetas_de(comun: Path) -> list[tuple[Path, Path]]:
+    """Las carpetas de trabajo de un repositorio, como (raíz, su carpeta de git): la principal, la primera. Sin lanzar
+    git; una que no apunte de vuelta al repositorio no cuenta."""
+    posibles = [(comun.parent, comun)] if comun.name == '.git' else []
+    try:
+        suyas = sorted((comun / 'worktrees').iterdir())
+    except OSError:
+        suyas = []
+    for suya in suyas:
+        try:
+            posibles.append((Path((suya / 'gitdir').read_text(encoding='utf-8').strip()).parent, suya))
+        except (OSError, ValueError):
+            continue
+    return [(raiz, suya) for raiz, suya in posibles if (carpeta_git(raiz) or (None, None))[1] == comun]
+
+
+def en_carpeta(raiz: Path, relativa: str) -> Path | None:
+    """El documento en esa carpeta de trabajo, si está y no sale de ella por un enlace."""
+    try:
+        archivo = (raiz / relativa).resolve(strict=True)
+        archivo.relative_to(raiz.resolve(strict=True))
+    except (OSError, ValueError):
+        return None
+    return archivo if archivo.is_file() and archivo.suffix.lower() in ('.html', '.htm') else None
+
+
+def _git(raiz: Path, *args: str) -> str | None:
+    """La salida de git, o None si no se puede. Sin ventana, sin tomar el bloqueo del índice y con las rutas literales."""
+    entorno = {k: v for k, v in os.environ.items() if not k.upper().startswith('GIT_')}
+    entorno['GIT_LITERAL_PATHSPECS'] = '1'
+    try:
+        r = subprocess.run(['git', '--no-optional-locks', '-C', str(raiz), *args], stdin=subprocess.DEVNULL,
+                           capture_output=True, env=entorno, timeout=10,
+                           creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout.decode('utf-8', 'replace') if r.returncode == 0 else None
+
+
+A_MEDIAS = ('MERGE_HEAD', 'SQUASH_MSG', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'rebase-merge', 'rebase-apply')
+
+
+def regenerado(raiz: Path, suya: Path, relativa: str, escrito: float, desde: float) -> bool | None:
+    """Si el archivo que acaba de cambiar lo ha escrito un programa (el generador) y no git. None: git está escribiendo
+    ahora, mirar otra vez luego. Lo que escribe git (checkout, merge, un squash) queda igual que su índice; lo generado,
+    no, hasta que se registra. Ya registrado, cuenta si el commit se hizo en esa misma carpeta después de escribirlo; en
+    la principal no, porque ahí se cierran las tareas con un squash, que se registra igual."""
+    if (suya / 'index.lock').exists():
+        return None
+    estado = _git(raiz, 'status', '--porcelain', '-z', '--ignored', '--untracked-files=all', '--', relativa)
+    if estado is None:
+        return False
+    if (suya / 'index.lock').exists():
+        return None
+    xy = estado[:2]
+    if xy in ('??', '!!'):
+        return True
+    if 'U' in xy or xy in ('AA', 'DD'):  # un merge con choques
+        return False
+    if xy[1:] in ('M', 'T', 'A'):
+        return True
+    if suya.name == '.git':  # la principal
+        return False
+    if xy:  # en el índice, sin commit: lo generado y añadido, salvo un merge a medias
+        return not any((suya / x).exists() for x in A_MEDIAS)
+    ultimo = (_git(raiz, 'log', '-1', '--format=%H %ct', 'HEAD', '--', relativa) or '').split()
+    if len(ultimo) != 2 or int(ultimo[1]) < int(desde) or escrito > int(ultimo[1]) + 1:
+        return False
+    hechos = (_git(raiz, 'log', '-g', '-n', '50', '--format=%H %gs', 'HEAD') or '').splitlines()
+    for hecho in hechos:  # del más reciente al más viejo
+        sha, _, que = hecho.partition(' ')
+        if sha == ultimo[0] and que.startswith(('commit:', 'commit (amend)')):
+            return True
+        if que.startswith(('checkout:', 'reset:')):  # después del commit, git volvió a escribir la carpeta
+            return False
+    return False
+
+
+def buscar_en_proyecto(archivo: Path, proyecto: str | None) -> tuple[Path, str] | None:
+    """El documento del proyecto del que un archivo de fuera (una copia en una carpeta temporal) es copia: el único con
+    su mismo nombre y su mismo título. Con ninguno o con varios, None."""
+    git = carpeta_git(Path(proyecto)) if proyecto else None
+    if not git:
+        return None
+    raiz = Path(proyecto)
+    rutas = (_git(raiz, 'ls-files', '-co', '--exclude-standard', '-z') or '').split('\0')
+    iguales = {r for r in rutas if r.rpartition('/')[2].lower() == archivo.name.lower() and RESPALDO not in r.split('/')}
+    iguales = [r for r in iguales if en_carpeta(raiz, r) and titulo_de(raiz / r) == titulo_de(archivo)]
+    return (git[1], iguales[0]) if len(iguales) == 1 else None
+
+
+def raiz_equivalente(archivo: Path, relativa: str, carpeta: Path) -> Path | None:
+    """La raíz de recursos con la que `archivo` conserva la misma ruta relativa, y por tanto la misma dirección, sin salir
+    de su carpeta de trabajo. None si no la hay."""
+    n = len(relativa.split('/'))
+    if n > len(archivo.parents):
+        return None
+    raiz = archivo.parents[n - 1]
+    try:
+        raiz.relative_to(carpeta.resolve())
+    except (OSError, ValueError):
+        return None
+    return raiz if _clave_ruta(archivo.relative_to(raiz)) == _clave_ruta(Path(relativa)) else None
+
+
+def archivo_al_que_pasar(pagina: Pagina) -> tuple[Path, Path] | None:
+    """(archivo, raíz) al que debe pasar la página, o None si se queda. Anota en `fotos` lo mirado."""
+    if pagina.documento is None or pagina.archivo is None:
+        return None
+    comun, relativa = pagina.documento
+    actual = pagina.archivo
+    carpetas = carpetas_de(comun)
+    cambiados: list[tuple[float, Path, Path]] = []
+    suya = None
+    for raiz, git in carpetas:
+        archivo = en_carpeta(raiz, relativa)
+        if archivo is None:
+            continue
+        try:
+            st = archivo.stat()
+        except OSError:
+            continue
+        clave, foto = _clave_ruta(archivo), f'{st.st_mtime_ns}-{st.st_size}'
+        if clave == _clave_ruta(actual):
+            suya = (raiz, git, st.st_mtime)
+        elif pagina.fotos.get(clave) != foto and st.st_mtime >= pagina.desde:
+            si = regenerado(raiz, git, relativa, st.st_mtime, pagina.desde)
+            if si is None:
+                continue
+            if si:
+                cambiados.append((st.st_mtime, archivo, raiz))
+        pagina.fotos[clave] = foto
+    if not cambiados and not actual.exists() and carpetas and carpetas[0][1].name == '.git':
+        # Se borró la carpeta de trabajo que servía (al cerrar su tarea) o la copia temporal: a la principal. Si la
+        # carpeta sigue y solo falta el archivo, se queda.
+        n = len(relativa.split('/'))
+        archivo = en_carpeta(carpetas[0][0], relativa)
+        if archivo and len(actual.parents) >= n and not (actual.parents[n - 1] / '.git').exists():
+            cambiados.append((0.0, archivo, carpetas[0][0]))
+    if not cambiados:
+        return None
+    escrito, archivo, carpeta = max(cambiados, key=lambda x: x[0])
+    # El que sirve se ha regenerado después: se queda.
+    if suya and suya[2] >= escrito and regenerado(suya[0], suya[1], relativa, suya[2], pagina.desde):
+        return None
+    try:
+        if actual.exists() and actual.read_bytes() == archivo.read_bytes():
+            return None  # lo mismo que ya enseña
+    except OSError:
+        return None
+    raiz = raiz_equivalente(archivo, pagina.relativa, carpeta)
+    return (archivo, raiz) if raiz else None
 
 
 class Estado:
@@ -163,17 +379,31 @@ class Estado:
         self.siguiente_aviso = 1
         self.recientes: deque[float] = deque()
 
-    def registrar(self, archivo: Path, raiz: Path, titulo: str, nombre: str) -> tuple[Pagina, bool]:
+    def registrar(self, archivo: Path, raiz: Path, titulo: str, nombre: str, documento: tuple[Path, str] | None = None,
+                  copia: bool = False) -> tuple[Pagina, bool]:
         """Registra la página con un token nuevo. Si ya estaba abierta y su pestaña está viva (consultó hace menos de
         VIVA segundos), no hace falta otra pestaña: la viva se recargará con el token nuevo en su próxima consulta, y el
-        viejo vale hasta que la pestaña use el nuevo (o MARGEN). Devuelve (página, reutilizada)."""
+        viejo vale hasta que la pestaña use el nuevo (o MARGEN). Devuelve (página, reutilizada). Vale también abrir el
+        archivo al que la pestaña viva ha pasado (tarea 531); y abrir el de antes no la devuelve a una versión más vieja.
+        `documento`, qué documento es (documento_de); `copia`, si el archivo es una copia de fuera del repositorio."""
         clave = str(archivo)
         token = secrets.token_urlsafe(24)
         ahora = self.reloj()
         with self.cerrojo:
+            def es_viva(p: Pagina | None) -> bool:
+                return p is not None and p.visto is not None and ahora - p.visto < VIVA
             vieja = self.paginas.get(clave)
-            viva = vieja is not None and vieja.visto is not None and ahora - vieja.visto < VIVA
+            if not es_viva(vieja):
+                vieja = next((p for p in self.paginas.values() if p.archivo == archivo and es_viva(p)), vieja)
+            viva = es_viva(vieja)
             pagina = Pagina(archivo, raiz, titulo, nombre, token)
+            pagina.documento, pagina.copia = documento, raiz if copia else None
+            if viva:
+                clave = vieja.clave
+                pagina.abierta, pagina.fotos, pagina.desde, pagina.enviado = vieja.abierta, vieja.fotos, vieja.desde, vieja.enviado
+                if vieja.archivo != vieja.abierta and vieja.archivo.is_file():
+                    pagina.archivo, pagina.raiz, pagina.relativa = vieja.archivo, vieja.raiz, vieja.relativa
+                    pagina.copia, pagina.documento, pagina.nombre = vieja.copia, vieja.documento, vieja.nombre
             if vieja:
                 self.tokens.pop(vieja.token, None)
                 if viva:
@@ -184,6 +414,30 @@ class Estado:
             self.paginas[clave] = pagina
             self.tokens[token] = clave
             return pagina, viva
+
+    def seguir(self, pagina: Pagina) -> bool:
+        """Si el documento de la página se ha regenerado en otra carpeta de trabajo, pasa a servir ese archivo, con su
+        mismo token y su misma dirección. Una mirada cada CADA_MIRADA segundos, y de una en una."""
+        ahora = self.reloj()
+        if (pagina.documento is None or (pagina.mirado is not None and ahora - pagina.mirado < CADA_MIRADA)
+                or not pagina.mirando.acquire(blocking=False)):
+            return False
+        try:
+            pagina.mirado, en = ahora, time.time()
+            nuevo = archivo_al_que_pasar(pagina)
+            with self.cerrojo:
+                pagina.mirado_en = en
+                if not nuevo:
+                    return False
+                pagina.archivo, pagina.raiz = nuevo
+                return True
+        finally:
+            pagina.mirando.release()
+
+    def sirve(self, pagina: Pagina) -> tuple[Path, Path]:
+        """El archivo y la raíz que sirve ahora, los dos del mismo momento."""
+        with self.cerrojo:
+            return pagina.archivo, pagina.raiz
 
     def registrar_aplicacion(self, destino: str, titulo: str, nombre: str) -> tuple[Pagina, bool]:
         """Registra una aplicación en marcha por su dirección (tarea 557): solo vale una, la última; la anterior, si era
@@ -233,7 +487,9 @@ class Estado:
         /reload-plugins, que mata a este): sus tokens, el último número de cada una y los acuses recientes."""
         with self.cerrojo:
             paginas = [{'archivo': str(p.archivo), 'raiz': str(p.raiz), 'titulo': p.titulo, 'nombre': p.nombre,
-                        'token': p.token, 'ultimo': p.ultimo} if p.destino is None else
+                        'token': p.token, 'ultimo': p.ultimo, 'abierta': str(p.abierta), 'desde': p.mirado_en,
+                        'documento': [str(p.documento[0]), p.documento[1]] if p.documento else None,
+                        'copia': str(p.copia) if p.copia else None} if p.destino is None else
                        {'aplicacion': p.destino, 'titulo': p.titulo, 'nombre': p.nombre, 'token': p.token,
                         'ultimo': p.ultimo, 'avisos': list(p.avisos)} for p in self.paginas.values()]
             acuses = {str(i): [a, e] for i, (a, e) in list(self.acuses.items())[-MAX_ACUSES:]}
@@ -250,18 +506,33 @@ class Estado:
                 recuperadas += self._restaurar_aplicacion(d)
                 continue
             try:
-                archivo = Path(d['archivo']).resolve(strict=True)
-                raiz = Path(d['raiz']).resolve(strict=True)
+                archivo, raiz = Path(d['archivo']), Path(d['raiz'])
+                doc = d.get('documento')
+                documento = (Path(doc[0]), doc[1]) if isinstance(doc, list) and len(doc) == 2 and all(isinstance(x, str) for x in doc) else None
+                if not archivo.is_file() and documento:  # se borró su carpeta de trabajo mientras tanto: la principal
+                    principal = carpetas_de(documento[0])[:1]
+                    otro = en_carpeta(principal[0][0], documento[1]) if principal else None
+                    otra = raiz_equivalente(otro, archivo.relative_to(raiz).as_posix(), principal[0][0]) if otro else None
+                    if otro and otra:
+                        archivo, raiz = otro, otra
+                archivo, raiz = archivo.resolve(strict=True), raiz.resolve(strict=True)
                 token = d['token']
                 if not isinstance(token, str) or len(token) < 16 or not archivo.is_file():
                     continue
                 pagina = Pagina(archivo, raiz, str(d.get('titulo') or archivo.name), str(d.get('nombre') or archivo.name), token)
                 pagina.ultimo = d['ultimo'] if isinstance(d.get('ultimo'), int) else 0
+                pagina.documento = documento
+                if isinstance(d.get('abierta'), str):
+                    pagina.abierta = Path(d['abierta'])
+                if isinstance(d.get('copia'), str):
+                    pagina.copia = Path(d['copia'])
+                if isinstance(d.get('desde'), (int, float)):  # lo regenerado mientras no había sf_proxy también cuenta
+                    pagina.desde = float(d['desde'])
             except (OSError, ValueError, KeyError, TypeError):
                 continue
             with self.cerrojo:
-                self.paginas[str(archivo)] = pagina
-                self.tokens[token] = str(archivo)
+                self.paginas[pagina.clave] = pagina
+                self.tokens[token] = pagina.clave
             recuperadas += 1
         with self.cerrojo:
             for i, par in (datos.get('acuses') or {}).items():
@@ -307,6 +578,7 @@ class Estado:
             if len(pagina.recientes) >= RITMO_PAGINA or len(self.recientes) >= RITMO_TOTAL:
                 return 429, 'Demasiadas peticiones seguidas: espera un poco.'
             pagina.ultimo = n
+            pagina.enviado = ahora
             pagina.recientes.append(ahora)
             self.recientes.append(ahora)
             id_ = self.siguiente
@@ -325,13 +597,31 @@ class Estado:
         with self.cerrojo:
             return {str(i): e for i, (p, e) in self.acuses.items() if p == pagina.clave}
 
+    def destinataria(self, ruta: Path | str, documento: tuple[Path, str] | None) -> list[Pagina]:
+        """La página a la que va un aviso por ruta (con el cerrojo tomado): vale la del archivo con el que se abrió, la del
+        que sirve ahora y la del mismo documento en cualquier carpeta de trabajo. Si hay varias pestañas del documento, la
+        que sigue abierta y envió algo la última: es la que espera respuesta."""
+        otra = self.paginas.get(str(ruta))
+        if otra and otra.destino is not None:
+            return [otra]
+        clave, ahora = _clave_ruta(ruta), self.reloj()
+        suyas = []
+        for p in self.paginas.values():
+            if p.destino is not None:
+                continue
+            exacta = clave in (_clave_ruta(p.abierta), _clave_ruta(p.archivo))
+            if exacta or clave in p.fotos or mismo_documento(p.documento, documento):
+                suyas.append(((p.visto is not None and ahora - p.visto < ATENTA, p.enviado, p.ultimo > 0, exacta, p.visto or 0.0), p))
+        return [max(suyas, key=lambda x: x[0])[1]] if suyas else []
+
     def avisar(self, texto: str, id_: int | None = None, archivo: Path | str | None = None, para: str | None = None,
                ref: str | None = None, estado: str | None = None) -> int:
         """Apunta un aviso para la página de la petición id_, o para la del archivo o la aplicación (su ruta real o su
         dirección; sin ninguno, para todas). Cuántas páginas lo reciben."""
+        documento = documento_de(archivo) if isinstance(archivo, Path) else None
         with self.cerrojo:
             if archivo is not None:
-                paginas = [self.paginas[str(archivo)]] if str(archivo) in self.paginas else []
+                paginas = self.destinataria(archivo, documento)
             elif id_ is not None:
                 destino = self.acuses.get(id_)
                 paginas = [self.paginas[destino[0]]] if destino and destino[0] in self.paginas else []
@@ -702,6 +992,9 @@ class Atender(http.server.BaseHTTPRequestHandler):
             if not pagina:
                 return self.error(401, MENSAJE_TOKEN, motivo='token')
             s.estado.visto(pagina, con_el_nuevo=recargar is None)
+            if s.estado.seguir(pagina):
+                s.registro.apuntar(tipo='cambia-de-archivo', pagina=pagina.titulo, ruta=pagina.nombre, archivo=str(pagina.archivo))
+                s.salida({'tipo': 'paginas', **s.estado.instantanea()})
             datos = s.estado.estado_de(pagina)
             if recargar:
                 datos['recargar'] = recargar  # la pestaña navega a la dirección con el token nuevo (decisión 462)
@@ -940,7 +1233,16 @@ class Atender(http.server.BaseHTTPRequestHandler):
             return self.error(400, 'Solo se registran páginas .html.')
         titulo = datos.get('titulo') if isinstance(datos.get('titulo'), str) else ''
         nombre = datos.get('nombre') if isinstance(datos.get('nombre'), str) else ruta.name
-        pagina, reutilizada = s.estado.registrar(ruta, raiz, titulo or titulo_de(ruta), nombre)
+        # Qué documento es, para seguirlo si se regenera en otra carpeta de trabajo; el de una copia de fuera lo dice el mod
+        # o se busca en el proyecto.
+        documento, copia = documento_de(ruta), False
+        if documento is None and RESPALDO not in ruta.parts:
+            del_mod = datos.get('documento')
+            documento = (documento_de(Path(del_mod).resolve()) if isinstance(del_mod, str) and del_mod
+                         else buscar_en_proyecto(ruta, s.registro.proyecto))
+            copia = documento is not None
+        pagina, reutilizada = s.estado.registrar(ruta, raiz, titulo or titulo_de(ruta), nombre, documento, copia)
+        s.estado.seguir(pagina)  # la primera mirada: lo que ya hay en cada carpeta no es una regeneración
         url = f'{s.origen}/p/{pagina.token}/{urllib.parse.quote(pagina.relativa)}'
         s.registro.apuntar(tipo='registrada', pagina=pagina.titulo, ruta=pagina.nombre)
         s.salida({'tipo': 'paginas', **s.estado.instantanea()})
@@ -949,7 +1251,8 @@ class Atender(http.server.BaseHTTPRequestHandler):
         except OSError:
             anadidas = []
         self.enviar_json(200, {'url': url, 'token': pagina.token, 'reutilizada': reutilizada,
-                               'kitAnadido': [p for p in anadidas if p.endswith('.js')]})
+                               'kitAnadido': [p for p in anadidas if p.endswith('.js')],
+                               **({'ensena': str(pagina.archivo)} if pagina.archivo != ruta else {})})
 
     def servir(self, resto: str) -> None:
         if self.command not in ('GET', 'HEAD'):
@@ -959,24 +1262,31 @@ class Atender(http.server.BaseHTTPRequestHandler):
         if not pagina:
             return self.error(401, MENSAJE_TOKEN, motivo='token')
         relativa = urllib.parse.unquote(relativa)
+        de_la_pagina, raiz = self.server.estado.sirve(pagina)
         if relativa == pagina.relativa:
-            version = version_de(pagina.archivo)  # antes de leerla: si cambia entre medias, la página lo verá
+            version = version_de(de_la_pagina)  # antes de leerla: si cambia entre medias, la página lo verá
             try:
-                contenido = pagina.archivo.read_text(encoding='utf-8')
+                contenido = de_la_pagina.read_text(encoding='utf-8')
             except OSError:
                 return self.error(404, 'La página ya no está.')
             datos = {'token': pagina.token, 'pagina': pagina.titulo, 'ruta': pagina.nombre, 'api': '/api/',
                      'acuses': '/sf/acuses', 'estado': '/sf/estado', 'ultimo': pagina.ultimo,
                      'version': version}
-            fuente = pagina.archivo.with_suffix('.md').name if pagina.archivo.with_suffix('.md').is_file() else ''
+            fuente = de_la_pagina.with_suffix('.md').name if de_la_pagina.with_suffix('.md').is_file() else ''
             contenido = con_kit(contenido, pagina.titulo, fuente)
             return self.responder(200, con_sf(contenido, datos).encode('utf-8'), 'text/html; charset=utf-8')
         segmentos = relativa.split('/')
         if any(x in ('', '.', '..') or x.startswith('.') for x in segmentos):
             return self.error(404, 'No existe.')
         try:
-            archivo = (pagina.raiz / relativa).resolve(strict=True)
-            archivo.relative_to(pagina.raiz)
+            archivo = (raiz / relativa).resolve(strict=True)
+            archivo.relative_to(raiz)
+            # Una copia temporal que ha pasado al proyecto no abre la carpeta del proyecto: solo lo que la copia tenía o lo
+            # que el documento nombra.
+            if pagina.copia and raiz != pagina.copia and not (pagina.copia / relativa).is_file():
+                texto = urllib.parse.unquote(de_la_pagina.read_text(encoding='utf-8', errors='replace'))
+                if not re.search(r'[\s"\'(/]' + re.escape(segmentos[-1]) + r'[\s"\')?#]', texto):
+                    return self.error(404, 'No existe.')
         except (OSError, ValueError):
             return self.error(404, 'No existe.')
         if archivo.suffix.lower() not in RECURSOS or not archivo.is_file():

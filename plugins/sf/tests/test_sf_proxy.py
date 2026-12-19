@@ -8,11 +8,13 @@ import http.client
 import http.server
 import importlib.util
 import json
+import os
 import socket
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 
@@ -600,6 +602,243 @@ class AvisosParaUnaHerramienta(Base):
         self.assertEqual(json.loads(t)['avisos'][-1], {'id': 2, 'texto': 'Sin más.'})
         self.assertEqual(self.mod('aviso', {'texto': 'x', 'para': 'otra'})[0], 400)
         self.assertEqual(self.mod('aviso', {'texto': 'x', 'ref': 'y' * 41})[0], 400)
+
+
+def git(carpeta, *args):
+    r = subprocess.run(['git', '-c', 'user.name=p', '-c', 'user.email=p@example.com', '-c', 'commit.gpgsign=false',
+                        '-c', 'core.hooksPath=.sin-hooks', '-C', str(carpeta), *args], capture_output=True, text=True, encoding='utf-8')
+    assert r.returncode == 0, r.stderr
+    return r.stdout.strip()
+
+
+class OtraCarpetaDeTrabajo(Base):
+    """Tarea 531, decisión 507: la página pasa al archivo que se regenera en otra carpeta de trabajo del repositorio, en la
+    misma dirección y con el mismo token; nunca por lo que escribe git, ni a otro repositorio, ni desde _respaldo/."""
+    DOC = 'sf/informes/Un informe.html'
+
+    def setUp(self):
+        super().setUp()
+        self.repo = self.nuevo_repo('repo')
+        self.wt = self.raiz / 'wt'
+        git(self.repo, 'worktree', 'add', '-q', '-b', 'sub', str(self.wt))
+        self.doc, self.otro = self.repo / self.DOC, self.wt / self.DOC
+
+    def nuevo_repo(self, nombre):
+        repo = self.raiz / nombre
+        (repo / 'sf' / 'informes').mkdir(parents=True)
+        git(repo, 'init', '-q', '-b', 'develop')
+        (repo / self.DOC).write_text(self.con('v1'), encoding='utf-8')
+        (repo / 'sf' / 'informes' / 'estilo.css').write_text('a', encoding='utf-8')
+        git(repo, 'add', '-A')
+        git(repo, 'commit', '-q', '-m', 'uno')
+        return repo
+
+    @staticmethod
+    def con(texto):
+        return PAGINA.replace('Hola', texto)
+
+    def abrir(self, archivo=None, **mas):
+        st, r = self.mod('registrar', {'archivo': str(archivo or self.doc), 'nombre': self.DOC, **mas})
+        self.assertEqual(st, 200, r)
+        return r
+
+    def estado(self, token):
+        self.reloj.t += 2  # una mirada por segundo, como mucho
+        st, _, t = self.pedir('GET', '/sf/estado', cabeceras={'X-SF-Token': token})
+        self.assertEqual(st, 200, t)
+        return json.loads(t)
+
+    def ve(self, r):
+        st, _, t = self.pedir('GET', r['url'][len(self.origen):])
+        self.assertEqual(st, 200)
+        return t.decode('utf-8').split('<body>')[1].split('</body>')[0]
+
+    def tras(self, r):
+        self.estado(r['token'])
+        return self.ve(r)
+
+    def test_pasa_al_regenerado_con_el_mismo_token_y_vuelve_si_se_regenera_en_la_de_antes(self):
+        r = self.abrir()
+        antes = self.estado(r['token'])['version']
+        self.otro.write_text(self.con('v2'), encoding='utf-8')
+        self.assertNotEqual(self.estado(r['token'])['version'], antes)
+        self.assertEqual(self.ve(r), 'v2')
+        self.assertEqual(self.enviar(r['token'], 1)[0], 202)  # sigue conectada
+        self.assertEqual(self.tras(r), 'v2')                   # y no va y viene
+        self.doc.write_text(self.con('v3'), encoding='utf-8')
+        self.assertEqual(self.tras(r), 'v3')
+
+    def test_desde_el_worktree_a_la_principal(self):
+        r = self.abrir(self.otro)
+        self.doc.write_text(self.con('v2'), encoding='utf-8')
+        self.assertEqual(self.tras(r), 'v2')
+
+    def test_lo_que_ya_estaba_cambiado_al_abrir_no_cuenta(self):
+        self.otro.write_text(self.con('de antes'), encoding='utf-8')
+        time.sleep(0.05)
+        self.assertEqual(self.tras(self.abrir()), 'v1')
+
+    def test_lo_que_escribe_git_no_cuenta(self):
+        git(self.wt, 'checkout', '-q', '-b', 'otra')
+        self.otro.write_text(self.con('v2'), encoding='utf-8')
+        git(self.wt, 'commit', '-qam', 'dos')
+        git(self.wt, 'checkout', '-q', 'sub')
+        r = self.abrir()
+        for orden in (['checkout', '-q', 'otra'], ['checkout', '-q', 'sub'], ['merge', '-q', '--ff-only', 'otra']):
+            git(self.wt, *orden)
+            self.assertEqual(self.tras(r), 'v1', orden)
+        # Un worktree nuevo, ya con la versión de otra rama, tampoco.
+        git(self.repo, 'worktree', 'add', '-q', str(self.raiz / 'wt2'), '-b', 'mas', 'otra')
+        self.assertEqual(self.tras(r), 'v1')
+
+    def test_un_squash_en_la_principal_tampoco_cuenta(self):
+        git(self.repo, 'worktree', 'add', '-q', str(self.raiz / 'wt2'), '-b', 'mas')
+        r = self.abrir(self.raiz / 'wt2' / self.DOC)
+        git(self.wt, 'checkout', '-q', '--detach')
+        self.otro.write_text(self.con('v2'), encoding='utf-8')
+        git(self.wt, 'commit', '-qam', 'dos')
+        sha = git(self.wt, 'rev-parse', 'HEAD')
+        self.srv.estado.paginas[str(self.raiz / 'wt2' / self.DOC)].fotos[sp._clave_ruta(self.otro)] = sp.version_de(self.otro)
+        git(self.repo, 'merge', '-q', '--squash', sha)
+        self.assertEqual(self.tras(r), 'v1')
+        git(self.repo, 'commit', '-qm', 'cierre')
+        self.assertEqual(self.tras(r), 'v1')
+
+    def test_regenerado_y_registrado_en_la_misma_orden_si_cuenta(self):
+        r = self.abrir()
+        self.otro.write_text(self.con('v2'), encoding='utf-8')
+        git(self.wt, 'commit', '-qam', 'dos')
+        self.assertEqual(self.tras(r), 'v2')
+
+    def test_mientras_git_escribe_espera(self):
+        r = self.abrir()
+        bloqueo = self.repo / '.git' / 'worktrees' / 'wt' / 'index.lock'
+        bloqueo.write_text('', encoding='utf-8')
+        self.otro.write_text(self.con('v2'), encoding='utf-8')
+        self.assertEqual(self.tras(r), 'v1')
+        bloqueo.unlink()
+        self.assertEqual(self.tras(r), 'v2')
+
+    def test_una_fecha_vieja_no_cuenta(self):
+        r = self.abrir()
+        self.otro.write_text(self.con('viejo'), encoding='utf-8')
+        os.utime(self.otro, (1_000_000_000, 1_000_000_000))
+        self.assertEqual(self.tras(r), 'v1')
+
+    def test_ni_otro_repositorio_ni_un_respaldo(self):
+        ajeno = self.nuevo_repo('ajeno')
+        # Otro repositorio cuyo .git se registra como worktree de este, sin apuntarle de vuelta.
+        falso = self.repo / '.git' / 'worktrees' / 'falso'
+        falso.mkdir()
+        (falso / 'gitdir').write_text(str(ajeno / '.git'), encoding='utf-8')
+        r = self.abrir()
+        (ajeno / self.DOC).write_text(self.con('ajeno'), encoding='utf-8')
+        respaldo = self.wt / 'sf' / 'informes' / '_respaldo' / 'Un informe.html'
+        respaldo.parent.mkdir()
+        respaldo.write_text(self.con('respaldo'), encoding='utf-8')
+        self.assertEqual(self.tras(r), 'v1')
+        # Y una página abierta desde _respaldo/ no sigue a nadie.
+        aqui = self.repo / 'sf' / 'informes' / '_respaldo' / 'Un informe.html'
+        aqui.parent.mkdir()
+        aqui.write_text(self.con('guardada'), encoding='utf-8')
+        r = self.abrir(aqui)
+        respaldo.write_text(self.con('respaldo 2'), encoding='utf-8')
+        self.assertEqual(self.tras(r), 'guardada')
+
+    def test_el_aviso_llega_por_cualquiera_de_sus_rutas_y_solo_al_mismo_documento(self):
+        r = self.abrir()
+        self.otro.write_text(self.con('v2'), encoding='utf-8')
+        self.estado(r['token'])
+        for ruta, paginas in ((self.doc, 1), (self.otro, 1), (self.repo / 'sf' / 'informes' / 'Otro.html', 0)):
+            self.assertEqual(self.mod('aviso', {'texto': ruta.name, 'archivo': str(ruta), 'para': 'comentario', 'ref': 'c1'})[1], {'paginas': paginas})
+        self.assertEqual(len(self.estado(r['token'])['avisos']), 2)
+
+    def test_con_dos_pestanas_el_aviso_va_a_la_que_envio(self):
+        a, b = self.abrir(), self.abrir(self.otro)
+        self.estado(a['token']), self.estado(b['token'])
+        self.assertEqual(self.enviar(b['token'], 1)[0], 202)
+        self.mod('aviso', {'texto': 'Hecho.', 'archivo': str(self.doc)})
+        self.assertEqual((len(self.estado(a['token'])['avisos']), len(self.estado(b['token'])['avisos'])), (0, 1))
+
+    def test_abrirla_otra_vez_por_cualquiera_de_sus_rutas_recarga_la_viva_con_lo_regenerado(self):
+        r = self.abrir()
+        self.otro.write_text(self.con('v2'), encoding='utf-8')
+        self.estado(r['token'])
+        for ruta in (self.doc, self.otro):
+            n = self.abrir(ruta)
+            self.assertTrue(n['reutilizada'])
+            self.assertEqual(self.ve(n), 'v2')
+            self.assertEqual('ensena' in n, ruta == self.doc)
+            self.assertEqual(self.estado(r['token'])['recargar'], n['url'])
+            r = n
+            self.estado(r['token'])
+        self.assertEqual(len(self.srv.estado.paginas), 1)
+
+    def test_al_quitar_la_carpeta_de_trabajo_pasa_a_la_principal_sin_desconectarse(self):
+        r = self.abrir()
+        self.otro.write_text(self.con('v2'), encoding='utf-8')
+        self.assertEqual(self.tras(r), 'v2')
+        git(self.wt, 'commit', '-qam', 'dos')
+        git(self.repo, 'merge', '-q', '--squash', 'sub')
+        git(self.repo, 'commit', '-qm', 'cierre')
+        foto = json.loads(json.dumps(self.srv.estado.instantanea()))
+        git(self.repo, 'worktree', 'remove', '--force', str(self.wt))
+        self.assertEqual(self.tras(r), 'v2')
+        self.assertEqual(self.srv.estado.pagina(r['token']).archivo, self.doc)
+        self.assertEqual(self.enviar(r['token'], 1)[0], 202)
+        # También si se quitó mientras no había sf_proxy.
+        nuevo = sp.Estado(self.reloj)
+        self.assertEqual(nuevo.restaurar(foto), 1)
+        self.assertEqual(nuevo.pagina(r['token']).archivo, self.doc)
+
+    def test_tras_recargar_los_plugins_sigue_en_el_regenerado_y_ve_lo_de_entre_medias(self):
+        r = self.abrir()
+        self.otro.write_text(self.con('v2'), encoding='utf-8')
+        self.estado(r['token'])
+        foto = json.loads(json.dumps(self.fotos[-1]))
+        nuevo = sp.Estado(self.reloj)
+        self.assertEqual(nuevo.restaurar(foto), 1)
+        pagina = nuevo.pagina(r['token'])
+        self.assertEqual((pagina.archivo, pagina.abierta), (self.otro, self.doc))
+        self.assertFalse(nuevo.seguir(pagina))
+        self.assertEqual(nuevo.avisar('Hecho.', archivo=self.doc), 1)
+        self.doc.write_text(self.con('v3'), encoding='utf-8')
+        otro = sp.Estado(self.reloj)
+        otro.restaurar(foto)
+        self.assertTrue(otro.seguir(otro.pagina(r['token'])))
+        self.assertEqual(otro.pagina(r['token']).archivo, self.doc)
+
+    def copia(self):
+        copia = self.raiz / 'copia'
+        (copia / 'sf' / 'informes').mkdir(parents=True)
+        (copia / self.DOC).write_text(self.con('v1 con tema'), encoding='utf-8')
+        (copia / 'sf' / 'informes' / 'estilo.css').write_text('a', encoding='utf-8')
+        return copia
+
+    def test_una_copia_del_panel_sigue_al_documento_sin_abrir_la_carpeta_del_proyecto(self):
+        copia = self.copia()
+        for carpeta in (self.repo, self.wt):
+            (carpeta / 'sf' / 'informes' / 'privado.json').write_text('{}', encoding='utf-8')
+            (carpeta / 'sf' / 'informes' / 'nuevo.png').write_bytes(b'x')
+        r = self.abrir(copia / self.DOC, raiz=str(copia), documento=str(self.doc))
+        self.assertEqual(self.mod('aviso', {'texto': 'Hola.', 'archivo': str(self.doc)})[1], {'paginas': 1})
+        self.otro.write_text(self.con('v2 <img src="nuevo.png">'), encoding='utf-8')
+        self.assertIn('v2', self.tras(r))
+        base = r['url'][len(self.origen):].rpartition('/')[0]
+        codigos = {x: self.pedir('GET', f'{base}/{x}')[0] for x in ('estilo.css', 'nuevo.png', 'privado.json')}
+        self.assertEqual(codigos, {'estilo.css': 200, 'nuevo.png': 200, 'privado.json': 404})
+
+    def test_una_copia_suelta_se_reconoce_por_su_nombre_y_su_titulo(self):
+        suelta = self.raiz / 'suelta'
+        suelta.mkdir()
+        (suelta / 'Un informe.html').write_text(self.con('copia'), encoding='utf-8')
+        self.srv.registro.proyecto = str(self.repo)
+        r = self.abrir(suelta / 'Un informe.html')
+        self.otro.write_text(self.con('v2'), encoding='utf-8')
+        self.assertEqual(self.tras(r), 'v2')
+        # Con otro título no es el mismo documento.
+        (suelta / 'Un informe.html').write_text(self.con('x').replace('<title>Informe', '<title>Otro'), encoding='utf-8')
+        self.assertIsNone(sp.buscar_en_proyecto(suelta / 'Un informe.html', str(self.repo)))
 
 
 class PuertoDeAntes(Base):

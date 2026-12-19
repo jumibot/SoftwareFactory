@@ -22,11 +22,11 @@ type Peticion = { tipo: 'peticion'; id: number; pagina: string; ruta: string; me
 // python: si responde a la prueba del intérprete; listo: si el hijo dice que escucha; drop: el motor no admite el
 // encargo (tras Esc); guardado: lo que hay en $.store; navegador: si abre lo que se le da; avisadas: cuántas páginas
 // reciben un aviso.
-type Opciones = { python?: boolean; listo?: boolean; drop?: boolean; guardado?: Record<string, unknown>; navegador?: boolean; avisadas?: number; reutilizada?: boolean; kitAnadido?: string[]; registro?: Record<string, unknown>; proyecto?: string }
+type Opciones = { python?: boolean; listo?: boolean; drop?: boolean; guardado?: Record<string, unknown>; navegador?: boolean; avisadas?: number; reutilizada?: boolean; kitAnadido?: string[]; registro?: Record<string, unknown>; proyecto?: string; git?: Record<string, string>; ensena?: string }
 
 // Un sf_proxy de mentira: cada $.process.spawn es un hijo cuyas líneas manda el caso (escribir), que dice que escucha
 // si listo, y que sabe si el mod lo ha cerrado. $.http.fetch responde como sus rutas /_mod/.
-function preparar([, on]: Motor, { python = true, listo = true, drop = false, guardado = {}, navegador = true, avisadas = 1, reutilizada = false, kitAnadido = [], registro, proyecto }: Opciones = {}) {
+function preparar([, on]: Motor, { python = true, listo = true, drop = false, guardado = {}, navegador = true, avisadas = 1, reutilizada = false, kitAnadido = [], registro, proyecto, git = {}, ensena }: Opciones = {}) {
   const reloj = mock.clock(on, { now: Date.parse('2026-11-27T12:00:00Z') })
   mock.env(on, { OS: 'Windows_NT', USERPROFILE: 'C:/home' })
   on('store.get', (_, e) => ({ value: guardado[e.key] as never }))
@@ -40,10 +40,12 @@ function preparar([, on]: Motor, { python = true, listo = true, drop = false, gu
   on('session.end', (_, e) => ({ sessionId: e.sessionId }) as never)
   on('turn.start', (_, e) => ({ turnId: e.turnId }))
   on('turn.complete', (_, e) => ({ text: e.answer }))
+  const deGit = (ruta: string) => git[ruta.replace(/\\/g, '/')]
   const esProyecto = (ruta: string) => !!proyecto && ruta.replace(/\\/g, '/').toLowerCase().endsWith('/proj/.sf/proyecto.json')
-  on('fs.exists', (_, e) => ({ value: esProyecto(e.path) }))
+  on('fs.exists', (_, e) => ({ value: esProyecto(e.path) || deGit(e.path) !== undefined }))
   on('fs.read', (_, e) => {
     if (esProyecto(e.path)) return { value: JSON.stringify({ proyecto }) } as never
+    if (deGit(e.path) !== undefined) return { value: deGit(e.path) } as never
     throw new Error('no existe')
   })
   on('fs.write', () => ({ value: undefined }))
@@ -99,7 +101,7 @@ function preparar([, on]: Motor, { python = true, listo = true, drop = false, gu
     const cuerpo = JSON.parse(typeof e.init?.body === 'string' ? e.init.body : '{}') as Record<string, unknown>
     pedidos.push({ url: e.url, cabeceras: { ...(e.init?.headers as Record<string, string>) }, cuerpo })
     if (e.url.endsWith('/_mod/parar')) for (const h of hijos) h.acabar()
-    const datos = e.url.endsWith('/_mod/registrar') ? (registro ?? { url: URL_PAGINA, token: 'tok', reutilizada, kitAnadido }) : e.url.endsWith('/_mod/aviso') ? { paginas: avisadas } : { ok: true }
+    const datos = e.url.endsWith('/_mod/registrar') ? (registro ?? { url: URL_PAGINA, token: 'tok', reutilizada, kitAnadido, ...(ensena ? { ensena } : {}) }) : e.url.endsWith('/_mod/aviso') ? { paginas: avisadas } : { ok: true }
     return { value: { status: 200, ok: true, headers: {}, text: JSON.stringify(datos) } as never }
   })
   const prompts: string[] = []
@@ -156,6 +158,20 @@ test('sf_proxy: abrir la primera página lo enciende, la registra y abre su dire
     { archivo: `${RAIZ}/${INFORME}`, nombre: INFORME },
     { archivo: `${RAIZ}/${INFORME}`, nombre: INFORME },
   ])
+  await cerrarSesion(m)
+})
+
+test('sf_proxy: un documento de otro worktree del repositorio se nombra por su ruta en el proyecto, y dice qué versión enseña (531)', async (...m) => {
+  const git: Record<string, string> = {
+    'C:/proj/.git/HEAD': 'ref: refs/heads/develop',
+    'C:/wt/.git': 'gitdir: C:/proj/.git/worktrees/wt',
+    'C:/proj/.git/worktrees/wt/commondir': '../..',
+    'C:/ajeno/.git/HEAD': 'ref: refs/heads/main',
+  }
+  const a = preparar(m, { git, reutilizada: true, ensena: 'C:\\wt\\sf\\informes\\Un informe.html' })
+  expect(await abrir(m, `"C:/wt/${INFORME}"`)).toContain(`Enseña la última versión regenerada, la de C:/wt/${INFORME}.`)
+  await abrir(m, `"C:/ajeno/${INFORME}"`)
+  expect(a.pedidos.filter(p => p.url.endsWith('/_mod/registrar')).map(p => p.cuerpo.nombre)).toEqual([INFORME, 'Un informe.html'])
   await cerrarSesion(m)
 })
 

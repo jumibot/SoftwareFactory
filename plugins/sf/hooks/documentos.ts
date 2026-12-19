@@ -72,10 +72,11 @@ export function paginaConectada(html: string): boolean {
 
 // Abre por sf_proxy una página conectada que abre el panel (Abrir, Activar rama y el árbol de Documentos, decisión
 // 456): `archivo`, la copia con el tema del proyecto; `raiz`, la carpeta de la que carga sus recursos; `nombre`, su ruta
-// en el proyecto, como se nombra en el chat y en lo que la página manda (respuestas y comentarios).
-export type PaginaConectada = { archivo: string; raiz: string; nombre: string }
+// en el proyecto, como se nombra en el chat y en lo que la página manda (respuestas y comentarios); `documento`, su
+// archivo en el proyecto, para que la página lo siga cuando se regenere (tarea 531).
+export type PaginaConectada = { archivo: string; raiz: string; nombre: string; documento?: string }
 export async function abrirConectada($: $, pagina: PaginaConectada): Promise<{ ok: boolean; mensaje: string }> {
-  return abrirPagina($, pagina.archivo, { raiz: pagina.raiz, nombre: pagina.nombre })
+  return abrirPagina($, pagina.archivo, { raiz: pagina.raiz, nombre: pagina.nombre, documento: pagina.documento })
 }
 
 // Pone el tema del proyecto (su identidad, decisión 468) a las copias de `archivos`, con tools/tema_proyecto.py:

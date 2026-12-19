@@ -986,10 +986,11 @@ export async function abrirDocumentos($: $, raiz: string, rama: string): Promise
 // Devuelve cuántas abre y lo que se dice al propietario.
 async function abrirCopias($: $, carpeta: string, rutas: string[]): Promise<{ abiertos: number; dicho: string }> {
   const fallidos: string[] = []
+  const proyecto = await raizSesion($)
   for (const ruta of rutas) {
     const archivo = `${carpeta}/${ruta}`
     const abierto = (await esPaginaConectada($, archivo))
-      ? (await abrirConectada($, { archivo, raiz: carpeta, nombre: ruta }).catch(() => ({ ok: false }))).ok
+      ? (await abrirConectada($, { archivo, raiz: carpeta, nombre: ruta, ...(carpeta === proyecto ? {} : { documento: `${proyecto}/${ruta}` }) }).catch(() => ({ ok: false }))).ok
       : (await abrirArchivo($, archivo)) === null
     if (!abierto) fallidos.push(ruta)
   }

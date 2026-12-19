@@ -4,6 +4,7 @@ cercano; sin conexión se guarda y se envía al reconectar. Desde el disco no ha
 
 python -I -X utf8 -m pytest plugins/sf/tests/test_comentarios.py
 """
+import http.client
 import json
 import tempfile
 import time
@@ -11,6 +12,7 @@ import unittest
 from pathlib import Path
 
 from test_respuestas import MD, Navegador, generar, INFORME
+from test_sf_proxy import git
 
 
 def cuerpo(peticion):
@@ -96,6 +98,79 @@ class Comentar(Navegador):
         self.assertTrue(self.esperar(lambda: any(x['camino'] == '/api/comentarios' for x in self.peticiones()), 12))
         p.wait_for_selector('.sf-cm-pendientes', state='detached', timeout=4000)
         self.assertEqual(p.evaluate("JSON.parse(localStorage.getItem('sf-comentarios:informe.html'))"), [])
+
+
+class RegeneradoEnOtraCarpeta(Navegador):
+    """Tarea 531, de punta a punta: la página se abre desde la carpeta principal y el documento se regenera en un worktree."""
+
+    def setUp(self):
+        super().setUp()
+        self.repo = self.raiz / 'repo'
+        self.repo.mkdir()
+        generar(self.repo / 'informe.md')
+        git(self.repo, 'init', '-q', '-b', 'develop')
+        git(self.repo, 'add', '-A')
+        git(self.repo, 'commit', '-q', '-m', 'uno')
+        git(self.repo, 'worktree', 'add', '-q', '-b', 'sub', str(self.raiz / 'wt'))
+        self.html = self.repo / 'informe.html'
+
+    def abrir(self):
+        c = http.client.HTTPConnection('127.0.0.1', self.srv.puerto, timeout=10)
+        c.request('POST', '/_mod/registrar', json.dumps({'archivo': str(self.html), 'nombre': 'informe.html'}), {'X-SF-Clave': self.srv.clave})
+        r = json.loads(c.getresponse().read())
+        c.close()
+        p = self.ctx.new_page()
+        p.goto(r['url'])
+        p.wait_for_function('window.sfActualizar && window.sfActualizar.conectada === true')
+        p.evaluate("window.sinRecargar = true; document.querySelector('#p7').open = true")
+        return p, r
+
+    def regenerar(self, texto):
+        generar(self.raiz / 'wt' / 'informe.md', MD.replace('version: Versión 1.2', 'version: Versión 1.3').replace('Contexto.', texto, 1))
+        return time.monotonic()
+
+    def ventana(self, p, texto):
+        p.locator('#p7 .tarjeta-cuerpo p').first.click(modifiers=['Control', 'Shift'])
+        p.locator('.sf-cm-texto').fill(texto)
+
+    def test_comentar_regenerar_en_el_worktree_y_verlo_en_la_misma_pestana(self):
+        p, r = self.abrir()
+        self.ventana(p, 'Cambia el contexto.')
+        p.keyboard.press('Control+Enter')
+        self.assertTrue(self.esperar(lambda: bool(self.peticiones())))
+        self.assertIn('con la ruta «informe.html»', cuerpo(self.peticiones()[0])['texto'])
+        p.wait_for_selector('.sf-cm-ventana', state='detached', timeout=4000)
+        # Claude contesta con la ruta de antes, «en curso»; el cambio llega en la otra carpeta.
+        self.srv.estado.avisar('Lo cambio.', archivo=self.html, para='comentario', ref='c1', estado='en-curso')
+        p.wait_for_function("document.querySelector('.sf-cm-lista').textContent.includes('En curso')", timeout=8000)
+        t = self.regenerar('Contexto nuevo.')
+        p.wait_for_function("document.querySelector('#p7 .tarjeta-cuerpo').textContent.includes('Contexto nuevo')", timeout=10000, polling=50)
+        print(f'\nTIEMPO regenerado-visto: {time.monotonic() - t:.2f} s')
+        self.assertTrue(p.evaluate('window.sinRecargar === true'))
+        self.assertIn(r['token'], p.url)
+        self.assertEqual(p.locator('.sf-toast-pregunta').count(), 0)
+        p.wait_for_function("document.querySelector('.sf-cm-lista').textContent.includes('Resuelto')", timeout=4000)
+        # Sigue conectada: otro aviso, ahora con la ruta nueva, llega a su comentario; y otro comentario se envía.
+        self.assertTrue(p.evaluate('window.sfActualizar.conectada'))
+        self.assertEqual(self.srv.estado.avisar('Ya está.', archivo=self.raiz / 'wt' / 'informe.html', para='comentario', ref='c1'), 1)
+        p.wait_for_function("document.querySelector('.sf-cm-lista').textContent.includes('Ya está.')", timeout=8000)
+        self.ventana(p, 'Otro.')
+        p.keyboard.press('Control+Enter')
+        self.assertTrue(self.esperar(lambda: len(self.peticiones()) == 2))
+
+    def test_un_borrador_a_medias_se_conserva_y_no_pierde_el_foco(self):
+        p, _ = self.abrir()
+        self.ventana(p, 'Estoy escribiendo')
+        self.regenerar('Contexto nuevo.')
+        self.assertTrue(self.esperar(lambda: self.srv.estado.paginas[str(self.html)].archivo != self.html))
+        p.wait_for_timeout(2500)
+        p.keyboard.type(' esto')
+        self.assertEqual(p.locator('.sf-cm-texto').input_value(), 'Estoy escribiendo esto')
+        self.assertEqual(p.locator('.sf-toast-pregunta').count(), 0)
+        self.assertIn('Contexto.', p.locator('#p7 .tarjeta-cuerpo').text_content())
+        p.keyboard.press('Control+Enter')   # al enviarlo, se pone al día
+        p.wait_for_function("document.querySelector('#p7 .tarjeta-cuerpo').textContent.includes('Contexto nuevo')", timeout=10000)
+        self.assertTrue(p.evaluate('window.sinRecargar === true'))
 
 
 class PonerseAlDia(Navegador):

@@ -4,7 +4,7 @@ import type { Entrega } from './avisos'
 import { abrirArchivo } from './cola'
 import { sfApagada } from './latido'
 import { normal } from './control'
-import { absoluta, carpetaClaude, claveIncorporacion, nombreCarpeta, raizSesion } from './lectura'
+import { absoluta, carpetaClaude, carpetaGit, claveIncorporacion, nombreCarpeta, raizSesion } from './lectura'
 import { configuracion } from './configuracion'
 import type { $ } from './lectura'
 import { detectarPython } from './python'
@@ -308,9 +308,26 @@ export async function rutaDePagina($: $, texto: string): Promise<string> {
   return normal(absoluta(limpia) ? limpia : `${await raizSesion($)}/${limpia}`)
 }
 
-// Cómo se nombra una página en el chat: su ruta relativa al proyecto, o el nombre del archivo si está fuera.
+// La carpeta común de un worktree llega como «…/.git/worktrees/x/../..»: se compara ya resuelta, sin mayúsculas.
+function sinPuntos(ruta: string): string {
+  const r: string[] = []
+  for (const p of normal(ruta).toLowerCase().split('/')) if (p === '..') r.pop(); else if (p !== '.') r.push(p)
+  return r.join('/')
+}
+
+// Cómo se nombra una página en el chat, que es también la ruta con la que Claude le contesta: su ruta relativa al
+// proyecto, también si está en otra carpeta de trabajo (worktree) del mismo repositorio (tarea 531: sf_proxy reconoce el
+// documento por ella y sigue al que se regenera), o el nombre del archivo si está fuera.
 async function nombreDe($: $, ruta: string): Promise<string> {
   const proyecto = await raizSesion($).catch(() => '')
+  const repo = proyecto ? await carpetaGit($, proyecto) : null
+  const partes = ruta.split('/')
+  for (let n = partes.length - 1; repo && n > 0; n--) {
+    const git = await carpetaGit($, partes.slice(0, n).join('/'))
+    if (!git) continue
+    if (sinPuntos(git.comun) === sinPuntos(repo.comun)) return partes.slice(n).join('/')
+    break
+  }
   const dentro = proyecto && ruta.toLowerCase().startsWith(`${proyecto.toLowerCase()}/`)
   return dentro ? ruta.slice(proyecto.length + 1) : ruta.split('/').pop()!
 }
@@ -318,20 +335,21 @@ async function nombreDe($: $, ruta: string): Promise<string> {
 // Abre una página de la SF por sf_proxy, con un token nuevo (decisiones 416 y 434): lo enciende si hace falta,
 // registra la página y abre su dirección en el navegador. Sin sf_proxy no la abre: desde el disco no se conecta.
 // `archivo`, absoluto; `raiz`, la carpeta de la que puede cargar sus recursos (por omisión, la del archivo);
-// `nombre`, cómo se nombra en el chat (nombreDe); `titulo`, por omisión el <title> de la página.
-export async function abrirPagina($: $, archivo: string, opciones: { raiz?: string; nombre?: string; titulo?: string } = {}): Promise<Apertura> {
+// `nombre`, cómo se nombra en el chat (nombreDe); `titulo`, por omisión el <title> de la página; `documento`, si el archivo
+// es una copia temporal, la ruta en el proyecto del documento que copia (tarea 531: la página lo sigue si se regenera).
+export async function abrirPagina($: $, archivo: string, opciones: { raiz?: string; nombre?: string; titulo?: string; documento?: string } = {}): Promise<Apertura> {
   const ruta = normal(archivo)
   const nombre = opciones.nombre ?? (await nombreDe($, ruta))
   const v = await encenderProxy($).catch(() => null)
   let motivo = v ? '' : await motivoSinProxy($)
   if (v) {
-    const r = await alMod($, v, 'registrar', { archivo: ruta, raiz: opciones.raiz, nombre, titulo: opciones.titulo }).catch((err: unknown) => {
+    const r = await alMod($, v, 'registrar', { archivo: ruta, raiz: opciones.raiz, nombre, titulo: opciones.titulo, ...(opciones.documento ? { documento: opciones.documento } : {}) }).catch((err: unknown) => {
       motivo = String(err)
       return null
     })
     const url = r?.ok && typeof r.datos.url === 'string' ? r.datos.url : null
     if (r && !url) motivo = typeof r.datos.error === 'string' ? r.datos.error : `sf_proxy respondió ${String(r.status)}`
-    const antigua = url ? avisoKitAnadido(r?.datos.kitAnadido) : ''
+    const antigua = (url ? avisoKitAnadido(r?.datos.kitAnadido) : '') + (typeof r?.datos.ensena === 'string' ? ` Enseña la última versión regenerada, la de ${normal(r.datos.ensena)}.` : '')
     // Ya abierta y con su pestaña viva (decisión 462): no se abre otra; sf_proxy le dice a la viva que navegue a la
     // dirección nueva en su próxima consulta, y lo elegido y lo enviado sigue marcado.
     if (url && r?.datos.reutilizada === true) {
@@ -415,7 +433,7 @@ export const ESPEC_PAGINA = {
   inputSchema: {
     type: 'object',
     properties: {
-      ruta: { type: 'string', description: 'El .html de la página: relativo a la carpeta del proyecto, o absoluto. Va «ruta» o «url», no las dos.' },
+      ruta: { type: 'string', description: 'El .html de la página: relativo a la carpeta del proyecto, o absoluto. Si el documento se regenera en otro worktree del repositorio, la página abierta pasa sola a ese archivo, sin volver a abrirla; para un «aviso» vale su ruta en cualquiera de los dos. Va «ruta» o «url», no las dos.' },
       url: { type: 'string', description: 'En vez de «ruta», la dirección de una aplicación web en marcha en esta máquina (http://localhost:<puerto>, 127.0.0.1 o [::1]), la de su servidor de desarrollo.' },
       aviso: { type: 'string', description: 'Opcional. Un aviso corto para la página ya abierta, en vez de abrirla (hasta 500 caracteres).' },
       para: { type: 'string', enum: ['comentario', 'respuestas'], description: 'Opcional, con «aviso»: a qué herramienta de la página va. comentario, junto a su comentario (con «ref»); respuestas, en «Respuestas». Sin él, al último envío pendiente.' },
