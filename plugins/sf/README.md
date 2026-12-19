@@ -84,8 +84,8 @@ Después, en Claude Code, pide «comprueba la instalación de la SF»: la skill 
 Para quien mantiene la SF.
 
 1. Cambiar el mod aquí y probarlo en una sesión aparte: `claude --plugin-dir <repositorio de la SF>/plugins/sf`.
-2. Subir `version` en `.claude-plugin/plugin.json`; la copia instalada se guarda por versión.
-3. Commit y push.
+2. Commit de los cambios en `develop`. La versión de `.claude-plugin/plugin.json` no se sube a mano.
+3. Pulsar RELEASE en el panel: elige la versión nueva, la sube en su propio commit «vX.Y.Z» (la copia instalada se guarda por versión), pasa `develop` a `main`, crea el tag y hace push.
 4. Actualizar la copia instalada con el botón ACTUALIZAR del panel. El botón refresca el catálogo, ejecuta `claude plugin update` e instala las dependencias de la versión nueva que falten antes de recargar o pedir reiniciar (decisión 176). Si alguna no se instala, avisa con una orden por dependencia, una por línea, y no recarga. Se puede apagar en `.sf/proyecto.json` con `"automatizaciones": {"dependencias_al_actualizar": false}`: entonces no instala nada y da las órdenes de las que falten.
 
 ### Actualizar a mano
