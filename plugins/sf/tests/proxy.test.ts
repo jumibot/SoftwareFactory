@@ -284,7 +284,7 @@ test('herramienta: se declara con la ruta o la url de una aplicación y el aviso
   expect(ESPEC_PAGINA.name).toBe('abrir_pagina')
   expect(ESPEC_PAGINA.isDeferred).toBe(false)
   expect('required' in ESPEC_PAGINA.inputSchema).toBe(false)
-  expect(Object.keys(ESPEC_PAGINA.inputSchema.properties)).toEqual(['ruta', 'url', 'aviso', 'para', 'ref', 'estado'])
+  expect(Object.keys(ESPEC_PAGINA.inputSchema.properties)).toEqual(['ruta', 'url', 'aviso', 'para', 'ref', 'estado', 'estimacion'])
 })
 
 test('herramienta: enciende sf_proxy, registra la página, abre el navegador por el proxy y devuelve nombre y dirección', async (...m) => {
@@ -513,6 +513,21 @@ test('herramienta: un aviso a un comentario con estado en-curso lo lleva a sf_pr
   expect(a.pedidos.at(-1)!.cuerpo).toEqual({ archivo: `${RAIZ}/${INFORME}`, texto: 'Lo cambio.', para: 'comentario', ref: 'c3', estado: 'en-curso' })
   const antes = a.pedidos.length
   expect((await herramienta(m, { ruta: INFORME, aviso: 'x', estado: 'hecho' })).isError).toBe(true)
+  expect(a.pedidos).toHaveLength(antes)
+  await cerrarSesion(m)
+})
+
+test('herramienta: la estimación de un comentario en curso llega a sf_proxy, también a una aplicación; sin en-curso es un error (tarea 528)', async (...m) => {
+  const a = preparar(m)
+  await herramienta(m, { ruta: INFORME })
+  const en = { aviso: 'Lo cambio.', para: 'comentario', ref: 'c3', estado: 'en-curso' }
+  expect((await herramienta(m, { ruta: INFORME, ...en, estimacion: ' 5-10 ' })).result).toContain('Aviso mandado')
+  expect(a.pedidos.at(-1)!.cuerpo).toEqual({ archivo: `${RAIZ}/${INFORME}`, texto: 'Lo cambio.', para: 'comentario', ref: 'c3', estado: 'en-curso', estimacion: '5-10' })
+  expect((await herramienta(m, { url: VITE, ...en, estimacion: '2' })).result).toContain('Aviso mandado')
+  expect(a.pedidos.at(-1)!.cuerpo).toEqual({ aplicacion: VITE, texto: 'Lo cambio.', para: 'comentario', ref: 'c3', estado: 'en-curso', estimacion: '2' })
+  const antes = a.pedidos.length
+  expect((await herramienta(m, { ruta: INFORME, ...en, estado: undefined, estimacion: '2' })).isError).toBe(true)
+  expect((await herramienta(m, { ruta: INFORME, ...en, estimacion: 2 })).isError).toBe(true)
   expect(a.pedidos).toHaveLength(antes)
   await cerrarSesion(m)
 })

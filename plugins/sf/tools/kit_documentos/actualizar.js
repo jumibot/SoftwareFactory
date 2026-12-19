@@ -345,7 +345,10 @@
   function guardarTrab() { try { if (trab) sessionStorage.setItem(CLAVE_TRAB, JSON.stringify(trab)); else sessionStorage.removeItem(CLAVE_TRAB); } catch (_) {} }
   function esperar(resto) {
     clearTimeout(tTrab);
-    tTrab = setTimeout(() => emitirTrabajo('sin-respuesta', 'Sin respuesta todavía.'), Math.max(0, resto));
+    tTrab = setTimeout(() => {   // en curso, lo que se espera lo dice su tarjeta (tarea 528)
+      const enCurso = trab && trab.origen === 'comentarios' && window.comentariosDocumento && window.comentariosDocumento.espera().enCurso;
+      emitirTrabajo('sin-respuesta', enCurso ? 'Sigue en curso: mira su tarjeta.' : 'Sin respuesta todavía.');
+    }, Math.max(0, resto));
   }
   const trabajo = {
     espera: ESPERA_TRAB,   // lo que se espera antes de «Sin respuesta todavía» (se puede cambiar en una prueba)

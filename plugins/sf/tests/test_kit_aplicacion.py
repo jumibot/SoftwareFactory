@@ -342,7 +342,7 @@ class Envio(Aplicacion):
         self.assertIn('App › PacientesPagina › FormularioPaciente › BotonGuardar', t)
         self.assertIn('referencia c1', t)
         self.assertIn('la url «' + self.direccion + '»', t)
-        p.wait_for_function("document.getElementById('sf-kit-aplicacion').shadowRoot.querySelector('.chip')?.textContent === 'Enviado'")
+        p.wait_for_function("document.getElementById('sf-kit-aplicacion').shadowRoot.querySelector('.chip')?.textContent === 'Anotado'")
         p.wait_for_function("document.getElementById('sf-kit-aplicacion').shadowRoot.querySelector('.form').hidden")
 
     def test_la_respuesta_de_claude_pasa_por_en_curso_y_resuelto(self):
@@ -378,7 +378,7 @@ class Envio(Aplicacion):
     def test_al_recargar_la_tarjeta_sale_como_la_lleva_sf_proxy(self):
         p, _ = self.abrir_app()
         self.comentar(p)
-        p.wait_for_function(self.CHIPS + ".join() === 'Enviado'", timeout=10000)
+        p.wait_for_function(self.CHIPS + ".join() === 'Anotado'", timeout=10000)
         p.goto('about:blank')
         self.srv.estado.avisar('Voy a ello.', archivo=self.direccion, para='comentario', ref='c1', estado='en-curso')
         p.route('**/sf/estado', lambda ruta: ruta.abort())   # basta con lo que trae /__sf/kit.js
@@ -391,6 +391,36 @@ class Envio(Aplicacion):
         self.srv.estado.paginas[self.direccion].avisos.clear()
         p.wait_for_function(self.CHIPS + ".join() === 'Resuelto'", timeout=10000)
 
+    def test_la_tarjeta_dice_en_que_va_y_no_mueve_el_foco_a_375(self):
+        """Tarea 528: lo mismo que en los documentos, dentro de la ventanita."""
+        ctx = self.nav.new_context(viewport={'width': 375, 'height': 800})
+        self.addCleanup(ctx.close)
+        p, _ = self.abrir_app(ctx)
+        self.comentar(p)
+        self.assertTrue(self.esperar(lambda: self.peticiones()))
+        self.srv.estado.acusar(self.peticiones()[0]['id'], 'en-el-chat')
+        p.wait_for_function("!window.sfAplicacion.elegido", timeout=5000)
+        if not p.locator('.panel').is_visible():
+            p.locator('.lanzador').click()
+        va = lambda trozo: p.wait_for_function("t => document.getElementById('sf-kit-aplicacion').shadowRoot.querySelector('.va').textContent.includes(t)", arg=trozo, timeout=10000)
+        va('Ha llegado a Claude hace un momento y espera a que lo tome.')
+        p.locator('.lista .ir').focus()
+        self.srv.estado.avisar('Voy a ello.', archivo=self.direccion, para='comentario', ref='c1', estado='en-curso', estimacion=[2, 2])
+        va('Claude calcula unos 2 min')
+        foco = "document.getElementById('sf-kit-aplicacion').shadowRoot.activeElement?.className"
+        self.assertEqual(p.evaluate(foco), 'ir')
+        p.evaluate("() => { const r = Date.now; Date.now = () => r() + 5 * 60000; document.dispatchEvent(new Event('visibilitychange')); }")
+        va('Tarda más de lo previsto: Claude calculó unos 2 min, hace 5 min. Sigue en curso.')
+        self.assertTrue(p.locator('.va').evaluate("e => e.scrollWidth <= e.clientWidth && e.getBoundingClientRect().right <= innerWidth"))
+        self.assertEqual(p.evaluate(foco), 'ir')
+        p.reload()
+        p.wait_for_function("document.getElementById('sf-kit-aplicacion')?.shadowRoot.querySelector('.va')")
+        va('Claude calcula unos 2 min')
+        self.srv.estado.avisar('Hecho.', archivo=self.direccion, para='comentario', ref='c1', estado='resuelto')
+        p.wait_for_function(self.CHIPS + "[0] === 'Resuelto'", timeout=10000)
+        self.assertEqual(p.evaluate("document.getElementById('sf-kit-aplicacion').shadowRoot.querySelector('.va').hidden"), True)
+        self.assertEqual(self.errores, [])
+
     def test_un_aviso_general_solo_contesta_al_envio_que_espera(self):
         p, _ = self.abrir_app()
         self.comentar(p, 'Uno.')
@@ -398,14 +428,14 @@ class Envio(Aplicacion):
         p.wait_for_function("!window.sfAplicacion.elegido", timeout=5000)
         self.comentar(p, 'Dos.')
         self.assertTrue(self.esperar(lambda: len(self.peticiones()) == 2))
-        p.wait_for_function(self.CHIPS + ".join() === 'Enviado,Enviado'", timeout=5000)
+        p.wait_for_function(self.CHIPS + ".join() === 'Anotado,Anotado'", timeout=5000)
         # Como en los documentos: sin destino, va al último envío que espera respuesta…
         self.srv.estado.avisar('Contesto al segundo.')
-        p.wait_for_function(self.CHIPS + ".join() === 'Resuelto,Enviado'", timeout=10000)
+        p.wait_for_function(self.CHIPS + ".join() === 'Resuelto,Anotado'", timeout=10000)
         # …y, si ya no espera ninguno, no resuelve otro: sale como aviso de la aplicación.
         self.srv.estado.avisar('Voy a reiniciar el servidor.')
         p.wait_for_function("document.getElementById('sf-kit-aplicacion').shadowRoot.querySelector('.general').textContent === 'Claude: Voy a reiniciar el servidor.'", timeout=10000)
-        self.assertEqual(p.evaluate(self.CHIPS), ['Resuelto', 'Enviado'])
+        self.assertEqual(p.evaluate(self.CHIPS), ['Resuelto', 'Anotado'])
         self.assertNotIn('reiniciar', p.evaluate(self.LISTA))
 
     def test_sin_conexion_queda_guardado_y_sale_solo_al_reconectar(self):
@@ -418,7 +448,7 @@ class Envio(Aplicacion):
         self.assertIn('Haz este botón', p.evaluate("localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('sf-comentarios:')))"))
         self.ctx.set_offline(False)
         self.assertTrue(self.esperar(lambda: self.peticiones(), 15))
-        p.wait_for_function("document.getElementById('sf-kit-aplicacion').shadowRoot.querySelector('.chip')?.textContent === 'Enviado'", timeout=10000)
+        p.wait_for_function("document.getElementById('sf-kit-aplicacion').shadowRoot.querySelector('.chip')?.textContent === 'Anotado'", timeout=10000)
 
     def test_la_numeracion_sigue_la_de_sf_proxy_aunque_la_pagina_se_recargue(self):
         p, _ = self.abrir_app()

@@ -43,7 +43,7 @@ Rutas:
                                misma otra vez conserva su token. → {"url": http://127.0.0.1:<puerto>/…, "token",
                                "reutilizada", "aplicacion": su origen}.
   POST /_mod/acuse      (mod)  {"id", "estado"}: en-el-chat, en-el-prompt o no-entregada.
-  POST /_mod/aviso      (mod)  {"texto", "id", "archivo", "aplicacion", "para", "ref", "estado"}: (para: comentario o respuestas, y ref, el de un comentario; estado: en-curso o resuelto) un aviso para la página de la petición «id», o para la
+  POST /_mod/aviso      (mod)  {"texto", "id", "archivo", "aplicacion", "para", "ref", "estado", "estimacion"}: (para: comentario o respuestas, y ref, el de un comentario; estado: en-curso o resuelto; estimacion, solo con en-curso: los minutos que se calculan, «2» o «5-10») un aviso para la página de la petición «id», o para la
                                página registrada de ese archivo (vale su ruta en cualquier carpeta de trabajo del
                                repositorio: destinataria) o para la aplicación de esa dirección (sin ninguno, para
                                todas), que la página enseña al consultar su estado (decisión 419). → {"paginas": cuántas
@@ -94,7 +94,9 @@ El estado de cada comentario (tarea 530): lo guarda sf_proxy y lo da a la págin
 recargarla, y en cada /sf/estado: {"c3": {"estado", "t", "id", "enviado", "respuesta"}}. La clave es la referencia del
 comentario; «estado», uno de ESTADOS_COMENTARIO; «t», cuándo cambió por última vez (milisegundos, siempre creciente, también
 entre un sf_proxy y el siguiente: la página solo hace caso de lo más nuevo que lo suyo); «id», el de su petición; «enviado»,
-cuándo llegó; «respuesta», el último aviso de Claude. Lo anota el envío (POST /api/comentarios con «ref»); un aviso a ese
+cuándo llegó; «respuesta», el último aviso de Claude; mientras está anotado, «acuse», dónde ha quedado su petición; y en curso,
+«estimacion», los minutos que calcula Claude ([desde, hasta]), si los ha dicho, y «desde», cuándo lo tomó o cuándo dio esa
+estimación (tarea 528: la tarjeta cuenta desde ahí). Lo anota el envío (POST /api/comentarios con «ref»); un aviso a ese
 comentario lo pone en curso o resuelto (sin estado, resuelto, salvo que ya esté en curso).
 
 A qué comentario responde cada versión (tarea 529): lo dice el aviso que Claude manda al regenerar, con «ref» y sin
@@ -151,7 +153,10 @@ MAX_AVISO = 500  # caracteres de un aviso
 PARAS = ('comentario', 'respuestas')  # a qué herramienta de la página puede ir un aviso
 ESTADOS_AVISO = ('en-curso', 'resuelto')  # el de un aviso a un comentario: en-curso, si viene un cambio (tarea 517)
 MAX_REF = 40
+ESTIMACION = re.compile(r'(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?(?:\s*min\.?)?')  # los minutos de un aviso en-curso: «2» o «5-10»
+MAX_ESTIMACION = 600
 ESTADOS_COMENTARIO = ('anotado', 'en-curso', 'resuelto')
+SIN_CURSO = {'cita': None, 'otra': None, 'desde': None, 'estimacion': None}  # lo que se quita de un comentario al resolverse
 MAX_COMENTARIOS = 50  # los últimos comentarios de cada página cuyo estado se guarda (el navegador guarda 30)
 CAMINO_COMENTARIOS = '/api/comentarios'
 MAX_ACUSES = 200  # los últimos acuses que viajan en la instantánea
@@ -690,7 +695,7 @@ class Estado:
                     continue
                 cita = VERSION.fullmatch(str(c.get('cita', '')))
                 if cita and escrita >= int(cita[1]):
-                    self._cambiar(pagina, ref, c, estado='resuelto', cita=None, otra=None)
+                    self._cambiar(pagina, ref, c, estado='resuelto', **SIN_CURSO)
                 elif cita or c.get('otra'):
                     continue
                 else:
@@ -698,17 +703,22 @@ class Estado:
                 cambia = True
             return cambia
 
-    def _responder(self, pagina: Pagina, ref: str, texto: str, estado: str | None) -> None:
+    def _responder(self, pagina: Pagina, ref: str, texto: str, estado: str | None, estimacion: list[int] | None = None) -> None:
         """Un aviso de Claude a ese comentario. Sin estado y en curso, es la cita de la versión que tiene ahora el documento: se
-        resuelve al enseñarla. Con el cerrojo tomado."""
+        resuelve al enseñarla. Otro en-curso sin estimación conserva la que había, con su hora. Con el cerrojo tomado."""
         previo = self.comentarios.get(pagina.nombre, {}).get(ref, {})
         if not estado and previo.get('estado') == 'en-curso':
             cita = {}  # una aplicación no tiene versiones
             if pagina.archivo is not None:  # sin versión que citar, la próxima
                 cita = {'cita': (not es_copia(pagina) and version_de(pagina.archivo)) or '0-0', 'otra': None}
             self._cambiar(pagina, ref, previo, respuesta=texto, **cita)
+        elif estado == 'en-curso':
+            reloj = {}
+            if estimacion or previo.get('estado') != 'en-curso':
+                reloj = {'desde': int(time.time() * 1000), 'estimacion': estimacion}
+            self._cambiar(pagina, ref, previo, respuesta=texto, estado=estado, cita=None, otra=None, **reloj)
         else:
-            self._cambiar(pagina, ref, previo, respuesta=texto, estado=estado or 'resuelto', cita=None, otra=None)
+            self._cambiar(pagina, ref, previo, respuesta=texto, estado='resuelto', **SIN_CURSO)
 
     def sin_citar(self, archivo: Path) -> list[str]:
         """Los comentarios en curso de la página de ese archivo que ninguna versión cita, por orden de llegada."""
@@ -721,6 +731,9 @@ class Estado:
         """{'comentarios': el estado de cada uno}, o nada si la página no tiene: para window.SF y /sf/estado."""
         with self.cerrojo:
             suyos = {r: dict(c) for r, c in self.comentarios.get(pagina.nombre, {}).items()}
+            for c in suyos.values():
+                if c['estado'] == 'anotado' and c.get('id') in self.acuses:
+                    c['acuse'] = self.acuses[c['id']][1]
         return {'comentarios': suyos} if suyos else {}
 
     def acusar(self, id_: int, estado: str) -> bool:
@@ -752,7 +765,7 @@ class Estado:
         return [max(suyas, key=lambda x: x[0])[1]] if suyas else []
 
     def avisar(self, texto: str, id_: int | None = None, archivo: Path | str | None = None, para: str | None = None,
-               ref: str | None = None, estado: str | None = None) -> int:
+               ref: str | None = None, estado: str | None = None, estimacion: list[int] | None = None) -> int:
         """Apunta un aviso para la página de la petición id_, o para la del archivo o la aplicación (su ruta real o su
         dirección; sin ninguno, para todas). Cuántas páginas lo reciben. SinReferencia si va a un comentario, no dice a
         cuál y hay varios abiertos con alguno en curso: adivinarlo resolvería el que no es."""
@@ -777,7 +790,7 @@ class Estado:
                 if suya:
                     aviso['ref'] = suya    # y, para un comentario, cuál (su ref)
                 if suya and para == 'comentario':
-                    self._responder(pagina, suya, texto, estado)
+                    self._responder(pagina, suya, texto, estado, estimacion)
                 if estado:
                     aviso['estado'] = estado   # en-curso: el comentario pide un cambio que viene; resuelto, por omisión
                 pagina.avisos.append(aviso)
@@ -802,6 +815,16 @@ def es_copia(pagina: Pagina) -> bool:
 
 class SinReferencia(ValueError):
     """Un aviso a un comentario que no dice a cuál, y no se puede saber."""
+
+
+def estimacion_de(valor: object) -> list[int] | None:
+    """Los minutos de una estimación, [desde, hasta]: «2» es [2, 2] y «5-10», [5, 10]. None si no se entiende."""
+    m = ESTIMACION.fullmatch(valor.strip()) if isinstance(valor, str) else None
+    if not m:
+        return None
+    desde = int(m[1])
+    hasta = int(m[2] or desde)
+    return [desde, hasta] if 1 <= desde <= hasta <= MAX_ESTIMACION else None
 
 
 def ref_de(cuerpo: str) -> str | None:
@@ -1221,14 +1244,17 @@ class Atender(Reenvio):
                 return self.error(400, 'La referencia del aviso («ref») es un texto corto.')
             if estado is not None and estado not in ESTADOS_AVISO:
                 return self.error(400, 'El estado del aviso es en-curso o resuelto.')
+            estimacion = estimacion_de(datos['estimacion']) if datos.get('estimacion') is not None else None
+            if datos.get('estimacion') is not None and (not estimacion or estado != 'en-curso' or para != 'comentario'):
+                return self.error(400, f'La estimación son los minutos que tardará un comentario en-curso, «2» o «5-10» (hasta {MAX_ESTIMACION}).')
             texto = texto.strip()[:MAX_AVISO]
             # El archivo, resuelto como al registrarlo: la página se conoce por su ruta real.
             ruta = destino or (Path(archivo).resolve() if archivo else None)
             try:
-                paginas = s.estado.avisar(texto, id_, ruta, para, ref or None, estado)
+                paginas = s.estado.avisar(texto, id_, ruta, para, ref or None, estado, estimacion)
             except SinReferencia as err:
                 return self.error(409, str(err))
-            s.registro.apuntar(tipo='aviso', texto=texto, id=id_, archivo=archivo, aplicacion=destino, para=para, ref=ref, estado=estado, paginas=paginas)
+            s.registro.apuntar(tipo='aviso', texto=texto, id=id_, archivo=archivo, aplicacion=destino, para=para, ref=ref, estado=estado, estimacion=estimacion, paginas=paginas)
             # En la instantánea viajan los avisos de la aplicación y el estado de los comentarios.
             if paginas and (para == 'comentario' or s.estado.aplicacion()):
                 s.salida({'tipo': 'paginas', **s.estado.instantanea()})

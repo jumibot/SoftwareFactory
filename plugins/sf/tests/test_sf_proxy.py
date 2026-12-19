@@ -623,6 +623,46 @@ class EstadoDeCadaComentario(Base):
         self.mod('aviso', {'id': 1, 'texto': 'Claude está con lo que enviaste.'})   # los del mod no cambian ninguno
         self.assertEqual(self.estados(self.consultar(r['token'])), {'c1': 'anotado', 'c2': 'resuelto'})
 
+    def test_la_estimacion_se_guarda_mientras_esta_en_curso(self):
+        """Tarea 528: [desde, hasta] en minutos y cuándo se dio; otro en-curso sin ella la conserva; al resolverse, se quita."""
+        r = self.registrar()
+        id_ = self.comentar(r['token'], 1, 'c1')
+        self.assertEqual(self.consultar(r['token'])['c1']['acuse'], 'enviada')
+        self.mod('acuse', {'id': id_, 'estado': 'en-el-chat'})
+        self.assertEqual(self.consultar(r['token'])['c1']['acuse'], 'en-el-chat')
+        self.avisar('Lo cambio.', ref='c1', estado='en-curso', estimacion=' 5 – 10 min')
+        c = self.consultar(r['token'])['c1']
+        self.assertEqual((c['estimacion'], 'acuse' in c), ([5, 10], False))
+        self.assertGreaterEqual(c['desde'], c['enviado'])
+        self.srv.estado.comentarios['sf/informes/Un informe.html']['c1']['desde'] = 1000
+        self.avisar('Sigo.', ref='c1', estado='en-curso')
+        c = self.consultar(r['token'])['c1']
+        self.assertEqual((c['estimacion'], c['desde']), ([5, 10], 1000))
+        nuevo = sp.Estado()   # tras un /reload-plugins
+        nuevo.restaurar(json.loads(json.dumps(self.srv.estado.instantanea())))
+        self.assertEqual(nuevo.comentarios_de(nuevo.pagina(r['token']))['comentarios']['c1'], c)
+        self.avisar('Es más de lo que creía.', ref='c1', estado='en-curso', estimacion='20')
+        c = self.consultar(r['token'])['c1']
+        self.assertEqual(c['estimacion'], [20, 20])
+        self.assertGreater(c['desde'], 1000)
+        self.avisar('Hecho.', ref='c1')
+        c = self.consultar(r['token'], self.regenerar())['c1']
+        self.assertEqual((c['estado'], {'desde', 'estimacion'} & set(c)), ('resuelto', set()))
+        self.avisar('Otro arreglo.', ref='c1', estado='en-curso')   # reabierto, sin estimación: no vuelve la de antes
+        c = self.consultar(r['token'])['c1']
+        self.assertEqual(('desde' in c, 'estimacion' in c), (True, False))
+
+    def test_una_estimacion_que_no_se_entiende_o_sin_en_curso_se_rechaza(self):
+        r = self.registrar()
+        self.comentar(r['token'], 1, 'c1')
+        base = {'archivo': str(self.html), 'texto': 'x', 'para': 'comentario', 'ref': 'c1'}
+        for mala in ('', 'pronto', '0', '10-5', '601', '5-', '-5', 5, [5, 10], True):
+            self.assertEqual(self.mod('aviso', {**base, 'estado': 'en-curso', 'estimacion': mala})[0], 400, mala)
+        self.assertEqual(self.mod('aviso', {**base, 'estimacion': '5'})[0], 400)
+        self.assertEqual(self.mod('aviso', {**base, 'estado': 'resuelto', 'estimacion': '5'})[0], 400)
+        self.assertEqual(self.mod('aviso', {'archivo': str(self.html), 'texto': 'x', 'estado': 'en-curso', 'estimacion': '5'})[0], 400)
+        self.assertEqual(self.estados(self.consultar(r['token'])), {'c1': 'anotado'})
+
     def test_pasa_a_un_sf_proxy_relanzado_y_lo_mal_formado_se_salta(self):
         r = self.registrar()
         self.comentar(r['token'], 1, 'c1')
@@ -1291,7 +1331,7 @@ class Aplicacion(ConVite):
         self.assertEqual(self.fotos[-1]['paginas'][0]['avisos'][0]['texto'], 'Lo cambio.')
         st, _, t = self.pedir('GET', '/sf/estado', cabeceras={'X-SF-Token': r['token']})
         e = json.loads(t)
-        self.assertEqual({k: v for k, v in e.pop('comentarios')['c1'].items() if k != 't'}, {'estado': 'en-curso', 'respuesta': 'Lo cambio.'})
+        self.assertEqual({k: v for k, v in e.pop('comentarios')['c1'].items() if k not in ('t', 'desde')}, {'estado': 'en-curso', 'respuesta': 'Lo cambio.'})
         self.assertEqual(e, {'acuses': {}, 'avisos': [{'id': 1, 'texto': 'Lo cambio.', 'para': 'comentario',
                                                                      'ref': 'c1', 'estado': 'en-curso'}]})
         self.assertEqual(self.mod('aviso', {'aplicacion': 'http://localhost:1', 'texto': 'x'}), (200, {'paginas': 0}))

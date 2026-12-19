@@ -406,12 +406,12 @@ export function avisoKitAnadido(piezas: unknown): string {
 // sin conexión la que está abierta. La página lo enseña en su barra al ponerse al día (decisión 419).
 // Con `aplicacion`, `archivo` es la dirección de una aplicación abierta con abrirAplicacion (tarea 557), y el aviso va
 // a ella por su dirección.
-export async function avisarPaginaAbierta($: $, archivo: string, texto: string, para?: string, ref?: string, estado?: string, aplicacion = false): Promise<Apertura> {
+export async function avisarPaginaAbierta($: $, archivo: string, texto: string, para?: string, ref?: string, estado?: string, aplicacion = false, estimacion?: string): Promise<Apertura> {
   const ruta = aplicacion ? archivo.trim() : normal(archivo)
   const nombre = aplicacion ? ruta : await nombreDe($, ruta)
   if (!vivo) await recuperarProxy($).catch(() => false)
   if (!vivo) return { ok: false, nombre, mensaje: `${nombre} no está abierta: sf_proxy no está encendido en esta sesión.` }
-  const r = await alMod($, vivo, 'aviso', { ...(aplicacion ? { aplicacion: ruta } : { archivo: ruta }), texto, para, ref, estado }).catch(() => null)
+  const r = await alMod($, vivo, 'aviso', { ...(aplicacion ? { aplicacion: ruta } : { archivo: ruta }), texto, para, ref, estado, estimacion }).catch(() => null)
   if (!r?.ok) return { ok: false, nombre, mensaje: `No se ha podido mandar el aviso a ${nombre}: ${typeof r?.datos.error === 'string' ? r.datos.error : 'sf_proxy no ha respondido'}.` }
   if (!r.datos.paginas) return { ok: false, nombre, mensaje: `${nombre} no está abierta en esta sesión: ábrela antes, sin aviso.` }
   // Los comentarios que siguen en curso sin que ninguna versión los cite (tarea 529): se recuerdan aquí, que es cuando se citan los demás.
@@ -421,9 +421,9 @@ export async function avisarPaginaAbierta($: $, archivo: string, texto: string, 
 }
 
 // Lo que hacen la herramienta y /sf_abrir, y lo que llamará el botón Abrir del panel (tarea 452, decisión 456): abrir la página de `ruta` o, con `aviso`, mandárselo a la abierta.
-export async function abrirDesde($: $, ruta: string, aviso?: string, para?: string, ref?: string, estado?: string): Promise<Apertura> {
+export async function abrirDesde($: $, ruta: string, aviso?: string, para?: string, ref?: string, estado?: string, estimacion?: string): Promise<Apertura> {
   const archivo = await rutaDePagina($, ruta)
-  return aviso?.trim() ? avisarPaginaAbierta($, archivo, aviso.trim(), para, ref, estado) : abrirPagina($, archivo)
+  return aviso?.trim() ? avisarPaginaAbierta($, archivo, aviso.trim(), para, ref, estado, false, estimacion) : abrirPagina($, archivo)
 }
 
 // La herramienta del mod (decisión 434): Claude la llama con la ruta de la página; se sirve en tool.run (register.tsx).
@@ -432,7 +432,7 @@ export const TOOL_PAGINA = `mcp__sf__${HERRAMIENTA_PAGINA}` as const
 export const ESPEC_PAGINA = {
   name: HERRAMIENTA_PAGINA,
   description:
-    'Abre en el navegador una página HTML de la Software Factory conectada a esta sesión: enciende sf_proxy si hace falta, registra la página con un token nuevo y abre su dirección (http://127.0.0.1:…). Úsala siempre para abrir una página conectada (un informe o un documento con preguntas abiertas, una página de decisión; un documento antiguo se sirve con los comentarios del kit actual): nunca se abre desde el disco. Con «url» en vez de «ruta», abre una aplicación web en marcha en esta máquina (la dirección de su servidor de desarrollo, por ejemplo http://localhost:5173): sf_proxy la reenvía desde su propia dirección y le mete el kit de comentarios; solo una a la vez. Devuelve el nombre y la dirección de la página, y dice si abrió una pestaña nueva o recargó la que ya estaba abierta y viva (en ese caso no abre otra). Una página con preguntas abiertas solo se contesta abierta así: desde el disco se lee, pero dice «Para contestar, ábrela desde Claude». Con «aviso», no la abre: manda ese texto a la página (o a la aplicación de esa «url») ya abierta (abrirla otra vez le daría un token nuevo y dejaría sin conexión la abierta). La página lo enseña en la herramienta que corresponde: con «para» = comentario y «ref» = la referencia del comentario (el mensaje que recibes la trae: «Comentario c3»), junto a ese comentario y apagando su «Claude está con ello…»; con «para» = respuestas, en «Respuestas»; sin «para», en la herramienta del último envío pendiente de la página. A un comentario que pide un cambio, contesta al momento con «estado» = en-curso, lo que vas a hacer y cuánto tardarás, con un rango según el tamaño (un retoque pequeño, unos 2 minutos; una sección, más), que estimas tú: su tarjeta dice «En curso». En cuanto se regenere el documento, manda por cada comentario al que responda otro aviso con su «ref», sin «estado» y con lo cambiado: es la cita, y su tarjeta pasa a «Resuelto» cuando la página enseña esa versión. Sin esa cita, la página enseña la versión como «otra puesta al día» y el comentario sigue en curso.',
+    'Abre en el navegador una página HTML de la Software Factory conectada a esta sesión: enciende sf_proxy si hace falta, registra la página con un token nuevo y abre su dirección (http://127.0.0.1:…). Úsala siempre para abrir una página conectada (un informe o un documento con preguntas abiertas, una página de decisión; un documento antiguo se sirve con los comentarios del kit actual): nunca se abre desde el disco. Con «url» en vez de «ruta», abre una aplicación web en marcha en esta máquina (la dirección de su servidor de desarrollo, por ejemplo http://localhost:5173): sf_proxy la reenvía desde su propia dirección y le mete el kit de comentarios; solo una a la vez. Devuelve el nombre y la dirección de la página, y dice si abrió una pestaña nueva o recargó la que ya estaba abierta y viva (en ese caso no abre otra). Una página con preguntas abiertas solo se contesta abierta así: desde el disco se lee, pero dice «Para contestar, ábrela desde Claude». Con «aviso», no la abre: manda ese texto a la página (o a la aplicación de esa «url») ya abierta (abrirla otra vez le daría un token nuevo y dejaría sin conexión la abierta). La página lo enseña en la herramienta que corresponde: con «para» = comentario y «ref» = la referencia del comentario (el mensaje que recibes la trae: «Comentario c3»), junto a ese comentario y apagando su «Claude está con ello…»; con «para» = respuestas, en «Respuestas»; sin «para», en la herramienta del último envío pendiente de la página. A un comentario que pide un cambio, contesta al momento con «estado» = en-curso, lo que vas a hacer y, en «estimacion», los minutos que tardarás, que calculas tú según el tamaño (un retoque pequeño, «2»; una sección, «5-10»): su tarjeta dice «En curso» con esa estimación y, si se pasa, lo dice. En cuanto se regenere el documento, manda por cada comentario al que responda otro aviso con su «ref», sin «estado» y con lo cambiado: es la cita, y su tarjeta pasa a «Resuelto» cuando la página enseña esa versión. Sin esa cita, la página enseña la versión como «otra puesta al día» y el comentario sigue en curso.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -442,6 +442,7 @@ export const ESPEC_PAGINA = {
       para: { type: 'string', enum: ['comentario', 'respuestas'], description: 'Opcional, con «aviso»: a qué herramienta de la página va. comentario, junto a su comentario (con «ref»); respuestas, en «Respuestas». Sin él, al último envío pendiente.' },
       ref: { type: 'string', description: 'Opcional, con «para» = comentario: la referencia del comentario, la que trae el mensaje (por ejemplo c3), una por aviso. Hace falta si hay varios abiertos.' },
       estado: { type: 'string', enum: ['en-curso', 'resuelto'], description: 'Opcional, con «para» = comentario: en-curso si el comentario pide un cambio que viene (la tarjeta dice «En curso»); resuelto si solo era una respuesta. Sin él, resuelto, salvo que el comentario ya esté en curso: entonces dice que la versión regenerada le responde, y se resuelve cuando la página la enseña.' },
+      estimacion: { type: 'string', description: 'Opcional, con «estado» = en-curso: los minutos que calculas, un número o un rango («2», «5-10»). La tarjeta los enseña con la hora del aviso: no los repitas en el texto. Si cambian, manda otro en-curso con la nueva.' },
     },
     additionalProperties: false,
   },
@@ -449,7 +450,7 @@ export const ESPEC_PAGINA = {
 }
 
 // Una llamada a la herramienta: su resultado (el mensaje, el nombre y la dirección), o el error que lee Claude.
-export async function usarHerramientaPagina($: $, entrada: { ruta?: unknown; url?: unknown; aviso?: unknown; para?: unknown; ref?: unknown; estado?: unknown }): Promise<{ result: string } | { deny: string }> {
+export async function usarHerramientaPagina($: $, entrada: { ruta?: unknown; url?: unknown; aviso?: unknown; para?: unknown; ref?: unknown; estado?: unknown; estimacion?: unknown }): Promise<{ result: string } | { deny: string }> {
   const conUrl = entrada.url !== undefined
   if (conUrl && entrada.ruta !== undefined) return { deny: 'Va «ruta» (una página .html) o «url» (una aplicación en marcha), no las dos.' }
   if (conUrl && (typeof entrada.url !== 'string' || !/^https?:\/\/\S+$/i.test(entrada.url.trim()))) return { deny: '«url» es la dirección de la aplicación en esta máquina: http://localhost:<puerto>.' }
@@ -458,13 +459,15 @@ export async function usarHerramientaPagina($: $, entrada: { ruta?: unknown; url
   if (entrada.para !== undefined && entrada.para !== 'comentario' && entrada.para !== 'respuestas') return { deny: '«para», si va, es comentario o respuestas.' }
   if (entrada.ref !== undefined && (typeof entrada.ref !== 'string' || !entrada.ref.trim() || entrada.ref.length > 40)) return { deny: '«ref», si va, es la referencia del comentario (corta).' }
   if (entrada.estado !== undefined && entrada.estado !== 'en-curso' && entrada.estado !== 'resuelto') return { deny: '«estado», si va, es en-curso o resuelto.' }
+  if (entrada.estimacion !== undefined && (typeof entrada.estimacion !== 'string' || !entrada.estimacion.trim() || entrada.estado !== 'en-curso' || entrada.aviso === undefined)) return { deny: '«estimacion», si va, son los minutos («2» o «5-10») de un «aviso» con «estado» = en-curso.' }
   const aviso = (entrada.aviso as string | undefined)?.trim()
   const ref = (entrada.ref as string | undefined)?.trim()
+  const estimacion = (entrada.estimacion as string | undefined)?.trim()
   const r = conUrl
     ? aviso
-      ? await avisarPaginaAbierta($, entrada.url as string, aviso, entrada.para as string | undefined, ref, entrada.estado as string | undefined, true)
+      ? await avisarPaginaAbierta($, entrada.url as string, aviso, entrada.para as string | undefined, ref, entrada.estado as string | undefined, true, estimacion)
       : await abrirAplicacion($, entrada.url as string)
-    : await abrirDesde($, entrada.ruta as string, aviso, entrada.para as string | undefined, ref, entrada.estado as string | undefined)
+    : await abrirDesde($, entrada.ruta as string, aviso, entrada.para as string | undefined, ref, entrada.estado as string | undefined, estimacion)
   const texto = [r.mensaje, `${conUrl ? 'Aplicación' : 'Página'}: ${r.nombre}`, ...(r.url ? [`Dirección: ${r.url}`] : [])].join('\n')
   return r.ok ? { result: texto } : { deny: texto }
 }

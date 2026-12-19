@@ -564,7 +564,7 @@ class TarjetasPlegables(ConHerramientas):
         # Un aviso sin estado (solo una respuesta) resuelve al momento, como antes.
         self.comentar(p, 'Otra cosa.')
         self.assertTrue(self.esperar(lambda: sum(x['camino'] == '/api/comentarios' for x in self.peticiones()) == 2))
-        p.wait_for_function(f"{chip} === 'Enviado'", timeout=10000)
+        p.wait_for_function(f"{chip} === 'Anotado'", timeout=10000)
         self.srv.estado.avisar('Entendido.', para='comentario')
         p.wait_for_function(f"{chip} === 'Resuelto'", timeout=10000)
 
@@ -576,7 +576,7 @@ class TarjetasPlegables(ConHerramientas):
         p.wait_for_selector('.herr-comentarios')
         self.comentar(p, 'Una pregunta.')
         self.comentar(p, 'Un cambio.')
-        p.wait_for_function(f"{self.CHIPS} === 'Enviado,Enviado'", timeout=10000)
+        p.wait_for_function(f"{self.CHIPS} === 'Anotado,Anotado'", timeout=10000)
         p.goto('about:blank')   # la página no está cuando llegan los avisos
         self.srv.estado.avisar('Sí, es así.', para='comentario', ref='c1', estado='resuelto')
         self.srv.estado.avisar('Lo cambio, unos 2 minutos.', para='comentario', ref='c2', estado='en-curso')
@@ -652,6 +652,102 @@ class TarjetasPlegables(ConHerramientas):
         self.regenerar('Contexto.')   # el mismo HTML, escrito otra vez
         self.srv.estado.avisar('Ya estaba.', para='comentario', ref='c1')
         p.wait_for_function(f"{self.CHIPS} === 'Resuelto'", timeout=12000)
+
+    PASAN = "m => { const r = Date.now; Date.now = () => r() + m * 60000; document.dispatchEvent(new Event('visibilitychange')); }"
+
+    def nota(self, p, trozo):
+        p.wait_for_function(f"t => ({self.NOTAS}[0] || '').includes(t)", arg=trozo, timeout=10000)
+
+    def test_la_tarjeta_dice_en_que_va_con_su_estimacion_tambien_al_reabrir(self):
+        """Tarea 528: anotado, en curso con lo que calcula Claude, pasado de lo previsto y resuelto."""
+        p, _ = self.abrir()
+        p.wait_for_selector('.herr-comentarios')
+        self.comentar(p, 'Un cambio.')
+        p.wait_for_function(f"{self.CHIPS} === 'Anotado'", timeout=10000)
+        self.srv.estado.acusar(self.peticiones()[-1]['id'], 'en-el-chat')
+        self.nota(p, 'Ha llegado a Claude hace un momento y espera a que lo tome.')
+        self.srv.estado.avisar('Lo cambio.', para='comentario', ref='c1', estado='en-curso', estimacion=[5, 10])
+        self.nota(p, 'Claude calcula de 5 a 10 min (lo dijo hace un momento).')
+        p.close()
+        self.sin_pestana_viva()
+        p, _ = self.abrir()
+        self.nota(p, 'Claude calcula de 5 a 10 min')
+        p.evaluate(self.PASAN, 10)   # en el límite todavía no se ha pasado
+        self.nota(p, 'Claude calcula de 5 a 10 min (lo dijo hace 10 min).')
+        p.evaluate(self.PASAN, 4)
+        self.nota(p, 'Tarda más de lo previsto: Claude calculó de 5 a 10 min, hace 14 min. Sigue en curso.')
+        self.assertEqual(p.evaluate(self.CHIPS), 'En curso')
+        self.srv.estado.avisar('Hecho.', para='comentario', ref='c1', estado='resuelto')
+        p.wait_for_function(f"{self.CHIPS} === 'Resuelto'", timeout=10000)
+        self.assertEqual(p.evaluate(self.NOTAS), [''])
+
+    def test_en_curso_sin_estimacion_y_sin_conexion(self):
+        p, _ = self.abrir()
+        p.wait_for_selector('.herr-comentarios')
+        self.comentar(p, 'Un cambio.')
+        self.srv.estado.avisar('Lo cambio.', para='comentario', ref='c1', estado='en-curso')
+        self.nota(p, 'Claude lo tomó hace un momento, sin decir cuánto tardará.')
+        p.route('**/sf/estado', lambda ruta: ruta.abort())
+        self.nota(p, 'no se sabe cómo va')
+        p.unroute('**/sf/estado')
+        self.nota(p, 'Claude lo tomó')
+
+    def test_ponerse_al_dia_no_mueve_el_foco_ni_lo_desplazado(self):
+        p, _ = self.abrir()
+        p.wait_for_selector('.herr-comentarios')
+        for i in range(1, 9):
+            self.comentar(p, f'Cambio {i}.')
+            self.assertTrue(self.esperar(lambda: f'c{i}' in self.srv.estado.comentarios.get('informe.html', {})))
+        p.wait_for_function("document.querySelectorAll('.herr-comentarios .sf-cm-fila').length === 8")
+        p.wait_for_function("JSON.parse(localStorage.getItem('sf-comentarios-enviados:informe.html')).every(c => c.t)", timeout=10000)   # ya los ha visto sf_proxy
+        caja = """() => { let e = document.querySelector('.sf-cm-lista');
+          while (e && !(e.scrollHeight > e.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(e).overflowY))) e = e.parentElement;
+          return e || document.scrollingElement; }"""
+        p.evaluate(f"() => {{ window.caja = ({caja})(); window.fila = document.querySelectorAll('.sf-cm-fila')[5]; fila.querySelector('.sf-cm-item-donde').focus(); window.antes = [caja.scrollTop, scrollY]; }}")
+        self.assertGreater(p.evaluate('antes[0]'), 0)   # hay algo desplazado que conservar
+        donde = "(() => { const a = document.activeElement, li = a.closest('li'); return [a.className, li && li.dataset.clave, caja.scrollTop, scrollY].join(); })()"
+        antes = p.evaluate(donde)
+        self.assertTrue(antes.startswith('sf-cm-item-donde,c3,'), antes)
+        p.evaluate(self.PASAN, 3)   # solo pasa el tiempo: la tarjeta es la misma
+        self.nota(p, 'hace 3 min')
+        self.assertTrue(p.evaluate('fila.isConnected'))
+        self.assertEqual(p.evaluate(donde), antes)
+        self.srv.estado.avisar('Lo cambio.', para='comentario', ref='c1', estado='en-curso', estimacion=[2, 2])   # la última: se pinta otra vez
+        p.wait_for_function(f"{self.CHIPS}.endsWith('En curso')", timeout=10000)
+        self.assertEqual(p.evaluate(donde), antes)
+
+    def test_a_375_de_ancho_la_nota_cabe_en_su_tarjeta(self):
+        p, _ = self.abrir()
+        p.wait_for_selector('.herr-comentarios')
+        self.comentar(p, 'Un cambio.')
+        self.srv.estado.avisar('Lo cambio.', para='comentario', ref='c1', estado='en-curso', estimacion=[5, 10])
+        self.nota(p, 'Claude calcula')
+        p.set_viewport_size({'width': 375, 'height': 800})
+        p.evaluate(self.PASAN, 30)
+        self.nota(p, 'Tarda más de lo previsto')
+        if not p.locator('.sf-cm-item-nota').is_visible():
+            p.evaluate("document.querySelector('[aria-controls=herr-comentarios]').click()")   # en pantalla pequeña, tras su botón
+        nota = p.locator('.sf-cm-item-nota')
+        nota.wait_for(state='visible')
+        self.assertTrue(nota.evaluate("e => { const r = e.getBoundingClientRect(), f = e.closest('li').getBoundingClientRect(); return r.left >= f.left && r.right <= f.right && f.right <= innerWidth && e.scrollWidth <= e.clientWidth; }"))
+        self.assertLessEqual(p.evaluate('document.documentElement.scrollWidth'), 375)
+
+    def test_sin_contestar_de_una_sesion_anterior_tampoco_promete_nada(self):
+        p, _ = self.abrir()
+        p.wait_for_selector('.herr-comentarios')
+        self.comentar(p, 'Una pregunta.')
+        p.wait_for_function(f"{self.CHIPS} === 'Anotado'", timeout=10000)
+        self.srv.estado.comentarios.clear()
+        p.reload()
+        self.nota(p, 'sesión anterior de Claude, que no llegó a contestarlo')
+
+    def test_pasado_un_rato_la_cabecera_no_contradice_a_la_tarjeta(self):
+        p, _ = self.abrir()
+        p.wait_for_selector('.herr-comentarios')
+        p.evaluate('window.sfTrabajo.espera = 1500')
+        self.comentar(p, 'Un cambio.')
+        self.srv.estado.avisar('Lo cambio.', para='comentario', ref='c1', estado='en-curso', estimacion=[5, 10])
+        p.wait_for_function("document.querySelector('.herr-comentarios .sf-trabajo-texto').textContent === 'Sigue en curso: mira su tarjeta.'", timeout=12000)
 
     def test_en_curso_de_una_sesion_anterior_lo_dice(self):
         p, _ = self.abrir()

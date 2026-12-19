@@ -23,7 +23,7 @@
   if (!SF || window.sfAplicacion) return;
   const N = window.sfComentariosNucleo;
   if (!N) { try { console.warn('[SF] El kit de la aplicación necesita comentarios.js antes que él.'); } catch (_) {} return; }
-  const VERSION = '1.6.0', MAX = 4000, CADA = 3000, CADA_OCULTA = 10000, ESPERA_LINEAS = 1500, CADA_ORIGEN = 5000, AVISO_LEIDO = 8000, RECIENTE = 3 * 60 * 1000;
+  const VERSION = '1.7.0', MAX = 4000, CADA = 3000, CADA_OCULTA = 10000, ESPERA_LINEAS = 1500, CADA_ORIGEN = 5000, AVISO_LEIDO = 8000, RECIENTE = 3 * 60 * 1000;
   const RUTA = SF.ruta || SF.pagina || '';
   const limpio = s => String(s || '').replace(/\s+/g, ' ').trim();
   const corto = (s, n) => { s = limpio(s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
@@ -293,7 +293,7 @@
     if (el.etiqueta) lineas.push('Elemento: <' + el.etiqueta + '>' + (el.rol ? ', papel ' + el.rol : '') + (el.nombre ? ', nombre «' + el.nombre + '»' : '') + ', ' + el.tamano + ' px en una ventana de ' + (s.pantalla ? s.pantalla.ventana : '?') + '.');
     if (comp && comp.cadena.length) lineas.push('Componentes de React: ' + comp.cadena.join(' › ') + (Object.keys(comp.archivos).length ? ' (archivos: ' + Object.entries(comp.archivos).map(([k, v]) => k + ' = ' + v).join('; ') + (Object.values(comp.archivos).some(v => /:\d+$/.test(v)) ? '; la línea es aproximada' : '') + ')' : '') + '.');
     lineas.push('Es un comentario del propietario sobre ese elemento de la aplicación (referencia ' + (c.ref || '?') + '): respóndele o, si pide un cambio, aplícalo (los cambios van como pasos de una sola tarea, según la orquestación).');
-    if (c.ref) lineas.push('Para contestarle en la página, usa mcp__sf__abrir_pagina con la url «' + SF.aplicacion + '», un «aviso» corto, «para» = comentario, «ref» = ' + c.ref + ' y «estado» = en-curso al empezar el cambio y resuelto al acabarlo.');
+    if (c.ref) lineas.push('Para contestarle en la página, usa mcp__sf__abrir_pagina con la url «' + SF.aplicacion + '», un «aviso» corto, «para» = comentario, «ref» = ' + c.ref + ' y «estado» = en-curso, con «estimacion» = los minutos que calculas («2», «5-10»), al empezar el cambio y resuelto al acabarlo.');
     return lineas.join('\n');
   };
 
@@ -347,6 +347,7 @@
     .ir { display: block; margin-top: .25rem; padding: 0; font-size: 11px; font-weight: 400; text-align: left; border: 0; opacity: .75; text-decoration: underline; overflow-wrap: anywhere; }
     .nota { margin: 0; font-size: 12px; font-weight: 700; color: #ffd6a8; overflow-wrap: anywhere; }
     .resp, .general { margin: .3rem 0 0; font-size: 12px; color: #b9f3d6; overflow-wrap: anywhere; }
+    .va { margin: .3rem 0 0; font-size: 12px; overflow-wrap: anywhere; }
     .quitar { position: absolute; top: .2rem; right: .25rem; padding: 0 .4rem; border: 0; font-size: 16px; line-height: 1.2; opacity: .7; }
     .origen { flex: none; font-size: 12px; border-top: 1px solid #34343f; }
     .origen summary { padding: .4rem .75rem; cursor: pointer; overflow-wrap: anywhere; }
@@ -626,7 +627,6 @@
   }
 
   // ── La lista de comentarios ──
-  function estadoDe(c, pendiente) { return pendiente ? 'Sin enviar' : c.estado === 'en-curso' ? 'En curso' : c.respuesta ? 'Resuelto' : 'Enviado'; }
   let tNota = 0;
   function avisarNota(texto) { nota.textContent = texto; nota.hidden = false; clearTimeout(tNota); tNota = setTimeout(() => { nota.hidden = true; }, 7000); }
   const pantalla = r => String(r || '').replace(/\?[^#]*/, '').replace(/#(?!\/).*/, '').replace(/(.)\/$/, '$1');   // sin consulta ni ancla (sí la ruta con «#/»)
@@ -643,12 +643,11 @@
   }
   function pintarLista() {
     const pend = N.pendientes, env = N.enviados;
-    const todos = [...pend.map(c => ({ c, pendiente: true })), ...env.slice().reverse().map(c => ({ c, pendiente: false }))];
-    lista.replaceChildren();
-    for (const { c, pendiente } of todos) {
-      const li = document.createElement('li'), e = estadoDe(c, pendiente);
+    const todos = [...pend.map(c => ({ c, pendiente: true })), ...env.slice().reverse().map(c => ({ c, pendiente: false }))], filas = [];
+    for (const { c } of todos) {
+      const li = document.createElement('li'), e = N.enQueVa(c), va = document.createElement('p');
       const lin = document.createElement('div'), chip = document.createElement('span'), txt = document.createElement('span');
-      lin.className = 'lin'; chip.className = 'chip ' + { 'Sin enviar': 'sin-enviar', 'En curso': 'en-curso', Resuelto: 'resuelto', Enviado: 'enviado' }[e]; chip.textContent = e;
+      lin.className = 'lin'; chip.className = 'chip ' + N.CLASES[e]; chip.textContent = e;
       txt.className = 'txt'; txt.textContent = corto(c.texto, 140); lin.append(chip, txt);
       const ir = document.createElement('button'); ir.type = 'button'; ir.className = 'ir';
       ir.textContent = (c.sitio && c.sitio.resumen) || 'elemento'; ir.title = 'Ir a este elemento'; ir.addEventListener('click', () => irA(c));
@@ -657,8 +656,9 @@
       const x = document.createElement('button'); x.type = 'button'; x.className = 'quitar'; x.textContent = '×';
       x.title = 'Quitar de la lista (no deshace nada en Claude)'; x.setAttribute('aria-label', 'Quitar el comentario: ' + corto(c.texto, 40));
       x.addEventListener('click', () => N.quitar([c]));
-      li.append(x); lista.append(li);
+      va.className = 'va'; li.append(va, x); filas.push({ c, li, nota: va });   // en qué va: lo escribe comentarios.js, como en los documentos
     }
+    N.ponerFilas(lista, filas);
     vacio.hidden = todos.length > 0;
     const abiertos = todos.filter(t => t.pendiente || !t.c.respuesta || t.c.estado === 'en-curso').length;
     cuenta.hidden = !abiertos; cuenta.textContent = String(abiertos);
@@ -716,7 +716,7 @@
     try {
       const r = await fetch(SF.estado || '/sf/estado', { headers: { 'X-SF-Token': SF.token }, cache: 'no-store' });
       if (r.status === 401) emitir(false, 'token');
-      else { const e = r.ok ? await r.json() : {}; emitir(true); avisos(e.avisos); document.dispatchEvent(new CustomEvent('sf-comentarios', { detail: e.comentarios })); mirarOrigen(); mirarMovil(); }
+      else { const e = r.ok ? await r.json() : {}; emitir(true); avisos(e.avisos); if (r.ok) document.dispatchEvent(new CustomEvent('sf-comentarios', { detail: e.comentarios })); mirarOrigen(); mirarMovil(); }
     } catch (_) { emitir(false); }
     reintentoTimer = setTimeout(consultar, espera);
   }
