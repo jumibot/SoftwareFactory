@@ -68,6 +68,38 @@ def leer_cabecera(raw: str) -> tuple[dict, str]:
     return datos, raw[m.end():]
 
 
+# --- Código del documento --------------------------------------------------------------------
+# Todo lo que parte el Markdown por líneas (secciones «## », título, «::: bloques», «###» de tarjetas, listas) debe ver
+# el código de una valla como texto opaco: una línea «## …» de un ejemplo no es un encabezado. Un solo sitio lo
+# garantiza: proteger_codigo() marca cada línea de dentro de una valla (``` o ~~~, de tres signos o más, también
+# sangrada) con un carácter invisible al principio, de modo que ninguna expresión que busque «^…» la reconozca, y
+# a_html() lo quita justo antes de convertir a HTML. Las líneas de las vallas no se marcan.
+MARCA_CODIGO = "\ue000"
+RE_VALLA = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
+
+
+def proteger_codigo(md: str) -> str:
+    """Marca con MARCA_CODIGO las líneas de dentro de las vallas de código (se cierran con una valla del mismo signo,
+    igual o más larga y sin texto detrás; sin cierre, valen hasta el final)."""
+    out, valla = [], None
+    for linea in md.split("\n"):
+        m = RE_VALLA.match(linea)
+        if valla is None:
+            if m and not (m.group(1)[0] == "`" and "`" in m.group(2)):
+                valla = m.group(1)
+            out.append(linea)
+        elif m and m.group(1)[0] == valla[0] and len(m.group(1)) >= len(valla) and not m.group(2).strip():
+            valla = None
+            out.append(linea)
+        else:
+            out.append(MARCA_CODIGO + linea)
+    return "\n".join(out)
+
+
+def quitar_marcas_de_codigo(md: str) -> str:
+    return md.replace(MARCA_CODIGO, "")
+
+
 # --- Bloques «::: tipo» -----------------------------------------------------------------------
 
 def arbol_bloques(lineas: list[str]) -> list:
@@ -421,7 +453,7 @@ def infografia(args: str, hijos: list) -> str:
 
 
 def a_html(md: str) -> str:
-    md = "\n".join(emitir(arbol_bloques(separar_listas(md).splitlines())))
+    md = quitar_marcas_de_codigo("\n".join(emitir(arbol_bloques(separar_listas(md).splitlines()))))
     return cifras_en_fila(cifras_de_listas(marcar_preguntas(markdown.Markdown(extensions=EXTENSIONES).convert(md))))
 
 
@@ -1107,6 +1139,8 @@ def main():
         iconos_propios(identidad, ruta_id.parent)
     texto_md = src.read_text(encoding="utf-8")
     datos, raw = leer_cabecera(texto_md)
+    lineas_cabecera = texto_md[:len(texto_md) - len(raw)].count("\n")
+    raw = proteger_codigo(raw)  # el código de las vallas no se parte ni se reconoce como encabezado, bloque o lista
     # Un .md de la maqueta antigua de la visión lleva las opciones de lectura en comentarios antes del título
     # («<!-- destino: … -->»): valen como si estuvieran en la cabecera, y convertir_cabecera.py las pasa a ella (309).
     titulo_md = re.search(r"^#\s", raw, re.M)
@@ -1116,13 +1150,13 @@ def main():
     if comentarios:
         print("Aviso: las opciones de lectura van en comentarios antes del título; al migrar el documento, "
               "scripts/convertir_cabecera.py las pasa a la cabecera «---».", file=sys.stderr)
-    sueltas = avisar_etiquetas_sueltas(raw, texto_md[:len(texto_md) - len(raw)].count("\n"))
+    sueltas = avisar_etiquetas_sueltas(raw, lineas_cabecera)
     if sueltas:
         print("Aviso: estos «<…>» no son HTML y no se verán en el documento. Escríbelos entre comillas invertidas "
               "(`<nombre>`) o con &lt; y &gt;:\n  " + "\n  ".join(sueltas), file=sys.stderr)
     # Diagramas, recurso del catálogo (decisión 314): «![](x.diagrama)» en su línea lo dibuja el motor de la skill.
     try:
-        raw = diagramas_recurso.expandir(raw, src.parent, texto_md[:len(texto_md) - len(raw)].count("\n"))
+        raw = diagramas_recurso.expandir(raw, src.parent, lineas_cabecera)
     except diagramas_recurso.ErrorDiagrama as e:
         sys.exit(str(e))
     aspecto = [f"«{k}: {datos[k]}»" for k in ASPECTO_CABECERA if k in datos]
