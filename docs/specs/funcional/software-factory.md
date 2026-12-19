@@ -1,8 +1,13 @@
+---
+tipo: Documento explicativo
+destino: proyecto
+herramientas: recomendadas
+version: Borrador de trabajo · 19-12-2026
+---
 # Especificación para construir la Software Factory
 
-Estado del documento: **borrador de trabajo**, pendiente de revisión y aprobación como especificación completa.
-
-Los acuerdos recogidos conservan su validez; el estado de borrador no los convierte en propuestas. No constituye una implementación ni una selección de skills aprobada.
+> **Estado del documento**
+> Borrador de trabajo, pendiente de revisión y aprobación como especificación completa. Los acuerdos recogidos conservan su validez; el estado de borrador no los convierte en propuestas. No constituye una implementación ni una selección de skills aprobada.
 
 ## Cómo interpretar este documento
 
@@ -151,21 +156,21 @@ No mantener copias editables independientes como fuentes equivalentes. Instalaci
 
 ### Plugin y mods de la SF — acuerdos (propietario, 2026-10-27)
 
-**Qué es cada cosa.**
+#### Qué es cada cosa
 
 - Un **plugin** de Claude Code es una carpeta con nombre y versión (`.claude-plugin/plugin.json`). Puede llevar skills, comandos, subagentes, hooks, servidores MCP y mods, y se instala y actualiza como una sola pieza.
 - Un **mod** es la parte de un plugin que cambia la interfaz o el comportamiento de Claude Code: línea de estado, banda sobre el prompt, panel, avisos, comandos o reacciones a la sesión. Es un módulo de hooks (`hooks/hooks.json` y `hooks/register.tsx`) dentro del plugin.
 
-**Estrategia.**
+#### Estrategia
 
 1. **Un solo plugin, `sf`.** Todo lo que la SF distribuya a los proyectos irá en él: los mods, los comandos, los hooks (por ejemplo, la daily) y el MCP de JKanban, cada pieza cuando exista y se apruebe. No se crea un plugin por pieza.
 2. **Fuente en `plugins/sf/`**, listado en el catálogo `softwarefactory` (`.claude-plugin/marketplace.json`, en la raíz del repositorio). Ahí se crea y se modifica.
 3. **Se usa lo publicado, activado para el usuario.** El catálogo se añade desde GitHub (`claude plugin marketplace add jumibot/SoftwareFactory`). El plugin se instala con ámbito de usuario (`claude plugin install sf@softwarefactory --scope user`): queda activo en todos los proyectos, como antes las skills globales (acuerdo del propietario, 2026-10-27). El mod distingue solo los proyectos bajo la SF (los que tienen `.sf/proyecto.json`) de los demás. Claude Code guarda la copia operativa en `~/.claude/plugins/cache/softwarefactory/sf/<versión>/`. Nunca se instala desde la carpeta de trabajo de la SF (sección 1).
-4. **Desarrollo aislado.** Un cambio se prueba en una sesión aparte con `claude --plugin-dir D:/Projectes/SoftwareFactory/plugins/sf`, que sustituye al instalado solo en esa sesión y recarga al guardar. En las sesiones dedicadas a crear mods, Claude Code puede cargarlos además desde la carpeta de mods de la sesión. La fuente que vale es siempre la de `plugins/sf/`.
+4. **Desarrollo aislado.** Un cambio se prueba en una sesión aparte con `claude --plugin-dir <carpeta plugins/sf de la copia de trabajo de la SF>`, que sustituye al instalado solo en esa sesión y recarga al guardar. En las sesiones dedicadas a crear mods, Claude Code puede cargarlos además desde la carpeta de mods de la sesión. La fuente que vale es siempre la de `plugins/sf/`.
 5. **Publicar.** RELEASE, en el panel, sube la `version` del `plugin.json` en un commit «vX.Y.Z» (la copia instalada se guarda por versión; solo al publicar, nunca a mano ni en una feature), pasa `develop` a `main`, lo marca con el tag `vX.Y.Z` y hace push. Cada tarea llega antes a `develop` desde su rama, por squash, una vez probada (metodología, 2; acuerdo del propietario, 2026-10-29). Después: `claude plugin marketplace update softwarefactory` y `claude plugin update sf@softwarefactory`.
 6. **Comprobar antes de publicar:** `claude plugin validate plugins/sf`, las pruebas del mod (`claude plugin test plugins/sf`), la comprobación de tipos del módulo (`tsc`) y, si cambian las skills de documentos, regenerar un documento y compararlo.
 
-**Contenido actual (0.28.7).**
+#### Contenido actual (0.28.7)
 
 - **Metodología:** la skill `sf:metodologia`, con el documento del método como referencia (`plugins/sf/skills/metodologia/references/desarrollo-de-proyectos.md`; acuerdo del propietario, 2026-10-27). Es su única fuente.
 - **Skills:** las propias de la SF y las versiones nuestras de externas (`plugins/sf/skills/`). Se invocan con el prefijo `sf:`, por ejemplo `sf:documento_vision`. Las externas que se usan tal cual llegan como dependencias del plugin y se invocan con el prefijo de su plugin (acuerdo del propietario, 2026-11-01). Las que producen documentos aplican la norma de diagramas en SVG, nunca en ASCII ni en mermaid (metodología, 6; norma del propietario, 2026-10-27).
@@ -189,12 +194,12 @@ No mantener copias editables independientes como fuentes equivalentes. Instalaci
 - **Plantillas** (`plugins/sf/templates/`): las estructuras de carpetas de los perfiles de la metodología (7), en `estructuras/`.
 - Instrucciones en `plugins/sf/README.md`.
 
-**Límites conocidos.**
+#### Límites conocidos
 
 - Claude Code no documenta que dos proyectos usen versiones distintas del mismo plugin: hay una versión instalada por plugin y usuario.
 - Con ámbito de usuario, la activación no queda en el repositorio de cada proyecto; lo que dice si un proyecto está bajo la SF es su `.sf/proyecto.json`.
 
-**Skills externas — acuerdo (propietario, 2026-11-01; decisiones 175 y 176; sustituye a lo acordado el 2026-10-25 en la decisión 007).**
+#### Skills externas — acuerdo (propietario, 2026-11-01; decisiones 175 y 176; sustituye a lo acordado el 2026-10-25 en la decisión 007)
 
 - **Tal cual, como dependencia.** Una skill externa que la SF usa tal cual no se copia en el plugin: es una dependencia de `sf`, que se instala con él (`dependencies` del `plugin.json`). Se invoca con el prefijo de su plugin, no con `sf:`.
 - **Cómo se declara.** El marketplace de la SF le da una entrada que apunta a su repositorio fijado a un commit (`source` `url` o `git-subdir`, con url https y `sha`; nunca `github`, que clona por SSH y falla en un equipo sin clave: comprobado el 2026-11-02), aunque el repositorio ya sea un plugin con su propio marketplace. Así, instalar `sf` la trae sin añadir antes ningún catálogo ajeno; sin ese catálogo, una dependencia de otro marketplace deja `sf` sin cargar (comprobado el 2026-11-01). La SF mueve la versión cambiando el commit, cuando le interesa. Si el repositorio tiene un `plugin.json` en su raíz, `git-subdir` de la carpeta de las skills lo evita. Si hay que elegir solo las skills que se usan, se usa `git-subdir` con `path` en la carpeta de las skills, `strict: false` y `skills`: con `url` o `github`, que clonan el repositorio entero, `skills` se suma a la carpeta `skills/` y se cargan todas (comprobado con `github` el 2026-11-01).
@@ -326,7 +331,7 @@ El orden de construcción de la SF es una propuesta («Orden de construcción de
 - Aprobación de esta especificación completa.
 - Mecanismo concreto para registrar y recuperar la tarea permanente de automejora en el kanban.
 
-- Instalación de JKanban en la SF. JKanban está en su propio repositorio (`jumibot/JKanban`, FastAPI y SQLite sin ORM, rama de trabajo `develop`), en la carpeta de desarrollo `D:\Projectes\JKanban`. Ya tiene un MCP para la SF y flujos de estados (su `docs/mcp.md` y `docs/flows.md`). Desde el 2026-10-27 se desarrolla como proyecto bajo la SF (`.sf/`, plugin `sf`). Por decisión del propietario (2026-10-26), se instalará dentro de la carpeta de la SF; según el acuerdo de la sección 1, esa instalación será una copia operativa de una versión publicada, no la carpeta de desarrollo. La ubicación propuesta, sin confirmar, es `herramientas/jkanban/` para el código, como submódulo con una versión etiquetada, y `datos/jkanban/` para la base de datos, fuera de git.
+- Instalación de JKanban en la SF. JKanban está en su propio repositorio (`jumibot/JKanban`, FastAPI y SQLite sin ORM, rama de trabajo `develop`), en la carpeta de desarrollo del proyecto JKanban. Ya tiene un MCP para la SF y flujos de estados (su `docs/mcp.md` y `docs/flows.md`). Desde el 2026-10-27 se desarrolla como proyecto bajo la SF (`.sf/`, plugin `sf`). Por decisión del propietario (2026-10-26), se instalará dentro de la carpeta de la SF; según el acuerdo de la sección 1, esa instalación será una copia operativa de una versión publicada, no la carpeta de desarrollo. La ubicación propuesta, sin confirmar, es `herramientas/jkanban/` para el código, como submódulo con una versión etiquetada, y `datos/jkanban/` para la base de datos, fuera de git.
 - Tareas previas en el repositorio de JKanban, antes de instalarlo:
   1. Terminar el paso de la conexión antigua (`backend/infrastructure/database.py`, con la ruta de `tasks.db` fija en la raíz) a la nueva (`backend/infrastructure/persistence/sqlite/connection.py`, que lee `SQLITE_PATH`). Todos los repositorios deben usar la nueva, para que los datos puedan vivir fuera del código.
   2. Etiquetar una versión estable. Hoy solo existe `v0.0.0`.
