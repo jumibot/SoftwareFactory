@@ -9,7 +9,8 @@
  * Pone una ventanita propia en un shadow DOM (no choca con los estilos de la aplicación, ni ella con los suyos; los estilos van
  * aquí dentro): el botón de comentar, la lista de comentarios con su estado y la respuesta de Claude, y el formulario. El modo
  * señalar: Ctrl+Mayús+clic (Cmd+Mayús+clic) o el botón «Señalar»; resalta el elemento bajo el ratón, Alt+↑ sube al contenedor
- * (Alt+↓ vuelve), Esc sale. De cada elemento recoge varias pistas: la pantalla, el elemento y su papel accesible, atributos
+ * (Alt+↓ vuelve), Esc sale. El panel y el botón se mueven arrastrando (el panel por su cabecera, y su esquina cambia su tamaño) y
+ * recuerdan su sitio. De cada elemento recoge varias pistas: la pantalla, el elemento y su papel accesible, atributos
  * estables, selector, texto cercano y, con React en desarrollo, la cadena de componentes y el archivo, con su línea si se sabe la
  * del original (tarea 566: con React 19, por el mapa de fuentes del módulo, al elegir el elemento). Los avisos de Claude
  * (para = comentario, ref, estado) los lee de SF.estado cada pocos segundos. No sale al imprimir. Expone window.sfAplicacion. */
@@ -18,7 +19,7 @@
   if (!SF || window.sfAplicacion) return;
   const N = window.sfComentariosNucleo;
   if (!N) { try { console.warn('[SF] El kit de la aplicación necesita comentarios.js antes que él.'); } catch (_) {} return; }
-  const VERSION = '1.2.0', MAX = 4000, CADA = 3000, CADA_OCULTA = 10000, ESPERA_LINEAS = 1500, RECIENTE = 3 * 60 * 1000;
+  const VERSION = '1.3.0', MAX = 4000, CADA = 3000, CADA_OCULTA = 10000, ESPERA_LINEAS = 1500, RECIENTE = 3 * 60 * 1000;
   const RUTA = SF.ruta || SF.pagina || '';
   const limpio = s => String(s || '').replace(/\s+/g, ' ').trim();
   const corto = (s, n) => { s = limpio(s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
@@ -305,7 +306,7 @@
     .rotulo { position: absolute; left: -2px; top: -1.55rem; max-width: 36rem; padding: .1rem .45rem; font: 600 12px/1.4 system-ui, sans-serif; color: #fff; background: #ff5a36; border-radius: 3px 3px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .marco.abajo .rotulo { top: auto; bottom: -1.55rem; border-radius: 0 0 3px 3px; }
     .lanzador, .panel { pointer-events: auto; font: 14px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #f4f4f6; }
-    .lanzador { position: fixed; right: 16px; bottom: 16px; display: flex; align-items: center; gap: .5rem; padding: .5rem .9rem; cursor: pointer; font-weight: 700; font-size: 13px;
+    .lanzador { position: fixed; right: 16px; bottom: 16px; touch-action: none; display: flex; align-items: center; gap: .5rem; padding: .5rem .9rem; cursor: pointer; font-weight: 700; font-size: 13px;
       background: #1c1c24; border: 1.5px solid #ff5a36; border-radius: 999px; box-shadow: 0 4px 16px rgba(0, 0, 0, .35); }
     :host([data-lado="izq"]) .lanzador { right: auto; left: 16px; }
     .lanzador:focus-visible, button:focus-visible, textarea:focus-visible { outline: 3px solid #ffb199; outline-offset: 2px; }
@@ -317,13 +318,15 @@
     .panel { position: fixed; right: 16px; bottom: 64px; width: min(24rem, calc(100vw - 32px)); max-height: min(34rem, calc(100vh - 88px)); display: flex; flex-direction: column;
       background: #1c1c24; border: 1.5px solid #ff5a36; border-radius: 10px; box-shadow: 0 10px 32px rgba(0, 0, 0, .4); overflow: hidden; }
     :host([data-lado="izq"]) .panel { right: auto; left: 16px; }
-    .cab { display: flex; align-items: center; gap: .5rem; padding: .55rem .75rem; border-bottom: 1px solid #34343f; }
+    .cab { display: flex; align-items: center; gap: .5rem; padding: .55rem .75rem .55rem 2rem; border-bottom: 1px solid #34343f; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+    .cab button { cursor: pointer; }
+    .agarre { position: absolute; left: 0; top: 0; z-index: 1; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 0; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, #ff5a36 0 50%, transparent 50%); }
     .cab h2 { margin: 0; flex: 1; font-size: 14px; font-weight: 750; }
     button { font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; padding: .3rem .8rem; color: inherit; background: transparent; border: 1.5px solid #8a8a99; border-radius: 6px; }
     button.principal { background: #ff5a36; border-color: #ff5a36; color: #fff; }
     button[aria-pressed="true"] { background: #ff5a36; border-color: #ff5a36; }
     button:disabled { opacity: .5; cursor: default; }
-    .cuerpo { overflow-y: auto; padding: .6rem .75rem .75rem; display: grid; gap: .6rem; }
+    .cuerpo { min-height: 0; overflow-y: auto; padding: .6rem .75rem .75rem; display: grid; gap: .6rem; }
     .form { display: grid; gap: .4rem; }
     .donde { margin: 0; font-size: 12px; opacity: .85; overflow-wrap: anywhere; }
     .donde b { font-weight: 700; }
@@ -338,6 +341,7 @@
     .chip.sin-enviar { background: #f31260; color: #fff; } .chip.en-curso { background: #f5a524; } .chip.resuelto { background: #3ecf8e; } .chip.enviado { background: #7aa7ff; }
     .txt { font-size: 13px; overflow-wrap: anywhere; }
     .ir { display: block; margin-top: .25rem; padding: 0; font-size: 11px; font-weight: 400; text-align: left; border: 0; opacity: .75; text-decoration: underline; overflow-wrap: anywhere; }
+    .nota { margin: 0; font-size: 12px; font-weight: 700; color: #ffd6a8; overflow-wrap: anywhere; }
     .resp, .general { margin: .3rem 0 0; font-size: 12px; color: #b9f3d6; overflow-wrap: anywhere; }
     .quitar { position: absolute; top: .2rem; right: .25rem; padding: 0 .4rem; border: 0; font-size: 16px; line-height: 1.2; opacity: .7; }
     @media print { :host { display: none !important; } }
@@ -346,18 +350,122 @@
     '<div class="marco" aria-hidden="true"><span class="rotulo"></span></div>' +
     '<button type="button" class="lanzador" aria-expanded="false" aria-label="Comentar esta aplicación a Claude"><span class="led" data-estado="conectada" role="img"></span><span>Comentar</span><span class="cuenta" hidden>0</span></button>' +
     '<section class="panel" role="region" aria-label="Comentarios de la aplicación para Claude" hidden>' +
-      '<div class="cab"><h2>Comentarios</h2><button type="button" class="senalar" aria-pressed="false" title="Señalar un elemento de la aplicación (también Ctrl+Mayús+clic)">Señalar</button><button type="button" class="cerrar" aria-label="Cerrar" title="Cerrar">×</button></div>' +
+      '<button type="button" class="agarre" aria-label="Cambiar el tamaño de la ventana" title="Arrastra para cambiar el tamaño · Flechas: tamaño · Mayús+flechas: mover · Inicio: volver al sitio inicial"></button>' +
+      '<div class="cab" title="Arrastra para mover la ventana · Doble clic: volver al sitio inicial"><h2>Comentarios</h2><button type="button" class="senalar" aria-pressed="false" title="Señalar un elemento de la aplicación (también Ctrl+Mayús+clic)">Señalar</button><button type="button" class="cerrar" aria-label="Cerrar" title="Cerrar">×</button></div>' +
       '<div class="cuerpo"><p class="ayuda ayuda-senalar">Pulsa «Señalar» o haz Ctrl+Mayús+clic sobre un elemento de la aplicación. Alt+↑ sube al contenedor.</p>' +
       '<div class="form" hidden><p class="donde"></p><textarea rows="5" maxlength="' + MAX + '" aria-label="Tu comentario" placeholder="Escribe tu comentario para Claude"></textarea>' +
         '<p class="estado" role="status" aria-live="polite"></p>' +
         '<div class="botones"><button type="button" class="principal enviar">Enviar</button><button type="button" class="copiar" hidden>Copiar</button><button type="button" class="cancelar">Cancelar</button></div>' +
         '<p class="ayuda">Ctrl+Intro envía · Alt+↑ sube al contenedor · Esc cierra</p></div>' +
-      '<p class="general" role="status" aria-live="polite" hidden></p>' +
+      '<p class="general" role="status" aria-live="polite" hidden></p><p class="nota" role="status" aria-live="polite" hidden></p>' +
       '<ol class="lista" aria-label="Comentarios de esta aplicación"></ol><p class="vacio" hidden>Aún no hay comentarios.</p></div></section>';
   const q = s => raiz.querySelector(s);
   const marco = q('.marco'), rotulo = q('.rotulo'), lanzador = q('.lanzador'), panel = q('.panel'), cuenta = q('.cuenta'), led = q('.led');
   const botonSenalar = q('.senalar'), form = q('.form'), donde = q('.donde'), area = q('textarea'), estadoEl = q('.estado');
-  const enviarB = q('.enviar'), copiarB = q('.copiar'), lista = q('.lista'), vacio = q('.vacio'), avisoGeneral = q('.general'), ayudaSenalar = q('.ayuda-senalar');
+  const enviarB = q('.enviar'), copiarB = q('.copiar'), lista = q('.lista'), vacio = q('.vacio'), avisoGeneral = q('.general'), nota = q('.nota'), agarre = q('.agarre'), cab = q('.cab'), ayudaSenalar = q('.ayuda-senalar');
+
+  // ── Mover y cambiar de tamaño ──
+  // Como la ventana del kit de documentos: el panel se mueve por su cabecera, con ratón o con el dedo, y no sale de la pantalla; su
+  // esquina de arriba a la izquierda le cambia el tamaño (crece hacia donde tiene sitio: el panel nace abajo a la derecha). El botón
+  // flotante también se mueve; arrastrar no cuenta como pulsar. Se recuerda en el navegador; un sitio guardado que ya no cabe se
+  // enseña ajustado (sin perder el guardado) y se vuelve a ajustar al cambiar la ventana. Alternativa sin arrastrar: en la esquina,
+  // flechas (tamaño) y Mayús+flechas (mover); en el botón, Mayús+flechas. Doble clic en la cabecera, o Inicio, vuelve al sitio inicial.
+  const MARGEN = 8, MIN_ANCHO = 260, MIN_ALTO = 200, PASO = 16, UMBRAL = 5, DOBLE = 400;
+  const CLAVE_PANEL = 'sf-aplicacion-panel:' + RUTA, CLAVE_LANZADOR = 'sf-aplicacion-lanzador:' + RUTA;
+  const entre = (v, a, b) => Math.max(a, Math.min(v, b));   // si no cabe (b < a), gana a
+  function leerSitio(clave) { try { const s = JSON.parse(localStorage.getItem(clave)); return s && Number.isFinite(s.x) && Number.isFinite(s.y) ? s : null; } catch (_) { return null; } }
+  function guardarSitio(clave, s) { try { if (s) localStorage.setItem(clave, JSON.stringify(s)); else localStorage.removeItem(clave); } catch (_) {} }
+  let sitioPanel = leerSitio(CLAVE_PANEL), sitioLanzador = leerSitio(CLAVE_LANZADOR);   // {x, y[, w, h]} en px; null = el de origen
+  function colocarPanel(fijar) {   // fijar: lo que se ve pasa a ser lo guardado (tras mover o cambiar de tamaño)
+    const s = sitioPanel;
+    if (!s) { for (const k of ['left', 'top', 'right', 'bottom', 'width', 'height', 'maxHeight']) panel.style[k] = ''; return; }
+    if (panel.hidden) return;
+    const ancho = innerWidth - 2 * MARGEN, alto = innerHeight - 2 * MARGEN;
+    const w = Number.isFinite(s.w) && Number.isFinite(s.h) ? entre(s.w, Math.min(MIN_ANCHO, ancho), ancho) : 0, h = w ? entre(s.h, Math.min(MIN_ALTO, alto), alto) : 0;
+    Object.assign(panel.style, { right: 'auto', bottom: 'auto', width: w ? w + 'px' : '', height: h ? h + 'px' : '', maxHeight: h ? 'none' : '' });
+    const x = entre(s.x, MARGEN, innerWidth - panel.offsetWidth - MARGEN), y = entre(s.y, MARGEN, innerHeight - panel.offsetHeight - MARGEN);
+    panel.style.left = x + 'px'; panel.style.top = y + 'px';
+    if (fijar) Object.assign(s, { x, y }, w ? { w, h } : {});
+  }
+  function colocarLanzador(fijar) {
+    const s = sitioLanzador;
+    if (!s) { for (const k of ['left', 'top', 'right', 'bottom']) lanzador.style[k] = ''; return; }
+    const x = entre(s.x, MARGEN, innerWidth - lanzador.offsetWidth - MARGEN), y = entre(s.y, MARGEN, innerHeight - lanzador.offsetHeight - MARGEN);
+    Object.assign(lanzador.style, { right: 'auto', bottom: 'auto', left: x + 'px', top: y + 'px' });
+    if (fijar) Object.assign(s, { x, y });
+  }
+  function ajustarPanel(c) {
+    if (!sitioPanel) { const r = panel.getBoundingClientRect(); sitioPanel = { x: r.left, y: r.top }; }
+    Object.assign(sitioPanel, c); colocarPanel(true);
+  }
+  function ajustarLanzador(c) {
+    if (!sitioLanzador) { const r = lanzador.getBoundingClientRect(); sitioLanzador = { x: r.left, y: r.top }; }
+    Object.assign(sitioLanzador, c); colocarLanzador(true);
+  }
+  function tamano(der, aba, w, h) {   // la esquina de arriba a la izquierda cambia; la de abajo a la derecha se queda
+    w = entre(w, Math.min(MIN_ANCHO, innerWidth - 2 * MARGEN), der - MARGEN); h = entre(h, Math.min(MIN_ALTO, innerHeight - 2 * MARGEN), aba - MARGEN);
+    ajustarPanel({ w, h, x: der - w, y: aba - h });
+  }
+  function restablecer() {
+    sitioPanel = sitioLanzador = null; guardarSitio(CLAVE_PANEL, null); guardarSitio(CLAVE_LANZADOR, null); colocarPanel(); colocarLanzador();
+  }
+  // Un arrastre con ratón o dedo. empieza(ev) da el estado del gesto (o null si ese punto no arrastra), mueve(estado, dx, dy) lo sigue
+  // y acaba(estado) lo guarda; toque(), si lo hay, es para el que no llega a mover. La aplicación no ve nada de esto: ni los
+  // pointer* ni los mouse* (se cancela el pointerdown, y el navegador no los manda) ni el clic con que acaba, y no se selecciona
+  // texto. Devuelve «¿acaba de arrastrarse?», para que el botón no cuente el arrastre como una pulsación.
+  function gesto(asa, empieza, mueve, acaba, toque) {
+    let fin = 0;
+    asa.addEventListener('pointerdown', ev => {
+      if (ev.button !== 0) return;
+      const est = empieza(ev);
+      if (!est) return;
+      ev.preventDefault(); ev.stopPropagation();
+      const x0 = ev.clientX, y0 = ev.clientY;
+      let movido = false;
+      try { asa.setPointerCapture(ev.pointerId); } catch (_) {}
+      const mover = e => {
+        if (e.pointerId !== ev.pointerId) return;
+        e.stopPropagation();
+        if (movido || Math.hypot(e.clientX - x0, e.clientY - y0) >= UMBRAL) { movido = true; mueve(est, e.clientX - x0, e.clientY - y0); }
+      };
+      const soltar = e => {
+        if (e.pointerId !== ev.pointerId) return;
+        e.stopPropagation();
+        asa.removeEventListener('pointermove', mover); asa.removeEventListener('pointerup', soltar); asa.removeEventListener('pointercancel', soltar);
+        if (movido) { fin = Date.now(); acaba(est); } else if (toque && e.type === 'pointerup') toque();
+      };
+      asa.addEventListener('pointermove', mover); asa.addEventListener('pointerup', soltar); asa.addEventListener('pointercancel', soltar);
+    });
+    asa.addEventListener('click', ev => { if (Date.now() - fin < 300) ev.stopPropagation(); });
+    return () => Date.now() - fin < 300;
+  }
+  let ultimoToque = 0;
+  gesto(cab, ev => {
+    if (ev.target.closest && ev.target.closest('button')) return null;
+    const r = panel.getBoundingClientRect(); return { x: r.left, y: r.top };
+  }, (e, dx, dy) => ajustarPanel({ x: e.x + dx, y: e.y + dy }), () => guardarSitio(CLAVE_PANEL, sitioPanel),
+  () => { const t = Date.now(); if (t - ultimoToque < DOBLE) { ultimoToque = 0; restablecer(); } else ultimoToque = t; });   // doble toque o doble clic
+  gesto(agarre, () => { const r = panel.getBoundingClientRect(); return { der: r.right, aba: r.bottom, w: r.width, h: r.height }; },
+    (e, dx, dy) => tamano(e.der, e.aba, e.w - dx, e.h - dy), () => guardarSitio(CLAVE_PANEL, sitioPanel));
+  const arrastrado = gesto(lanzador, () => { const r = lanzador.getBoundingClientRect(); return { x: r.left, y: r.top }; },
+    (e, dx, dy) => ajustarLanzador({ x: e.x + dx, y: e.y + dy }), () => guardarSitio(CLAVE_LANZADOR, sitioLanzador));
+  const FLECHAS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  agarre.addEventListener('keydown', ev => {
+    if (ev.key === 'Home') { ev.preventDefault(); ev.stopPropagation(); restablecer(); return; }
+    const d = FLECHAS[ev.key];
+    if (!d || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    ev.preventDefault(); ev.stopPropagation();
+    const r = panel.getBoundingClientRect();
+    if (ev.shiftKey) ajustarPanel({ x: r.left + d[0] * PASO, y: r.top + d[1] * PASO }); else tamano(r.right, r.bottom, r.width - d[0] * PASO, r.height - d[1] * PASO);
+    guardarSitio(CLAVE_PANEL, sitioPanel);
+  });
+  lanzador.addEventListener('keydown', ev => {
+    if (ev.key === 'Home') { ev.preventDefault(); restablecer(); return; }
+    const d = FLECHAS[ev.key];
+    if (!d || !ev.shiftKey || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    ev.preventDefault(); const r = lanzador.getBoundingClientRect();
+    ajustarLanzador({ x: r.left + d[0] * PASO, y: r.top + d[1] * PASO }); guardarSitio(CLAVE_LANZADOR, sitioLanzador);
+  });
 
   // ── Señalar ──
   let senalando = false, objetivo = null, base = null, elegido = null, sitio = null, tecla = false, raton = null, subidas = [];
@@ -378,7 +486,7 @@
     const rol = rolDe(el), n = corto(nombreDe(el), 40), c = (() => { try { return componenteDe(el); } catch (_) { return null; } })();
     return (ROLES[rol] || el.tagName.toLowerCase()) + (n ? ': ' + n : '') + (c ? ' · ' + c.nombre : '');
   }
-  function lado() { if (!objetivo) return; const r = objetivo.getBoundingClientRect(); host.dataset.lado = r.left + r.width / 2 > innerWidth / 2 ? 'izq' : 'der'; }
+  function lado() { if (!objetivo || sitioPanel) return; const r = objetivo.getBoundingClientRect(); host.dataset.lado = r.left + r.width / 2 > innerWidth / 2 ? 'izq' : 'der'; }   // con sitio puesto a mano, manda ese
   function mirar(el) { objetivo = el; resaltar(); }
   function quitarResalte() { if (elegido || senalando || tecla) return; objetivo = null; base = null; subidas = []; marco.classList.remove('visible'); }
   function senalar(si) {
@@ -408,6 +516,7 @@
     elegido = null; sitio = null; form.hidden = true; area.value = '';
     if (borrar !== false) borrarBorrador();
     objetivo = null; base = null; subidas = []; marco.classList.remove('visible');
+    delete host.dataset.lado;   // vuelve a su sitio: no se queda encima del menú de la aplicación
   }
   function subir() {
     const el = objetivo || elegido;
@@ -442,20 +551,25 @@
     const el = objetivo && objetivo.isConnected && objetivo.contains(ev.target) ? objetivo : (bajoPuntero(ev.clientX, ev.clientY) || ev.target);
     if (el && el.nodeType === 1) elegir(el);
   };
+  // stopImmediatePropagation, no stopPropagation: el kit se registra antes que la aplicación, y así tampoco le llega a otro oyente suyo
+  // de la misma ventana (un diálogo que se cierra con Esc, una trampa de foco con Tab).
   const alTeclear = ev => {
+    if (ev.key === 'Tab' && dentroDelKit(ev)) { ev.stopImmediatePropagation(); return; }   // el foco lo lleva el navegador por el kit
     if (ev.type === 'keyup') { if (!combo(ev)) { tecla = false; quitarResalte(); } return; }
     if (combo(ev) && raton && !elegido && !senalando) { tecla = true; const el = bajoPuntero(raton.x, raton.y); if (el) { base = el; mirar(el); } }
     if (ev.altKey && (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && (objetivo || elegido)) {
-      ev.preventDefault(); ev.stopPropagation();
+      ev.preventDefault(); ev.stopImmediatePropagation();
       if (ev.key === 'ArrowUp') subir(); else bajar();
       return;
     }
     if (ev.key === 'Escape') {
-      if (elegido) { ev.preventDefault(); ev.stopPropagation(); cerrarForm(); lanzador.focus({ preventScroll: true }); }
-      else if (senalando || tecla) { ev.preventDefault(); ev.stopPropagation(); tecla = false; senalar(false); quitarResalte(); }
-      else if (!panel.hidden && dentroDelKit(ev)) { ev.preventDefault(); cerrarPanel(); }
+      if (elegido) { ev.preventDefault(); ev.stopImmediatePropagation(); cerrarForm(); lanzador.focus({ preventScroll: true }); }
+      else if (senalando || tecla) { ev.preventDefault(); ev.stopImmediatePropagation(); tecla = false; senalar(false); quitarResalte(); }
+      else if (!panel.hidden && dentroDelKit(ev)) { ev.preventDefault(); ev.stopImmediatePropagation(); cerrarPanel(); }
     }
   };
+  // El foco que entra o sale del kit no es asunto de la aplicación: una trampa de foco (focusin, focusout) lo devolvería a su diálogo.
+  const aislaFoco = ev => { if (dentroDelKit(ev)) ev.stopImmediatePropagation(); };
   let marcoPendiente = 0;
   const alDesplazar = () => { if (!objetivo || marcoPendiente) return; marcoPendiente = requestAnimationFrame(() => { marcoPendiente = 0; resaltar(); }); };
 
@@ -485,11 +599,17 @@
 
   // ── La lista de comentarios ──
   function estadoDe(c, pendiente) { return pendiente ? 'Sin enviar' : c.estado === 'en-curso' ? 'En curso' : c.respuesta ? 'Resuelto' : 'Enviado'; }
+  let tNota = 0;
+  function avisarNota(texto) { nota.textContent = texto; nota.hidden = false; clearTimeout(tNota); tNota = setTimeout(() => { nota.hidden = true; }, 7000); }
+  const pantalla = r => String(r || '').replace(/\?[^#]*/, '').replace(/#(?!\/).*/, '').replace(/(.)\/$/, '$1');   // sin consulta ni ancla (sí la ruta con «#/»)
   function irA(c) {
+    const ruta = c.sitio && c.sitio.pantalla && c.sitio.pantalla.ruta;
+    if (ruta && pantalla(ruta) !== pantalla(location.pathname + location.hash)) { avisarNota('Ese comentario es de otra pantalla (' + ruta + '). Ábrela y vuelve a pulsarlo.'); return; }   // el mismo selector en otra pantalla sería otro elemento
     let el = null;
     try { if (c.sitio && c.sitio.selector) el = document.querySelector(c.sitio.selector); } catch (_) {}
     if (!el) { try { if (c.sitio && c.sitio.ruta) el = document.querySelector(c.sitio.ruta); } catch (_) {} }
-    if (!el) { estadoEl.textContent = 'No lo encuentro en esta pantalla' + (c.sitio && c.sitio.pantalla ? ' (era ' + c.sitio.pantalla.ruta + ').' : '.'); form.hidden = !elegido && form.hidden; return; }
+    if (!el) { avisarNota('No lo encuentro en esta pantalla' + (ruta ? ' (era ' + ruta + ').' : '.')); return; }
+    nota.hidden = true;
     el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     mirar(el); setTimeout(() => { if (objetivo === el && !elegido) { objetivo = null; marco.classList.remove('visible'); } }, 1800);
   }
@@ -574,10 +694,10 @@
   }
 
   // ── Abrir y cerrar ──
-  function abrirPanel() { panel.hidden = false; lanzador.setAttribute('aria-expanded', 'true'); pintarLista(); }
+  function abrirPanel() { panel.hidden = false; lanzador.setAttribute('aria-expanded', 'true'); colocarPanel(); pintarLista(); }
   function cerrarPanel() { if (elegido) return; senalar(false); panel.hidden = true; lanzador.setAttribute('aria-expanded', 'false'); }
 
-  lanzador.addEventListener('click', () => { if (panel.hidden) abrirPanel(); else cerrarPanel(); });
+  lanzador.addEventListener('click', () => { if (arrastrado()) return; if (panel.hidden) abrirPanel(); else cerrarPanel(); });
   q('.cerrar').addEventListener('click', cerrarPanel);
   botonSenalar.addEventListener('click', () => { if (elegido) cerrarForm(); senalar(!senalando); });
   enviarB.addEventListener('click', enviar);
@@ -591,12 +711,15 @@
   window.addEventListener('mousemove', alMover, true);
   window.addEventListener('keydown', alTeclear, true);
   window.addEventListener('keyup', alTeclear, true);
+  for (const t of ['focusin', 'focusout', 'focus', 'blur']) window.addEventListener(t, aislaFoco, true);
   window.addEventListener('scroll', alDesplazar, true);
   window.addEventListener('resize', alDesplazar);
+  window.addEventListener('resize', () => { colocarPanel(); colocarLanzador(); });
   window.addEventListener('blur', () => { tecla = false; quitarResalte(); });
 
   function montar() {
     document.documentElement.appendChild(host);
+    colocarLanzador();
     N.reanudar(); pintarLista();
     setTimeout(consultar, 400);
     const b = leerBorrador();   // lo que se estaba escribiendo cuando la página se recargó

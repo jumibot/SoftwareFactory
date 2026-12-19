@@ -424,6 +424,213 @@ class Envio(Aplicacion):
         self.assertIsNone(p.evaluate('window.sfAplicacion.elegido'))
 
 
+SOMBRA = "document.getElementById('sf-kit-aplicacion').shadowRoot"
+
+
+class Comodidad(Aplicacion):
+    """Tarea 568: comentar no estropea la aplicación (otra pantalla, diálogo abierto, menú) y el panel y el botón se mueven."""
+
+    def comentar_guardar(self, p, texto='Más pequeño.'):
+        self.senalar_guardar(p)
+        p.locator('textarea').fill(texto)
+        p.locator('textarea').press('Control+Enter')
+        p.wait_for_function('!window.sfAplicacion.elegido', timeout=10000)
+
+    def caja(self, p, selector='.panel'):
+        time.sleep(0.4)   # la animación de entrada del panel
+        return p.locator(selector).bounding_box()
+
+    def arrastrar(self, p, de, a, pasos=8):
+        p.mouse.move(*de)
+        p.evaluate('window.__vistos = 0')   # lo que pasa al ir hacia el asa no cuenta: se cuenta desde que se pulsa
+        p.mouse.down()
+        p.mouse.move(*a, steps=pasos)
+        p.mouse.up()
+
+    def cabecera(self, p):
+        c = self.caja(p)
+        return (c['x'] + c['width'] / 2, c['y'] + 14)
+
+    def test_ir_a_un_comentario_de_otra_pantalla_no_marca_nada(self):
+        p, _ = self.abrir_app()
+        self.comentar_guardar(p)
+        p.evaluate("history.pushState({}, '', '/otra')")   # otra pantalla de la aplicación, con un elemento que el selector también encuentra
+        p.locator('.ir').click()
+        self.assertIn('otra pantalla (/)', p.locator('.nota').inner_text())
+        self.assertFalse(p.locator('.marco').evaluate("e => e.classList.contains('visible')"))
+        p.evaluate("history.pushState({}, '', '/?filtro=1')")   # la consulta no cambia de pantalla
+        p.locator('.ir').click()
+        self.assertTrue(p.locator('.marco').evaluate("e => e.classList.contains('visible')"))
+
+    def test_escape_en_el_kit_no_cierra_el_dialogo_de_la_aplicacion(self):
+        p, _ = self.abrir_app()
+        p.evaluate("""() => { window.__cierres = 0;
+          addEventListener('keydown', e => { if (e.key === 'Escape') window.__cierres++; }, true);   // otro oyente de captura en window, registrado después del kit
+          document.addEventListener('keydown', e => { if (e.key === 'Escape') window.__cierres++; }); }""")
+        self.senalar_guardar(p)
+        p.keyboard.press('Escape')
+        self.assertIsNone(p.evaluate('window.sfAplicacion.elegido'))   # el kit sí lo ha recibido
+        p.evaluate('window.sfAplicacion.abrir()'); p.locator('.senalar').click()
+        p.keyboard.press('Escape')
+        p.keyboard.press('Escape')   # con el panel abierto y el foco dentro
+        self.assertTrue(p.locator('.panel').is_hidden())
+        self.assertEqual(p.evaluate('window.__cierres'), 0)
+        p.keyboard.press('Escape')   # fuera del kit, la aplicación sigue recibiéndolo
+        self.assertEqual(p.evaluate('window.__cierres'), 2)
+
+    def test_tab_no_sale_del_cuadro_con_un_dialogo_que_retiene_el_foco(self):
+        p, _ = self.abrir_app()
+        p.evaluate("""() => { const d = document.createElement('div'); d.setAttribute('role', 'dialog'); d.innerHTML = '<input id="d1"><button id="d2">Vale</button>';
+          document.body.append(d); const d1 = document.getElementById('d1');
+          document.addEventListener('focusin', e => { if (!d.contains(e.target)) d1.focus(); });   // la trampa de foco
+          document.addEventListener('keydown', e => { if (e.key === 'Tab') { e.preventDefault(); d1.focus(); } });
+          d1.focus(); }""")
+        self.senalar_guardar(p)
+        self.assertEqual(p.evaluate(SOMBRA + '.activeElement.tagName'), 'TEXTAREA')
+        p.keyboard.press('Tab')
+        self.assertTrue(p.evaluate(SOMBRA + ".activeElement.classList.contains('enviar')"))
+        p.keyboard.press('Shift+Tab')
+        self.assertEqual(p.evaluate(SOMBRA + '.activeElement.tagName'), 'TEXTAREA')
+
+    def test_tras_comentar_algo_de_la_derecha_el_panel_vuelve_a_la_derecha(self):
+        p, _ = self.abrir_app()
+        p.evaluate("""() => { const b = document.createElement('button'); b.id = 'derecha'; b.textContent = 'Der';
+          b.style.cssText = 'position:fixed;right:20px;top:200px'; document.body.append(b); }""")
+        p.locator('#derecha').click(modifiers=['Control', 'Shift'])
+        p.wait_for_function('window.sfAplicacion.elegido')
+        self.assertLess(self.caja(p)['x'], 750)   # mientras se escribe, deja ver el elemento
+        p.locator('.cancelar').click()
+        c = self.caja(p)
+        self.assertGreater(c['x'], 750)   # y luego no se queda encima del menú
+        self.assertIsNone(p.evaluate("document.getElementById('sf-kit-aplicacion').dataset.lado || null"))
+
+    def test_el_panel_se_mueve_por_la_cabecera_sin_salir_de_la_pantalla_y_recuerda_su_sitio(self):
+        p, _ = self.abrir_app()
+        p.evaluate("""() => { window.__vistos = 0; document.body.insertAdjacentHTML('beforeend', '<p id="texto">Texto de la aplicación que no debe seleccionarse al arrastrar</p>');
+          for (const t of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'mousemove', 'mouseup', 'click']) document.addEventListener(t, () => window.__vistos++); }""")
+        p.locator('.lanzador').click()
+        antes = self.caja(p)
+        self.arrastrar(p, self.cabecera(p), (400, 300))
+        c = self.caja(p)
+        self.assertLess(c['x'], antes['x'] - 300)
+        self.assertLess(c['y'], antes['y'] - 100)
+        self.assertEqual(p.evaluate('window.__vistos'), 0)   # la aplicación no se entera
+        self.assertEqual(p.evaluate('getSelection().toString()'), '')
+        self.arrastrar(p, self.cabecera(p), (-300, -200))   # más allá del borde
+        c = self.caja(p)
+        self.assertEqual((c['x'], c['y']), (8, 8))
+        self.arrastrar(p, self.cabecera(p), (3000, 3000))
+        c = self.caja(p)
+        self.assertEqual((round(c['x'] + c['width']), round(c['y'] + c['height'])), (1500 - 8, 900 - 8))
+        self.arrastrar(p, self.cabecera(p), (500, 400))
+        c = self.caja(p)
+        p.reload(); p.wait_for_function('window.sfAplicacion'); p.locator('.lanzador').click()
+        r = self.caja(p)
+        self.assertEqual((round(r['x']), round(r['y'])), (round(c['x']), round(c['y'])))
+        p.set_viewport_size({'width': 600, 'height': 500})   # ya no cabe: se ve entera
+        time.sleep(0.2)
+        r = self.caja(p)
+        self.assertTrue(r['x'] >= 8 and r['y'] >= 8 and r['x'] + r['width'] <= 600 - 8 and r['y'] + r['height'] <= 500 - 8, r)
+        p.set_viewport_size({'width': 1500, 'height': 900})
+        # Con el botón «Señalar» activo (el kit traga el ratón) el arrastre sigue funcionando.
+        p.locator('.senalar').click()
+        r = self.caja(p)
+        self.arrastrar(p, (r['x'] + r['width'] / 2, r['y'] + 14), (700, 300))
+        self.assertNotEqual(round(self.caja(p)['x']), round(r['x']))
+        # Doble clic en la cabecera: vuelve al sitio inicial y lo olvida.
+        c = self.cabecera(p)
+        p.mouse.dblclick(*c)
+        r = self.caja(p)
+        self.assertEqual((r['x'] + r['width'], r['y'] + r['height']), (1500 - 16, 900 - 64))
+        p.reload(); p.wait_for_function('window.sfAplicacion'); p.locator('.lanzador').click()
+        self.assertEqual(self.caja(p)['x'] + self.caja(p)['width'], 1500 - 16)
+
+    def test_el_panel_se_mueve_con_el_dedo_a_375_de_ancho(self):
+        ctx = self.nav.new_context(viewport={'width': 375, 'height': 667}, has_touch=True)
+        p, _ = self.abrir_app(ctx)
+        p.locator('.lanzador').tap()
+        c = self.caja(p)
+        self.assertTrue(c['x'] >= 0 and c['x'] + c['width'] <= 375)   # usable: cabe entero
+        cdp = ctx.new_cdp_session(p)
+        x, y = c['x'] + c['width'] / 2, c['y'] + 14
+        toque = lambda tipo, px, py: cdp.send('Input.dispatchTouchEvent', {'type': tipo, 'touchPoints': [] if tipo == 'touchEnd' else [{'x': px, 'y': py}]})
+        toque('touchStart', x, y)
+        for i in range(1, 9):
+            toque('touchMove', x, y - 20 * i)
+        toque('touchEnd', 0, 0)
+        d = self.caja(p)
+        self.assertLess(d['y'], c['y'] - 100)
+        self.assertEqual(d['x'], c['x'])   # y no se sale por los lados
+        self.assertEqual(p.evaluate('scrollY'), 0)
+
+    def test_el_panel_cambia_de_tamano_por_su_esquina_con_un_minimo_y_sin_pasar_de_la_pantalla(self):
+        p, _ = self.abrir_app()
+        p.locator('.lanzador').click()
+        antes = self.caja(p)
+        esq = (antes['x'] + 8, antes['y'] + 8)
+        self.arrastrar(p, esq, (esq[0] - 100, esq[1] - 60))
+        c = self.caja(p)
+        self.assertEqual((round(c['width']), round(c['height'])), (round(antes['width'] + 100), round(antes['height'] + 60)))
+        self.assertEqual(round(c['x'] + c['width']), round(antes['x'] + antes['width']))   # la esquina de abajo a la derecha no se mueve
+        esq = (c['x'] + 8, c['y'] + 8)
+        self.arrastrar(p, esq, (-900, -900))   # más allá de la pantalla
+        c = self.caja(p)
+        self.assertEqual((c['x'], c['y']), (8, 8))
+        esq = (c['x'] + 8, c['y'] + 8)
+        self.arrastrar(p, esq, (1400, 850))   # más pequeño de lo que deja usarlo
+        c = self.caja(p)
+        self.assertEqual((c['width'], c['height']), (260, 200))
+        self.assertEqual(p.evaluate('window.__x = 0'), 0)
+        p.locator('.senalar').click()   # y sigue usándose
+        self.assertEqual(p.locator('.senalar').get_attribute('aria-pressed'), 'true')
+        p.reload(); p.wait_for_function('window.sfAplicacion'); p.locator('.lanzador').click()
+        r = self.caja(p)
+        self.assertEqual((r['width'], r['height']), (260, 200))
+        # Sin arrastrar: las flechas en la esquina cambian el tamaño, Mayús+flechas lo mueven e Inicio lo restablece.
+        p.locator('.agarre').focus()
+        p.keyboard.press('ArrowLeft')
+        self.assertEqual(self.caja(p)['width'], 276)
+        p.keyboard.press('Shift+ArrowUp')
+        self.assertEqual(self.caja(p)['y'], r['y'] - 16)
+        p.keyboard.press('Home')
+        c = self.caja(p)
+        self.assertEqual((c['x'] + c['width'], c['y'] + c['height']), (1500 - 16, 900 - 64))
+        self.assertEqual(p.evaluate('localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith("sf-aplicacion-panel:")) || "x")'), None)
+
+    def test_un_sitio_puesto_a_mano_manda_y_el_boton_se_mueve_sin_que_arrastrar_sea_pulsar(self):
+        p, _ = self.abrir_app()
+        p.evaluate("""() => { const b = document.createElement('button'); b.id = 'derecha'; b.textContent = 'Der';
+          b.style.cssText = 'position:fixed;right:20px;top:200px'; document.body.append(b); }""")
+        l = p.locator('.lanzador').bounding_box()
+        self.arrastrar(p, (l['x'] + l['width'] / 2, l['y'] + l['height'] / 2), (300, 120))   # arrastrar no abre el panel
+        self.assertTrue(p.locator('.panel').is_hidden())
+        m = p.locator('.lanzador').bounding_box()
+        self.assertLess(m['x'], 400)
+        self.assertLess(m['y'], 200)
+        time.sleep(0.4)
+        p.locator('.lanzador').click()   # pulsar sí
+        self.assertTrue(p.locator('.panel').is_visible())
+        p.reload(); p.wait_for_function('window.sfAplicacion')
+        self.assertEqual(round(p.locator('.lanzador').bounding_box()['x']), round(m['x']))
+        p.locator('.lanzador').focus()
+        p.keyboard.press('Shift+ArrowRight')
+        self.assertEqual(round(p.locator('.lanzador').bounding_box()['x']), round(m['x']) + 16)
+        # El panel puesto a mano en la izquierda no salta al comentar algo de la derecha.
+        p.evaluate("""() => { const b = document.createElement('button'); b.id = 'derecha'; b.textContent = 'Der';
+          b.style.cssText = 'position:fixed;right:20px;top:200px'; document.body.append(b); }""")
+        p.evaluate('window.sfAplicacion.abrir()')
+        self.arrastrar(p, self.cabecera(p), (300, 400))
+        antes = self.caja(p)
+        p.locator('#derecha').click(modifiers=['Control', 'Shift'])
+        p.wait_for_function('window.sfAplicacion.elegido')
+        self.assertEqual((self.caja(p)['x'], self.caja(p)['y']), (antes['x'], antes['y']))   # con el formulario abierto crece, pero no cambia de sitio
+        p.keyboard.press('Escape')
+        self.assertEqual((self.caja(p)['x'], self.caja(p)['y']), (antes['x'], antes['y']))
+        p.locator('.lanzador').focus()
+        p.keyboard.press('Home')
+        self.assertEqual(round(p.locator('.lanzador').bounding_box()['x'] + p.locator('.lanzador').bounding_box()['width']), 1500 - 16)
+
+
 class Prudencia(Aplicacion):
     def test_en_un_documento_sin_aplicacion_en_window_sf_no_hace_nada(self):
         p, _ = self.abrir()   # una página de la SF (sin SF.aplicacion)
