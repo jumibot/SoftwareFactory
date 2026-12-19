@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cómo funciona el panel · Documento de visión</title>
+  <title>Cómo funciona el panel · Documento</title>
   <meta name="theme-color" content="#25283a">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -683,6 +683,15 @@ html.herr-estrecho .botones-herramientas { display: flex; gap: .5rem; position: 
 .bd-fragmento b { background: var(--acento-fondo); }
 mark.bd-hit { background: var(--acento-fondo); color: inherit; border-radius: 2px; box-shadow: 0 0 0 1px var(--acento); }
 mark.bd-hit.actual { background: var(--oscuro); color: #fff; box-shadow: none; }
+/* Lo encontrado dentro de un SVG: rectángulos sobre el texto, que no se toca. Los demás, con borde discontinuo; el actual, con borde grueso y más relleno. */
+.bd-svg-hit { pointer-events: none; }
+.bd-svg-hit rect { fill: var(--acento); fill-opacity: .22; stroke: var(--acento); stroke-width: 1.2; stroke-dasharray: 3 2; }
+.bd-svg-hit.actual rect { fill-opacity: .42; stroke-width: 2.5; stroke-dasharray: none; }
+/* Lo anotado y lo que respalda una fuente, dentro de un diagrama (como mark.nota-cita y mark.resalta-fuente fuera de él) */
+.nota-svg, .fuente-svg { pointer-events: none; }
+.nota-svg rect { fill: var(--acento); fill-opacity: .2; stroke: var(--acento); stroke-width: 1.2; }
+.nota-svg.destello rect { fill-opacity: .6; stroke-width: 2.5; transition: fill-opacity .3s; }
+.fuente-svg rect { fill: var(--acento); fill-opacity: .24; }
 /* Barra del documento: versión (sube al guardar), estado de las notas, versión de las herramientas y «Guardar». */
 .barra-doc { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .35rem .8rem; font-size: .8125rem; color: var(--texto-suave); }
 .report-header .barra-doc { display: flex; margin-top: .45rem; }
@@ -789,7 +798,7 @@ html.redimensionando, html.redimensionando * { cursor: col-resize !important; us
 /* Destello de la sección a la que se salta (buscador, notas o enlace). */
 .destello-seccion > summary { animation: destello-seccion 1.2s ease-out; border-radius: 6px; }
 @keyframes destello-seccion { from { background: var(--acento-fondo); box-shadow: 0 0 0 4px var(--acento-fondo); } to { background: transparent; box-shadow: 0 0 0 4px transparent; } }
-@media (prefers-reduced-motion: reduce) { .destello-seccion > summary { animation: none; } mark.nota-cita.destello { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .destello-seccion > summary { animation: none; } mark.nota-cita.destello, .nota-svg.destello rect { transition: none; } }
 /* Enlaces externos: se abren aparte y lo dicen con ↗ (lo marcan los generadores). */
 a.externo::after { content: " ↗"; font-size: .85em; }
 
@@ -915,6 +924,8 @@ p.editando { outline: 2px solid var(--primario); outline-offset: 4px; border-rad
   .columna-herramientas, .herramienta, .abrir-herramienta { display: none !important; }
   html.con-columna body { padding-right: 0 !important; }
   mark.bd-hit { background: none !important; color: inherit !important; box-shadow: none !important; }
+  .bd-svg-hit, .fuente-svg { display: none !important; }
+  .nota-svg { display: none !important; }
   html[data-modo="oscuro"], html[data-modo="oscuro"] img, html[data-modo="oscuro"] svg { filter: none !important; }
   summary.titulo-fijo { transform: none !important; box-shadow: none !important; }
   .bocadillo-fuente, .leyenda-doc, .btn-editar, .ed-barra, .btn-retirar, .redim-th { display: none !important; }
@@ -1163,10 +1174,10 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </head>
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
-<header class="portada oscura"><div class="portada-dentro"><p class="portada-estado"><a href="#historial" title="Ver el historial">29-11-2026 · sf 2.0.1</a></p><p class="marca"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDggNjAiIHdpZHRoPSIxMDgiIGhlaWdodD0iNjAiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iU29mdHdhcmUgRmFjdG9yeSIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj4KPHJlY3QgeD0iMTIuMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTguMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIxOC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2YyZjJmMCIvPgo8cmVjdCB4PSIxMi4wIiB5PSIxMi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTguMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTIuMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjJmMmYwIi8+CjxyZWN0IHg9IjAuMCIgeT0iNDIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIzNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTIuMCIgeT0iMzYuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMzAuMCIgeT0iNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIzNi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0Mi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0OC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI1NC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3OC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI4NC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5MC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5Ni4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIxMDIuMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iMzAuMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjM2LjAiIHk9IjEyLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIxMi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzguMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjMwLjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iNi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjM2LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0Mi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNDguMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjU0LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIzMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzguMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9Ijg0LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5MC4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iOTYuMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjU0LjAiIHk9IjM2LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIzNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzIuMCIgeT0iMzYuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9Ijc4LjAiIHk9IjM2LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIzMC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iMzYuMCIgeT0iNDguMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjQyLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0OC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNTQuMCIgeT0iNDguMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjYwLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iNi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjcyLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3OC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPC9zdmc+Cg==" alt="" width="72" height="40">SoftwareFactory</p><h1 class="titular">Cómo funciona el panel</h1><p class="tipo-doc">Documento de visión</p><div class="idea"><p>El panel de la SF, parte por parte: qué enseña, cómo se lee y qué se puede hacer desde él. El resumen está en <a href="como-funciona-la-software-factory.html#el-panel-de-la-sf">Cómo funciona la Software Factory</a>. Qué hace cada cambio de estado de una tarea, en <a href="como-funcionan-los-estados.html">Cómo funcionan los estados</a>. Las reglas que hay detrás están en la metodología y en las <a href="../sf/decisiones/README.md">decisiones</a>.</p></div></div></header>
+<header class="portada oscura"><div class="portada-dentro"><p class="portada-estado"><a href="#historial" title="Ver el historial">29-11-2026 · sf 2.0.1</a></p><p class="marca"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDggNjAiIHdpZHRoPSIxMDgiIGhlaWdodD0iNjAiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iU29mdHdhcmUgRmFjdG9yeSIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj4KPHJlY3QgeD0iMTIuMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTguMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIxOC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2YyZjJmMCIvPgo8cmVjdCB4PSIxMi4wIiB5PSIxMi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTguMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTIuMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjJmMmYwIi8+CjxyZWN0IHg9IjAuMCIgeT0iNDIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSIzNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMTIuMCIgeT0iMzYuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSI2LjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iNi4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmMmYyZjAiLz4KPHJlY3QgeD0iMzAuMCIgeT0iNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIzNi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0Mi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0OC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI1NC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3OC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI4NC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5MC4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5Ni4wIiB5PSIwLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIxMDIuMCIgeT0iMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iMzAuMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjM2LjAiIHk9IjEyLjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIxMi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzguMCIgeT0iMTIuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjMwLjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iNi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjM2LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0Mi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNDguMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjU0LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIzMC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjYuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3Mi4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzguMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9Ijg0LjAiIHk9IjI0LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI5MC4wIiB5PSIyNC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iOTYuMCIgeT0iMjQuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjU0LjAiIHk9IjM2LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI2MC4wIiB5PSIzNi4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNzIuMCIgeT0iMzYuMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9Ijc4LjAiIHk9IjM2LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSIzMC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iMzYuMCIgeT0iNDguMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjQyLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI0OC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPHJlY3QgeD0iNTQuMCIgeT0iNDguMCIgd2lkdGg9IjYuMyIgaGVpZ2h0PSIxMi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjYwLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iNi4zIiBmaWxsPSIjZjVjNDAwIi8+CjxyZWN0IHg9IjcyLjAiIHk9IjQ4LjAiIHdpZHRoPSI2LjMiIGhlaWdodD0iMTIuMyIgZmlsbD0iI2Y1YzQwMCIvPgo8cmVjdCB4PSI3OC4wIiB5PSI0OC4wIiB3aWR0aD0iNi4zIiBoZWlnaHQ9IjEyLjMiIGZpbGw9IiNmNWM0MDAiLz4KPC9zdmc+Cg==" alt="" width="72" height="40">SoftwareFactory</p><h1 class="titular">Cómo funciona el panel</h1><p class="tipo-doc">Documento</p><div class="idea"><p>El panel de la SF, parte por parte: qué enseña, cómo se lee y qué se puede hacer desde él. El resumen está en <a href="como-funciona-la-software-factory.html#el-panel-de-la-sf">Cómo funciona la Software Factory</a>. Qué hace cada cambio de estado de una tarea, en <a href="como-funcionan-los-estados.html">Cómo funcionan los estados</a>. Las reglas que hay detrás están en la metodología y en las <a href="../sf/decisiones/README.md">decisiones</a>.</p></div></div></header>
 <nav class="menu" aria-label="Secciones del documento"><div class="menu-dentro"><span class="menu-botones"><button type="button" class="plegar">Plegar todo</button><button type="button" class="imprimir" onclick="window.print()">Imprimir / PDF</button></span></div></nav>
 <div class="hoja">
-  <main id="contenido" tabindex="-1"><details class="seccion" id="que-es" open><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">01</span> Qué es</h2></summary><div class="seccion-cuerpo"><p class="entradilla">El panel es el <strong>mod de estado</strong> del plugin <code>sf</code>. Un mod es la parte de un plugin que cambia la interfaz o el comportamiento de Claude Code: responde a eventos de la sesión y dibuja en un panel o sobre el prompt. Este mod es el centro de control de la SF dentro de Claude Code, y las nuevas responsabilidades de control se plantean primero en él.</p>
+  <main id="contenido" tabindex="-1"><details class="seccion" id="qué-es" open><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">01</span> Qué es</h2></summary><div class="seccion-cuerpo"><p class="entradilla">El panel es el <strong>mod de estado</strong> del plugin <code>sf</code>. Un mod es la parte de un plugin que cambia la interfaz o el comportamiento de Claude Code: responde a eventos de la sesión y dibuja en un panel o sobre el prompt. Este mod es el centro de control de la SF dentro de Claude Code, y las nuevas responsabilidades de control se plantean primero en él.</p>
 <p>Su objetivo es el <strong>control y el foco</strong>: ver de un vistazo qué se está haciendo, qué espera y qué te pide a ti, y actuar sobre ello sin escribir en el chat ni sacar a Claude de lo suyo.</p>
 <p>Se ve de dos formas. En la pantalla completa de Claude Code, el panel se abre solo al empezar la sesión, a la derecha de la conversación. Si lo cierras a mano, no se vuelve a abrir solo: <code>/sf</code> lo reabre. Cuando el panel no está a la vista, el mod se enseña en una caja pequeña sobre el prompt (ver «La caja sobre el prompt»). Dónde funciona, en «Dónde puedo usarlo».</p>
 <p>Es el mismo en todos los proyectos, la SF incluida, sin adaptaciones: la SF tiene su <code>.sf/proyecto.json</code> y se lee como un proyecto más (decisión <a href="../sf/decisiones/299-2026-11-05-la-sf-se-lleva-como-los-demas-proyectos-sf-proyecto-json-documentos-en-sf-y-sin-excepciones.md">La SF se lleva como los demás proyectos</a>). En una carpeta sin SF, en lugar de las tareas, da la bienvenida y ofrece incorporarla (ver «Una carpeta sin SF»).</p>
@@ -1197,7 +1208,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </figure>
 </div>
 </div>
-</div></div></details><details class="seccion" id="donde-puedo-usarlo"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">02</span> Dónde puedo usarlo</h2></summary><div class="seccion-cuerpo"><p class="entradilla">El panel lo pinta Claude Code allí donde dibuja los mods. El código del mod distingue cuatro superficies: el terminal, la app de escritorio, VS Code y el móvil.</p>
+</div></div></details><details class="seccion" id="dónde-puedo-usarlo"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">02</span> Dónde puedo usarlo</h2></summary><div class="seccion-cuerpo"><p class="entradilla">El panel lo pinta Claude Code allí donde dibuja los mods. El código del mod distingue cuatro superficies: el terminal, la app de escritorio, VS Code y el móvil.</p>
 <table>
 <thead>
 <tr>
@@ -1251,12 +1262,12 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </div>
 <p>A la derecha va <strong>«SF» y la versión del plugin que corre</strong>, por ejemplo «SF 1.9.9», con el color de la sesión de fondo y letra negra, como la etiqueta que pone Claude Code. Sin versión legible, dice «SF» a secas. Sale en todos los proyectos, también sin SF, porque el panel es del plugin. El color es el de la sesión, uno de los ocho de <code>/color</code> (ver «Identidad de la sesión»); sin color, la etiqueta va atenuada. Un clic avisa de cuánto falta para la próxima comprobación de versión y de la hora de la última. El nombre del proyecto no sale en el panel: lo lleva la sesión, con <code>/rename</code>.</p>
 <p>En el terminal, las etiquetas de las dos primeras filas tienen <strong>el mismo ancho</strong>, el de « ACTUALIZAR », con el texto centrado. En un panel estrecho el ancho común se reduce, comiéndose el relleno; si ni así caben, cada una vuelve a su ancho. Las que piden confirmar, como «¿Publicar v1.9.0? sí», crecen lo que necesitan.</p>
-<details id="la-duracion-los-prompts-y-la-rama" class="subseccion" open><summary class="subseccion-summary">La duración, los prompts y la rama</summary>
+<h3>La duración, los prompts y la rama</h3>
 <p>La segunda fila lleva la <strong>duración</strong> de la sesión, en horas y minutos («2h 05m», o «45m» si no llega a una hora), y los <strong>prompts</strong>: los mensajes que has enviado, sin los que añade Claude Code sin que se vean, con «1 prompt» en singular y la cifra atenuada con 0. Las dos cuentan desde que se abre la conversación, también tras un <code>/clear</code> o al reanudarla; <code>/reload-plugins</code> no las reinicia. La duración se redibuja cada minuto.</p>
 <p>La tercera fila, solo en proyectos con SF y si hay <code>.git</code>, lleva la <strong>rama activa</strong> de la carpeta del proyecto, sola y a la izquierda. La letra va atenuada; en el dorado de la tarea si es la rama de una tarea en curso o en observación. Con la cabeza separada, sale el commit corto entre paréntesis. Si no cabe, se recorta por el final con «…».</p>
 <p>Con <code>develop</code> activa y commits sin subir a su remoto, la etiqueta dice <strong>«develop ↑2»</strong>, con la cifra en verde, y es un botón (ver «Subir develop»). El remoto es el de la configuración del proyecto, y la cuenta sale de la referencia remota que ya tiene git, sin ir a la red.</p>
 <p>La rama se lee de <code>.git/HEAD</code>, sin ejecutar git; en un worktree, del <code>HEAD</code> al que apunta su <code>.git</code>. Se relee con la cola (ver «Cuándo se actualiza»).</p>
-</details><details id="los-avisos" class="subseccion" open><summary class="subseccion-summary">Los avisos</summary>
+<h3>Los avisos</h3>
 <p>Los avisos van <strong>en la cabecera</strong>, en un bloque blanco de dos filas con la letra oscura, y se turnan con ella: la cabecera, 5 segundos; los avisos, 10. Así se ven siempre, sin scroll y sin quitar filas al cuerpo. Con varios, cada turno enseña uno, y el fondo alterna entre blanco y gris claro para que se note el cambio. Un clic en el aviso lo quita hasta su siguiente turno. Mientras un botón de la cabecera espera su segundo clic, la cabecera se queda.</p>
 <p>Los avisos son estos:</p>
 <ul>
@@ -1268,10 +1279,10 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <li><strong>Proyecto atrasado</strong>: se incorporó con una SF anterior, comparando los dos primeros números, o su <code>CLAUDE.md</code> aún importa la copia vieja de las reglas, <code>.sf/claude-sf.md</code>. En los dos casos, pide a Claude «pon el proyecto al día con la SF».</li>
 </ul>
 <p>Con una versión de RELEASE por confirmar, la fila de relleno de la cabecera avisa de las tareas que siguen en observación, sin bloquear: «2 en observación: 4, 47».</p>
-</details><details id="bajo-la-cabecera" class="subseccion" open><summary class="subseccion-summary">Bajo la cabecera</summary>
+<h3>Bajo la cabecera</h3>
 <p>Bajo la cabecera, y ya subiendo con el scroll, van el aviso de la pantalla completa (ver «Sin pantalla completa»), la línea del modo prueba y las tareas en curso.</p>
 <p>La <strong>línea del modo prueba</strong> sale en la SF cuando lo pedido y lo cargado no coinciden. Es naranja y dice «/reload-plugins para entrar en el modo prueba» o «para salir del modo prueba».</p>
-<p>La versión de la SF del proyecto, su fase y su devslice no salen en el panel lateral: solo en la primera línea de la caja sobre el prompt (decisión <a href="../sf/decisiones/166-2026-11-01-la-linea-gris-del-proyecto-sale-del-panel.md">La línea gris del proyecto sale del panel</a>).</p></details></div></details><details class="seccion" id="las-tareas-en-curso"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">04</span> Las tareas en curso</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Lo de color es lo que se está haciendo: arriba, bajo la cabecera, van todas las tareas <strong>en curso</strong> y la de observación que estás mirando, la del campo <code>observando</code>, que se trabaja como si estuviera en curso. La que ha cambiado la última, la de fecha más reciente en su historial, va arriba: es la <strong>tarea principal</strong>. Las que no tienen historial van detrás, de número más alto a más bajo.</p>
+<p>La versión de la SF del proyecto, su fase y su devslice no salen en el panel lateral: solo en la primera línea de la caja sobre el prompt (decisión <a href="../sf/decisiones/166-2026-11-01-la-linea-gris-del-proyecto-sale-del-panel.md">La línea gris del proyecto sale del panel</a>).</p></div></details><details class="seccion" id="las-tareas-en-curso"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">04</span> Las tareas en curso</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Lo de color es lo que se está haciendo: arriba, bajo la cabecera, van todas las tareas <strong>en curso</strong> y la de observación que estás mirando, la del campo <code>observando</code>, que se trabaja como si estuviera en curso. La que ha cambiado la última, la de fecha más reciente en su historial, va arriba: es la <strong>tarea principal</strong>. Las que no tienen historial van detrás, de número más alto a más bajo.</p>
 <p>Cada tarea sale <strong>en una sola sección</strong>: las de arriba no se repiten en Pendientes ni en En observación.</p>
 <p>Plegada, cada una es solo su línea: el número y el título, enteros y sin negrita, con el tipo detrás. A la derecha, la marca de su subagente, si lo tiene (ver «La marca del subagente»). Su color dice en qué punto está:</p>
 <ul>
@@ -1302,11 +1313,11 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </div>
 </div>
 </div>
-<p>Sin tareas en curso, esa parte enseña la devslice del proyecto, «devslice 2», o, sin ella, una línea atenuada: «▷ ninguna tarea en curso».</p></div></details><details class="seccion" id="como-se-lee-una-tarea"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">05</span> Cómo se lee una tarea</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Todas las tareas tienen el mismo diseño en todas las secciones: arriba, en Pendientes, en En observación y en Cerradas.</p>
-<details id="numero-titulo-y-tipo" class="subseccion" open><summary class="subseccion-summary">Número, título y tipo</summary>
+<p>Sin tareas en curso, esa parte enseña la devslice del proyecto, «devslice 2», o, sin ella, una línea atenuada: «▷ ninguna tarea en curso».</p></div></details><details class="seccion" id="cómo-se-lee-una-tarea"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">05</span> Cómo se lee una tarea</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Todas las tareas tienen el mismo diseño en todas las secciones: arriba, en Pendientes, en En observación y en Cerradas.</p>
+<h3>Número, título y tipo</h3>
 <p>El número va <strong>sin letra detrás</strong>, alineado a la derecha en tres columnas («  4», « 41», «236»), para que los títulos empiecen en la misma columna. Su color dice el estado: dorado, en curso; verde, cerrada; gris, lo demás. Una tarea <strong>reabierta</strong> lleva el número con fondo rojo, en todas las secciones; es el único rojo de los números.</p>
 <p>El título va entero, sin negrita y en un gris más apagado que el texto normal; si no cabe, sigue en la línea siguiente en su misma columna, con sangría colgante. Detrás va su <strong>tipo</strong>, entre paréntesis y en minúsculas: «(deliberar)». Sin tipo, nada. Si espera a otra tarea todavía abierta, en cola o en curso, lleva detrás, atenuado, « · espera a la 436»; al cerrarse esa, desaparece y el panel avisa a Claude de que ya puede seguir.</p>
-</details><details id="desplegar-una-tarea" class="subseccion" open><summary class="subseccion-summary">Desplegar una tarea</summary>
+<h3>Desplegar una tarea</h3>
 <p>Toda tarea se despliega, porque toda tarea tiene al menos una orden, el «?». En el terminal, su número va subrayado y un clic en la línea la despliega o la pliega; en una superficie gráfica, también: toda la línea se pulsa, y el «▸» o «▾» del final solo marca si está abierta. Plegada, solo su línea. Desplegada, debajo y por este orden:</p>
 <ol>
 <li>el menú de órdenes: una fila con las de la tarea y, debajo, otra con las de sus pasos (ver «Actuar desde el panel»);</li>
@@ -1316,7 +1327,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <li><strong>Pasos</strong>, con la cuenta (ver «Los pasos»).</li>
 </ol>
 <p>Lo que la tarea no tiene, no sale. Prueba, Descripción y Pasos se pliegan cada uno por su cuenta y empiezan plegados, salvo la Descripción, que sale abierta mientras no toques ninguno de los tres. Lo plegado se recuerda entre sesiones, sección a sección y tarea a tarea.</p>
-</details><details id="los-pasos" class="subseccion" open><summary class="subseccion-summary">Los pasos</summary>
+<h3>Los pasos</h3>
 <p>«Pasos 3/5», subrayado y atenuado, despliega la lista: la cuenta es hechos de todos, sin las ayudas de prueba. Los pasos van sin sangría, cada uno con su número sin punto, en tres columnas alineado a la derecha, y su texto con sangría colgante:</p>
 <ul>
 <li><strong>hecho</strong>, en gris oscuro: ya no pide nada;</li>
@@ -1328,31 +1339,31 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <p>Lo que Claude ha comprobado va como <strong>paso hecho</strong>, «Comprobado: 300 pruebas de Python, sin fallos», antes de los pasos de cierre; lo no comprobado, como tal: «No comprobado: …». No hay «✓» ni apartado aparte para ello (decisión <a href="../sf/decisiones/288-2026-11-05-las-comprobaciones-y-pruebas-hechas-se-anotan-como-pasos-de-su-tarea.md">Las comprobaciones y pruebas hechas se anotan como pasos de su tarea</a>). Una cola antigua con el campo <code>comprobado</code> se lee igual: su texto sale como un paso hecho más.</p>
 <p>Las <strong>ayudas de prueba</strong> van tras «Activar rama para poder probar», con «(opcional)» detrás: no se exigen para cerrar ni cuentan en la cuenta.</p>
 <p>Los pasos los escribe Claude en <code>.sf/peticiones.json</code>, en el campo <code>pasos</code> de la tarea, con <code>cola.py</code>. Un paso sin texto o con un estado desconocido no se enseña.</p>
-</details><details id="la-prueba" class="subseccion" open><summary class="subseccion-summary">La prueba</summary>
+<h3>La prueba</h3>
 <p><strong>Prueba</strong>, subrayada, dice cómo probar la tarea. Sale arriba, en las en curso y en la que miras, y en En observación, si la tarea tiene prueba. Desplegada, lleva un apartado, <strong>Qué mirar</strong>, con su rótulo atenuado: un punto por línea, con guion y sangría colgante. El texto separa los puntos con «;», y un contexto corto al principio («Tras publicar:») va antes, atenuado.</p>
 <p>Lo que Claude ya ha comprobado no va en la Prueba, sino en los pasos (ver «Los pasos»). Ninguna comprobación de Claude saca la tarea de observación: solo tu OK la cierra.</p>
-</details><details id="la-marca-del-subagente" class="subseccion" open><summary class="subseccion-summary">La marca del subagente</summary>
+<h3>La marca del subagente</h3>
 <p>Mientras un subagente trabaja en una tarea, su línea lleva a la derecha un <strong>●</strong> verde; parado, un <strong>○</strong> verde: cuando ha entregado su informe y espera instrucciones, o cuando se ha detenido (falló, se mató o se paró con TaskStop), solo si la tarea sigue en curso. Sin subagente, no lleva nada. Un clic avisa de cuál es, con su marca delante: «●: un subagente trabaja en la 148 (Tarea 148: …)», «○: el subagente de la 148 espera instrucciones (…)» o «○: el subagente de la 148 está detenido (…)». Es un ● y no una ⚙ porque algunos terminales pintan la ⚙ como emoji gris, sin el color.</p>
 <p>El panel lo lee de los subagentes del motor, con <code>$.agent.list()</code>. Trabaja uno en <code>pending</code>, <code>running</code> o <code>waiting</code> cuya descripción empiece por «Tarea NN»; «Tarea 1480» no es la 148. Por eso el principal lanza cada subagente con la descripción «Tarea NN: …». Espera uno en <code>idle</code> o <code>completed</code>, o uno que se veía trabajando y ya no sale en la lista. Se ha detenido uno en <code>failed</code> o <code>killed</code>, uno cuyo turno acaba sin respuesta y uno parado con <code>TaskStop</code>, que pasa a ○ al momento. Lo visto se apunta en la sesión y en <code>.sf/subagentes.json</code>, para no perderlo al cambiar de plugin. Los worktrees no cuentan.</p>
-<p>Los subagentes se releen al lanzar uno, tras cada herramienta y cada minuto. La marca de uno que acaba cambia al momento o, como mucho, en un minuto.</p></details></div></details><details class="seccion" id="el-bloque-de-tareas"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">06</span> El bloque de tareas</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Bajo las tareas en curso va <strong>un solo bloque</strong>, con un fondo gris algo más claro que el del panel y sin rótulo, con sus secciones en el orden del ciclo de una tarea: <strong>Pendientes</strong>, <strong>En observación</strong>, <strong>Cerradas</strong>, <strong>Documentos</strong> y <strong>Propuestas</strong> (decisión <a href="../sf/decisiones/197-2026-11-01-las-propuestas-en-el-bloque-tareas-sin-bloque-proyecto.md">Las propuestas, en el bloque TAREAS; sin bloque PROYECTO</a>).</p>
+<p>Los subagentes se releen al lanzar uno, tras cada herramienta y cada minuto. La marca de uno que acaba cambia al momento o, como mucho, en un minuto.</p></div></details><details class="seccion" id="el-bloque-de-tareas"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">06</span> El bloque de tareas</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Bajo las tareas en curso va <strong>un solo bloque</strong>, con un fondo gris algo más claro que el del panel y sin rótulo, con sus secciones en el orden del ciclo de una tarea: <strong>Pendientes</strong>, <strong>En observación</strong>, <strong>Cerradas</strong>, <strong>Documentos</strong> y <strong>Propuestas</strong> (decisión <a href="../sf/decisiones/197-2026-11-01-las-propuestas-en-el-bloque-tareas-sin-bloque-proyecto.md">Las propuestas, en el bloque TAREAS; sin bloque PROYECTO</a>).</p>
 <p>Cada sección tiene una cabecera, sin sangría, con su nombre en mayúsculas y en negrita, «▾» si está abierta o «▸» si está plegada, y su cuenta, atenuada: «PENDIENTES ▾ 3». Un clic la pliega o la despliega; con el panel enfocado, también Tab y Enter. De inicio, En observación, Documentos y Propuestas están plegadas. Pendientes, En observación y Cerradas se ven siempre, también con 0; Documentos, solo si el proyecto tiene documentos, y Propuestas, solo si tiene propuestas.</p>
-<details id="pendientes" class="subseccion" open><summary class="subseccion-summary">Pendientes</summary>
+<h3>Pendientes</h3>
 <p>Las tareas que esperan en cola, la que ha cambiado la última arriba. Las en curso no salen aquí: van arriba. La cuenta es su número, sin reparto.</p>
-</details><details id="en-observacion" class="subseccion" open><summary class="subseccion-summary">En observación</summary>
+<h3>En observación</h3>
 <p>Las tareas que ya están en <code>develop</code> y se vigilan con el uso, para cerrarlas si van bien o revertirlas si van mal. La que estás mirando va arriba, no aquí. Su detalle lleva la Prueba.</p>
-</details><details id="cerradas" class="subseccion" open><summary class="subseccion-summary">Cerradas</summary>
+<h3>Cerradas</h3>
 <p>Las tareas con un cierre desde que se abrió o se reanudó la conversación, o desde el último <code>/clear</code>, lo último arriba. Salen del historial de cada tarea, que escribe <code>cola.py</code>: entra la que tiene en la sesión un evento de cierre (cerrada, a observación, descartada, revertida o reabierta) y ya ha salido de la cola, o sigue en ella descartada. Una que vuelve a observación, a Pendientes o se reabre sale en su sección, no aquí. Las eliminadas y las absorbidas por <code>/sf_fusionar</code> no entran, porque salen sin cerrarse. El texto y el commit de las que ya han salido de la cola se leen en <code>.sf/historial.jsonl</code>.</p>
 <p>La cuenta es su número, atenuado con 0. El número de cada cerrada va en verde. Desplegada, una cerrada enseña sus órdenes, A observación y Revertir (ver «En Cerradas»), y «Commit: …». Si falló el push de <code>develop</code> al cerrarla, la línea dice «falta el push», y al final de la sección sale «falta el push de develop (N…)» hasta que el remoto tiene su commit.</p>
 <p>Desplegada la sección, encima de la lista va <strong>«Limpiar (N)»</strong> (ver «En Cerradas»).</p>
-</details><details id="documentos" class="subseccion" open><summary class="subseccion-summary">Documentos</summary>
+<h3>Documentos</h3>
 <p>Los <code>.html</code> del proyecto que hay en <code>develop</code>, en un árbol de dos niveles: el tema y, dentro, el documento. La cuenta es la de documentos. El tema es su carpeta, sin <code>docs/</code>, <code>doc/</code> ni <code>sf/</code> delante (<code>specs/&lt;fase&gt;</code> cuenta como un solo nivel); los de fuera de carpeta salen en «Proyecto» o «Documentos», que van los primeros, y los demás, por orden alfabético. El documento se nombra por su título, el de su <code>&lt;title&gt;</code> o su <code>&lt;h1&gt;</code>. No entran las copias de respaldo y las pruebas (carpetas que empiezan por «_»), lo oculto, ni las plantillas de <code>assets</code> y de <code>node_modules</code>. Cada tema se pliega con un clic, plegado de inicio.</p>
 <p>Un clic en un documento lo lee al momento de <code>develop</code>, sin copias hechas antes, y lo abre con el tema del proyecto, como Abrir: sin Claude y sin cambiar la rama activa ni la copia de trabajo. Si ya no está en <code>develop</code>, el aviso lo dice (decisión <a href="../sf/decisiones/468-2026-11-28-el-boton-abrir-del-panel-que-documentos-abre-de-donde-y-con-que-tema.md">El botón Abrir del panel: qué documentos abre, de dónde y con qué tema</a>).</p>
-</details><details id="propuestas" class="subseccion" open><summary class="subseccion-summary">Propuestas</summary>
+<h3>Propuestas</h3>
 <p>Las propuestas del proyecto que esperan tu sí o no, de su <code>sf/propuestas.md</code> (o de <code>docs/propuestas.md</code> mientras el proyecto no se ha puesto al día): las del apartado «Propuestas pendientes» cuyo «Estado» dice «pendiente de aprobación» o «pendiente de decisión». Con otra rama activa, se leen de <code>develop</code>, donde se escriben. Cada proyecto ve las suyas; las de la SF, solo en la SF (decisión <a href="../sf/decisiones/194-2026-11-01-sin-registro-ni-mejoras-de-la-sf-desde-otros-proyectos.md">Sin registro ni mejoras de la SF desde otros proyectos</a>).</p>
-<p>Cada propuesta se lee como una tarea: su número fijo, P01, P02…, alineado a la derecha en una columna común y subrayado, y el título entero con sangría colgante. Desplegada, su resumen en la columna del título y la orden <strong>A Pendientes</strong> (ver «En Propuestas»). El resumen es la primera frase de su «Cambio propuesto» o, si no tiene, de su «Propuesta original» o del primer apartado con texto, cortada con «…» a los 220 caracteres.</p></details></div></details><details class="seccion" id="actuar-desde-el-panel"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">07</span> Actuar desde el panel</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Desde el panel se cambian las tareas sin escribir en el chat: con su menú de órdenes, con el «?» y la «×» de los pasos, con los comandos y con los botones de la cabecera. Lo que se puede hacer con un comando lo hace el panel, sin Claude, según la decisión <a href="../sf/decisiones/092-2026-10-29-comandos-antes-que-inferencia.md">Comandos antes que inferencia</a>. Pasan por Claude el «?», Redescribir, Paso +, TURBO, <code>/sf_redescribir</code> y <code>/sf_config</code>, porque piden criterio, y los cierres que fallan, para que los resuelva.</p>
+<p>Cada propuesta se lee como una tarea: su número fijo, P01, P02…, alineado a la derecha en una columna común y subrayado, y el título entero con sangría colgante. Desplegada, su resumen en la columna del título y la orden <strong>A Pendientes</strong> (ver «En Propuestas»). El resumen es la primera frase de su «Cambio propuesto» o, si no tiene, de su «Propuesta original» o del primer apartado con texto, cortada con «…» a los 220 caracteres.</p></div></details><details class="seccion" id="actuar-desde-el-panel"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">07</span> Actuar desde el panel</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Desde el panel se cambian las tareas sin escribir en el chat: con su menú de órdenes, con el «?» y la «×» de los pasos, con los comandos y con los botones de la cabecera. Lo que se puede hacer con un comando lo hace el panel, sin Claude, según la decisión <a href="../sf/decisiones/092-2026-10-29-comandos-antes-que-inferencia.md">Comandos antes que inferencia</a>. Pasan por Claude el «?», Redescribir, Paso +, TURBO, <code>/sf_redescribir</code> y <code>/sf_config</code>, porque piden criterio, y los cierres que fallan, para que los resuelva.</p>
 <p>Las órdenes escriben la cola con <code>cola.py --json --quien propietario --via panel</code>. No usan el <code>cola.py</code> del disco, sino una copia que el panel hace al cargarse, también con <code>/reload-plugins</code>, en <code>~/.claude/sf/cola-&lt;sesión&gt;.py</code> (o en la carpeta de <code>CLAUDE_CONFIG_DIR</code>, si está puesta). La copia lleva en su primera línea la raíz del plugin, donde busca sus módulos. Así el panel y el CLI son de la misma versión aunque una orden cambie la rama activa y, con ella, el <code>cola.py</code> del disco. Si la copia falla, usa el del disco y avisa una vez. Antes de pedir el cambio, el panel relee la cola y comprueba que la tarea sigue como la viste; si no, avisa y no toca nada.</p>
 <p>Las órdenes que cierran, mueven o destruyen piden <strong>dos clics</strong>: el primero cambia la etiqueta por «¿Cerrar? sí», en su mismo color, y el segundo actúa. A los 5 segundos, o con un clic en otro botón del panel, vuelve a ser la etiqueta. Después, cada orden avisa en un aviso emergente de lo que ha hecho o de por qué no ha podido.</p>
-<details id="las-ordenes-de-una-tarea" class="subseccion" open><summary class="subseccion-summary">Las órdenes de una tarea</summary>
+<h3>Las órdenes de una tarea</h3>
 <p>Van en el menú de la tarea desplegada, como etiquetas con su nombre, con mayúscula inicial y sin negrita, sobre fondo negro (decisión <a href="../sf/decisiones/168-2026-11-01-las-ordenes-de-cada-tarea-en-un-menu-de-etiquetas.md">Las órdenes de cada tarea, en un menú de etiquetas</a>). Las de la tarea, en verde, y la que destruye, en rojo y al final; las de los pasos, en su fila, con la letra atenuada. Si no caben en una fila, siguen en la siguiente. La línea plegada no lleva ninguna.</p>
 <table>
 <thead>
@@ -1445,39 +1456,39 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </tbody>
 </table>
 <p>Eliminar y Descartar nunca van juntas, porque una tarea con rama no se elimina. Una tarea que ya entró en <code>develop</code> se revierte, no se descarta.</p>
-<details id="activar-rama" class="subsubseccion"><summary class="subsubseccion-summary">Activar rama</summary>
+<h4>Activar rama</h4>
 <p>Pone la tarea en prueba activando su rama, sin darla por buena. Con un clic, <code>cola.py probar</code> integra antes <code>develop</code> en la rama (decisión <a href="../sf/decisiones/191-2026-11-01-activar-rama-integra-develop-y-avisa-a-claude-si-choca.md">Activar rama integra develop y avisa a Claude si choca</a>) y la activa; si la tarea estaba en cola, la pasa a en curso. Después abre en el navegador los <code>.html</code> que la rama cambia respecto a <code>develop</code>, con el tema del proyecto, y lo dice en el aviso. Una página conectada, con preguntas o comentarios, se abre por <code>sf_proxy</code>, con su token nuevo, y nunca desde el disco, para que sus respuestas lleguen al chat (decisión <a href="../sf/decisiones/434-2026-11-28-claude-abre-las-paginas-conectadas-con-una-herramienta-del-mod-siempre-a-traves-de-sf-proxy.md">Claude abre las páginas conectadas con una herramienta del mod, siempre a través de sf_proxy</a>). No recarga el plugin: si la rama lo necesita, <code>/reload-plugins</code> lo lanzas tú.</p>
 <p>No cambia de rama si hay cambios sin commit o si la rama está en otro worktree; lo dice. Si la integración choca, o la rama auxiliar del subagente tiene commits sin traer, no la activa y le pasa a Claude el encargo de resolverlo, con la orden para repetirlo.</p>
-</details><details id="abrir" class="subsubseccion"><summary class="subsubseccion-summary">Abrir</summary>
+<h4>Abrir</h4>
 <p>Abre el documento de la tarea, los mismos <code>.html</code> que Activar rama, sin activar la rama y sin Claude: la rama activa, el índice y la copia de trabajo no cambian (decisión <a href="../sf/decisiones/396-2026-11-27-el-boton-abrir-de-una-tarea-abre-su-documento-como-activar-rama-pero-sin-activar-la-rama.md">El botón Abrir de una tarea abre su documento como Activar rama, pero sin activar la rama</a>). Sale tras Activar rama, con un clic y sin confirmar, en las tareas en cola, en curso o en observación cuya rama existe y cambia algún <code>.html</code>, también con la rama activa.</p>
 <p>Git saca los <code>.html</code> de la rama, con los recursos que cargan y la identidad del proyecto, a una copia temporal, <code>sf-documentos/&lt;proyecto&gt;/&lt;rama&gt;</code> en la carpeta temporal del sistema, que se escribe encima de la anterior y se puede borrar. A esa copia se le pone el tema del proyecto, su identidad, y no el de la carpeta de cada documento; si no se puede, el documento se ve con el suyo y el aviso lo dice. Con la rama de la tarea activa, la copia lleva el <code>.html</code> de la copia de trabajo, con lo que aún no tiene commit. Una página conectada se abre por <code>sf_proxy</code>, como en Activar rama (decisión <a href="../sf/decisiones/468-2026-11-28-el-boton-abrir-del-panel-que-documentos-abre-de-donde-y-con-que-tema.md">El botón Abrir del panel: qué documentos abre, de dónde y con qué tema</a>).</p>
-</details><details id="cerrar-y-a-observacion" class="subsubseccion"><summary class="subsubseccion-summary">Cerrar y A observación</summary>
+<h4>Cerrar y A observación</h4>
 <p>Salen en las tareas en curso que tienen «Cerrar la tarea» y ningún otro paso por hacer, salvo el de prueba y las ayudas. Con rama, la rama debe existir; sin rama también se cierran, sin squash ni commit (decisión <a href="../sf/decisiones/188-2026-11-01-cerrar-desde-el-panel-tambien-sin-rama.md">Cerrar desde el panel también sin rama</a>). Pulsarlas es tu OK.</p>
 <p><strong>Cerrar</strong>, con <code>cola.py cerrar</code>, pasa a <code>develop</code> y hace el squash de la rama con su commit, «<code>&lt;tarea&gt; (N)</code>», con los pasos hechos en el cuerpo. Hace push de <code>develop</code>, borra la rama, recoge al subagente (su worktree y su rama auxiliar) y saca la tarea de la cola: entra en Cerradas. <strong>A observación</strong>, con <code>cola.py a-observacion</code>, hace lo mismo pero deja la tarea en observación. Las tareas deliberativas (investigar, deliberar y diseñar) no llevan A observación: no se prueban.</p>
 <p>No hace nada si la rama está en otro worktree o hay cambios sin commit. Si el squash choca o falla el commit, <code>cola.py</code> lo deshace y vuelve a la rama de antes, sin tocar la cola, y el panel pasa a Claude el encargo de resolverlo. Si falla el push o no puede borrar la rama, cierra igual y avisa de lo que falta.</p>
 <p>En observación, <strong>Cerrar</strong> saca la tarea de la cola, sin git: ya está en <code>develop</code>.</p>
-</details><details id="redescribir-y-paso" class="subsubseccion"><summary class="subsubseccion-summary">Redescribir, «?» y Paso +</summary>
+<h4>Redescribir, «?» y Paso +</h4>
 <p><strong>Redescribir</strong> hace lo mismo que <code>/sf_redescribir N</code>. El <strong>«?»</strong> pide a Claude que explique la tarea, breve y sencilla: qué es, en qué punto está y qué espera de ti, sin cambiar nada. <strong>Paso +</strong> deja escrito en el prompt <code>/sf_paso N</code>, para que escribas el paso.</p>
-</details><details id="separar-pasos" class="subsubseccion"><summary class="subsubseccion-summary">Separar pasos</summary>
+<h4>Separar pasos</h4>
 <p>Abre el menú de <code>/sf_split</code> con los pasos pendientes, cada uno con su número en la tarea, y separa sin Claude. Los pasos de cierre y las ayudas no cuentan. El menú admite cuatro opciones: con más pasos, en lugar de abrirlo, el aviso da la forma corta, <code>/sf_split N 2,3</code>, y la lista.</p>
-</details><details id="a-propuesta" class="subsubseccion"><summary class="subsubseccion-summary">A propuesta</summary>
+<h4>A propuesta</h4>
 <p>Devuelve a <code>sf/propuestas.md</code> una tarea en cola y sin rama, con <code>cola.py a-propuesta</code>: si salió de una propuesta, la vuelve a dejar «pendiente de aprobación»; si no, crea una con su título, su descripción y su tipo. La tarea sale de la cola. El cambio se hace con su propio commit en <code>develop</code>, aunque la rama activa sea otra. Solo en los proyectos que tienen propuestas.</p>
-</details><details id="eliminar-descartar-y-revertir" class="subsubseccion"><summary class="subsubseccion-summary">Eliminar, Descartar y Revertir</summary>
+<h4>Eliminar, Descartar y Revertir</h4>
 <p><strong>Eliminar</strong>, con <code>cola.py eliminar</code>, quita de la cola una tarea en cola o en curso sin rama, que aún no ha cambiado nada: no entra en Cerradas, su número no se reutiliza y su historial queda en <code>.sf/historial.jsonl</code>. Si vuelve en la misma sesión, es la eliminación deshecha: vuelve a Pendientes con su número, no como reabierta.</p>
 <p><strong>Descartar</strong>, con <code>cola.py descartar</code>, sale en las tareas con rama, en cola o en curso. Si la rama es la activa, pasa antes a <code>develop</code>. Borra la rama y la del subagente, recoge su worktree y pasa la tarea a <code>descartada</code>, sin sacarla de la cola: sale al limpiar Cerradas. No hace nada si la rama está en otro worktree o es la activa con cambios sin commit; si git falla, no toca la cola.</p>
 <p><strong>Revertir</strong> sale en observación, en las tareas con commits en <code>develop</code>, y en Cerradas. Los commits salen del historial de la tarea o, sin él, de la historia de <code>develop</code>: los de primer padre con « (N)» al final del título o el trailer <code>SF-Tarea: N</code>; un «Revert …» posterior deja fuera los anteriores. Con el primer clic, Revertir pasa a «¿Revertir?» con dos etiquetas, <strong>eliminar</strong> y <strong>a Pendientes</strong>; a los 5 segundos, o con un clic en otro sitio, vuelve a ser Revertir. El segundo clic elige el destino: lanza <code>cola.py revertir N --eliminar</code> o <code>--pendiente</code>. Pasa a <code>develop</code>, hace <code>git revert</code> de sus commits, del más reciente al más antiguo, y se queda allí, sin push. Con «eliminar», la tarea sale sin rastro; con «a Pendientes», vuelve a la cola reabierta y sin rama. No hace nada si <code>develop</code> ha cambiado desde que se pintó, si hay cambios sin commit o si <code>develop</code> está en otro worktree. Si choca, lo deshace y se lo pasa a Claude.</p>
-</details><details id="tras-cerrar-o-descartar-una-tarea-con-subagente" class="subsubseccion"><summary class="subsubseccion-summary">Tras cerrar o descartar una tarea con subagente</summary>
+<h4>Tras cerrar o descartar una tarea con subagente</h4>
 <p>El panel no puede parar a un subagente. Con tu siguiente mensaje, el aviso de lo cambiado desde el panel pide a Claude que lo detenga, y dice si <code>cola.py</code> ya quitó su worktree y su rama auxiliar o qué quedó por quitar (ver «Lo que el panel dice a Claude»).</p>
-</details></details><details id="en-cerradas" class="subseccion" open><summary class="subseccion-summary">En Cerradas</summary>
+<h3>En Cerradas</h3>
 <p>Una cerrada desplegada lleva dos órdenes, con dos clics:</p>
 <ul>
 <li><strong>A observación</strong>, en todas las cerradas: la devuelve a la cola, en observación, con su commit de <code>develop</code>, con <code>cola.py reobservar</code>. Es para la cerrada por error.</li>
 <li><strong>Revertir</strong>, en las que tienen commits en <code>develop</code>, como en observación.</li>
 </ul>
 <p><strong>«Limpiar (N)»</strong>, con dos clics, saca de la lista las cerradas, las descartadas y las revertidas de antes, que ya no piden nada; las descartadas salen además de la cola, con <code>cola.py limpiar</code>. El panel recuerda cada limpiada con la fecha de su último cierre, así que vuelve si se reabre o se vuelve a cerrar. Sin ninguna que limpiar, no sale. Las descartadas que quedaron de otra sesión salen de la cola al empezar una sesión nueva, no con <code>/reload-plugins</code>.</p>
-</details><details id="en-propuestas" class="subseccion" open><summary class="subseccion-summary">En Propuestas</summary>
+<h3>En Propuestas</h3>
 <p><strong>A Pendientes</strong>, con dos clics, «¿A Pendientes? sí», pasa la propuesta a tarea en cola del proyecto, sin Claude, con <code>cola.py de-propuesta</code>: su título como texto, su resumen como descripción y su «Tipo», si es uno de los de la cola, como tipo. Su «Estado» pasa a «pasada a la tarea N de la cola el <code>&lt;fecha&gt;</code>», así que sale de la lista y no se pasa dos veces. El cambio de la propuesta va con su propio commit en <code>develop</code>, aunque la rama activa sea otra. Si en <code>develop</code> ya no está por decidir, o no puede hacer el commit, no crea la tarea y lo dice. El aviso dice «Tarea N en cola: …».</p>
-</details><details id="los-comandos" class="subseccion" open><summary class="subseccion-summary">Los comandos</summary>
+<h3>Los comandos</h3>
 <p>Todos los comandos de la SF empiezan por <code>sf</code> (decisión <a href="../sf/decisiones/198-2026-11-01-los-comandos-de-la-sf-empiezan-por-sf.md">Los comandos de la SF empiezan por sf_</a>). Los que no pasan por Claude funcionan también a mitad de turno.</p>
 <ul>
 <li><strong><code>/sf</code></strong> abre el panel. Si ya está abierto, lo cierra y lo vuelve a abrir: así repara uno que se ha quedado en blanco. Además relee el estado y vuelve a comprobar si hay versión nueva. <strong><code>/sf:panel</code></strong> es la orden fija del plugin: la app la lista antes del primer mensaje, cuando el mod aún no corre; con el mod en marcha hace lo mismo que <code>/sf</code> y no sale en la lista. Si su texto le llega a Claude, el mod no está cargado: Claude lo dice y ofrece comprobar la instalación.</li>
@@ -1490,31 +1501,31 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <li><strong><code>/sf_forzar_activa</code></strong> trae la SF a esta sesión, y <strong><code>/sf_forzar_inactiva</code></strong> la apaga en ella (ver «Una sola sesión con la SF por proyecto»). Con la SF apagada en la sesión, son las únicas que se atienden.</li>
 </ul>
 <p>Los menús de los comandos admiten cuatro opciones: con más tareas, salen las cuatro más recientes, y otra se escribe por su número en «Other».</p>
-</details><details id="modo-prueba" class="subseccion" open><summary class="subseccion-summary">Modo prueba</summary>
+<h3>Modo prueba</h3>
 <p>En el repositorio de la SF, la etiqueta de prueba, o <code>/sf_prueba</code>, cambia entre el plugin publicado y la copia de trabajo, para ver un cambio sin commit ni publicación. Cambia <code>.claude/settings.local.json</code> y lanza <code>/reload-plugins</code>. Claude Code guarda la recarga hasta que la sesión queda libre: con Claude trabajando, el aviso dice que recarga al acabar su turno y que mientras sigue el panel de antes.</p>
 <p>El modo prueba se apaga solo al empezar cada sesión, una vez por sesión: la marca queda en <code>.sf/prueba.json</code>, y un <code>/reload-plugins</code> posterior no lo vuelve a apagar. Si la sesión arrancó desde la copia de trabajo, lanza <code>/reload-plugins</code> para volver al publicado. Al cerrar la sesión, también se apaga. Cada arranque y cada cambio quedan en <code>.sf/prueba.log</code>, fuera de git.</p>
 <p>Todo esto solo en el repositorio fuente de la SF. En otra carpeta con el catálogo local, como una carpeta de prueba, el mod no apaga el modo prueba ni escribe en <code>.sf/</code>: manda lo que diga su <code>.claude/settings.local.json</code>.</p>
 <p>Cómo se prepara el catálogo local está en <a href="como-se-desarrolla-la-software-factory.html#publicacion-del-plugin">Cómo funciona la Software Factory</a>.</p>
-</details><details id="turbo" class="subseccion" open><summary class="subseccion-summary">TURBO</summary>
+<h3>TURBO</h3>
 <p>TURBO lanza de una vez el trabajo que no te necesita. Al pulsarlo, el panel avisa, «TURBO: se lo paso a Claude.», y le pasa este prompt como si lo escribieras tú:</p>
 <blockquote class="destacado"><p>TURBO: pon en curso, cada una con su subagente, las tareas de la cola que se pueden hacer sin interactuar con el propietario; lanza también el subagente de las tareas en curso que aún no lo tienen, y avísame de cuáles.</p></blockquote>
 <p>Pasa por Claude porque decidir qué tareas no te necesitan es criterio, no un comando. Cada subagente que lance pone su ● en su tarea.</p>
-</details><details id="release" class="subseccion" open><summary class="subseccion-summary">RELEASE</summary>
+<h3>RELEASE</h3>
 <p>RELEASE publica el proyecto: pasa <code>develop</code> a <code>main</code> y lo marca con el tag <code>vX.Y.Z</code>, con comandos y sin Claude. Sale en la SF y en todos los proyectos con SF.</p>
 <p>El primer clic lee la versión actual, la del último tag <code>vX.Y.Z</code>, también en la SF (decisión <a href="../sf/decisiones/226-2026-11-02-la-version-forma-parte-del-manejo-del-repositorio.md">La versión forma parte del manejo del repositorio</a>). En su lugar salen las tres siguientes: patch, minor y major. Sin ningún tag, pregunta «¿Primera versión?», con <code>v0.1.0</code> y <code>v1.0.0</code>. Al elegir una, pide confirmarla: «¿Publicar vX.Y.Z? sí». Si hay tareas en observación, lo avisa sin bloquear.</p>
 <p>Antes de publicar comprueba que existen la rama de publicación (la <code>rama_main</code> de la configuración) y <code>develop</code>, que estás en <code>develop</code> sin cambios sin commit, que <code>main</code> es antecesor de <code>develop</code>, que el tag no existe y que la versión no ha cambiado. Si algo falla, no hace nada y dice cómo arreglarlo.</p>
 <p>Después <strong>revisa lo que sale</strong>, con <code>revision_publica.py</code>, sin Claude: secretos, datos personales y archivos internos en los commits nuevos (decisión <a href="../sf/decisiones/259-2026-11-04-revision-antes-de-publicar-bloquear-en-publico-preguntar-en-privado-y-revisar-tambien-al-subir-develop.md">Revisión antes de publicar</a>). Lo ya publicado en el último tag no cuenta, ni lo que el proyecto da por publicable en <code>.sf/publicable.txt</code>, una entrada por línea. Con el remoto público, algo nuevo para la publicación; lo ya subido, o cualquier cosa con el remoto privado, se enseña y se pide permiso: volver a pulsar RELEASE y elegir la misma versión en 10 minutos.</p>
 <p>Confirmada, sube la versión de los manifiestos de la configuración (en la SF, <code>plugin.json</code>) en un commit «vX.Y.Z» en <code>develop</code>, también en la SF (decisión <a href="../sf/decisiones/342-2026-11-24-el-commit-de-version-de-la-sf-se-titula-con-el-tag-como-en-los-demas-proyectos.md">El commit de versión de la SF se titula con el tag</a>), con la línea de coautoría si la hay. Un manifiesto sin versión o con otra se avisa sin bloquear. Pasa <code>develop</code> a <code>main</code> por fast-forward, crea el tag y hace push de <code>develop</code>, <code>main</code> y el tag al remoto de la configuración. Si el push falla, lo local queda hecho y lo dice. Al acabar, vuelve a mirar si hay que ACTUALIZAR.</p>
-</details><details id="actualizar-y-refrescar" class="subseccion" open><summary class="subseccion-summary">ACTUALIZAR y REFRESCAR</summary>
+<h3>ACTUALIZAR y REFRESCAR</h3>
 <p>Son dos botones para dos casos, en el mismo sitio (decisión <a href="../sf/decisiones/177-2026-11-01-actualizar-y-refrescar-dos-botones-para-dos-casos.md">ACTUALIZAR y REFRESCAR: dos botones para dos casos</a>).</p>
 <p><strong>ACTUALIZAR</strong> sale cuando hay una versión publicada más nueva que la instalada. La publicada es el tag <code>vX.Y.Z</code> más alto del repositorio del catálogo, en GitHub, leído con <code>git ls-remote</code>. La instalada es la de <code>sf@softwarefactory</code> en <code>installed_plugins.json</code>, en el scope de usuario o en el local o de proyecto de esta carpeta, si el plugin está activo en el proyecto. La publicada se mira al empezar la sesión, cada 5 minutos, con <code>/sf</code> y tras publicar con RELEASE; lo instalado frente a lo que corre, cada minuto, sin red.</p>
 <p>Confirmado, «¿Actualizar a vX.Y.Z? sí», refresca el catálogo con <code>claude plugin marketplace update softwarefactory</code> y lanza <code>claude plugin update sf@softwarefactory</code> en cada scope desactualizado. Si el refresco falla, no actualiza. Después <strong>instala las dependencias</strong> que pide la versión nueva y faltan, con una orden <code>claude plugin install</code> por dependencia; sin ellas, <code>sf</code> no carga. Con <code>automatizaciones.dependencias_al_actualizar</code> apagado en <code>.sf/proyecto.json</code>, no las instala y avisa de cuáles faltan, con una orden por línea para instalarlas a mano.</p>
 <p>Al acabar: con alguna dependencia nueva, «reinicia Claude Code»; sin ninguna, el botón pasa a REFRESCAR, que carga la versión sin reiniciar (decisión <a href="../sf/decisiones/286-2026-11-04-la-sf-recarga-sola-los-plugins-en-la-incorporacion-actualizar-recarga-si-basta-y-abandonar-lo-borra-todo.md">La SF recarga sola los plugins en la incorporación; ACTUALIZAR recarga si basta</a>). Si Claude Code ya tenía esa versión, el panel la anota en <code>installed_plugins.json</code>.</p>
 <p><strong>REFRESCAR</strong> sale cuando lo instalado está al día pero la sesión corre una versión más vieja, por ejemplo porque otra sesión actualizó el plugin. Confirmado, instala las dependencias que falten y lanza <code>/reload-plugins</code>.</p>
-</details><details id="subir-develop" class="subseccion" open><summary class="subseccion-summary">Subir develop</summary>
+<h3>Subir develop</h3>
 <p>Con <code>develop</code> activa y commits sin subir, la etiqueta de la rama, «develop ↑2», sube <code>develop</code> a su remoto. El primer clic avisa de que, si el repositorio es público, lo subido se ve al momento, y la etiqueta pasa a «¿Subir 2 a origin? sí»; el segundo lo sube sin Claude, con <code>cola.py subir</code>, que con el remoto público revisa antes lo que sale, como RELEASE. Si la revisión pide permiso, se da volviendo a pulsar la etiqueta.</p>
-</details><details id="los-avisos-emergentes" class="subseccion" open><summary class="subseccion-summary">Los avisos emergentes</summary>
-<p>Todo lo que el panel dice en un aviso emergente se lee a primera vista: los avisos empiezan por un cuadrado azul, 🟦, y los errores por uno rojo, 🟥, porque el aviso emergente no admite fondo. Las rutas absolutas se abrevian a su último tramo, y la carpeta del worktree de un subagente, a «wt-256». Duran de 4 a 15 segundos según su largo, y los errores, al menos 8; un clic los quita. Cuando una orden falla, el aviso empieza por su nombre: «Activar rama: …».</p></details></div></details><details class="seccion" id="la-caja-sobre-el-prompt"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">08</span> La caja sobre el prompt</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Cuando el panel no está a la vista, el mod se enseña sobre el prompt, en una caja pequeña con borde redondeado, alineada a la derecha.</p>
+<h3>Los avisos emergentes</h3>
+<p>Todo lo que el panel dice en un aviso emergente se lee a primera vista: los avisos empiezan por un cuadrado azul, 🟦, y los errores por uno rojo, 🟥, porque el aviso emergente no admite fondo. Las rutas absolutas se abrevian a su último tramo, y la carpeta del worktree de un subagente, a «wt-256». Duran de 4 a 15 segundos según su largo, y los errores, al menos 8; un clic los quita. Cuando una orden falla, el aviso empieza por su nombre: «Activar rama: …».</p></div></details><details class="seccion" id="la-caja-sobre-el-prompt"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">08</span> La caja sobre el prompt</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Cuando el panel no está a la vista, el mod se enseña sobre el prompt, en una caja pequeña con borde redondeado, alineada a la derecha.</p>
 <div class="columnas cols-2 figura-explicada" style="--explicacion:35%">
 <div class="columna explicacion">
 <ol>
@@ -1595,13 +1606,13 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </div>
 </div>
 </div>
-<details id="la-bienvenida" class="subseccion" open><summary class="subseccion-summary">La bienvenida</summary>
+<h3>La bienvenida</h3>
 <p>La bienvenida dice lo único que hace falta para empezar, sin JSON, rutas ni contadores: la marca, qué es la SF en una frase y la orden. Arriba va el logo <strong>«/SF»</strong>: una barra pixelada delante de «SF», que recuerda la orden <code>/sf</code>, con los colores del estilo de la SF. Con el tema oscuro de Claude Code, las letras en su amarillo (<code>#f5c400</code>) y la barra en blanco roto (<code>#f2f2f0</code>); con uno claro, las letras en tinta (<code>#25283a</code>) y la barra en amarillo. En la app, el logo es un SVG que sigue solo el modo claro u oscuro de la app (decisión <a href="../sf/decisiones/255-2026-11-04-logo-sf-barra-estrecha-y-empinada-en-morado-claro.md">Logo /SF: barra estrecha y empinada en morado claro</a>). Si no caben sus 18 columnas, va sin la barra; con menos de 13, sin logo. Debajo, «SOFTWARE FACTORY» en amarillo, el lema, «Para empezar, pulsa o escríbelo en el chat:» y la orden <strong>«incorpora este proyecto a la SF»</strong>, en una pastilla amarilla con letra negra que es un botón: se la pasa a Claude como si la escribieras tú. Cierra «Claude te hará unas pocas preguntas y no cambia nada sin tu OK.».</p>
 <p>La marca va siempre en el amarillo de la SF, sin depender del color de la sesión. En la app, la pastilla va en un ámbar oscuro (<code>#7a5000</code>), con el que se lee la letra clara del botón nativo.</p>
-</details><details id="ofrecer-la-incorporacion" class="subseccion" open><summary class="subseccion-summary">Ofrecer la incorporación</summary>
+<h3>Ofrecer la incorporación</h3>
 <p>Sin SF, la línea del prompt sugiere la orden, en gris, para tomarla con Tab: al empezar la sesión, tras <code>/clear</code> y tras las órdenes locales del mod. Con tu primer mensaje de la conversación, Claude pregunta con un menú si quieres incorporar el proyecto, con tres opciones: «Sí, incorporarlo», «Ahora no» y «No, y no vuelvas a preguntar en esta carpeta». El mod guarda la tercera por carpeta y deja de sugerirlo y de preguntarlo allí (decisión <a href="../sf/decisiones/246-2026-11-02-si-se-dice-que-no-a-incorporar-se-puede-no-volver-a-preguntar.md">Si se dice que no a incorporar, se puede no volver a preguntar</a>).</p>
 <p>Tras incorporar la carpeta en la conversación, tu siguiente mensaje lleva a Claude las reglas de la SF y la orquestación, sin reiniciar, y, si falta, la oferta de activar la pantalla completa.</p>
-</details><details id="la-lista-de-la-incorporacion" class="subseccion" open><summary class="subseccion-summary">La lista de la incorporación</summary>
+<h3>La lista de la incorporación</h3>
 <p>Mientras Claude incorpora un proyecto, el panel enseña sus <strong>pasos</strong>, en una caja con el fondo de los bloques: debajo de la bienvenida, sin SF, o arriba del cuerpo en un proyecto que se pone al día. En un proyecto con SF, mientras la incorporación no ha terminado, la caja sale <strong>en lugar del bloque de tareas y de las tareas en curso de arriba</strong>: el proyecto ya tiene <code>.sf/proyecto.json</code> desde Aplicar, pero aún le faltan pasos. Durante la incorporación, la bienvenida no lleva la invitación a empezar.</p>
 <p>La lee de <code>~/.claude/sf/incorporacion-&lt;carpeta&gt;.json</code>, que escribe Claude con <code>incorporacion.py</code>: uno por proyecto, no por sesión, así que sobrevive a <code>/reload-plugins</code>, a <code>/clear</code>, al modo prueba y a una sesión nueva.</p>
 <div class="columnas cols-2 figura-explicada" style="--explicacion:45%">
@@ -1625,7 +1636,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <p>Los estados de la etiqueta son <strong>En curso</strong>, <strong>En pausa</strong>, <strong>Recargando la SF</strong> y <strong>Terminada</strong>. Si no caben todos en el alto del panel, se pliegan los que sobran, con «▲ 2 pasos antes» y «▼ 5 pasos más» para moverse; la lista vuelve a seguir al paso actual en cuanto Claude avanza.</p>
 <p>La incorporación queda <strong>en pausa</strong> cuando el turno de Claude acaba o se interrumpe con Esc, y al cargarse el mod; mientras corre un turno, también con un menú esperando tu respuesta, sigue en curso. En pausa, la lista se atenúa y salen dos botones: <strong>«Continuar incorporación a la SF»</strong>, que pasa a Claude «continúa la incorporación a la SF», y <strong>«Abandonar incorporación a la SF»</strong>, que lo borra todo, también lo guardado (decisión <a href="../sf/decisiones/258-2026-11-04-esc-pone-en-pausa-la-incorporacion-con-continuar-y-abandonar-en-el-panel.md">Esc pone en pausa la incorporación, con Continuar y Abandonar en el panel</a>). Si respondes «Ahora no» o «No…» al menú de incorporar, el progreso se borra.</p>
 <p>Cuando la incorporación necesita la versión instalada de la SF, más nueva que la que corre, Claude lo pide y, al acabar su turno, el mod recarga los plugins solo: la etiqueta dice <strong>Recargando la SF</strong> y, tras recargar, el mod le pasa a Claude «continúa la incorporación a la SF», sin que escribas nada.</p>
-<p>Terminada, la lista se queda junto al panel nuevo hasta el siguiente turno, para que veas Aplicar y Comprobación marcados. Si no hay panel operativo, como en un diagnóstico sin SF, se queda con un botón, <strong>«Hecho: cerrar la lista»</strong>, que devuelve la bienvenida.</p></details></div></details><details class="seccion" id="una-sola-sesion-con-la-sf-por-proyecto"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">10</span> Una sola sesión con la SF por proyecto</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Solo una sesión de cada proyecto lleva la SF: el panel, la caja sobre el prompt, la cola, los subagentes y sus avisos, y las órdenes <code>/sf_*</code> (decisión <a href="../sf/decisiones/193-2026-11-01-una-sola-sesion-con-la-sf-por-proyecto.md">Una sola sesión con la SF por proyecto</a>). Las demás sesiones del mismo proyecto arrancan con la SF <strong>apagada</strong>.</p>
+<p>Terminada, la lista se queda junto al panel nuevo hasta el siguiente turno, para que veas Aplicar y Comprobación marcados. Si no hay panel operativo, como en un diagnóstico sin SF, se queda con un botón, <strong>«Hecho: cerrar la lista»</strong>, que devuelve la bienvenida.</p></div></details><details class="seccion" id="una-sola-sesión-con-la-sf-por-proyecto"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">10</span> Una sola sesión con la SF por proyecto</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Solo una sesión de cada proyecto lleva la SF: el panel, la caja sobre el prompt, la cola, los subagentes y sus avisos, y las órdenes <code>/sf_*</code> (decisión <a href="../sf/decisiones/193-2026-11-01-una-sola-sesion-con-la-sf-por-proyecto.md">Una sola sesión con la SF por proyecto</a>). Las demás sesiones del mismo proyecto arrancan con la SF <strong>apagada</strong>.</p>
 <p><strong>El latido.</strong> La sesión que tiene la SF deja un latido cada minuto en <code>~/.claude/sf/latido-&lt;carpeta&gt;.json</code>, con su id y la hora; está fuera del proyecto, así que no hay que ignorarlo en git. Al arrancar, y tras un <code>/clear</code>, una sesión toma la SF si no hay latido, si es suyo o si tiene 3 minutos o más: una sesión colgada o cerrada sin soltarlo no la retiene. Al cerrarse, la que la tiene suelta el latido, y la siguiente la toma al arrancar sin esperar.</p>
 <p><strong>La sesión apagada</strong> es Claude Code sin más: sin panel ni caja, sin control de un proyecto por sesión, sin la regla en el prompt de sistema, sin las reglas ni el contexto de la SF, y sin <code>/color</code> ni <code>/rename</code> (decisiones <a href="../sf/decisiones/296-2026-11-05-sin-la-sf-activa-no-hay-panel-se-avisa-al-apagarla-porque-ya-hay-latido-en-el-proyecto.md">Sin la SF activa no hay panel</a> y <a href="../sf/decisiones/297-2026-11-05-una-sesion-con-la-sf-apagada-y-sf-forzar-inactiva-dejan-claude-code-sin-mas.md">Una sesión con la SF apagada y /sf_forzar_inactiva dejan Claude Code sin más</a>). Al apagarse lo avisa una vez, en un aviso emergente y en una línea del historial que queda: «SF apagada en esta sesión: otra sesión de este proyecto la tiene activa, y aquí se trabaja sin la SF. Para traerla aquí, /sf_forzar_activa.» Las órdenes de la SF, también <code>/sf</code>, contestan en una línea que la SF está apagada aquí y cómo traerla. Ni ACTUALIZAR ni REFRESCAR se comprueban en ella, y no toca el modo prueba.</p>
 <p>La apagada <strong>no toma la SF sola</strong>, ni aunque la otra deje de latir, ni tras un <code>/clear</code> o un <code>/reload-plugins</code>: si la otra deja de latir, lo avisa una vez, también a Claude, y propone <code>/sf_forzar_activa</code> (decisión <a href="../sf/decisiones/295-2026-11-05-la-sesion-apagada-avisa-y-propone-sf-forzar-activa-cuando-la-activa-deja-de-latir-y-avisa-de-que-se-trabaja-sin-la-sf.md">La sesión apagada avisa y propone /sf_forzar_activa</a>).</p>
@@ -1679,7 +1690,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </article>
 </div>
 <p>Los números de tarea van en círculo negro, pegados a la T y con un espacio tras cada dígito, porque el terminal los pinta más anchos y sin espacio se montan: la 392 es «T❸ ❾ ❷ ».</p></div></details><details class="seccion" id="por-dentro"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">15</span> Por dentro</h2></summary><div class="seccion-cuerpo"><p class="entradilla">Lo que el mod hace sin que se vea: cuándo relee, qué pone en la sesión, qué controla, qué escribe y dónde está su código.</p>
-<details id="cuando-se-actualiza" class="subseccion" open><summary class="subseccion-summary">Cuándo se actualiza</summary>
+<h3>Cuándo se actualiza</h3>
 <p>El mod relee <code>.sf/</code>, las propuestas, la rama activa y los subagentes en estos momentos:</p>
 <ul>
 <li>al empezar la sesión y, si no encuentra ni la SF ni un proyecto, otra vez a los 2 segundos;</li>
@@ -1691,18 +1702,18 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </ul>
 <p>Además, un latido cada minuto deja el de la sesión con la SF (ver «Una sola sesión con la SF por proyecto»), redibuja la duración, relee los subagentes, compara lo instalado con lo que corre y, cada 5 minutos, mira la versión publicada. Si el estado sigue sin leer, por ejemplo tras un <code>/clear</code>, lo lee: el panel no se queda en «Leyendo el estado…». Las tareas que han entrado en <code>develop</code> salen de <code>git log</code>, que solo se lanza cuando cambia <code>develop</code>.</p>
 <p>La SF se lee como un proyecto más, con su <code>.sf/proyecto.json</code>. Su repositorio fuente se reconoce por <code>plugins/sf/.claude-plugin/plugin.json</code> solo para dos cosas: el modo prueba y no añadir la regla de lo que es de la SF.</p>
-</details><details id="sesion-clear-y-reanudar" class="subseccion" open><summary class="subseccion-summary">Sesión, /clear y reanudar</summary>
+<h3>Sesión, /clear y reanudar</h3>
 <p>Un <code>/clear</code> empieza una sesión nueva en el panel (decisión <a href="../sf/decisiones/165-2026-11-01-un-clear-empieza-una-sesion-nueva-en-el-panel.md">Un /clear empieza una sesión nueva en el panel</a>): la duración, los prompts, Cerradas y los avisos cuentan desde ahí, salen las descartadas de antes y el mod vuelve a cargar el estado. Al reanudar una conversación, con <code>--continue</code>, <code>--resume</code> o <code>/resume</code>, la duración, los prompts, Cerradas y los avisos del panel cuentan desde que se reanuda. <code>/reload-plugins</code> no reinicia nada de esto.</p>
-</details><details id="identidad-de-la-sesion" class="subseccion" open><summary class="subseccion-summary">Identidad de la sesión</summary>
+<h3>Identidad de la sesión</h3>
 <p>Al arrancar, el mod pone a la sesión el color del proyecto, con <code>/color</code>, y su nombre, con <code>/rename</code>. Lo hace una vez y lo apunta, así que <code>/reload-plugins</code> no repite los comandos; solo los vuelve a lanzar si cambian, al acabar el turno. Si Claude Code no le deja lanzarlos, avisa una vez.</p>
 <p>El color sale del <strong>primario del estilo del proyecto</strong>, <code>colores.primario</code> de <code>docs/identidad/estilo.json</code>: el de los ocho de <code>/color</code> de tono más cercano, también el amarillo de la SF, que no se reserva (decisiones <a href="../sf/decisiones/310-2026-11-05-el-color-de-sesion-se-deriva-del-color-primario-del-estilo-del-proyecto.md">El color de sesión se deriva del color primario del estilo del proyecto</a> y <a href="../sf/decisiones/311-2026-11-05-el-color-de-sesion-de-la-sf-no-se-reserva-un-proyecto-puede-salir-del-mismo-color.md">El color de sesión de la SF no se reserva</a>). Sin estilo, con un primario gris o con uno que no se lee, es el campo <code>color</code> de <code>.sf/proyecto.json</code>, también en la SF. Ni la incorporación ni <code>/sf_config</code> lo preguntan: se cambia con el estilo.</p>
-</details><details id="que-controla" class="subseccion" open><summary class="subseccion-summary">Qué controla</summary>
+<h3>Qué controla</h3>
 <p>Un proyecto por sesión. Antes de que Claude escriba un archivo con Write, Edit o NotebookEdit, el mod comprueba a qué proyecto pertenece: la carpeta con <code>.sf/proyecto.json</code>, también la SF. Si es otro, también la SF desde otro proyecto, bloquea la escritura y dice por qué. Lo que está fuera de cualquier proyecto, como los borradores o la memoria, pasa.</p>
-<p>Un worktree de git es el proyecto de su repositorio. Los de los subagentes, en <code>&lt;proyecto&gt;/.claude/worktrees/&lt;nombre&gt;/</code>, se reconocen por su ruta, sin leer nada; los demás, por su <code>.git</code>, un archivo que apunta a <code>&lt;repo&gt;/.git/worktrees/&lt;n&gt;</code>.</p>
+<p>Un worktree de git es el proyecto de su repositorio, esté donde esté: se reconoce por su <code>.git</code>, un archivo que apunta a <code>&lt;repo&gt;/.git/worktrees/&lt;n&gt;</code>. La carpeta recomendada para los de los subagentes es la hermana del proyecto, <code>&lt;proyecto&gt;-wt-NN</code>, la que propone <code>cola.py encargo</code>; cualquier otra vale. Los que crea Claude Code en <code>&lt;proyecto&gt;/.claude/worktrees/&lt;nombre&gt;/</code> se reconocen además por su ruta, sin leer nada.</p>
 <p>Un clon del mismo repositorio también es el mismo proyecto, se llame como se llame su carpeta: el mod compara el remoto <code>origin</code> de <code>.git/config</code> de los dos, sin protocolo, usuario ni <code>.git</code> final. Sin <code>origin</code>, o con otro, es otro proyecto.</p>
 <p>Solo el principal escribe la cola. Si un subagente intenta escribir <code>.sf/peticiones.json</code>, el mod lo bloquea y le pide que pase al principal lo que haya que anotar.</p>
 <p>Si el control falla, la escritura sigue: el control ayuda, la regla manda. Las órdenes de terminal no se controlan: para ellas vale la regla de la metodología.</p>
-</details><details id="que-escribe" class="subseccion" open><summary class="subseccion-summary">Qué escribe</summary>
+<h3>Qué escribe</h3>
 <p>Llevar la cola y el estado es tarea de Claude. El panel escribe cuando se lo pides, y en la cola siempre con <code>cola.py</code>, que deja copia y lo apunta en el historial:</p>
 <ul>
 <li>las órdenes de las tareas, los pasos y las propuestas, y los comandos <code>/sf_paso</code>, <code>/sf_split</code> y <code>/sf_fusionar</code>, como se dice en «Actuar desde el panel»; A propuesta y A Pendientes, con su commit en <code>develop</code>;</li>
@@ -1722,7 +1733,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 <li>en el progreso de la incorporación, la pausa y la recarga;</li>
 <li>guarda las secciones y tareas plegadas, para recordarlas entre sesiones, y las carpetas donde dijiste que no volviera a ofrecer incorporar.</li>
 </ul>
-</details><details id="donde-esta-el-codigo" class="subseccion" open><summary class="subseccion-summary">Dónde está el código</summary>
+<h3>Dónde está el código</h3>
 <p>En <code>plugins/sf/hooks/</code>, repartido por módulos:</p>
 <ul>
 <li><code>register.tsx</code> conecta los eventos y los comandos.</li>
@@ -1740,7 +1751,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </ul>
 <p>Su registro es <code>plugins/sf/hooks/hooks.json</code>, y el tipo del estado que comparte con el panel, <code>plugins/sf/types/index.d.ts</code>.</p>
 <p>El motor de mods exige dos cosas. Cada archivo declara los valores de estado que usa; con el mismo plugin y clave, son el mismo valor. Y una función que recibe <code>$</code> desde otro archivo es una declaración <code>function</code>, no una flecha.</p>
-<p>Antes de publicar se comprueba con <code>claude plugin validate plugins/sf</code>, con la comprobación de tipos y con <code>claude plugin test plugins/sf</code>, que pasa las pruebas de <code>plugins/sf/tests/</code>.</p></details></div></details><details class="seccion" id="con-jkanban"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">16</span> Con JKanban</h2></summary><div class="seccion-cuerpo"><p class="entradilla">JKanban será el kanban de la SF, con un MCP a medida, y aún no está incorporado: lo dice la decisión <a href="../sf/decisiones/010-2026-10-26-jkanban-con-un-mcp-a-medida-e-instalado-dentro-de-la-sf.md">JKanban, con un MCP a medida e instalado dentro de la SF</a>. El kanban se elige al incorporar y, por defecto, no hay ninguno. Cuando esté, el tablero será la fuente del trabajo planificado y el panel, la ventana de la sesión. Esto cambia en el panel:</p>
+<p>Antes de publicar se comprueba con <code>claude plugin validate plugins/sf</code>, con la comprobación de tipos y con <code>claude plugin test plugins/sf</code>, que pasa las pruebas de <code>plugins/sf/tests/</code>.</p></div></details><details class="seccion" id="con-jkanban"><summary class="seccion-titulo sin-etiqueta"><h2><span class="seccion-numero">16</span> Con JKanban</h2></summary><div class="seccion-cuerpo"><p class="entradilla">JKanban será el kanban de la SF, con un MCP a medida, y aún no está incorporado: lo dice la decisión <a href="../sf/decisiones/010-2026-10-26-jkanban-con-un-mcp-a-medida-e-instalado-dentro-de-la-sf.md">JKanban, con un MCP a medida e instalado dentro de la SF</a>. El kanban se elige al incorporar y, por defecto, no hay ninguno. Cuando esté, el tablero será la fuente del trabajo planificado y el panel, la ventana de la sesión. Esto cambia en el panel:</p>
 <ul>
 <li><strong>El estado viene del kanban.</strong> El mod leerá la fase, la devslice y las tareas a través del MCP de JKanban. <code>.sf/estado.json</code> quedará como copia, para trabajar sin conexión.</li>
 <li><strong>La cola, al backlog.</strong> Una petición pasa al backlog del proyecto solo si queda pendiente; las menores que se resuelven en el momento, no. <code>.sf/peticiones.json</code> quedará como copia de la cola.</li>
@@ -2501,7 +2512,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 </tr>
 </tbody>
 </table></div></details></main>
-  <footer class="pie"><p>SoftwareFactory · Documento de visión · 29-11-2026 · sf 2.0.1</p><p class="procedencia">Generado el 29/11/2026 15:03 · fuente como-funciona-el-panel.md · huella f59cd1234dea · commit 66708e7 · estilo v8</p></footer>
+  <footer class="pie"><p>SoftwareFactory · Documento · 29-11-2026 · sf 2.0.1</p><p class="procedencia">Generado el 19/12/2026 13:10 · fuente como-funciona-el-panel.md · huella abb1dcfcb7b5 · commit 66708e7 (con cambios sin commit) · estilo v8</p></footer>
 </div>
 <script data-kit="skills/crear_documentos/assets/plegado.js">
 /* Secciones y tarjetas plegables de los documentos del generador común (skill crear_documentos).
@@ -2594,7 +2605,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
  *   #notas-documento) y sube la versión. Esa copia se puede pasar al autor: tools/kit_documentos/extraer_notas.py las lista.
  * Sin JavaScript no aparece nada; no se imprime. */
 (function () {
-  const VERSION = '1.11.0';
+  const VERSION = '1.12.0';
   const main = document.querySelector('main, .report-body');
   if (!main) return;
   const SECCION = 'details.seccion, details.bloque', TITULO = '.etiqueta, .bloque-title, .seccion-titulo h2';
@@ -2782,12 +2793,69 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     addEventListener('afterprint', () => { if (antes) todos().forEach((d, i) => { d.open = antes[i] ?? d.open; }); antes = null; });
   }
   const fuera = n => n.parentElement.closest('script, style, button, .herramienta, .buscador, .leyenda-doc, .ed-meta, .ed-barra, .bocadillo-fuente, .nota-espejo, .nt-sitio, .nt-sitio-inicio');
+  // Las carpetas de un diagrama se dibujan al abrirlas: buscar, anotar y guardar cuentan con todas.
+  const diagramasEnteros = el => { if (window.sfMotor && window.sfMotor.completar) window.sfMotor.completar(el); limpiarMarcasSvg(el); };
   function mapa(el) {  // el texto de un elemento y, por cada nodo de texto, dónde empieza
+    diagramasEnteros(el);
     const nodos = []; let texto = '';
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: n => fuera(n) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
     while (w.nextNode()) { nodos.push([w.currentNode, texto.length]); texto += w.currentNode.data; }
     return { texto, nodos };
   }
+
+  // ── Señalar texto dentro de un diagrama (SVG) sin tocarlo ──
+  // Dentro de un SVG un <mark> no se pinta (y se lleva el texto): lo encontrado, anotado o citado se señala con rectángulos
+  // en una capa aparte, añadida al final del propio SVG (un <g> con pointer-events none) y quitada al limpiar; el texto
+  // no se toca. Las usan el buscador (g.bd-svg-hit), las notas sobre un texto (g.nota-svg, que persisten) y el resalte de
+  // la fuente de una referencia (g.fuente-svg, en lectura.js). Cada capa guarda sus trozos [nodo de texto, desde, hasta].
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const textoSvg = n => { const t = n.parentElement && n.parentElement.closest('text'); return t && t.ownerSVGElement ? t : null; };
+  const rotuloSvg = n => n.parentElement.closest('svg') && !n.parentElement.closest('foreignObject') && !textoSvg(n);  // title, desc…
+  const enPantalla = el => { const s = el.ownerSVGElement; return !!(s && s.getClientRects().length && !el.closest('[hidden]')); };
+  const CAPAS = '.bd-svg-hit, .nota-svg, .fuente-svg';
+  function capaSvg(clase, trozos) {  // una capa nueva en el SVG del primer trozo (sin rectángulos hasta colocarla)
+    const t = textoSvg(trozos[0][0]), g = document.createElementNS(SVG_NS, 'g');
+    g.setAttribute('class', clase); g.setAttribute('aria-hidden', 'true');
+    g._trozos = trozos; g._texto = t;
+    t.ownerSVGElement.appendChild(g);
+    return g;
+  }
+  function colocarHit(g) {  // los rectángulos de cada trozo, en las coordenadas de su SVG (si no se ve, sin ellos)
+    g.textContent = '';
+    const svg = g.ownerSVGElement, ctm = enPantalla(g) && svg.getScreenCTM();
+    if (!ctm) return;
+    const inv = ctm.inverse();
+    const p = (x, y) => { const q = svg.createSVGPoint(); q.x = x; q.y = y; return q.matrixTransform(inv); };
+    for (const [nodo, s, e] of g._trozos) {
+      if (!nodo.isConnected) continue;
+      const r = document.createRange();
+      r.setStart(nodo, s); r.setEnd(nodo, e);
+      for (const c of r.getClientRects()) {
+        if (!c.width || !c.height) continue;
+        const a = p(c.left, c.top), z = p(c.right, c.bottom);
+        const rect = document.createElementNS(SVG_NS, 'rect');
+        rect.setAttribute('x', Math.min(a.x, z.x) - 1.5); rect.setAttribute('y', Math.min(a.y, z.y) - 1);
+        rect.setAttribute('width', Math.abs(z.x - a.x) + 3); rect.setAttribute('height', Math.abs(z.y - a.y) + 2);
+        rect.setAttribute('rx', 2);
+        g.appendChild(rect);
+      }
+    }
+  }
+  function ensenarSvg(g) {  // abre la pestaña o la combinación de carpetas del dibujo de la capa y la vuelve a colocar
+    const panel = g.closest('.vistas-panel[hidden]');
+    const pestana = panel && document.getElementById(panel.getAttribute('aria-labelledby'));
+    if (pestana) pestana.click();
+    const v = g._texto.closest('.d-vista');
+    if (v && v.hidden) {
+      const fig = v.parentElement;
+      if (window.sfDiagramas && window.sfDiagramas.ensenar && fig.id) window.sfDiagramas.ensenar(`#${CSS.escape(fig.id)} > .d-vista[data-vista="${v.dataset.vista}"]`);
+      else if (fig._ver) fig._ver(v.dataset.vista);
+    }
+    (g._grupo || [g]).forEach(colocarHit);
+  }
+  // Un documento guardado con el kit anterior puede traer un <mark> dentro de un <text>: no se pinta y se lleva el texto.
+  const limpiarMarcasSvg = el => el.querySelectorAll('svg mark').forEach(m => { if (m.closest('foreignObject')) return; const p = m.parentNode; m.replaceWith(...m.childNodes); p.normalize(); });
+  limpiarMarcasSvg(document);
 
   // ── Buscador ──
   if (ACTIVAS.has('buscador')) {
@@ -2804,19 +2872,78 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   bus.alAbrir = () => campo.focus();
   const MAX = 500;
   let marcas = [], actual = -1;
+  let svgHits = [], observador = null;
+  let pendiente = 0;
+  const colocarTodo = () => { cancelAnimationFrame(pendiente); pendiente = requestAnimationFrame(() => svgHits.forEach(colocarHit)); };
+  addEventListener('resize', () => { if (svgHits.length) colocarTodo(); });
   function limpiar() {
     for (const m of main.querySelectorAll('mark.bd-hit')) {
       const padre = m.parentNode;
       padre.replaceChild(document.createTextNode(m.textContent), m);
       padre.normalize();
     }
+    svgHits.forEach(g => g.remove());
+    svgHits = [];
+    if (observador) { observador.disconnect(); observador = null; }
     marcas = []; actual = -1;
+  }
+  // Las coincidencias dentro de los textos de un SVG: el texto de cada «unidad» (los <text> hermanos, con sus <tspan>;
+  // entre un <text> y otro, un espacio) y, por cada una, sus trozos de nodo de texto.
+  function buscarEnSvg(nodos, q, nuevas) {
+    const unidades = new Map();
+    for (const n of nodos) {
+      const t = textoSvg(n), u = t.parentNode;
+      if (!unidades.has(u)) unidades.set(u, []);
+      unidades.get(u).push([n, t]);
+    }
+    const grupos = new Map(), vistos = new Map();
+    for (const lista of unidades.values()) {
+      let texto = '', ult = null;
+      const segs = [];
+      for (const [n, t] of lista) {
+        if (ult && t !== ult) texto += ' ';
+        segs.push([n, texto.length, t]); texto += n.data; ult = t;
+      }
+      let norma = '';
+      const pos = [];
+      for (let i = 0; i < texto.length; i++) for (const c of norm(texto[i])) { norma += c; pos.push(i); }
+      for (let p = norma.indexOf(q); p !== -1; p = norma.indexOf(q, p + q.length)) {
+        const a = pos[p], b = pos[p + q.length - 1] + 1;
+        const trozos = segs.filter(([n, ini]) => ini < b && ini + n.data.length > a)
+          .map(([n, ini]) => [n, Math.max(a, ini) - ini, Math.min(b, ini + n.data.length) - ini]).filter(([n, s, e]) => n.data.slice(s, e).trim());
+        if (!trozos.length) continue;
+        const t = segs.find(([n]) => n === trozos[0][0])[2], svg = t.ownerSVGElement;
+        const g = capaSvg('bd-svg-hit', trozos);
+        svgHits.push(g);
+        // la misma coincidencia en otra combinación de carpetas, o en otra de las copias de la figura (una por ancho), es la misma
+        const fig = t.closest('figure.d-gen');
+        let clave = null;
+        if (fig) {
+          const base = [fig.id, trozos[0][1], ...trozos.map(([n]) => n.data)].join('|');
+          const cuenta = vistos.get(svg) || new Map();
+          vistos.set(svg, cuenta);
+          const k = (cuenta.get(base) || 0);
+          cuenta.set(base, k + 1);
+          clave = base + '|' + k;
+        }
+        const previo = clave && grupos.get(clave);
+        if (previo) { previo._grupo.push(g); g._grupo = previo._grupo; continue; }
+        g._grupo = [g];
+        if (clave) grupos.set(clave, g);
+        const ant = texto.slice(0, a), des = texto.slice(b);
+        g._frag = [ant.length > 60 ? '…' + ant.slice(-60) : ant, texto.slice(a, b), des.length > 80 ? des.slice(0, 80) + '…' : des];
+        nuevas.push(g);
+      }
+    }
   }
   function buscar() {
     limpiar();
     const q = norm(campo.value.trim());
     if (q.length >= 2) {
+      const delSvg = [];
       for (const [nodo] of mapa(main).nodos) {
+        if (textoSvg(nodo)) { if (nodo.data.trim()) delSvg.push(nodo); continue; }
+        if (rotuloSvg(nodo)) continue;
         if (marcas.length >= MAX) break;
         if (!nodo.data.trim()) continue;
         // Texto normalizado con el mapa a las posiciones originales (una letra con tilde puede ocupar dos).
@@ -2837,6 +2964,21 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
           nuevas.unshift(m);
         }
         marcas.push(...nuevas);
+      }
+      if (delSvg.length) {
+        const nuevas = [];
+        buscarEnSvg(delSvg, q, nuevas);
+        // en el orden del documento
+        const sitio = m => m._texto || m;
+        marcas = marcas.concat(nuevas).sort((x, y) => (sitio(x).compareDocumentPosition(sitio(y)) & Node.DOCUMENT_POSITION_FOLLOWING) ? -1 : 1);
+        if (marcas.length > MAX) {
+          for (const m of marcas.slice(MAX)) if (m._grupo) m._grupo.forEach(g => { g.remove(); svgHits = svgHits.filter(x => x !== g); });
+          marcas.length = MAX;
+        }
+        // hijas de una carpeta cerrada, la tabla de pestañas… se colocan al verse
+        observador = new MutationObserver(colocarTodo);
+        observador.observe(main, { attributes: true, attributeFilter: ['hidden', 'open'], subtree: true });
+        colocarTodo();
       }
     }
     pintar();
@@ -2867,6 +3009,13 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     }
   }
   function fragmento(m) {
+    if (m._frag) {
+      const f = document.createElement('span'), fuerte = document.createElement('b');
+      f.className = 'bd-fragmento';
+      fuerte.textContent = m._frag[1];
+      f.append(m._frag[0], fuerte, m._frag[2]);
+      return f;
+    }
     const bloque = m.closest('p, li, dd, dt, h2, h3, h4, td, blockquote') || m.parentElement;
     const antes = document.createRange(), despues = document.createRange();
     antes.setStart(bloque, 0); antes.setEndBefore(m);
@@ -2882,10 +3031,15 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   function ir(i) {
     if (!marcas.length) return;
     actual = (i + marcas.length) % marcas.length;
-    marcas.forEach((m, k) => m.classList.toggle('actual', k === actual));
-    const m = marcas[actual];
-    abrirHasta(m);
-    m.scrollIntoView({ block: 'center', behavior: suave });
+    marcas.forEach((m, k) => (m._grupo || [m]).forEach(x => x.classList.toggle('actual', k === actual)));
+    let m = marcas[actual];
+    if (m._grupo) {  // la copia que se ve, o la primera, enseñada: abre la carpeta del diagrama o la pestaña de la vista
+      m = m._grupo.find(enPantalla) || m._grupo[0];
+      abrirHasta(m);
+      ensenarSvg(m);
+      colocarHit(m);
+    } else abrirHasta(m);
+    (m._texto && !m.firstChild ? m._texto : m).scrollIntoView({ block: 'center', behavior: suave });
     destellar(m);
     for (const b of resultados.querySelectorAll('button')) {  // el grupo del resultado actual, marcado y a la vista
       const activo = actual >= +b.dataset.desde && actual <= +b.dataset.hasta;
@@ -2921,7 +3075,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     campo.focus();
     campo.select();
   });
-  alCopiar.push(c => c.querySelectorAll('mark.bd-hit').forEach(m => m.replaceWith(...m.childNodes)));
+  alCopiar.push(c => { c.querySelectorAll('mark.bd-hit').forEach(m => m.replaceWith(...m.childNodes)); c.querySelectorAll('.bd-svg-hit').forEach(g => g.remove()); });
   }
 
   // ── Notas y barra del documento ──
@@ -3066,12 +3220,56 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 
   const secciones = () => [...main.querySelectorAll(SECCION)];
   const raizNota = n => (n.seccion && document.getElementById(n.seccion)?.matches(SECCION)) ? document.getElementById(n.seccion) : main;
-  function envolver(r, a, b, id) {  // marca el texto entre las posiciones a y b de r, nodo a nodo
+  // Las capas de una nota dentro de un diagrama (g.nota-svg): una por dibujo (el mismo texto está en cada ancho de la figura).
+  const capasNota = new Set();
+  const marcasNota = id => [...main.querySelectorAll(`mark.nota-cita[data-nota="${id}"], .nota-svg[data-nota="${id}"]`)];
+  // Los mismos trozos en los demás dibujos de la figura (uno por ancho y uno por combinación de carpetas): para el lector
+  // es el mismo diagrama. Es la misma aparición: la que ocupa el mismo lugar entre los textos iguales de cada dibujo.
+  function copiasSvg(trozos) {
+    const svg = textoSvg(trozos[0][0]).ownerSVGElement, fig = svg.closest('figure.diagrama, figure.d-gen');
+    if (!fig) return [];
+    const textos = s => { const w = document.createTreeWalker(s, NodeFilter.SHOW_TEXT), l = []; while (w.nextNode()) if (textoSvg(w.currentNode)) l.push(w.currentNode); return l; };
+    const base = textos(svg), idx = trozos.map(([n]) => base.indexOf(n)), dato = trozos[0][0].data;
+    const k = base.slice(0, idx[0]).filter(n => n.data === dato).length;
+    return [...fig.querySelectorAll('svg')].filter(o => o !== svg && !o.parentElement.closest('svg')).map(o => {
+      const l = textos(o), j = l.map((n, i) => n.data === dato ? i : -1).filter(i => i >= 0)[k];
+      if (j === undefined) return null;
+      const t = trozos.map(([, a, b], m) => [l[j + idx[m] - idx[0]], a, b]);
+      return t.every(([n], m) => n && n.data === trozos[m][0].data) ? t : null;
+    }).filter(Boolean);
+  }
+  function capasDeNota(trozos, id) {
+    const grupo = [];
+    for (const ts of [trozos, ...copiasSvg(trozos)]) {
+      const g = capaSvg('nota-svg', ts);
+      g.dataset.nota = id; g._grupo = grupo; grupo.push(g); capasNota.add(g);
+    }
+    colocarNotas();
+  }
+  let pendienteNotas = 0;
+  function colocarNotas() {
+    cancelAnimationFrame(pendienteNotas);
+    pendienteNotas = requestAnimationFrame(() => {
+      // un dibujo que el motor volvió a hacer deja las capas sin su texto: la nota vuelve a ponerse
+      const rotas = new Set([...capasNota].filter(g => !g.isConnected || g._trozos.some(([n]) => !n.isConnected)).map(g => g.dataset.nota));
+      for (const id of rotas) {
+        quitarCapas(id);
+        const n = notas.find(x => x.id === id);
+        if (n && !perdidas.has(id)) localizar(n, true);
+      }
+      capasNota.forEach(colocarHit);
+    });
+  }
+  const quitarCapas = id => [...capasNota].filter(g => g.dataset.nota === id).forEach(g => { capasNota.delete(g); g.remove(); });
+  function envolver(r, a, b, id, soloSvg) {  // marca el texto entre las posiciones a y b de r, nodo a nodo
+    const delSvg = [];
     for (const [n, ini] of mapa(r).nodos) {
       const fin = ini + n.data.length;
       if (fin <= a || ini >= b) continue;
       const s = Math.max(a, ini) - ini, e = Math.min(b, fin) - ini;
       if (!n.data.slice(s, e).trim()) continue;  // sin marcas en los huecos entre celdas o elementos
+      if (textoSvg(n)) { delSvg.push([n, s, e]); continue; }  // en un diagrama, sin <mark>: una capa de rectángulos
+      if (soloSvg || rotuloSvg(n)) continue;
       let nodo = n;
       if (e < nodo.data.length) nodo.splitText(e);
       if (s > 0) nodo = nodo.splitText(s);
@@ -3079,14 +3277,17 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
       m.className = 'nota-cita'; m.dataset.nota = id;
       nodo.parentNode.replaceChild(m, nodo); m.appendChild(nodo);
     }
+    const porSvg = new Map();
+    for (const t of delSvg) { const k = textoSvg(t[0]).ownerSVGElement; porSvg.set(k, (porSvg.get(k) || []).concat([t])); }
+    for (const trozos of porSvg.values()) capasDeNota(trozos, id);
   }
-  function localizar(n) {
+  function localizar(n, soloSvg) {
     if (!n.cita) return true;
     const r = raizNota(n), { texto } = mapa(r), pos = [];
     for (let p = texto.indexOf(n.cita); p !== -1; p = texto.indexOf(n.cita, p + 1)) pos.push(p);
     if (!pos.length) return false;
     const a = pos[Math.min(n.ocurrencia || 0, pos.length - 1)];
-    envolver(r, a, a + n.cita.length, n.id);
+    envolver(r, a, a + n.cita.length, n.id, soloSvg);
     return true;
   }
   const perdidas = new Set();
@@ -3102,7 +3303,14 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     }
     seguirSeccion(); pintarNotas();
   } });
-  const quitarMarcas = id => main.querySelectorAll(`mark.nota-cita[data-nota="${id}"]`).forEach(m => { const p = m.parentNode; m.replaceWith(...m.childNodes); p.normalize(); });
+  const quitarMarcas = id => { quitarCapas(id); main.querySelectorAll(`mark.nota-cita[data-nota="${id}"]`).forEach(m => { const p = m.parentNode; m.replaceWith(...m.childNodes); p.normalize(); }); };
+  // Al plegar, desplegar, abrir una carpeta o cambiar de ancho, el texto se mueve: las capas se colocan de nuevo.
+  new MutationObserver(ms => {
+    if (!capasNota.size) return;
+    const propia = m => (m.target.closest && m.target.closest(CAPAS)) || (m.type === 'childList' && [...m.addedNodes, ...m.removedNodes].every(x => x.nodeType === 1 && x.matches(CAPAS)));
+    if (!ms.every(propia)) colocarNotas();
+  }).observe(main, { attributes: true, attributeFilter: ['hidden', 'open', 'class', 'style', 'transform'], childList: true, subtree: true });
+  addEventListener('resize', () => { if (capasNota.size) colocarNotas(); });
 
   // ── La sección en foco: la que se abre o se pulsa; al desplazarse, la que ocupa la parte alta de la pantalla ──
   let secActual = null;
@@ -3308,7 +3516,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   }
   function ir(n) {
     const sec = n.seccion && document.getElementById(n.seccion);
-    if (n.cita && main.querySelector(`mark.nota-cita[data-nota="${n.id}"]`)) irNota(n.id);
+    if (n.cita && marcasNota(n.id).length) irNota(n.id);
     else if (sec) { abrirHasta(sec); sec.scrollIntoView({ block: 'start', behavior: suave }); destellar(sec); }
     if (sec) { secActual = sec; abiertas.set(sec.id, true); pintarNotas(); enfocarNota(n.id); }
   }
@@ -3347,9 +3555,9 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   function convertir(n) {
     const texto = (n.texto || '').trim();
     if (!texto) { enfocarNota(n.id); return; }
-    const m = main.querySelector(`mark.nota-cita[data-nota="${n.id}"]`);
+    const m = marcasNota(n.id)[0];
     const sec = n.seccion && document.getElementById(n.seccion);
-    const tras = m && m.closest('p, li, blockquote, aside, table, .tarjeta, .caso');
+    const tras = m && (m._texto || m).closest('p, li, blockquote, aside, table, .tarjeta, .caso');
     const p = document.createElement('p');
     p.className = 'parrafo-anadido'; p.dataset.anadido = new Date().toISOString();
     texto.split(/\n\s*\n/).forEach((b, i) => { if (i) p.append(document.createElement('br'), document.createElement('br')); p.append(b.replace(/\s*\n\s*/g, ' ')); });
@@ -3375,12 +3583,17 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     li.querySelector('textarea').focus({ preventScroll: true });
   }
   function irNota(id) {
-    const m = main.querySelector(`mark.nota-cita[data-nota="${id}"]`);
+    const todas = marcasNota(id);
+    let m = todas[0];
     if (!m) return;
-    abrirHasta(m);
-    m.scrollIntoView({ block: 'center', behavior: suave });
-    destellar(m);
-    main.querySelectorAll(`mark.nota-cita[data-nota="${id}"]`).forEach(x => { x.classList.add('destello'); setTimeout(() => x.classList.remove('destello'), 1600); });
+    if (m._grupo) {  // en un diagrama: la copia que se ve, con su pestaña o carpeta abierta
+      m = m._grupo.find(enPantalla) || m;
+      abrirHasta(m._texto);
+      ensenarSvg(m);
+    } else abrirHasta(m);
+    (m._texto || m).scrollIntoView({ block: 'center', behavior: suave });
+    destellar(m._texto || m);
+    todas.forEach(x => { x.classList.add('destello'); setTimeout(() => x.classList.remove('destello'), 1600); });
     if (!grande.matches) { abiertaEstrecha = null; aplicar(); }
   }
   function nueva(n) {  // una nota nueva, sin volver a pintar el panel (se está escribiendo en ella)
@@ -3398,13 +3611,15 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     persistir(); pintarNotas(); if (!sitio()) mostrar(notasT); enfocarNota(n.id);
   }
   main.addEventListener('click', e => {
-    const m = e.target.closest('mark.nota-cita');
+    // el texto de un diagrama no tiene <mark>: se pulsa la zona de su capa (las capas no recogen el ratón)
+    const bajo = [...capasNota].find(g => g.isConnected && [...g.querySelectorAll('rect')].some(r => { const c = r.getBoundingClientRect(); return e.clientX >= c.left && e.clientX <= c.right && e.clientY >= c.top && e.clientY <= c.bottom; }));
+    const m = e.target.closest('mark.nota-cita') || bajo;
     if (!m || !getSelection().isCollapsed) return;
     const n = notas.find(x => x.id === m.dataset.nota), sec = n && n.seccion && document.getElementById(n.seccion);
     if (sec) { secActual = sec; abiertas.set(sec.id, true); pintarNotas(); }
     if (!sitio()) mostrar(notasT);
     enfocarNota(m.dataset.nota);
-  });
+  }, true);  // en captura: el diagrama detiene sus propios clics
 
   // «Anotar»: aparece junto al texto seleccionado.
   const anotar = document.createElement('button');
@@ -3457,10 +3672,12 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 
   // «Guardar»: copia limpia del documento, con las notas dentro y la versión siguiente.
   function copiaLimpia(d) {
+    diagramasEnteros(raiz);
     const c = raiz.cloneNode(true);
     c.querySelectorAll('.columna-herramientas, .herramienta, .abrir-herramienta, .botones-herramientas, .boton-anotar, .barra-doc, .dc-anclar, .franja-barra')
       .forEach(x => x.remove());
     c.querySelectorAll('mark.nota-cita').forEach(m => m.replaceWith(...m.childNodes));
+    c.querySelectorAll(CAPAS).forEach(g => g.remove());
     c.querySelectorAll('.destello-seccion').forEach(x => x.classList.remove('destello-seccion'));
     for (const limpiar of alCopiar) { try { limpiar(c); } catch (_) {} }  // cada herramienta deja la copia sin su estado
     c.classList.remove('js', 'con-columna', 'con-barra', 'herr-estrecho', 'redimensionando');
@@ -3525,7 +3742,8 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
 
   // Lo que usan las demás piezas del kit (lectura.js, edicion.js).
   window.herramientasDocumento = { VERSION, ACTIVAS, CONVIERTE, main, raiz, SECCION, TITULO, grande, suave, ruta, leer, escribir,
-    herramienta, aplicar, mostrar, abrirHasta, destellar, alCopiar, norm, tituloSec };
+    herramienta, aplicar, mostrar, abrirHasta, destellar, alCopiar, norm, tituloSec,
+    svg: { textoSvg, capaSvg, colocarHit, copiasSvg, CAPAS } };
   aplicar();
 })();
 </script>
@@ -3649,6 +3867,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   let tCerrar = 0, refActiva = null;
   function quitarResalte() {
     main.querySelectorAll('mark.resalta-fuente').forEach(m => { const p = m.parentNode; m.replaceWith(...m.childNodes); p.normalize(); });
+    main.querySelectorAll('.fuente-svg').forEach(g => g.remove());
   }
   // La frase que respalda: desde el final de la frase anterior hasta la referencia (o hasta el grupo de referencias).
   function resaltar(ref) {
@@ -3670,15 +3889,21 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     const re = /[.!?…]["»”)]*\s+/g;
     for (let m; (m = re.exec(cuerpo));) inicio = m.index + m[0].length;
     let pos = 0;
+    const delSvg = new Map();  // el texto de un diagrama no admite <mark>: una capa de rectángulos por dibujo (herramientas.js)
     for (const n of nodos) {
       const a = pos, b = pos + n.data.length; pos = b;
       const s = Math.max(inicio, a) - a, e = Math.min(fin, b) - a;
       if (e <= s || !n.data.slice(s, e).trim()) continue;
+      if (api.svg.textoSvg(n)) { const k = api.svg.textoSvg(n).ownerSVGElement; delSvg.set(k, (delSvg.get(k) || []).concat([[n, s, e]])); continue; }
+      if (n.parentElement.closest('svg') && !n.parentElement.closest('foreignObject')) continue;  // title, desc…
       let nodo = n;
       if (e < nodo.data.length) nodo.splitText(e);
       if (s > 0) nodo = nodo.splitText(s);
       const mk = document.createElement('mark'); mk.className = 'resalta-fuente';
       nodo.parentNode.replaceChild(mk, nodo); mk.appendChild(nodo);
+    }
+    for (const trozos of delSvg.values()) {  // y en los demás dibujos de la figura (otros anchos, otras carpetas)
+      for (const ts of [trozos, ...api.svg.copiasSvg(trozos)]) api.svg.colocarHit(api.svg.capaSvg('fuente-svg', ts));
     }
   }
   function abrirBocadillo(ref) {
@@ -3724,6 +3949,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   alCopiar.push(c => {
     c.querySelectorAll('.bocadillo-fuente').forEach(x => x.remove());
     c.querySelectorAll('mark.resalta-fuente').forEach(m => m.replaceWith(...m.childNodes));
+    c.querySelectorAll('.fuente-svg').forEach(g => g.remove());
     c.querySelectorAll('[aria-describedby="bocadillo-fuente"]').forEach(x => x.removeAttribute('aria-describedby'));
   });
 
@@ -4156,7 +4382,9 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
  *     secciones por su id y su huella (el HTML de cada <details class="seccion">, sin su estado abierto). Se sustituyen
  *     solo las que cambiaron, sin recargar, conservando la posición de lectura, las secciones abiertas y lo elegido sin
  *     enviar; cada pieza del kit se reinicializa sobre la sección nueva (window.sfAlActualizar, ver abajo).
- *   · «recargar» llega cuando Claude vuelve a abrir la página (token nuevo): se recarga entera en la dirección nueva.
+ *     La versión nueva puede ser de otra carpeta de trabajo: sf_proxy pasa a servirla en la misma dirección (tarea 531).
+ *   · «recargar» llega cuando Claude vuelve a abrir la página (token nuevo): se recarga entera en la dirección nueva. Antes de
+ *     cualquier recarga se vuelve a preguntar, porque la dirección pudo cambiar tras la última consulta (tarea 566).
  * Si hay una sección nueva o quitada, cambia la portada o el menú, una pieza no puede reinicializarse o algo falla, se
  * recarga la página entera guardando el sitio donde se leía (sección, desplazamiento y secciones abiertas).
  * Si el propietario envió un comentario hace poco (comentarios.js), se aplica solo: la regeneración es la respuesta; si no,
@@ -4198,10 +4426,12 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   window.addEventListener('beforeprint', () => document.querySelectorAll('.sf-aura').forEach(e => e.remove()));
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
-  const VERSION = '1.3.0', CADA = 4000, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
+  const VERSION = '1.5.0', CADA = 1500, REINTENTO = 5000, RECIENTE = 10 * 60 * 1000;
   const CLAVE_POS = 'sf-posicion:' + SF.ruta, CLAVE_REC = 'sf-recargada:' + SF.ruta, CLAVE_COM = 'sf-comentario-enviado:' + SF.ruta;
   // Lo que no se puede reinicializar sin más (scripts propios, lector de libros, escenas, lienzos): recarga entera.
-  const SIN_REINICIO = 'script, .lector, .escena, canvas, iframe, video';
+  // Los datos de una figura (el modelo que dibujan motor.js y esquemas.js) no son un script: esas piezas la reinicializan.
+  const DATOS_FIGURA = 'script.d-modelo, script.esq-spec';
+  const SIN_REINICIO = 'script:not(.d-modelo):not(.esq-spec), .lector, .escena, canvas, iframe, video';
   const piezas = window.sfAlActualizar = window.sfAlActualizar || [];
   const principal = document.querySelector('main, .report-body') || document.body;
   const suave = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -4244,13 +4474,15 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     if (t === 'p') return 'párrafo';
     if (/^(ul|ol|dl)$/.test(t)) return 'lista';
     if (t === 'pre' || cl.contains('codigo')) return 'código';
-    if (cl.contains('diagrama') || t === 'svg' || el.querySelector('svg')) return 'diagrama';
+    if (cl.contains('diagrama') || t === 'svg' || el.querySelector('svg, figure.diagrama')) return 'diagrama';
     if (cl.contains('fichas')) return 'fichas';
     if (t === 'blockquote') return 'cita';
     if (t === 'figure' || t === 'img') return 'figura';
     return 'bloque';
   }
   function nombreDe(el, tipo) {
+    const datos = tipo === 'diagrama' && el.querySelector(DATOS_FIGURA);
+    if (datos) { try { return corto(JSON.parse(datos.textContent).titulo || ''); } catch (e) { return ''; } }
     const sub = tipo === 'título' ? null : el.querySelector(tipo === 'tabla' ? 'th' : '.tarjeta-titulo, .recuadro-etiqueta');
     return corto(textoLimpio(sub || el));
   }
@@ -4408,7 +4640,20 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     const el = document.getElementById(a.id);
     if (el) window.scrollBy({ top: el.getBoundingClientRect().top - a.top, behavior: 'auto' });
   }
-  function recargarEntera(url) {
+  // La dirección de esta pestaña deja de valer en cuanto Claude vuelve a abrir la página, aunque la última consulta aún no lo
+  // supiera: se pregunta a sf_proxy justo antes de recargar y se va a la dirección que diga. Sin conexión o sin token que valga no
+  // se recarga (la pestaña acabaría en un error): se queda como está, lo dice y deja la marca «Versión nueva».
+  async function recargarEntera() {
+    let url = '';
+    try {
+      const r = await preguntar();
+      if (r.status === 401) { clearTimeout(temporizador); emitir(false, 'token'); aviso('Esta página ya no está conectada: ábrela de nuevo desde Claude.', 6000); return; }
+      if (!r.ok) throw new Error('estado ' + r.status);
+      url = (await r.json()).recargar || '';
+    } catch (_) {
+      emitir(false); lugarDeLaMarca().hidden = false;
+      aviso('Sin conexión con la sesión de Claude: la página se pondrá al día al reconectar.', 6000); return;
+    }
     const a = ancla();
     try {
       sessionStorage.setItem(CLAVE_POS, JSON.stringify({ ancla: a, abiertas: [...document.querySelectorAll('details[id]')].filter(d => d.open).map(d => d.id), t: Date.now() }));
@@ -4641,46 +4886,54 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     if (enCurso) return;
     enCurso = true;
     try {
-      if (pendiente === 'recargar' && urlRecarga) { recargarEntera(urlRecarga); return; }
+      if (pendiente === 'recargar') { await recargarEntera(); return; }
       const doc = await bajar();
       const plan = planear(doc);
       if (plan.modo === 'nada') { firmas = firmasDe(doc); if (marca) marca.hidden = true; pendiente = null; return; }
-      if (plan.modo === 'entera') { recargarEntera(); return; }
+      if (plan.modo === 'entera') { await recargarEntera(); return; }
       aplicarSecciones(plan, cambios(doc));
       if (marca) marca.hidden = true;
       pendiente = null;
     } catch (_) {
-      if (!porAviso) recargarEntera();
+      if (!porAviso) await recargarEntera();
     } finally { enCurso = false; }
   }
-  // Una versión nueva en el servidor: se aplica sola si acaba de enviarse un comentario y no hay nada a medias; si no, se ofrece.
+  // Una versión nueva en el servidor: se aplica sola si acaba de enviarse un comentario; si no, se ofrece. Con algo a medio
+  // escribir, espera: ni se aplica (una recarga entera lo borraría) ni se ofrece (el aviso se llevaría el foco).
+  let tOcupado = null;
   async function hayVersionNueva() {
     vistaNueva = vistaNueva || Date.now();
+    clearTimeout(tOcupado);
+    if (ocupado()) { tOcupado = setTimeout(hayVersionNueva, 1000); return; }
     try {
       const doc = await bajar();
       const plan = planear(doc);
       if (plan.modo === 'nada') { firmas = firmasDe(doc); return; }
-      if (reciente()) { if (ocupado()) { setTimeout(hayVersionNueva, 2000); return; } pendiente = plan.modo; await ejecutar(true); return; }
+      if (reciente()) { pendiente = plan.modo; await ejecutar(true); return; }
       ofrecer(plan.modo, cambios(doc));
     } catch (_) { ofrecer('entera'); }
   }
 
   // ── Preguntar a sf_proxy ──
-  let conectada = null;
+  let conectada = null, sinDocumento = 0;
   function emitir(c, motivo) {
     if (c === conectada) return;
     conectada = c;
     document.dispatchEvent(new CustomEvent('sf-conexion', { detail: { conectada: c, motivo: motivo || '' } }));
   }
+  const preguntar = () => fetch(SF.estado || '/sf/estado', { headers: { 'X-SF-Token': SF.token }, cache: 'no-store' });
   async function consultar() {
     clearTimeout(temporizador);
     let espera = CADA;
     try {
-      const r = await fetch(SF.estado || '/sf/estado', { headers: { 'X-SF-Token': SF.token }, cache: 'no-store' });
+      const r = await preguntar();
       if (r.status === 401) { emitir(false, 'token'); return; }
       const e = r.ok ? await r.json() : {};
       emitir(true);
       avisosNuevos(e.avisos);
+      // Sin documento en dos preguntas seguidas (no por un hueco de un instante: se reescribe o git cambia de rama): se avisa una vez.
+      if (e.sinDocumento) { sinDocumento++; if (sinDocumento === 2) aviso('Este documento ya no existe en el proyecto (se descartó su tarea o se borró). Lo que ves es lo último cargado; comentar sigue conectado.', 10000); }
+      else sinDocumento = 0;
       if (e.recargar) { const nuevo = e.recargar !== urlRecarga; urlRecarga = e.recargar; if (nuevo) { vistaNueva = vistaNueva || Date.now(); if (dialogo) pendiente = 'recargar'; else ofrecer('recargar'); } }
       else if (e.version && versionVista && e.version !== versionVista) { versionVista = e.version; await hayVersionNueva(); }
     } catch (_) { emitir(false); espera = REINTENTO; }
@@ -4695,7 +4948,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   window.sfActualizar = { VERSION, trabajo, piezas, planear, cambios, aplicar: ejecutar, ofrecer, aviso, irA, get porVer() { return porVer.length; }, get conectada() { return conectada; }, get pendiente() { return pendiente; } };
 })();
 </script>
-<script type="application/json" id="sf-documento">{"titulo": "Cómo funciona el panel", "tipo": "Documento de visión", "version": "2.0.1", "tarea": "", "fuente": "como-funciona-el-panel.md", "huella": "f59cd1234dea", "skill": "documento_vision", "alResponder": ""}</script>
+<script type="application/json" id="sf-documento">{"titulo": "Cómo funciona el panel", "tipo": "Documento", "version": "2.0.1", "tarea": "", "fuente": "como-funciona-el-panel.md", "huella": "abb1dcfcb7b5", "skill": "", "alResponder": ""}</script>
 <script data-kit="tools/kit_documentos/comentarios.js">
 /* Comentarios en la página (kit de la SF, tarea 475): en una página conectada, Ctrl+Mayús+clic (o Cmd+Mayús+clic) sobre cualquier punto
  * abre una ventana para escribir un comentario; al enviarlo, llega a Claude por sf_proxy como un mensaje del propietario
@@ -4704,20 +4957,26 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
  * el punto. Sin conexión, el comentario se guarda en el navegador (clave sf-comentarios:<página>) y se envía solo al
  * reconectar; también se puede copiar. Desde el disco (sin window.SF) no hace nada. No sale al imprimir.
  * Usa los datos del documento de #sf-documento si están (título, tipo, versión) y la numeración de peticiones de sf_proxy
- * (X-SF-N): si coincide con la de las respuestas, reintenta con el número que le dice el servidor. */
+ * (X-SF-N): si coincide con la de las respuestas, reintenta con el número que le dice el servidor.
+ * En una aplicación en marcha (tarea 558: window.SF.aplicacion, la dirección de la aplicación) no pinta nada de documento: solo
+ * deja en window.sfComentariosNucleo el envío con numeración, el borrador en el navegador y el reintento al reconectar,
+ * que usa aplicacion.js con su ventanita propia. */
 (function () {
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
+  const APP = !!SF.aplicacion;   // una aplicación en marcha, no un documento
   const VERSION = '1.6.0', REINTENTO = 5000, MAX = 4000;
   const limpio = s => String(s || '').replace(/\s+/g, ' ').trim();
   const corto = (s, n) => { s = limpio(s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
   let meta = {};
   try { meta = JSON.parse(document.getElementById('sf-documento').textContent) || {}; } catch (_) {}
-  const titulo = meta.titulo || document.title;
-  const CLAVE = 'sf-comentarios:' + SF.ruta;
+  const titulo = meta.titulo || (APP && SF.pagina) || document.title;
+  const RUTA = SF.ruta || SF.pagina || '';
+  const nucleo = { mensaje: null };   // en una aplicación, aplicacion.js pone aquí cómo se escribe el mensaje
+  const CLAVE = 'sf-comentarios:' + RUTA;
   const leer = () => { try { const v = JSON.parse(localStorage.getItem(CLAVE)); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
   let pendientes = leer();
-  const CLAVE_ENV = 'sf-comentarios-enviados:' + SF.ruta;
+  const CLAVE_ENV = 'sf-comentarios-enviados:' + RUTA;
   let enviados = (() => { try { const v = JSON.parse(localStorage.getItem(CLAVE_ENV)); return Array.isArray(v) ? v : []; } catch (_) { return []; } })();
   const guardarEnviados = () => { try { localStorage.setItem(CLAVE_ENV, JSON.stringify(enviados.slice(-30))); } catch (_) {} };
   const alCambiar = [];  // lo que se repinta al cambiar los comentarios (la herramienta «Comentarios»)
@@ -4803,7 +5062,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   }
 
   // La referencia de cada comentario («c3»): va en el mensaje a Claude, que la devuelve en su aviso (para = comentario, ref = c3).
-  const CLAVE_SEC = 'sf-comentarios-sec:' + SF.ruta;
+  const CLAVE_SEC = 'sf-comentarios-sec:' + RUTA;
   function nuevaRef() {
     let n = 0;
     try { n = Number(localStorage.getItem(CLAVE_SEC)) || 0; localStorage.setItem(CLAVE_SEC, String(n + 1)); } catch (_) { n = Date.now() % 100000; }
@@ -4811,6 +5070,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   }
   // ── El mensaje ──
   function mensaje(c) {
+    if (APP && nucleo.mensaje) return nucleo.mensaje(c);
     const datos = [meta.tipo ? meta.tipo.toLowerCase() + (meta.tarea ? ' de la tarea ' + meta.tarea : '') : meta.tarea ? 'tarea ' + meta.tarea : '',
       meta.version ? 'versión ' + meta.version : ''].filter(Boolean).join(', ');
     const s = c.sitio, sec = s.seccion.titulo ? '«' + s.seccion.titulo + '»' + (s.seccion.ancla ? ' (' + s.seccion.ancla + ')' : '') : '';
@@ -4819,7 +5079,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     const lineas = ['Comentario desde la página «' + titulo + '»' + (datos ? ' (' + datos + ')' : '') + ', en ' + (sec ? sec + ' › ' : '') + el + ':', '',
       c.texto, ''];
     if (s.cerca) lineas.push('Texto cercano: «' + s.cerca + '»');
-    lineas.push('Es un comentario del propietario sobre ese punto de la página (referencia ' + (c.ref || '?') + '): respóndele o, si pide un cambio, aplícalo.');
+    lineas.push('Es un comentario del propietario sobre ese punto de la página (referencia ' + (c.ref || '?') + '): respóndele o, si pide un cambio, aplícalo (los cambios van como pasos de una sola tarea, según la orquestación).');
     if (c.ref) lineas.push('Para contestarle en la página, usa mcp__sf__abrir_pagina con la ruta «' + SF.ruta + '», un «aviso» corto, «para» = comentario y «ref» = ' + c.ref + '.');
     return lineas.join('\n');
   }
@@ -4830,10 +5090,10 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     try {
       r = await fetch(SF.api + 'comentarios', { method: 'POST', cache: 'no-store',
         headers: { 'Content-Type': 'application/json', 'X-SF-Token': SF.token, 'X-SF-N': String(numero + 1) },
-        body: JSON.stringify({ texto: mensaje(c), documento: titulo, ruta: SF.ruta, sitio: c.sitio, comentario: c.texto }) });
+        body: JSON.stringify({ texto: mensaje(c), documento: titulo, ruta: RUTA, sitio: c.sitio, comentario: c.texto }) });
       try { datos = await r.json(); } catch (_) {}
     } catch (_) { return 'sin-conexion'; }
-    if (r.status === 202) { numero = datos.n || numero + 1; try { sessionStorage.setItem('sf-comentario-enviado:' + SF.ruta, String(Date.now())); } catch (_) {} if (window.sfTrabajo) window.sfTrabajo.empezar('comentarios'); return 'ok'; }
+    if (r.status === 202) { numero = datos.n || numero + 1; try { sessionStorage.setItem('sf-comentario-enviado:' + RUTA, String(Date.now())); } catch (_) {} if (window.sfTrabajo) window.sfTrabajo.empezar('comentarios'); return 'ok'; }
     if (r.status === 409 && !otraVez) { numero = Math.max(numero, datos.ultimo || 0); return enviarUno(c, true); }
     if (r.status === 401) return 'caducada';
     return r.status === 429 ? 'sin-conexion' : 'error';
@@ -4853,6 +5113,7 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
   let pastilla = null;
   function pintarPendientes() {
     alCambiar.forEach(f => f());
+    if (APP) return;   // en una aplicación, el aviso de lo pendiente es de su ventanita
     if (!pendientes.length) { if (pastilla) { pastilla.remove(); pastilla = null; } return; }
     if (!pastilla) {
       pastilla = document.createElement('div');
@@ -5000,7 +5261,12 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     // Ir al sitio de un comentario: abre lo plegado, se desplaza y lo destaca un momento.
     function irA(c) {
       let el = null;
-      try { if (c.sitio && c.sitio.ruta) el = document.querySelector(c.sitio.ruta); } catch (_) {}
+      try {
+        if (c.sitio && c.sitio.ruta) {
+          if (window.sfDiagramas && window.sfDiagramas.ensenar) window.sfDiagramas.ensenar(c.sitio.ruta);   // en una carpeta cerrada de un diagrama, la abre
+          el = document.querySelector(c.sitio.ruta);
+        }
+      } catch (_) {}
       if (!el && c.sitio && c.sitio.seccion && c.sitio.seccion.ancla) el = document.querySelector(c.sitio.seccion.ancla);
       if (!el) return;
       for (let d = el; d; d = d.parentElement && d.parentElement.closest('details')) if (d.tagName === 'DETAILS') d.open = true;
@@ -5097,6 +5363,23 @@ html { scroll-padding-top: calc(var(--cabecera-fija, 0px) + 12px); }
     api.aplicar();   // la herramienta entra en la columna (o en su botón, en pantalla pequeña)
   }
 
+  if (APP) {   // sin la interfaz de documento: solo el núcleo del envío (lo usa aplicacion.js)
+    Object.assign(nucleo, { VERSION, alCambiar, guardar, guardarEnviados, nuevaRef, enviarUno, copiar, titulo,
+      get pendientes() { return pendientes; }, get enviados() { return enviados; },
+      reanudar() { pintarPendientes(); if (pendientes.length) temporizador = setTimeout(vaciar, 1500); },
+      reintentar: vaciar,
+      // Quita comentarios de la lista y del navegador (no deshace nada en Claude).
+      quitar(cs) { const mios = new Set(cs); enviados = enviados.filter(c => !mios.has(c)); pendientes = pendientes.filter(c => !mios.has(c)); guardar(); guardarEnviados(); pintarPendientes(); },
+      // Pone un comentario en la cola de envío y lo intenta ya (el borrador se guarda en el navegador).
+      async enviar(c) {
+        const r = await enviarUno(c);
+        if (r === 'ok') { enviados.push(c); guardarEnviados(); } else { pendientes.push(c); guardar(); if (r !== 'caducada') temporizador = setTimeout(vaciar, REINTENTO); }
+        pintarPendientes();
+        return r;
+      } });
+    window.sfComentariosNucleo = nucleo;
+    return;
+  }
   document.addEventListener('click', ev => {
     if (!(ev.ctrlKey || ev.metaKey) || !ev.shiftKey || ev.button !== 0) return;   // Ctrl+Mayús+clic (Cmd+Mayús+clic)
     if (ev.target.closest('.sf-cm, .sf-barra, .sf-toast, .herramienta, .columna-herramientas, .botones-herramientas, .menu-botones')) return;

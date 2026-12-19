@@ -6,8 +6,9 @@ import type { $ } from './lectura'
 // Antes de escribir un archivo (Write, Edit, NotebookEdit), si pertenece a otro proyecto (una carpeta con
 // .sf/proyecto.json o la fuente de la SF), se bloquea con el motivo, también si es la SF: ningún proyecto escribe en
 // ella (decisión 194). Un worktree
-// de git cuenta como su repositorio, y también, por su ruta, cualquier carpeta de <raíz>/.claude/worktrees/<nombre>/
-// (los de los subagentes), aunque no se lea su .git. La cola (.sf/peticiones.json) solo la escribe el principal, nunca un subagente.
+// de git cuenta como su repositorio, esté donde esté: se reconoce por su .git (la carpeta hermana «<proyecto>-wt-NN» que
+// propone cola.py encargo, o cualquier otra). Además, por su ruta, cualquier carpeta de <raíz>/.claude/worktrees/<nombre>/
+// (donde Claude Code crea los suyos), aunque no se lea su .git. La cola (.sf/peticiones.json) solo la escribe el principal, nunca un subagente.
 // Las órdenes de terminal no se analizan: para ellas vale la regla escrita.
 export const raicesConocidas = new Map<string, string | null>()
 
@@ -33,8 +34,9 @@ export async function proyectoDe($: $, ruta: string): Promise<string | null> {
   return hallada
 }
 
-// Los worktrees de los subagentes viven en <raíz>/.claude/worktrees/<nombre>: son de <raíz>. Devuelve <raíz> si dir
-// es uno de ellos o está dentro, o null.
+// Los worktrees que crea Claude Code viven en <raíz>/.claude/worktrees/<nombre>: son de <raíz>. Se queda por ellos: se
+// reconocen sin leer nada, aunque su .git no se pueda leer. Los de la carpeta hermana los reconoce repoDeWorktree.
+// Devuelve <raíz> si dir es uno de ellos o está dentro, o null.
 export function raizDeWorktree(dir: string): string | null {
   const m = /^(.+?)\/\.claude\/worktrees\/[^/]+(?:\/|$)/i.exec(normal(dir))
   return m ? m[1]! : null

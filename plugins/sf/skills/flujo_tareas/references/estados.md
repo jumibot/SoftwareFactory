@@ -524,7 +524,7 @@ Lista de cambios, el más antiguo primero. La escribe el CLI en cada orden; nadi
   { "evento": "creada", "fecha": "2026-10-29T09:14:02+01:00", "quien": "principal", "via": "cli", "detalle": "en-cola" },
   { "evento": "en-curso", "fecha": "2026-10-29T09:20:11+01:00", "quien": "propietario", "via": "cli" },
   { "evento": "rama", "fecha": "2026-10-29T09:21:40+01:00", "quien": "principal", "via": "cli", "detalle": "feature/92-flujo-tareas" },
-  { "evento": "subagente", "fecha": "2026-10-29T09:30:05+01:00", "quien": "principal", "via": "cli", "detalle": ".claude/worktrees/agent-… · feature/92-flujo-tareas-cli" },
+  { "evento": "subagente", "fecha": "2026-10-29T09:30:05+01:00", "quien": "principal", "via": "cli", "detalle": "../Proyecto-wt-92 · sub-92" },
   { "evento": "cerrada", "fecha": "2026-10-29T12:02:33+01:00", "quien": "propietario", "via": "panel", "detalle": "develop a1b2c3d" }
 ]
 ```

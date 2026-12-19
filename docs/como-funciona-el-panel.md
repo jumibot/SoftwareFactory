@@ -610,7 +610,7 @@ El color sale del **primario del estilo del proyecto**, `colores.primario` de `d
 
 Un proyecto por sesión. Antes de que Claude escriba un archivo con Write, Edit o NotebookEdit, el mod comprueba a qué proyecto pertenece: la carpeta con `.sf/proyecto.json`, también la SF. Si es otro, también la SF desde otro proyecto, bloquea la escritura y dice por qué. Lo que está fuera de cualquier proyecto, como los borradores o la memoria, pasa.
 
-Un worktree de git es el proyecto de su repositorio. Los de los subagentes, en `<proyecto>/.claude/worktrees/<nombre>/`, se reconocen por su ruta, sin leer nada; los demás, por su `.git`, un archivo que apunta a `<repo>/.git/worktrees/<n>`.
+Un worktree de git es el proyecto de su repositorio, esté donde esté: se reconoce por su `.git`, un archivo que apunta a `<repo>/.git/worktrees/<n>`. La carpeta recomendada para los de los subagentes es la hermana del proyecto, `<proyecto>-wt-NN`, la que propone `cola.py encargo`; cualquier otra vale. Los que crea Claude Code en `<proyecto>/.claude/worktrees/<nombre>/` se reconocen además por su ruta, sin leer nada.
 
 Un clon del mismo repositorio también es el mismo proyecto, se llame como se llame su carpeta: el mod compara el remoto `origin` de `.git/config` de los dos, sin protocolo, usuario ni `.git` final. Sin `origin`, o con otro, es otro proyecto.
 
