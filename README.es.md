@@ -7,7 +7,7 @@
 <p align="center">
   <b>Ve rápido con Claude Code, sin perder el control. En la terminal y en la app de escritorio.</b><br>
   Un mod se instala en Claude Code y cambia cómo trabaja, sin cambiar de herramienta. <b>SoftwareFactory</b> le añade un panel en vivo,<br>
-  una cola de tareas y una forma de trabajar, para quien construye solo o con poca gente: cada petición es una tarea<br>
+  una cola de tareas y una forma de trabajar, para una persona que lleva muchos proyectos con Claude Code: cada petición es una tarea<br>
   con su subagente y su rama, todas avanzan en paralelo y nada se publica sin revisar los datos privados.
 </p>
 

@@ -7,7 +7,7 @@
 <p align="center">
   <b>Go fast with Claude Code. Stay in control. In the terminal and the desktop app.</b><br>
   A mod plugs into Claude Code and changes how it works, without switching tools. <b>SoftwareFactory</b> adds a live panel,<br>
-  a task queue and a way of working, for people who build alone or with a small team: every request becomes a task<br>
+  a task queue and a way of working, for one person running many projects with Claude Code: every request becomes a task<br>
   with its own subagent and branch, they all work in parallel, and nothing goes public without a privacy check.
 </p>
 
