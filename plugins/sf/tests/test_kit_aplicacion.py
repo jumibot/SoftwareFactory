@@ -375,6 +375,22 @@ class Envio(Aplicacion):
         avisar('Hecho.', estado='resuelto')
         p.wait_for_function(self.CHIPS + "[0] === 'Resuelto'", timeout=10000)
 
+    def test_al_recargar_la_tarjeta_sale_como_la_lleva_sf_proxy(self):
+        p, _ = self.abrir_app()
+        self.comentar(p)
+        p.wait_for_function(self.CHIPS + ".join() === 'Enviado'", timeout=10000)
+        p.goto('about:blank')
+        self.srv.estado.avisar('Voy a ello.', archivo=self.direccion, para='comentario', ref='c1', estado='en-curso')
+        p.route('**/sf/estado', lambda ruta: ruta.abort())   # basta con lo que trae /__sf/kit.js
+        p.goto(self.srv.origen + '/')
+        p.wait_for_function("document.getElementById('sf-kit-aplicacion') && " + self.CHIPS + ".join() === 'En curso'", timeout=10000)
+        p.unroute('**/sf/estado')
+        # Sin aviso (los de la aplicación se numeran por sesión): basta con el estado.
+        self.srv.estado.paginas[self.direccion].avisos.clear()
+        self.srv.estado.avisar('Hecho.', archivo=self.direccion, para='comentario', ref='c1', estado='resuelto')
+        self.srv.estado.paginas[self.direccion].avisos.clear()
+        p.wait_for_function(self.CHIPS + ".join() === 'Resuelto'", timeout=10000)
+
     def test_un_aviso_general_solo_contesta_al_envio_que_espera(self):
         p, _ = self.abrir_app()
         self.comentar(p, 'Uno.')

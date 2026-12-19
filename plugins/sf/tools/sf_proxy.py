@@ -20,9 +20,9 @@ Salida: una línea JSON por evento, en la salida estándar, que lee el mod:
   {"tipo": "listo", "puerto": N, "clave": "…"}   la primera; la clave es la del mod para las rutas /_mod/
   {"tipo": "peticion", "id": N, "pagina": "…", "ruta": "…", "metodo": "POST", "camino": "/api/…", "n": N,
    "tipoContenido": "…", "cuerpo": "…"}         una por petición aceptada de una página
-  {"tipo": "paginas", "paginas": [...], "acuses": {...}, "siguiente": N, "siguiente_aviso": N}
+  {"tipo": "paginas", "paginas": [...], "acuses": {...}, "comentarios": {...}, "siguiente": N, "siguiente_aviso": N}
                                                  la instantánea de las páginas registradas (tokens y últimos números),
-                                                 tras cada registro, petición o acuse: el mod la guarda y, tras un
+                                                 tras cada registro, petición, acuse o cambio de un comentario: el mod la guarda y, tras un
                                                  /reload-plugins, se la pasa al nuevo en «paginas» para que las
                                                  páginas abiertas sigan siendo suyas, en el mismo puerto
   {"tipo": "latido"}                             cada LATIDO segundos; si no se puede escribir, el mod ya no está
@@ -61,6 +61,8 @@ Rutas:
                                consulta cada pocos segundos para ponerse al día en su sitio (decisión 419). «version»
                                cambia al regenerar el archivo; la de la página servida va en window.SF.version. Una
                                aplicación no lleva «version»: la pone al día su servidor de desarrollo.
+                               Con «X-SF-Version», la versión que enseña la pestaña (ver «El estado de cada comentario»), y
+                               «comentarios» en la respuesta, si la página tiene alguno.
   GET  /sf/procedencia         con el X-SF-Token de una aplicación: de qué carpeta (en corto), rama y tarea es la pantalla, y a
                                qué dirección va la API (procedencia.py, tarea 577): {"pantalla": {"carpeta", "rama", "commit",
                                "tarea", "git"} o {"motivo"}, "api": {"archivo", "destinos", "motivo"}}. Solo lee; lo que no se
@@ -86,6 +88,16 @@ pasa a servir ese: misma pestaña, misma dirección y mismo token; cambia su «v
 el último regenerado. Si se borra la carpeta de trabajo que servía, pasa a la principal del repositorio. Una copia de
 _respaldo/ no sigue a nadie. No abre nada nuevo: solo ese documento, con los recursos de la misma carpeta relativa a su
 raíz; y si la página era una copia temporal, solo los recursos que la copia tenía o que el documento nombra.
+
+El estado de cada comentario (tarea 530): lo guarda sf_proxy y lo da a la página en window.SF.comentarios al abrirla o
+recargarla, y en cada /sf/estado: {"c3": {"estado", "t", "id", "enviado", "respuesta"}}. La clave es la referencia del
+comentario; «estado», uno de ESTADOS_COMENTARIO; «t», cuándo cambió por última vez (milisegundos, siempre creciente, también
+entre un sf_proxy y el siguiente: la página solo hace caso de lo más nuevo que lo suyo); «id», el de su petición; «enviado»,
+cuándo llegó; «respuesta», el último aviso de Claude. Lo anota el envío (POST /api/comentarios con «ref»); un aviso a ese
+comentario lo pone en curso o resuelto (sin estado, resuelto, salvo que ya esté en curso); y lo que está en curso se resuelve
+cuando la pestaña enseña una versión del documento escrita después. Va por el nombre de la página, como lo que guarda el
+navegador, así que sigue con un token nuevo y en otra carpeta de trabajo. Vive en memoria y en la instantánea: pasa a un
+sf_proxy relanzado en la misma sesión, y se olvida con ella. El texto y el sitio del comentario solo los guarda el navegador.
 
 Protección (la de la entrada del móvil, que es aparte y solo se abre al pedirla, en entrada_movil.py): escucha solo en 127.0.0.1; sin token válido no atiende; peticiones numeradas (un número repetido o
 anterior se rechaza); Host y Origin del propio servidor (contra el «rebinding»); Sec-Fetch-Site de la propia página;
@@ -130,6 +142,9 @@ MAX_AVISO = 500  # caracteres de un aviso
 PARAS = ('comentario', 'respuestas')  # a qué herramienta de la página puede ir un aviso
 ESTADOS_AVISO = ('en-curso', 'resuelto')  # el de un aviso a un comentario: en-curso, si viene un cambio (tarea 517)
 MAX_REF = 40
+ESTADOS_COMENTARIO = ('anotado', 'en-curso', 'resuelto')
+MAX_COMENTARIOS = 50  # los últimos comentarios de cada página cuyo estado se guarda (el navegador guarda 30)
+CAMINO_COMENTARIOS = '/api/comentarios'
 MAX_ACUSES = 200  # los últimos acuses que viajan en la instantánea
 VIVA = 10.0  # una pestaña que consultó /sf/estado hace menos de estos segundos está viva: abrir la página otra vez la recarga
 CADA_PROCEDENCIA = 2.0  # segundos mínimos entre dos miradas a de dónde sale una aplicación
@@ -391,6 +406,8 @@ class Estado:
         self.tokens: dict[str, str] = {}
         self.anteriores: dict[str, tuple[str, float]] = {}  # token viejo → (archivo, hasta cuándo vale), de una pestaña que se recarga
         self.acuses: dict[int, tuple[str, str]] = {}
+        self.comentarios: dict[str, dict[str, dict]] = {}  # nombre de la página → referencia → su estado (tarea 530)
+        self.ultimo_t = 0
         self.siguiente = 1
         self.siguiente_aviso = 1
         self.recientes: deque[float] = deque()
@@ -523,7 +540,8 @@ class Estado:
                        {'aplicacion': p.destino, 'titulo': p.titulo, 'nombre': p.nombre, 'token': p.token,
                         'ultimo': p.ultimo, 'avisos': list(p.avisos)} for p in self.paginas.values()]
             acuses = {str(i): [a, e] for i, (a, e) in list(self.acuses.items())[-MAX_ACUSES:]}
-            return {'paginas': paginas, 'acuses': acuses, 'siguiente': self.siguiente, 'siguiente_aviso': self.siguiente_aviso}
+            comentarios = {p: {r: dict(c) for r, c in suyos.items()} for p, suyos in self.comentarios.items()}
+            return {'paginas': paginas, 'acuses': acuses, 'comentarios': comentarios, 'siguiente': self.siguiente, 'siguiente_aviso': self.siguiente_aviso}
 
     def restaurar(self, datos: object) -> int:
         """Vuelve a registrar, con su mismo token, las páginas de una instantánea. Salta las que ya no existen o están
@@ -568,6 +586,12 @@ class Estado:
             for i, par in (datos.get('acuses') or {}).items():
                 if str(i).isdigit() and isinstance(par, list) and len(par) == 2 and par[0] in self.paginas and par[1] in ACUSES:
                     self.acuses[int(i)] = (par[0], par[1])
+            comentarios = datos.get('comentarios')
+            for nombre, suyos in (comentarios.items() if isinstance(comentarios, dict) else ()):
+                for ref, c in (suyos.items() if isinstance(suyos, dict) else ()):
+                    if isinstance(c, dict) and c.get('estado') in ESTADOS_COMENTARIO and isinstance(c.get('t'), int):
+                        self.comentarios.setdefault(nombre, {})[ref] = c
+                        self.ultimo_t = max(self.ultimo_t, c['t'])
             for campo, atributo in (('siguiente', 'siguiente'), ('siguiente_aviso', 'siguiente_aviso')):
                 if isinstance(datos.get(campo), int) and datos[campo] > getattr(self, atributo):
                     setattr(self, atributo, datos[campo])
@@ -616,6 +640,49 @@ class Estado:
             self.acuses[id_] = (pagina.clave, 'enviada')
             return id_
 
+    def _cambiar(self, pagina: Pagina, ref: str, previo: dict, **cambios) -> None:
+        """Deja el comentario `ref` como `previo` con esos cambios y su «t» nuevo. Con el cerrojo tomado."""
+        self.ultimo_t = max(int(time.time() * 1000), self.ultimo_t + 1)
+        suyos = self.comentarios.setdefault(pagina.nombre, {})
+        suyos[ref] = {**previo, **cambios, 't': self.ultimo_t}
+        if len(suyos) > MAX_COMENTARIOS:
+            del suyos[min(suyos, key=lambda r: suyos[r]['t'])]
+
+    def anotar(self, pagina: Pagina, ref: str, id_: int) -> None:
+        """Un comentario recién llegado: empieza de cero, aunque otro navegador ya usara esa referencia."""
+        with self.cerrojo:
+            self._cambiar(pagina, ref, {}, estado='anotado', id=id_, enviado=int(time.time() * 1000))
+
+    def _comentario_de(self, pagina: Pagina, id_: int | None) -> str | None:
+        """A qué comentario va un aviso sin referencia: el de su petición o, como hace la página, el último sin
+        contestar y, si no hay, el último en curso. Con el cerrojo tomado."""
+        suyos = self.comentarios.get(pagina.nombre, {})
+        for vale in (lambda c: id_ is not None and c.get('id') == id_, lambda c: c['estado'] == 'anotado',
+                     lambda c: c['estado'] == 'en-curso'):
+            refs = [r for r, c in suyos.items() if vale(c)]
+            if refs:
+                return max(refs, key=lambda r: suyos[r].get('enviado', 0))
+        return None
+
+    def ensena(self, pagina: Pagina, version: str | None) -> bool:
+        """La pestaña enseña esa versión (version_de): lo que estaba en curso desde antes de escribirse queda resuelto. Una
+        copia temporal no cuenta: se escribe al abrirla, no al regenerar. Si ha cambiado algo."""
+        m = re.fullmatch(r'(\d{1,20})-\d{1,20}', version or '')
+        with self.cerrojo:
+            if not m or (pagina.copia is not None and pagina.raiz == pagina.copia):
+                return False
+            hechos = [(r, c) for r, c in self.comentarios.get(pagina.nombre, {}).items()
+                      if c['estado'] == 'en-curso' and int(m[1]) > c['t'] * 1_000_000]
+            for ref, c in hechos:
+                self._cambiar(pagina, ref, c, estado='resuelto')
+            return bool(hechos)
+
+    def comentarios_de(self, pagina: Pagina) -> dict:
+        """{'comentarios': el estado de cada uno}, o nada si la página no tiene: para window.SF y /sf/estado."""
+        with self.cerrojo:
+            suyos = {r: dict(c) for r, c in self.comentarios.get(pagina.nombre, {}).items()}
+        return {'comentarios': suyos} if suyos else {}
+
     def acusar(self, id_: int, estado: str) -> bool:
         with self.cerrojo:
             if id_ not in self.acuses:
@@ -661,8 +728,12 @@ class Estado:
                 aviso = {'id': self.siguiente_aviso, 'texto': texto}
                 if para:
                     aviso['para'] = para   # a qué herramienta de la página va: comentario o respuestas
-                if ref:
-                    aviso['ref'] = ref     # y, para un comentario, cuál (su ref)
+                suya = ref or (self._comentario_de(pagina, id_) if para == 'comentario' else None)
+                if suya:
+                    aviso['ref'] = suya    # y, para un comentario, cuál (su ref)
+                if suya and para == 'comentario':
+                    previo = self.comentarios.get(pagina.nombre, {}).get(suya, {})
+                    self._cambiar(pagina, suya, previo, respuesta=texto, estado=estado or ('en-curso' if previo.get('estado') == 'en-curso' else 'resuelto'))
                 if estado:
                     aviso['estado'] = estado   # en-curso: el comentario pide un cambio que viene; resuelto, por omisión
                 pagina.avisos.append(aviso)
@@ -670,14 +741,24 @@ class Estado:
             return len(paginas)
 
     def estado_de(self, pagina: Pagina) -> dict:
-        acuses = self.acuses_de(pagina)
+        acuses, comentarios = self.acuses_de(pagina), self.comentarios_de(pagina)
         with self.cerrojo:
             avisos = list(pagina.avisos)
         if pagina.archivo is None:  # una aplicación: sin versión, la pone al día Vite (tarea 557)
-            return {'acuses': acuses, 'avisos': avisos}
+            return {'acuses': acuses, 'avisos': avisos, **comentarios}
         version = version_de(pagina.archivo)
         # Sin archivo (se descartó la tarea y el documento no existe en develop, o se borró): la página lo dice (tarea 524).
-        return {'acuses': acuses, 'avisos': avisos, 'version': version, **({} if version else {'sinDocumento': True})}
+        return {'acuses': acuses, 'avisos': avisos, 'version': version, **comentarios, **({} if version else {'sinDocumento': True})}
+
+
+def ref_de(cuerpo: str) -> str | None:
+    """La referencia («c3») del comentario que lleva el cuerpo de una petición, o None: los kits antiguos no la mandan."""
+    try:
+        datos = json.loads(cuerpo)
+    except (ValueError, RecursionError):
+        return None
+    ref = datos.get('ref') if isinstance(datos, dict) else None
+    return ref if isinstance(ref, str) and 0 < len(ref) <= MAX_REF else None
 
 
 class Registro:
@@ -977,6 +1058,8 @@ class Atender(Reenvio):
             if s.estado.seguir(pagina):
                 s.registro.apuntar(tipo='cambia-de-archivo', pagina=pagina.titulo, ruta=pagina.nombre, archivo=str(pagina.archivo))
                 s.salida({'tipo': 'paginas', **s.estado.instantanea()})
+            if s.estado.ensena(pagina, self.headers.get('X-SF-Version')):
+                s.salida({'tipo': 'paginas', **s.estado.instantanea()})
             datos = s.estado.estado_de(pagina)
             if recargar:
                 datos['recargar'] = recargar  # la pestaña navega a la dirección con el token nuevo (decisión 462)
@@ -1033,7 +1116,8 @@ class Atender(Reenvio):
             return self.error(404, 'No hay ninguna aplicación registrada.')
         datos = {'token': aplicacion.token, 'pagina': aplicacion.titulo, 'ruta': aplicacion.nombre,
                  'aplicacion': aplicacion.destino, 'api': '/api/', 'acuses': '/sf/acuses', 'estado': '/sf/estado',
-                 'procedencia': '/sf/procedencia', 'movil': '/sf/movil', 'ultimo': aplicacion.ultimo}
+                 'procedencia': '/sf/procedencia', 'movil': '/sf/movil', 'ultimo': aplicacion.ultimo,
+                 **self.server.estado.comentarios_de(aplicacion)}
         js = json.dumps(datos, ensure_ascii=True).replace('</', '<\\/')
         try:  # el núcleo de comentarios de los documentos (en una aplicación no pinta nada) y el kit de aplicación
             cuerpo = (KIT / 'comentarios.js').read_text(encoding='utf-8') + '\n' + KIT_APLICACION.read_text(encoding='utf-8')
@@ -1087,7 +1171,8 @@ class Atender(Reenvio):
             ruta = destino or (Path(archivo).resolve() if archivo else None)
             paginas = s.estado.avisar(texto, id_, ruta, para, ref or None, estado)
             s.registro.apuntar(tipo='aviso', texto=texto, id=id_, archivo=archivo, aplicacion=destino, para=para, ref=ref, estado=estado, paginas=paginas)
-            if paginas and s.estado.aplicacion():  # los avisos de la aplicación viajan en la instantánea
+            # En la instantánea viajan los avisos de la aplicación y el estado de los comentarios.
+            if paginas and (para == 'comentario' or s.estado.aplicacion()):
                 s.salida({'tipo': 'paginas', **s.estado.instantanea()})
             return self.enviar_json(200, {'paginas': paginas})
         if orden == 'parar':
@@ -1174,7 +1259,7 @@ class Atender(Reenvio):
                 return self.error(404, 'La página ya no está: se descartó su tarea o se borró el documento.')
             datos = {'token': pagina.token, 'pagina': pagina.titulo, 'ruta': pagina.nombre, 'api': '/api/',
                      'acuses': '/sf/acuses', 'estado': '/sf/estado', 'ultimo': pagina.ultimo,
-                     'version': version}
+                     'version': version, **self.server.estado.comentarios_de(pagina)}
             fuente = de_la_pagina.with_suffix('.md').name if de_la_pagina.with_suffix('.md').is_file() else ''
             contenido = con_kit(contenido, pagina.titulo, fuente)
             return self.responder(200, con_sf(contenido, datos).encode('utf-8'), 'text/html; charset=utf-8')
@@ -1219,6 +1304,9 @@ class Atender(Reenvio):
             return self.error(400, 'El cuerpo no es texto UTF-8.')
         aceptada = s.estado.aceptar(pagina, n)
         base = {'pagina': pagina.titulo, 'ruta': pagina.nombre, 'metodo': self.command, 'camino': camino, 'n': n}
+        ref = ref_de(texto) if camino == CAMINO_COMENTARIOS and not isinstance(aceptada, tuple) else None
+        if ref:
+            s.estado.anotar(pagina, ref, aceptada)
         if isinstance(aceptada, tuple):
             s.registro.apuntar(tipo='rechazada', codigo=aceptada[0], **base)
             return self.error(aceptada[0], aceptada[1], ultimo=pagina.ultimo)

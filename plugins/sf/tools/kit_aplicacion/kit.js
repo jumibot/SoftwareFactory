@@ -1,7 +1,7 @@
 /* Kit de comentarios para una aplicación web en marcha (tareas 557 y 558, decisiones 537 y 567; informe «Comentar una aplicación web
  * en marcha»). sf_proxy lo sirve en /__sf/kit.js: primero la línea que pone window.SF (congelado)
  *   { token, pagina, ruta, aplicacion, api: '/api/', acuses: '/sf/acuses', estado: '/sf/estado',
- *   procedencia: '/sf/procedencia', movil: '/sf/movil', ultimo },
+ *   procedencia: '/sf/procedencia', movil: '/sf/movil', ultimo, comentarios (si hay, el estado de cada uno, tarea 530) },
  * después kit_documentos/comentarios.js (en una aplicación solo deja window.sfComentariosNucleo: el envío con numeración, el
  * borrador en el navegador y el reintento al reconectar, los mismos de los documentos) y, al final, este archivo. El proxy mete
  * <script src="/__sf/kit.js"> al principio de <head>: corre antes que la aplicación y antes de que exista <body>, así que lo que
@@ -23,7 +23,7 @@
   if (!SF || window.sfAplicacion) return;
   const N = window.sfComentariosNucleo;
   if (!N) { try { console.warn('[SF] El kit de la aplicación necesita comentarios.js antes que él.'); } catch (_) {} return; }
-  const VERSION = '1.5.0', MAX = 4000, CADA = 3000, CADA_OCULTA = 10000, ESPERA_LINEAS = 1500, CADA_ORIGEN = 5000, AVISO_LEIDO = 8000, RECIENTE = 3 * 60 * 1000;
+  const VERSION = '1.6.0', MAX = 4000, CADA = 3000, CADA_OCULTA = 10000, ESPERA_LINEAS = 1500, CADA_ORIGEN = 5000, AVISO_LEIDO = 8000, RECIENTE = 3 * 60 * 1000;
   const RUTA = SF.ruta || SF.pagina || '';
   const limpio = s => String(s || '').replace(/\s+/g, ' ').trim();
   const corto = (s, n) => { s = limpio(s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
@@ -716,7 +716,7 @@
     try {
       const r = await fetch(SF.estado || '/sf/estado', { headers: { 'X-SF-Token': SF.token }, cache: 'no-store' });
       if (r.status === 401) emitir(false, 'token');
-      else { const e = r.ok ? await r.json() : {}; emitir(true); avisos(e.avisos); mirarOrigen(); mirarMovil(); }
+      else { const e = r.ok ? await r.json() : {}; emitir(true); avisos(e.avisos); document.dispatchEvent(new CustomEvent('sf-comentarios', { detail: e.comentarios })); mirarOrigen(); mirarMovil(); }
     } catch (_) { emitir(false); }
     reintentoTimer = setTimeout(consultar, espera);
   }

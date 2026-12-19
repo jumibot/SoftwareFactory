@@ -6,6 +6,8 @@
  * reconectar; también se puede copiar. Desde el disco (sin window.SF) no hace nada. No sale al imprimir.
  * Usa los datos del documento de #sf-documento si están (título, tipo, versión) y la numeración de peticiones de sf_proxy
  * (X-SF-N): si coincide con la de las respuestas, reintenta con el número que le dice el servidor.
+ * El estado de cada comentario lo lleva sf_proxy (tarea 530): lo da en SF.comentarios al cargar la página y, después, en el evento
+ * «sf-comentarios» de quien consulta SF.estado; aquí solo se aplica lo más nuevo que lo que ya se tiene.
  * En una aplicación en marcha (tarea 558: window.SF.aplicacion, la dirección de la aplicación) no pinta nada de documento: solo
  * deja en window.sfComentariosNucleo el envío con numeración, el borrador en el navegador y el reintento al reconectar,
  * que usa aplicacion.js con su ventanita propia. */
@@ -13,7 +15,7 @@
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF) return;
   const APP = !!SF.aplicacion;   // una aplicación en marcha, no un documento
-  const VERSION = '1.6.0', REINTENTO = 5000, MAX = 4000;
+  const VERSION = '1.7.0', REINTENTO = 5000, MAX = 4000;
   const limpio = s => String(s || '').replace(/\s+/g, ' ').trim();
   const corto = (s, n) => { s = limpio(s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
   let meta = {};
@@ -29,6 +31,29 @@
   const guardarEnviados = () => { try { localStorage.setItem(CLAVE_ENV, JSON.stringify(enviados.slice(-30))); } catch (_) {} };
   const alCambiar = [];  // lo que se repinta al cambiar los comentarios (la herramienta «Comentarios»)
   const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(pendientes)); } catch (_) {} };
+  const plegado = new Map();   // ref (o ts) → plegada, si el lector la ha tocado
+  const claveDe = c => c.ref || String(c.ts);
+  // Lo que dice sf_proxy de cada comentario, por su referencia: su estado, «t», «id» y la respuesta. Sin cambios desde su «t», manda lo de aquí (una versión
+  // nueva aplicada se sabe antes en la página). Otro «id» es el comentario de otro navegador con la misma referencia.
+  function ponerAlDia(mapa) {
+    let cambia = false, resuelto = false;
+    for (const c of enviados) {
+      const s = mapa && c.ref && Object.prototype.hasOwnProperty.call(mapa, c.ref) ? mapa[c.ref] : null;
+      if (!s || !(s.t > (c.t || 0)) || (s.id && c.id && s.id !== c.id)) continue;
+      c.t = s.t; cambia = true;
+      if (s.estado === 'anotado') continue;   // así empieza: no borra una respuesta que ya esté aquí
+      const antes = c.respuesta ? c.estado || 'resuelto' : '';
+      if (s.respuesta) c.respuesta = s.respuesta;
+      if (s.estado === 'en-curso') { c.estado = 'en-curso'; c.tCurso = s.t; } else delete c.estado;
+      if (antes !== s.estado) { plegado.delete(claveDe(c)); if (s.estado === 'resuelto') resuelto = true; }
+    }
+    if (!cambia) return;
+    guardarEnviados(); alCambiar.forEach(f => f());
+    // La respuesta llegó mientras la página se recargaba: se apaga «Claude está con ello…».
+    if (resuelto && window.sfTrabajo && window.sfTrabajo.estado.origen === 'comentarios') window.sfTrabajo.terminar('aviso', 'Claude ha respondido.');
+  }
+  document.addEventListener('sf-comentarios', ev => ponerAlDia(ev.detail));
+  ponerAlDia(SF.comentarios);
   let numero = SF.ultimo || 0, abierta = null, enviando = false, temporizador = null;
 
   // ── Dónde se ha comentado ──
@@ -138,10 +163,10 @@
     try {
       r = await fetch(SF.api + 'comentarios', { method: 'POST', cache: 'no-store',
         headers: { 'Content-Type': 'application/json', 'X-SF-Token': SF.token, 'X-SF-N': String(numero + 1) },
-        body: JSON.stringify({ texto: mensaje(c), documento: titulo, ruta: RUTA, sitio: c.sitio, comentario: c.texto }) });
+        body: JSON.stringify({ texto: mensaje(c), documento: titulo, ruta: RUTA, sitio: c.sitio, comentario: c.texto, ref: c.ref }) });
       try { datos = await r.json(); } catch (_) {}
     } catch (_) { return 'sin-conexion'; }
-    if (r.status === 202) { numero = datos.n || numero + 1; try { sessionStorage.setItem('sf-comentario-enviado:' + RUTA, String(Date.now())); } catch (_) {} if (window.sfTrabajo) window.sfTrabajo.empezar('comentarios'); return 'ok'; }
+    if (r.status === 202) { numero = datos.n || numero + 1; c.id = datos.id; try { sessionStorage.setItem('sf-comentario-enviado:' + RUTA, String(Date.now())); } catch (_) {} if (window.sfTrabajo) window.sfTrabajo.empezar('comentarios'); return 'ok'; }
     if (r.status === 409 && !otraVez) { numero = Math.max(numero, datos.ultimo || 0); return enviarUno(c, true); }
     if (r.status === 401) return 'caducada';
     return r.status === 429 ? 'sin-conexion' : 'error';
@@ -346,8 +371,6 @@
     // Cada comentario es una tarjeta plegable por su cabecera (estado y texto), como las de las notas: plegada, deja el texto en
     // una línea; desplegada, su sitio (se pulsa para ir a él) y la respuesta de Claude. Los resueltos (con respuesta de Claude)
     // salen plegados, también al recargar o al llegar su respuesta; lo que el lector abra o pliegue se recuerda mientras dure la página.
-    const plegado = new Map();   // ref (o ts) → plegada, si el lector la ha tocado
-    const claveDe = c => c.ref || String(c.ts);
     function pintarLista() {
       lista.replaceChildren();
       const todos = [...pendientes.map(c => ({ c, estado: 'Sin enviar' })), ...enviados.slice().reverse().map(c => ({ c, estado: !c.respuesta ? 'Enviado' : c.estado === 'en-curso' ? 'En curso' : 'Resuelto' }))];

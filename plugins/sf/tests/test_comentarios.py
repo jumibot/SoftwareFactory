@@ -565,6 +565,60 @@ class TarjetasPlegables(ConHerramientas):
         self.srv.estado.avisar('Entendido.', para='comentario')
         p.wait_for_function(f"{chip} === 'Resuelto'", timeout=10000)
 
+    CHIPS = "[...document.querySelectorAll('.herr-comentarios .sf-cm-item-estado')].map(e => e.textContent).join()"
+
+    def test_lo_que_pasa_mientras_se_recarga_sale_en_su_tarjeta(self):
+        """Tarea 530: el estado lo da sf_proxy al cargar; antes, un aviso que llegaba durante la recarga se perdía."""
+        p, _ = self.abrir()
+        p.wait_for_selector('.herr-comentarios')
+        self.comentar(p, 'Una pregunta.')
+        self.comentar(p, 'Un cambio.')
+        p.wait_for_function(f"{self.CHIPS} === 'Enviado,Enviado'", timeout=10000)
+        p.goto('about:blank')   # la página no está cuando llegan los avisos
+        self.srv.estado.avisar('Sí, es así.', para='comentario', ref='c1', estado='resuelto')
+        self.srv.estado.avisar('Lo cambio, unos 2 minutos.', para='comentario', ref='c2', estado='en-curso')
+        p.route('**/sf/estado', lambda ruta: ruta.abort())   # sin consultar: basta con lo que trae la página
+        p.go_back()
+        p.wait_for_function(f"{self.CHIPS} === 'En curso,Resuelto'", timeout=10000)
+        self.assertEqual(p.locator('.herr-comentarios .sf-cm-item-resp').first.inner_text(), 'Claude: Lo cambio, unos 2 minutos.')
+        p.unroute('**/sf/estado')
+        # Se regenera con la página cerrada: al abrirla con un token nuevo enseña ya el cambio, y queda resuelto.
+        p.close()
+        self.sin_pestana_viva()
+        time.sleep(0.05)
+        generar(self.md, MD_CON_HERRAMIENTAS.replace('Contexto.', 'Contexto corto.', 1))
+        p, _ = self.abrir()
+        p.wait_for_function(f"{self.CHIPS} === 'Resuelto,Resuelto'", timeout=10000)
+
+    def test_sigue_igual_tras_relanzar_sf_proxy_y_lo_resuelto_aqui_no_vuelve_atras(self):
+        p, _ = self.abrir()
+        p.wait_for_selector('.herr-comentarios')
+        self.comentar(p, 'Un cambio.')
+        self.srv.estado.avisar('Lo cambio.', para='comentario', ref='c1', estado='en-curso')
+        p.wait_for_function(f"{self.CHIPS} === 'En curso'", timeout=10000)
+        p.wait_for_function("JSON.parse(localStorage.getItem('sf-comentarios-enviados:informe.html'))[0].t > 0")
+        foto, puerto = json.loads(json.dumps(self.srv.estado.instantanea())), self.srv.puerto
+        self.parar()
+        self.arrancar(puerto)
+        self.assertEqual(self.srv.puerto, puerto)
+        self.srv.estado.restaurar(foto)
+        self.srv.estado.avisar('Hecho.', para='comentario', ref='c1', estado='resuelto')
+        # En la prueba, el servidor viejo sigue atendiendo las conexiones ya abiertas (es un hilo, no un proceso que muere):
+        # otro contexto, con lo que guardó el navegador, va por fuerza al nuevo.
+        direccion, guardado = p.url, self.ctx.storage_state()
+        self.ctx.close()
+        self.ctx = self.nav.new_context(viewport={'width': 1500, 'height': 900}, storage_state=guardado)
+        p = self.ctx.new_page()
+        p.goto(direccion)
+        p.wait_for_function(f"{self.CHIPS} === 'Resuelto'", timeout=10000)
+        # Un estado más viejo que el de la página, o el de otro comentario con la misma referencia, no la cambia.
+        p.evaluate("""() => {
+          const c = JSON.parse(localStorage.getItem('sf-comentarios-enviados:informe.html'))[0];
+          const decir = x => document.dispatchEvent(new CustomEvent('sf-comentarios', { detail: { c1: { estado: 'en-curso', respuesta: 'No.', ...x } } }));
+          decir({ t: c.t - 1, id: c.id }); decir({ t: c.t + 1e6, id: c.id + 1 });
+        }""")
+        self.assertEqual(p.evaluate(self.CHIPS), 'Resuelto')
+
     def test_se_pliega_por_la_cabecera_y_el_resuelto_sale_plegado_tambien_al_recargar(self):
         p, _ = self.abrir()
         p.wait_for_selector('.herr-comentarios')

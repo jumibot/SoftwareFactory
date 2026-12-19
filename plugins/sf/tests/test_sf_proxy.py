@@ -478,6 +478,123 @@ class EstadoDeLaPagina(Base):
         self.assertEqual(avisos[-1]['texto'], f'aviso {sp.MAX_AVISOS + 4}')
 
 
+class EstadoDeCadaComentario(Base):
+    """Tarea 530: sf_proxy guarda si cada comentario está anotado, en curso o resuelto, y lo da al abrir y al consultar."""
+
+    def comentar(self, token, n, ref):
+        return self.enviar(token, n, json.dumps({'texto': 'Cambia esto.', 'ref': ref}), '/api/comentarios')[1]['id']
+
+    def avisar(self, texto, **mas):
+        self.assertEqual(self.mod('aviso', {'archivo': str(self.html), 'texto': texto, 'para': 'comentario', **mas})[0], 200)
+
+    def consultar(self, token, version=None):
+        st, _, t = self.pedir('GET', '/sf/estado', cabeceras={'X-SF-Token': token, 'X-SF-Version': version})
+        self.assertEqual(st, 200)
+        return json.loads(t).get('comentarios', {})
+
+    def al_abrir(self, r):
+        _, _, t = self.pedir('GET', r['url'][len(self.origen):])
+        return json.loads(t.decode('utf-8').split('Object.freeze(', 1)[1].split(');</script>', 1)[0]).get('comentarios', {})
+
+    def estados(self, comentarios):
+        return {r: c['estado'] for r, c in comentarios.items()}
+
+    def regenerar(self):
+        time.sleep(0.05)
+        self.html.write_text(PAGINA + f'<!-- {time.time_ns()} -->', encoding='utf-8')
+        return sp.version_de(self.html)
+
+    def test_de_anotado_a_en_curso_y_a_resuelto_al_ensenar_la_version_nueva(self):
+        r = self.registrar()
+        vieja = sp.version_de(self.html)
+        id_ = self.comentar(r['token'], 1, 'c1')
+        c = self.consultar(r['token'])['c1']
+        self.assertEqual((c['estado'], c['id'], 'respuesta' in c), ('anotado', id_, False))
+        self.avisar('Lo cambio, unos 2 minutos.', ref='c1', estado='en-curso')
+        self.avisar('Hecho: más corto.', ref='c1')   # sin estado: no resuelve lo que está en curso
+        despues = self.consultar(r['token'], vieja)['c1']
+        self.assertEqual((despues['estado'], despues['respuesta'], despues['enviado']), ('en-curso', 'Hecho: más corto.', c['enviado']))
+        self.assertGreater(despues['t'], c['t'])
+        nueva = self.regenerar()
+        self.assertEqual(self.consultar(r['token'], vieja)['c1'], despues)   # ya existe, pero la pestaña no la enseña
+        self.assertEqual(self.consultar(r['token'], 'no es una versión')['c1'], despues)
+        self.fotos.clear()
+        self.assertEqual(self.estados(self.consultar(r['token'], nueva)), {'c1': 'resuelto'})
+        self.assertEqual(self.fotos[-1]['comentarios']['sf/informes/Un informe.html']['c1']['estado'], 'resuelto')
+
+    def test_un_comentario_posterior_a_la_version_no_se_resuelve_con_ella(self):
+        r = self.registrar()
+        self.comentar(r['token'], 1, 'c1')
+        nueva = self.regenerar()
+        time.sleep(0.05)
+        self.avisar('Lo cambio.', ref='c1', estado='en-curso')
+        self.assertEqual(self.estados(self.consultar(r['token'], nueva)), {'c1': 'en-curso'})
+
+    def test_una_copia_temporal_no_resuelve_porque_se_escribe_al_abrirla(self):
+        r = self.registrar()
+        self.comentar(r['token'], 1, 'c1')
+        self.avisar('Lo cambio.', ref='c1', estado='en-curso')
+        pagina = self.srv.estado.pagina(r['token'])
+        pagina.copia = pagina.raiz
+        self.assertEqual(self.estados(self.consultar(r['token'], self.regenerar())), {'c1': 'en-curso'})
+
+    def test_lo_da_al_abrirla_y_sigue_con_un_token_nuevo(self):
+        r = self.registrar()
+        self.assertEqual(self.al_abrir(r), {})
+        self.comentar(r['token'], 1, 'c1')
+        self.comentar(r['token'], 2, 'c2')
+        self.avisar('Entendido.', ref='c1')
+        self.assertEqual(self.estados(self.al_abrir(r)), {'c1': 'resuelto', 'c2': 'anotado'})
+        self.reloj.t += 1000   # la pestaña se cerró hace rato
+        self.assertEqual(self.estados(self.al_abrir(self.registrar())), {'c1': 'resuelto', 'c2': 'anotado'})
+        otra = self.raiz / 'otra.html'
+        otra.write_text(PAGINA, encoding='utf-8')
+        self.assertEqual(self.al_abrir(self.mod('registrar', {'archivo': str(otra), 'raiz': str(self.raiz)})[1]), {})
+
+    def test_sin_referencia_va_al_ultimo_sin_contestar_y_el_aviso_dice_a_cual(self):
+        r = self.registrar()
+        self.comentar(r['token'], 1, 'c1')
+        self.comentar(r['token'], 2, 'c2')
+        self.avisar('Sí.')
+        self.assertEqual(self.estados(self.consultar(r['token'])), {'c1': 'anotado', 'c2': 'resuelto'})
+        self.assertEqual(self.srv.estado.pagina(r['token']).avisos[-1]['ref'], 'c2')
+        self.mod('aviso', {'archivo': str(self.html), 'texto': 'Registradas.', 'para': 'respuestas'})
+        self.mod('aviso', {'id': 1, 'texto': 'Claude está con lo que enviaste.'})   # los del mod no cambian ninguno
+        self.assertEqual(self.estados(self.consultar(r['token'])), {'c1': 'anotado', 'c2': 'resuelto'})
+
+    def test_pasa_a_un_sf_proxy_relanzado_y_lo_mal_formado_se_salta(self):
+        r = self.registrar()
+        self.comentar(r['token'], 1, 'c1')
+        self.fotos.clear()
+        self.avisar('Lo cambio.', ref='c1', estado='en-curso')
+        foto = json.loads(json.dumps(self.fotos[-1]))   # la que guarda el mod tras el aviso
+        antes = self.consultar(r['token'])
+        foto['comentarios']['sf/informes/Un informe.html'].update(c8={'estado': 'raro', 't': 1}, c9='x')
+        foto['comentarios']['otra.html'] = 3
+        nuevo = sp.Estado()
+        self.assertEqual(nuevo.restaurar(foto), 1)
+        pagina = nuevo.pagina(r['token'])
+        self.assertEqual(nuevo.comentarios_de(pagina)['comentarios'], antes)
+        nuevo.avisar('Hecho.', para='comentario', ref='c1', estado='resuelto')
+        despues = nuevo.comentarios_de(pagina)['comentarios']['c1']
+        self.assertEqual(despues['estado'], 'resuelto')
+        self.assertGreater(despues['t'], antes['c1']['t'])
+        self.assertEqual(sp.Estado().restaurar({**foto, 'comentarios': 'x'}), 1)
+
+    def test_un_envio_sin_referencia_o_que_no_es_un_comentario_no_apunta_nada_y_hay_un_maximo(self):
+        r = self.registrar()
+        self.enviar(r['token'], 1, '{"texto": "x"}', '/api/comentarios')
+        self.enviar(r['token'], 2, 'no es json', '/api/comentarios')
+        self.enviar(r['token'], 3, json.dumps({'ref': 'x' * (sp.MAX_REF + 1)}), '/api/comentarios')
+        self.enviar(r['token'], 4, '{"ref": "c1"}', '/api/respuestas')
+        self.assertEqual(self.consultar(r['token']), {})
+        pagina = self.srv.estado.pagina(r['token'])
+        for i in range(sp.MAX_COMENTARIOS + 5):
+            self.srv.estado.anotar(pagina, f'c{i}', i)
+        quedan = self.consultar(r['token'])
+        self.assertEqual((len(quedan), 'c4' in quedan, 'c5' in quedan), (sp.MAX_COMENTARIOS, False, True))
+
+
 class Proceso(unittest.TestCase):
     def test_arranca_dice_su_puerto_y_su_clave_y_se_para(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -1112,7 +1229,9 @@ class Aplicacion(ConVite):
                                             'ref': 'c1', 'estado': 'en-curso'}), (200, {'paginas': 1}))
         self.assertEqual(self.fotos[-1]['paginas'][0]['avisos'][0]['texto'], 'Lo cambio.')
         st, _, t = self.pedir('GET', '/sf/estado', cabeceras={'X-SF-Token': r['token']})
-        self.assertEqual(json.loads(t), {'acuses': {}, 'avisos': [{'id': 1, 'texto': 'Lo cambio.', 'para': 'comentario',
+        e = json.loads(t)
+        self.assertEqual({k: v for k, v in e.pop('comentarios')['c1'].items() if k != 't'}, {'estado': 'en-curso', 'respuesta': 'Lo cambio.'})
+        self.assertEqual(e, {'acuses': {}, 'avisos': [{'id': 1, 'texto': 'Lo cambio.', 'para': 'comentario',
                                                                      'ref': 'c1', 'estado': 'en-curso'}]})
         self.assertEqual(self.mod('aviso', {'aplicacion': 'http://localhost:1', 'texto': 'x'}), (200, {'paginas': 0}))
         self.assertEqual(self.mod('aviso', {'aplicacion': 'http://otra.example', 'texto': 'x'})[0], 400)
