@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 600 | 2026-12-19 | [La versión para compartir de una infografía lleva la letra dentro del archivo](600-2026-12-19-la-version-para-compartir-de-una-infografia-lleva-la-letra-dentro-del-archivo.md) |
 | 599 | 2026-12-19 | [Los retoques en caliente se ven desde Vite en el equipo, con la API de la instalación de prueba, y el móvil los ve en vivo solo si se enciende](599-2026-12-19-los-retoques-en-caliente-se-ven-desde-vite-en-el-equipo-con-la-api-de-la-instalacion-de-prueba-y-el-movil-los-ve-en-vivo-solo-si-se-enciende.md) |
 | 598 | 2026-12-19 | [La figura del Resumen de «Comentar una aplicación web en marcha» es el ejemplo para depurar el motor en los diagramas de comunicaciones](598-2026-12-19-la-figura-del-resumen-de-comentar-una-aplicacion-web-en-marcha-es-el-ejemplo-para-depurar-el-motor-en-los-diagramas-de-comunicaciones.md) |
 | 597 | 2026-12-19 | [En los diagramas, las cajas que no contienen nada y las carpetas con un solo elemento empiezan plegadas](597-2026-12-19-en-los-diagramas-las-cajas-que-no-contienen-nada-y-las-carpetas-con-un-solo-elemento-empiezan-plegadas.md) |
