@@ -88,4 +88,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    for _flujo in (sys.stdout, sys.stderr):  # consola de Windows sin UTF-8: «✕» no la corta
+        if hasattr(_flujo, 'reconfigure'):
+            _flujo.reconfigure(encoding='utf-8')
     main()
