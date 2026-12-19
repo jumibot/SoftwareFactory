@@ -23,7 +23,7 @@
  *   #notas-documento) y sube la versión. Esa copia se puede pasar al autor: tools/kit_documentos/extraer_notas.py las lista.
  * Sin JavaScript no aparece nada; no se imprime. */
 (function () {
-  const VERSION = '1.11.2';
+  const VERSION = '1.12.0';
   const main = document.querySelector('main, .report-body');
   if (!main) return;
   const SECCION = 'details.seccion, details.bloque', TITULO = '.etiqueta, .bloque-title, .seccion-titulo h2';
@@ -212,7 +212,7 @@
   }
   const fuera = n => n.parentElement.closest('script, style, button, .herramienta, .buscador, .leyenda-doc, .ed-meta, .ed-barra, .bocadillo-fuente, .nota-espejo, .nt-sitio, .nt-sitio-inicio');
   // Las carpetas de un diagrama se dibujan al abrirlas: buscar, anotar y guardar cuentan con todas.
-  const diagramasEnteros = el => { if (window.sfMotor && window.sfMotor.completar) window.sfMotor.completar(el); };
+  const diagramasEnteros = el => { if (window.sfMotor && window.sfMotor.completar) window.sfMotor.completar(el); limpiarMarcasSvg(el); };
   function mapa(el) {  // el texto de un elemento y, por cada nodo de texto, dónde empieza
     diagramasEnteros(el);
     const nodos = []; let texto = '';
@@ -220,6 +220,60 @@
     while (w.nextNode()) { nodos.push([w.currentNode, texto.length]); texto += w.currentNode.data; }
     return { texto, nodos };
   }
+
+  // ── Señalar texto dentro de un diagrama (SVG) sin tocarlo ──
+  // Dentro de un SVG un <mark> no se pinta (y se lleva el texto): lo encontrado, anotado o citado se señala con rectángulos
+  // en una capa aparte, añadida al final del propio SVG (un <g> con pointer-events none) y quitada al limpiar; el texto
+  // no se toca. Las usan el buscador (g.bd-svg-hit), las notas sobre un texto (g.nota-svg, que persisten) y el resalte de
+  // la fuente de una referencia (g.fuente-svg, en lectura.js). Cada capa guarda sus trozos [nodo de texto, desde, hasta].
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const textoSvg = n => { const t = n.parentElement && n.parentElement.closest('text'); return t && t.ownerSVGElement ? t : null; };
+  const rotuloSvg = n => n.parentElement.closest('svg') && !n.parentElement.closest('foreignObject') && !textoSvg(n);  // title, desc…
+  const enPantalla = el => { const s = el.ownerSVGElement; return !!(s && s.getClientRects().length && !el.closest('[hidden]')); };
+  const CAPAS = '.bd-svg-hit, .nota-svg, .fuente-svg';
+  function capaSvg(clase, trozos) {  // una capa nueva en el SVG del primer trozo (sin rectángulos hasta colocarla)
+    const t = textoSvg(trozos[0][0]), g = document.createElementNS(SVG_NS, 'g');
+    g.setAttribute('class', clase); g.setAttribute('aria-hidden', 'true');
+    g._trozos = trozos; g._texto = t;
+    t.ownerSVGElement.appendChild(g);
+    return g;
+  }
+  function colocarHit(g) {  // los rectángulos de cada trozo, en las coordenadas de su SVG (si no se ve, sin ellos)
+    g.textContent = '';
+    const svg = g.ownerSVGElement, ctm = enPantalla(g) && svg.getScreenCTM();
+    if (!ctm) return;
+    const inv = ctm.inverse();
+    const p = (x, y) => { const q = svg.createSVGPoint(); q.x = x; q.y = y; return q.matrixTransform(inv); };
+    for (const [nodo, s, e] of g._trozos) {
+      if (!nodo.isConnected) continue;
+      const r = document.createRange();
+      r.setStart(nodo, s); r.setEnd(nodo, e);
+      for (const c of r.getClientRects()) {
+        if (!c.width || !c.height) continue;
+        const a = p(c.left, c.top), z = p(c.right, c.bottom);
+        const rect = document.createElementNS(SVG_NS, 'rect');
+        rect.setAttribute('x', Math.min(a.x, z.x) - 1.5); rect.setAttribute('y', Math.min(a.y, z.y) - 1);
+        rect.setAttribute('width', Math.abs(z.x - a.x) + 3); rect.setAttribute('height', Math.abs(z.y - a.y) + 2);
+        rect.setAttribute('rx', 2);
+        g.appendChild(rect);
+      }
+    }
+  }
+  function ensenarSvg(g) {  // abre la pestaña o la combinación de carpetas del dibujo de la capa y la vuelve a colocar
+    const panel = g.closest('.vistas-panel[hidden]');
+    const pestana = panel && document.getElementById(panel.getAttribute('aria-labelledby'));
+    if (pestana) pestana.click();
+    const v = g._texto.closest('.d-vista');
+    if (v && v.hidden) {
+      const fig = v.parentElement;
+      if (window.sfDiagramas && window.sfDiagramas.ensenar && fig.id) window.sfDiagramas.ensenar(`#${CSS.escape(fig.id)} > .d-vista[data-vista="${v.dataset.vista}"]`);
+      else if (fig._ver) fig._ver(v.dataset.vista);
+    }
+    (g._grupo || [g]).forEach(colocarHit);
+  }
+  // Un documento guardado con el kit anterior puede traer un <mark> dentro de un <text>: no se pinta y se lleva el texto.
+  const limpiarMarcasSvg = el => el.querySelectorAll('svg mark').forEach(m => { if (m.closest('foreignObject')) return; const p = m.parentNode; m.replaceWith(...m.childNodes); p.normalize(); });
+  limpiarMarcasSvg(document);
 
   // ── Buscador ──
   if (ACTIVAS.has('buscador')) {
@@ -236,35 +290,7 @@
   bus.alAbrir = () => campo.focus();
   const MAX = 500;
   let marcas = [], actual = -1;
-  // Dentro de un SVG un <mark> no se pinta (y se lleva el texto): lo encontrado se señala con rectángulos en una capa
-  // aparte, añadidos al final del propio SVG (g.bd-svg-hit, con pointer-events none) y quitados al limpiar; el texto
-  // no se toca. Un resultado puede estar repetido en varias combinaciones de carpetas (cada una con su dibujo): cuenta
-  // una vez, con sus copias en `_grupo`.
-  const SVG_NS = 'http://www.w3.org/2000/svg';
   let svgHits = [], observador = null;
-  const textoSvg = n => { const t = n.parentElement && n.parentElement.closest('text'); return t && t.ownerSVGElement ? t : null; };
-  const rotuloSvg = n => n.parentElement.closest('svg') && !n.parentElement.closest('foreignObject') && !textoSvg(n);  // title, desc…
-  const enPantalla = el => { const s = el.ownerSVGElement; return !!(s && s.getClientRects().length && !el.closest('[hidden]')); };
-  function colocarHit(g) {  // los rectángulos de cada trozo, en las coordenadas de su SVG (si no se ve, sin ellos)
-    g.textContent = '';
-    const svg = g.ownerSVGElement, ctm = enPantalla(g) && svg.getScreenCTM();
-    if (!ctm) return;
-    const inv = ctm.inverse();
-    const p = (x, y) => { const q = svg.createSVGPoint(); q.x = x; q.y = y; return q.matrixTransform(inv); };
-    for (const [nodo, s, e] of g._trozos) {
-      const r = document.createRange();
-      r.setStart(nodo, s); r.setEnd(nodo, e);
-      for (const c of r.getClientRects()) {
-        if (!c.width || !c.height) continue;
-        const a = p(c.left, c.top), z = p(c.right, c.bottom);
-        const rect = document.createElementNS(SVG_NS, 'rect');
-        rect.setAttribute('x', Math.min(a.x, z.x) - 1.5); rect.setAttribute('y', Math.min(a.y, z.y) - 1);
-        rect.setAttribute('width', Math.abs(z.x - a.x) + 3); rect.setAttribute('height', Math.abs(z.y - a.y) + 2);
-        rect.setAttribute('rx', 2);
-        g.appendChild(rect);
-      }
-    }
-  }
   let pendiente = 0;
   const colocarTodo = () => { cancelAnimationFrame(pendiente); pendiente = requestAnimationFrame(() => svgHits.forEach(colocarHit)); };
   addEventListener('resize', () => { if (svgHits.length) colocarTodo(); });
@@ -305,10 +331,8 @@
           .map(([n, ini]) => [n, Math.max(a, ini) - ini, Math.min(b, ini + n.data.length) - ini]).filter(([n, s, e]) => n.data.slice(s, e).trim());
         if (!trozos.length) continue;
         const t = segs.find(([n]) => n === trozos[0][0])[2], svg = t.ownerSVGElement;
-        const g = document.createElementNS(SVG_NS, 'g');
-        g.setAttribute('class', 'bd-svg-hit'); g.setAttribute('aria-hidden', 'true');
-        g._trozos = trozos; g._texto = t;
-        svg.appendChild(g); svgHits.push(g);
+        const g = capaSvg('bd-svg-hit', trozos);
+        svgHits.push(g);
         // la misma coincidencia en otra combinación de carpetas, o en otra de las copias de la figura (una por ancho), es la misma
         const fig = t.closest('figure.d-gen');
         let clave = null;
@@ -421,18 +445,6 @@
     fuerte.textContent = m.textContent;
     f.append(a.length > 60 ? '…' + a.slice(-60) : a, fuerte, d.length > 80 ? d.slice(0, 80) + '…' : d);
     return f;
-  }
-  function ensenarSvg(g) {
-    const panel = g.closest('.vistas-panel[hidden]');
-    const pestana = panel && document.getElementById(panel.getAttribute('aria-labelledby'));
-    if (pestana) pestana.click();
-    const v = g._texto.closest('.d-vista');
-    if (v && v.hidden) {
-      const fig = v.parentElement;
-      if (window.sfDiagramas && window.sfDiagramas.ensenar && fig.id) window.sfDiagramas.ensenar(`#${CSS.escape(fig.id)} > .d-vista[data-vista="${v.dataset.vista}"]`);
-      else if (fig._ver) fig._ver(v.dataset.vista);
-    }
-    (g._grupo || [g]).forEach(colocarHit);
   }
   function ir(i) {
     if (!marcas.length) return;
@@ -626,12 +638,56 @@
 
   const secciones = () => [...main.querySelectorAll(SECCION)];
   const raizNota = n => (n.seccion && document.getElementById(n.seccion)?.matches(SECCION)) ? document.getElementById(n.seccion) : main;
-  function envolver(r, a, b, id) {  // marca el texto entre las posiciones a y b de r, nodo a nodo
+  // Las capas de una nota dentro de un diagrama (g.nota-svg): una por dibujo (el mismo texto está en cada ancho de la figura).
+  const capasNota = new Set();
+  const marcasNota = id => [...main.querySelectorAll(`mark.nota-cita[data-nota="${id}"], .nota-svg[data-nota="${id}"]`)];
+  // Los mismos trozos en los demás dibujos de la figura (uno por ancho y uno por combinación de carpetas): para el lector
+  // es el mismo diagrama. Es la misma aparición: la que ocupa el mismo lugar entre los textos iguales de cada dibujo.
+  function copiasSvg(trozos) {
+    const svg = textoSvg(trozos[0][0]).ownerSVGElement, fig = svg.closest('figure.diagrama, figure.d-gen');
+    if (!fig) return [];
+    const textos = s => { const w = document.createTreeWalker(s, NodeFilter.SHOW_TEXT), l = []; while (w.nextNode()) if (textoSvg(w.currentNode)) l.push(w.currentNode); return l; };
+    const base = textos(svg), idx = trozos.map(([n]) => base.indexOf(n)), dato = trozos[0][0].data;
+    const k = base.slice(0, idx[0]).filter(n => n.data === dato).length;
+    return [...fig.querySelectorAll('svg')].filter(o => o !== svg && !o.parentElement.closest('svg')).map(o => {
+      const l = textos(o), j = l.map((n, i) => n.data === dato ? i : -1).filter(i => i >= 0)[k];
+      if (j === undefined) return null;
+      const t = trozos.map(([, a, b], m) => [l[j + idx[m] - idx[0]], a, b]);
+      return t.every(([n], m) => n && n.data === trozos[m][0].data) ? t : null;
+    }).filter(Boolean);
+  }
+  function capasDeNota(trozos, id) {
+    const grupo = [];
+    for (const ts of [trozos, ...copiasSvg(trozos)]) {
+      const g = capaSvg('nota-svg', ts);
+      g.dataset.nota = id; g._grupo = grupo; grupo.push(g); capasNota.add(g);
+    }
+    colocarNotas();
+  }
+  let pendienteNotas = 0;
+  function colocarNotas() {
+    cancelAnimationFrame(pendienteNotas);
+    pendienteNotas = requestAnimationFrame(() => {
+      // un dibujo que el motor volvió a hacer deja las capas sin su texto: la nota vuelve a ponerse
+      const rotas = new Set([...capasNota].filter(g => !g.isConnected || g._trozos.some(([n]) => !n.isConnected)).map(g => g.dataset.nota));
+      for (const id of rotas) {
+        quitarCapas(id);
+        const n = notas.find(x => x.id === id);
+        if (n && !perdidas.has(id)) localizar(n, true);
+      }
+      capasNota.forEach(colocarHit);
+    });
+  }
+  const quitarCapas = id => [...capasNota].filter(g => g.dataset.nota === id).forEach(g => { capasNota.delete(g); g.remove(); });
+  function envolver(r, a, b, id, soloSvg) {  // marca el texto entre las posiciones a y b de r, nodo a nodo
+    const delSvg = [];
     for (const [n, ini] of mapa(r).nodos) {
       const fin = ini + n.data.length;
       if (fin <= a || ini >= b) continue;
       const s = Math.max(a, ini) - ini, e = Math.min(b, fin) - ini;
       if (!n.data.slice(s, e).trim()) continue;  // sin marcas en los huecos entre celdas o elementos
+      if (textoSvg(n)) { delSvg.push([n, s, e]); continue; }  // en un diagrama, sin <mark>: una capa de rectángulos
+      if (soloSvg || rotuloSvg(n)) continue;
       let nodo = n;
       if (e < nodo.data.length) nodo.splitText(e);
       if (s > 0) nodo = nodo.splitText(s);
@@ -639,14 +695,17 @@
       m.className = 'nota-cita'; m.dataset.nota = id;
       nodo.parentNode.replaceChild(m, nodo); m.appendChild(nodo);
     }
+    const porSvg = new Map();
+    for (const t of delSvg) { const k = textoSvg(t[0]).ownerSVGElement; porSvg.set(k, (porSvg.get(k) || []).concat([t])); }
+    for (const trozos of porSvg.values()) capasDeNota(trozos, id);
   }
-  function localizar(n) {
+  function localizar(n, soloSvg) {
     if (!n.cita) return true;
     const r = raizNota(n), { texto } = mapa(r), pos = [];
     for (let p = texto.indexOf(n.cita); p !== -1; p = texto.indexOf(n.cita, p + 1)) pos.push(p);
     if (!pos.length) return false;
     const a = pos[Math.min(n.ocurrencia || 0, pos.length - 1)];
-    envolver(r, a, a + n.cita.length, n.id);
+    envolver(r, a, a + n.cita.length, n.id, soloSvg);
     return true;
   }
   const perdidas = new Set();
@@ -662,7 +721,14 @@
     }
     seguirSeccion(); pintarNotas();
   } });
-  const quitarMarcas = id => main.querySelectorAll(`mark.nota-cita[data-nota="${id}"]`).forEach(m => { const p = m.parentNode; m.replaceWith(...m.childNodes); p.normalize(); });
+  const quitarMarcas = id => { quitarCapas(id); main.querySelectorAll(`mark.nota-cita[data-nota="${id}"]`).forEach(m => { const p = m.parentNode; m.replaceWith(...m.childNodes); p.normalize(); }); };
+  // Al plegar, desplegar, abrir una carpeta o cambiar de ancho, el texto se mueve: las capas se colocan de nuevo.
+  new MutationObserver(ms => {
+    if (!capasNota.size) return;
+    const propia = m => (m.target.closest && m.target.closest(CAPAS)) || (m.type === 'childList' && [...m.addedNodes, ...m.removedNodes].every(x => x.nodeType === 1 && x.matches(CAPAS)));
+    if (!ms.every(propia)) colocarNotas();
+  }).observe(main, { attributes: true, attributeFilter: ['hidden', 'open', 'class', 'style', 'transform'], childList: true, subtree: true });
+  addEventListener('resize', () => { if (capasNota.size) colocarNotas(); });
 
   // ── La sección en foco: la que se abre o se pulsa; al desplazarse, la que ocupa la parte alta de la pantalla ──
   let secActual = null;
@@ -868,7 +934,7 @@
   }
   function ir(n) {
     const sec = n.seccion && document.getElementById(n.seccion);
-    if (n.cita && main.querySelector(`mark.nota-cita[data-nota="${n.id}"]`)) irNota(n.id);
+    if (n.cita && marcasNota(n.id).length) irNota(n.id);
     else if (sec) { abrirHasta(sec); sec.scrollIntoView({ block: 'start', behavior: suave }); destellar(sec); }
     if (sec) { secActual = sec; abiertas.set(sec.id, true); pintarNotas(); enfocarNota(n.id); }
   }
@@ -907,9 +973,9 @@
   function convertir(n) {
     const texto = (n.texto || '').trim();
     if (!texto) { enfocarNota(n.id); return; }
-    const m = main.querySelector(`mark.nota-cita[data-nota="${n.id}"]`);
+    const m = marcasNota(n.id)[0];
     const sec = n.seccion && document.getElementById(n.seccion);
-    const tras = m && m.closest('p, li, blockquote, aside, table, .tarjeta, .caso');
+    const tras = m && (m._texto || m).closest('p, li, blockquote, aside, table, .tarjeta, .caso');
     const p = document.createElement('p');
     p.className = 'parrafo-anadido'; p.dataset.anadido = new Date().toISOString();
     texto.split(/\n\s*\n/).forEach((b, i) => { if (i) p.append(document.createElement('br'), document.createElement('br')); p.append(b.replace(/\s*\n\s*/g, ' ')); });
@@ -935,12 +1001,17 @@
     li.querySelector('textarea').focus({ preventScroll: true });
   }
   function irNota(id) {
-    const m = main.querySelector(`mark.nota-cita[data-nota="${id}"]`);
+    const todas = marcasNota(id);
+    let m = todas[0];
     if (!m) return;
-    abrirHasta(m);
-    m.scrollIntoView({ block: 'center', behavior: suave });
-    destellar(m);
-    main.querySelectorAll(`mark.nota-cita[data-nota="${id}"]`).forEach(x => { x.classList.add('destello'); setTimeout(() => x.classList.remove('destello'), 1600); });
+    if (m._grupo) {  // en un diagrama: la copia que se ve, con su pestaña o carpeta abierta
+      m = m._grupo.find(enPantalla) || m;
+      abrirHasta(m._texto);
+      ensenarSvg(m);
+    } else abrirHasta(m);
+    (m._texto || m).scrollIntoView({ block: 'center', behavior: suave });
+    destellar(m._texto || m);
+    todas.forEach(x => { x.classList.add('destello'); setTimeout(() => x.classList.remove('destello'), 1600); });
     if (!grande.matches) { abiertaEstrecha = null; aplicar(); }
   }
   function nueva(n) {  // una nota nueva, sin volver a pintar el panel (se está escribiendo en ella)
@@ -958,13 +1029,15 @@
     persistir(); pintarNotas(); if (!sitio()) mostrar(notasT); enfocarNota(n.id);
   }
   main.addEventListener('click', e => {
-    const m = e.target.closest('mark.nota-cita');
+    // el texto de un diagrama no tiene <mark>: se pulsa la zona de su capa (las capas no recogen el ratón)
+    const bajo = [...capasNota].find(g => g.isConnected && [...g.querySelectorAll('rect')].some(r => { const c = r.getBoundingClientRect(); return e.clientX >= c.left && e.clientX <= c.right && e.clientY >= c.top && e.clientY <= c.bottom; }));
+    const m = e.target.closest('mark.nota-cita') || bajo;
     if (!m || !getSelection().isCollapsed) return;
     const n = notas.find(x => x.id === m.dataset.nota), sec = n && n.seccion && document.getElementById(n.seccion);
     if (sec) { secActual = sec; abiertas.set(sec.id, true); pintarNotas(); }
     if (!sitio()) mostrar(notasT);
     enfocarNota(m.dataset.nota);
-  });
+  }, true);  // en captura: el diagrama detiene sus propios clics
 
   // «Anotar»: aparece junto al texto seleccionado.
   const anotar = document.createElement('button');
@@ -1022,6 +1095,7 @@
     c.querySelectorAll('.columna-herramientas, .herramienta, .abrir-herramienta, .botones-herramientas, .boton-anotar, .barra-doc, .dc-anclar, .franja-barra')
       .forEach(x => x.remove());
     c.querySelectorAll('mark.nota-cita').forEach(m => m.replaceWith(...m.childNodes));
+    c.querySelectorAll(CAPAS).forEach(g => g.remove());
     c.querySelectorAll('.destello-seccion').forEach(x => x.classList.remove('destello-seccion'));
     for (const limpiar of alCopiar) { try { limpiar(c); } catch (_) {} }  // cada herramienta deja la copia sin su estado
     c.classList.remove('js', 'con-columna', 'con-barra', 'herr-estrecho', 'redimensionando');
@@ -1086,6 +1160,7 @@
 
   // Lo que usan las demás piezas del kit (lectura.js, edicion.js).
   window.herramientasDocumento = { VERSION, ACTIVAS, CONVIERTE, main, raiz, SECCION, TITULO, grande, suave, ruta, leer, escribir,
-    herramienta, aplicar, mostrar, abrirHasta, destellar, alCopiar, norm, tituloSec };
+    herramienta, aplicar, mostrar, abrirHasta, destellar, alCopiar, norm, tituloSec,
+    svg: { textoSvg, capaSvg, colocarHit, copiasSvg, CAPAS } };
   aplicar();
 })();

@@ -70,6 +70,11 @@ mark.bd-hit.actual { background: var(--oscuro); color: #fff; box-shadow: none; }
 .bd-svg-hit { pointer-events: none; }
 .bd-svg-hit rect { fill: var(--acento); fill-opacity: .22; stroke: var(--acento); stroke-width: 1.2; stroke-dasharray: 3 2; }
 .bd-svg-hit.actual rect { fill-opacity: .42; stroke-width: 2.5; stroke-dasharray: none; }
+/* Lo anotado y lo que respalda una fuente, dentro de un diagrama (como mark.nota-cita y mark.resalta-fuente fuera de él) */
+.nota-svg, .fuente-svg { pointer-events: none; }
+.nota-svg rect { fill: var(--acento); fill-opacity: .2; stroke: var(--acento); stroke-width: 1.2; }
+.nota-svg.destello rect { fill-opacity: .6; stroke-width: 2.5; transition: fill-opacity .3s; }
+.fuente-svg rect { fill: var(--acento); fill-opacity: .24; }
 /* Barra del documento: versión (sube al guardar), estado de las notas, versión de las herramientas y «Guardar». */
 .barra-doc { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .35rem .8rem; font-size: .8125rem; color: var(--texto-suave); }
 .report-header .barra-doc { display: flex; margin-top: .45rem; }
@@ -176,7 +181,7 @@ html.redimensionando, html.redimensionando * { cursor: col-resize !important; us
 /* Destello de la sección a la que se salta (buscador, notas o enlace). */
 .destello-seccion > summary { animation: destello-seccion 1.2s ease-out; border-radius: 6px; }
 @keyframes destello-seccion { from { background: var(--acento-fondo); box-shadow: 0 0 0 4px var(--acento-fondo); } to { background: transparent; box-shadow: 0 0 0 4px transparent; } }
-@media (prefers-reduced-motion: reduce) { .destello-seccion > summary { animation: none; } mark.nota-cita.destello { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .destello-seccion > summary { animation: none; } mark.nota-cita.destello, .nota-svg.destello rect { transition: none; } }
 /* Enlaces externos: se abren aparte y lo dicen con ↗ (lo marcan los generadores). */
 a.externo::after { content: " ↗"; font-size: .85em; }
 
@@ -302,7 +307,8 @@ p.editando { outline: 2px solid var(--primario); outline-offset: 4px; border-rad
   .columna-herramientas, .herramienta, .abrir-herramienta { display: none !important; }
   html.con-columna body { padding-right: 0 !important; }
   mark.bd-hit { background: none !important; color: inherit !important; box-shadow: none !important; }
-  .bd-svg-hit { display: none !important; }
+  .bd-svg-hit, .fuente-svg { display: none !important; }
+  .nota-svg { display: none !important; }
   html[data-modo="oscuro"], html[data-modo="oscuro"] img, html[data-modo="oscuro"] svg { filter: none !important; }
   summary.titulo-fijo { transform: none !important; box-shadow: none !important; }
   .bocadillo-fuente, .leyenda-doc, .btn-editar, .ed-barra, .btn-retirar, .redim-th { display: none !important; }

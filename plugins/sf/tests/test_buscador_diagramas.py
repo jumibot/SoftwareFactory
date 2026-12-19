@@ -14,9 +14,11 @@ import comprobar_diagramas as cd  # noqa: E402
 from test_carpetas_al_abrirlas import FIGURA  # noqa: E402
 from test_dibujo_al_generar import EJEMPLOS, Caso, hay_navegador  # noqa: E402
 
-BUSCAR = """q => { const c = document.querySelector('input[name="buscar-documento"]'); c.value = q; c.dispatchEvent(new Event('input')); }"""
+BUSCAR = """q => { const c = document.querySelector('input[name="buscar-documento"]'); c.value = q; document.querySelector('.bd-cuenta').textContent = ''; c.dispatchEvent(new Event('input')); }"""
 SVGS = "[...document.querySelectorAll('svg')].map(s => s.outerHTML).join('\\n')"
 # Lo que ve el lector de cada <text>: su caja, con el texto tal cual.
+# La búsqueda (que arranca con retardo) ya contó, o ya limpió si estaba vacía y todas las capas que se ven tienen sus rectángulos.
+RECTANGULOS = """hay => (hay ? !!document.querySelector('.bd-cuenta').textContent : !document.querySelector('.bd-svg-hit, mark.bd-hit')) && [...document.querySelectorAll('.bd-svg-hit')].every(g => !g.ownerSVGElement.getClientRects().length || g.closest('[hidden]') || g.querySelector('rect'))"""
 ANCHO = """t => [...document.querySelectorAll('svg text')].filter(x => x.textContent === t && x.getClientRects().length).map(x => x.getBBox().width)"""
 
 
@@ -47,7 +49,7 @@ class BuscarEnUnDiagrama(Caso):
 
     def buscar(self, q):
         self.p.evaluate(BUSCAR, q)
-        self.p.wait_for_timeout(350)
+        self.p.wait_for_function(RECTANGULOS, arg=bool(q.strip()))          # buscó (con retardo) y colocó los rectángulos en el siguiente fotograma
 
     def test_el_texto_no_cambia_y_al_cerrar_la_busqueda_el_svg_queda_como_estaba(self):
         p = self.p
@@ -95,9 +97,12 @@ class BuscarEnUnDiagrama(Caso):
         n = int(p.evaluate("document.querySelector('.bd-cuenta').textContent").split()[0])
         self.assertGreaterEqual(n, 1)
         p.locator('.bd-sig').click()
-        visibles = p.evaluate("""() => [...document.querySelectorAll('.bd-svg-hit.actual')].filter(g => g.querySelector('rect') && g.ownerSVGElement.getClientRects().length && !g.closest('[hidden]'))
-          .map(g => { const r = g.querySelector('rect').getBoundingClientRect(); return [r.width, r.height, r.top >= 0 && r.bottom <= innerHeight]; })""")
-        self.assertTrue(visibles and visibles[0][0] > 10 and visibles[0][2])
+        visibles = """() => [...document.querySelectorAll('.bd-svg-hit.actual')].filter(g => g.querySelector('rect') && g.ownerSVGElement.getClientRects().length && !g.closest('[hidden]'))
+          .map(g => { const r = g.querySelector('rect').getBoundingClientRect(); return [r.width, r.height, r.top >= 0 && r.bottom <= innerHeight]; })"""
+        # la página se desplaza con suavidad hasta el resultado: se espera a verlo, y se comprueba lo mismo
+        p.wait_for_function("f => { const v = eval(f)(); return v.length && v[0][0] > 10 && v[0][2]; }", arg=visibles)
+        v = p.evaluate(visibles)
+        self.assertTrue(v and v[0][0] > 10 and v[0][2])
 
     def test_una_coincidencia_en_varios_tspan_o_textos_tambien_se_ve(self):
         p = self.p
