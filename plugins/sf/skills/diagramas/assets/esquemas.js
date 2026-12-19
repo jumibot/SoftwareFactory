@@ -44,6 +44,10 @@
   var IC = 40, NOMBRE_Y = 17, DATO_Y = 15;
   // Separación de la red plegada con lo de arriba y lo de abajo: cada flecha conserva unos 24 px de trazo.
   var SEP_ARRIBA = 38, SEP_ABAJO = 36;
+  // Flechas (570, decisión 591): FUERA, del borde de una zona al carril de lo que sale por su lateral; CARRIL, entre dos
+  // carriles; MIN_SEP, entre dos puntos de un mismo lado; PUNTA, del último codo al borde de la caja (8 de curva, 16 de
+  // recta a la vista y 8 de punta); SALIDA, de la caja al primer codo.
+  var FUERA = 20, CARRIL = 14, MIN_SEP = 14, PUNTA = 32, SALIDA = 20;
 
   function el(tag, at, padre) {
     var e = DOC.createElementNS(NS, tag);
@@ -416,8 +420,52 @@
     Array.prototype.forEach.call(fig.querySelectorAll("[data-esq-accion]"), function (b) {
       b.addEventListener("click", function () { self.todas(b.getAttribute("data-esq-accion") === "plegar"); });
     });
-    this.dibujar();
+    // A los lados, el sitio de los carriles de fuera: el de la figura desplegada, para que plegar no cambie la escala.
+    this.lados = [0, 0];
+    var pl = this.plegadas;
+    this.plegadas = {}; this.dibujar(); this.abrirLados(); this.lados = this.ladosUsados;
+    if (Object.keys(pl).length) { this.plegadas = pl; this.dibujar(); }
   }
+  // Lo que le falta a una flecha que sale y llega de lado para girar lejos de las dos cajas.
+  function faltaDeLado(p) {
+    var u = p.length - 1;
+    if (u < 3 || p[0][1] !== p[1][1] || p[u][1] !== p[u - 1][1]) return 0;
+    return Math.max(0, SALIDA - Math.abs(p[1][0] - p[0][0])) + Math.max(0, PUNTA - Math.abs(p[u][0] - p[u - 1][0]));
+  }
+  // Si una flecha gira pegada a sus cajas porque entre las dos columnas no hay hueco, sus cajas se apartan: primero
+  // corriéndose hacia los bordes de su contenedor y luego estrechándose, sin recortar su texto. Una vez, con todo
+  // desplegado: así plegar no mueve nada más.
+  Figura.prototype.abrirLados = function () {
+    var self = this, s = this.spec, antes = s.cajas.map(function (c) { return [c, c.x, c.w]; }), cambia = false;
+    var total = function () { return self.trazos.reduce(function (t, p) { return t + faltaDeLado(p); }, 0); }, t0 = total();
+    if (!t0) return;
+    this.trazos.forEach(function (p, i) {
+      if (!faltaDeLado(p)) return;
+      var a = self.cajas[self.extremos[i][0]], b = self.cajas[self.extremos[i][1]], l = a.x < b.x ? a : b, d = l === a ? b : a;
+      if (a.tipo !== "nodo" || b.tipo !== "nodo" || l.x + l.w >= d.x) return;
+      [[l, -1], [d, 1]].forEach(function (it) {
+        var c = it[0], sg = it[1], falta = SALIDA + PUNTA - (d.x - l.x - l.w), cont = self.cajas[c.padre] || { x: 0, w: ANCHO };
+        if (falta <= 0) return;
+        var tope = sg < 0 ? cont.x + PAD : cont.x + cont.w - PAD;
+        s.cajas.forEach(function (o) {
+          if (o === c || o.y >= c.y + c.h || o.y + o.h <= c.y || o.tipo === "zona" || o.tipo === "region") return;
+          if (sg < 0 && o.x < c.x) tope = Math.max(tope, o.x + o.w + HUECO_COL);
+          if (sg > 0 && o.x > c.x) tope = Math.min(tope, o.x - HUECO_COL);
+        });
+        var corre = Math.min(falta, Math.max(0, sg < 0 ? c.x - tope : tope - c.x - c.w));
+        c.x += sg * corre; falta -= corre;
+        var menos = Math.min(falta, Math.max(0, c.w - Math.ceil(anchoCaja(c))));
+        if (sg > 0) c.x += menos;
+        c.w -= menos;
+        cambia = cambia || corre + menos > 0;
+      });
+    });
+    if (!cambia) return;
+    this.dibujar();
+    if (total() < t0) return;
+    antes.forEach(function (a) { a[0].x = a[1]; a[0].w = a[2]; });
+    this.dibujar();
+  };
   Figura.prototype.ancestros = function (id) {
     var r = [], c = this.cajas[id];
     while (c && c.padre) { r.push(c.padre); c = this.cajas[c.padre]; }
@@ -514,6 +562,7 @@
       var u = unidos[unidos.length - 1];
       if (u && c[0] <= u[1]) u[1] = Math.max(u[1], c[1]); else unidos.push([c[0], c[1]]);
     });
+    var aire = this.aire || [];      // más hueco donde una flecha lo pide para girar lejos de su punta (hueco)
     var ext = Object.keys(extras).map(function (k) { return [+k, extras[k]]; });
     // Lo plegado puede crecer (el icono es grande): lo de debajo baja; lo vacío se quita.
     this.mapa = function (y) {
@@ -523,6 +572,7 @@
         if (y >= b) d += b - a; else if (y > a) d += y - a;
       }
       for (var j = 0; j < ext.length; j++) if (y >= ext[j][0] - 0.01) d -= ext[j][1];
+      for (j = 0; j < aire.length; j++) if (y >= aire[j][0] - 0.01) d -= aire[j][1];
       return y - d;
     };
   };
@@ -617,7 +667,7 @@
       var k = self.plegadas[c.id] ? self.chip(c) : null;
       cajas.push({ id: c.id, tipo: c.tipo, plegada: !!k, r: k ? { x: k.cx - IC / 2, y: k.it, w: IC, h: IC } : self.rect(c) });
     });
-    return { flechas: this.trazos.map(function (p, i) { return { pts: p, de: self.extremos[i][0], a: self.extremos[i][1] }; }),
+    return { flechas: this.trazos.map(function (p, i) { return { pts: p, de: self.extremos[i][0], a: self.extremos[i][1], punta: self.extremos[i][2] }; }),
       etiquetas: this.etqs.map(function (e) { return { t: e.t, m: e.m, pts: e.pts }; }),
       fronteras: this.lineasF.slice(), cajas: cajas, alto: this.altoTotal };
   };
@@ -661,7 +711,7 @@
   // Lo que ocupa cada cosa visible, para que flechas y etiquetas no lo pisen.
   Figura.prototype.ocupa = function (c) {
     var self = this;
-    if (this.plegadas[c.id]) return [this.chip(c).hit];
+    if (this.plegadas[c.id]) { var k = this.chip(c); return [k.hit, { x: k.cx + IC / 2, y: k.ib - 13, w: 15, h: 14 }]; }   // y su «+»
     if (c.tipo === "segmento") return [];
     if (c.tipo === "zona") { var e = c.etq || [c.x + 10, c.y + 9 + (c.cabeza || 0)]; return [{ x: e[0] - 4, y: self.mapa(e[1]) - 7, w: 30 + c.nombre.length * 5.9, h: 30 }]; }
     if (c.tipo === "region") { var q = c.etq || [12, c.y + 8]; return [{ x: q[0], y: self.mapa(q[1]), w: 22 + c.nombre.length * 5.9, h: 16 }]; }
@@ -675,7 +725,7 @@
     return l;
   };
   // Caminos en ángulo recto: búsqueda A* sobre una rejilla de 4, sin cruzar cajas, rótulos ni fronteras.
-  Figura.prototype.enrutar = function (salidas, llegadas, excluir, alto) {
+  Figura.prototype.enrutar = function (salidas, llegadas, excluir, alto, entre) {
     var self = this, obst = [], s = this.spec;
     s.cajas.forEach(function (c) {
       if (excluir.indexOf(c.id) >= 0 || self.oculta(c.id)) return;
@@ -696,8 +746,22 @@
       else { var r = self.rect(c); huecos.push([self.mapa(f), r.x, r.x + r.w]); }
     });
     var lineas = this.fronteras.map(function (f) { return self.mapa(f); });
+    // Un tramo de salida o de llegada que cruza algo (el nombre de una zona, otra caja) no vale.
+    function despejado(pt) {
+      var r = { x: Math.min(pt.p[0], pt.q[0]), y: Math.min(pt.p[1], pt.q[1]), w: Math.abs(pt.p[0] - pt.q[0]) + 0.1, h: Math.abs(pt.p[1] - pt.q[1]) + 0.1 };
+      return !obst.some(function (o) { return solapa(o, r); });
+    }
+    salidas = salidas.filter(despejado); llegadas = llegadas.filter(despejado);
+    if (!salidas.length || !llegadas.length) return null;
+    var bordes = [];                 // las alturas de los bordes de las zonas: una flecha no corre sobre ellos
+    this.zonasVistas().forEach(function (z) { bordes.push(z.y, z.y + z.h); });
     var xs = {}, ys = {};
-    for (var x = 0; x <= 400; x += 4) xs[x] = 1;
+    // Entre cajas del mismo contenedor, sin salir de él.
+    var arr = this.ancestros(excluir[0]), arr2 = this.ancestros(excluir[1]);
+    var casa = entre ? null : this.zonasVistas().filter(function (z) { return arr.indexOf(z.id) >= 0 && arr2.indexOf(z.id) >= 0; })
+      .sort(function (a, b) { return a.w - b.w; })[0];
+    var xa = casa ? Math.ceil((casa.x + 6) / 4) * 4 : entre ? -60 : 0, xb = casa ? casa.x + casa.w - 6 : entre ? 460 : 400;
+    for (var x = xa; x <= xb; x += 4) xs[x] = 1;
     for (var y = 0; y <= alto; y += 4) ys[y] = 1;
     lineas.forEach(function (f) { ys[f] = 1; });
     salidas.concat(llegadas).forEach(function (pt) { xs[pt.p[0]] = xs[pt.q[0]] = 1; ys[pt.p[1]] = ys[pt.q[1]] = 1; });
@@ -763,6 +827,8 @@
         if (ni < 0 || nj < 0 || ni >= NX || nj >= NY || bloq[nj * NX + ni]) continue;
         var paso = Math.abs(X[ni] - X[ci]) + Math.abs(Y[nj] - Y[cj]);
         var oc = ocup[Math.round(X[ni] / 4) * 4 + "," + Math.round(Y[nj] / 4) * 4];
+        if (entre && d % 2 === 1 && entre([[X[ci], Math.min(Y[cj], Y[nj])], [X[ci], Math.max(Y[cj], Y[nj])]], 0)) paso *= 8;
+        if (d % 2 === 0 && bordes.some(function (b) { return Math.abs(b - Y[nj]) < 10; })) paso *= 4;
         var g2 = cg + paso + (d !== cd ? 26 : 0) + (oc && oc !== excluir[0] && oc !== excluir[1] ? paso * 2 : 0);
         var nk = ni + "," + nj + "," + d;
         if (dist[nk] === undefined || g2 < dist[nk]) { dist[nk] = g2; previo[nk] = ck; heap.meter(g2 + h(ni, nj), [ni, nj, d, g2]); }
@@ -807,6 +873,7 @@
     // Siempre del mismo lado y a la misma distancia: a la derecha de los tramos verticales y encima de los horizontales;
     // al otro lado, solo si ahí choca.
     var w = anchoTexto(t, estilo) + 6, cand = [], otro = [];
+    var izq = Math.min.apply(null, [2].concat(pts.map(function (q) { return q[0]; }))), der = Math.max.apply(null, [398].concat(pts.map(function (q) { return q[0]; })));
     for (var i = pts.length - 2; i >= 0; i--) {
       var a = pts[i], b = pts[i + 1];
       if (Math.abs(a[0] - b[0]) < 0.01) {
@@ -821,11 +888,22 @@
         otro.push([(x0 + x1) / 2, a[1] + 19, "middle"]);
       }
     }
+    // En un tramo horizontal, también junto a sus extremos, y en uno vertical, a cualquier altura: donde no tape el borde
+    // de una zona (por ejemplo, en el hueco entre dos).
+    for (i = pts.length - 2; i >= 0; i--) {
+      a = pts[i]; b = pts[i + 1];
+      if (Math.abs(a[0] - b[0]) < 0.01) {
+        for (var yv = Math.min(a[1], b[1]) + 14; yv <= Math.max(a[1], b[1]) - 4; yv += 4) otro.push([a[0] + 9, yv, "start"], [a[0] - 9, yv, "end"]);
+        continue;
+      }
+      if (Math.abs(a[0] - b[0]) < w + 12) continue;
+      [Math.max(a[0], b[0]) - w / 2 - 6, Math.min(a[0], b[0]) + w / 2 + 6].forEach(function (xm) { otro.push([xm, a[1] - 10, "middle"], [xm, a[1] + 19, "middle"]); });
+    }
     cand = cand.concat(otro);
     for (var n = 0; n < cand.length; n++) {
       var c = cand[n], x0r = c[2] === "end" ? c[0] - w + 3 : c[2] === "middle" ? c[0] - w / 2 : c[0] - 3;
       var m = { x: x0r, y: c[1] - 11, w: w, h: 14 };
-      if (m.x < 2 || m.x + m.w > 398) continue;
+      if (m.x < (laxo ? -84 : izq) || m.x + m.w > (laxo ? 484 : der)) continue;
       if (this.choca(m, pts, laxo)) continue;
       return { x: c[0], y: c[1], anc: c[2] };
     }
@@ -842,6 +920,11 @@
     if (choque) return true;
     var lin = this.fronteras.some(function (f) { var y = self.mapa(f); return y > r.y && y < r.y + r.h; });
     if (lin) return true;
+    // Ni sobre el borde de una zona: lo taparía.
+    if (this.zonasVistas().some(function (z) {
+      var dx = r.x < z.x + z.w && r.x + r.w > z.x, dy = r.y < z.y + z.h && r.y + r.h > z.y;
+      return dx && dy && !(r.x > z.x && r.x + r.w < z.x + z.w && r.y > z.y && r.y + r.h < z.y + z.h);
+    })) return true;
     var rr = inflar(m, laxo ? 1 : 5);
     return this.trazos.some(function (tr) {
       if (tr === propios) return false;
@@ -854,9 +937,85 @@
     });
   };
 
+  // Las zonas desplegadas que se ven, con su rectángulo.
+  Figura.prototype.zonasVistas = function () {
+    if (!this._zonas) {
+      var self = this;
+      this._zonas = this.spec.cajas.filter(function (c) { return c.tipo === "zona" && !self.plegadas[c.id] && !self.oculta(c.id); }).map(function (c) {
+        var r = self.rect(c), x0 = 1e9, x1 = -1e9;
+        self.spec.cajas.forEach(function (d) {
+          if (d.tipo === "zona" && !self.plegadas[d.id] || self.oculta(d.id) || self.ancestros(d.id).indexOf(c.id) < 0) return;
+          var q = self.plegadas[d.id] ? self.chip(d).hit : self.rect(d);
+          x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x + q.w);
+        });
+        return { id: c.id, x: r.x, y: r.y, w: r.w, h: r.h, x0: x0, x1: x1 };      // x0, x1: de la primera a la última de sus cajas
+      });
+    }
+    return this._zonas;
+  };
+  // Entre dos contenedores (570): si una ruta corre pegada al borde de una zona, entre su borde y sus cajas o por dentro
+  // de una zona que no es de ninguno de sus extremos. null, si no hay más zonas que las que comparten los dos.
+  Figura.prototype.entreZonas = function (de, a) {
+    var self = this, za = this.ancestros(de), zb = this.ancestros(a), vistas = this.zonasVistas();
+    var comun = {};
+    za.forEach(function (z) { if (zb.indexOf(z) >= 0) comun[z] = 1; });
+    if (!vistas.some(function (z) { return !comun[z.id]; })) return null;
+    return function (pts, minimo) {
+      for (var i = 0; i < pts.length - 1; i++) {
+        var p = pts[i], q = pts[i + 1], x = p[0];
+        if (Math.abs(x - q[0]) > 0.01) continue;
+        var y0 = Math.min(p[1], q[1]), y1 = Math.max(p[1], q[1]);
+        for (var k = 0; k < vistas.length; k++) {
+          var z = vistas[k];
+          if (Math.min(y1, z.y + z.h) - Math.max(y0, z.y) <= (minimo === undefined ? 4 : minimo)) continue;
+          if (Math.min(Math.abs(x - z.x), Math.abs(x - z.x - z.w)) < FUERA - 2) return true;
+          if (comun[z.id] || z.id === de || z.id === a || x < z.x || x > z.x + z.w) continue;
+          if (za.indexOf(z.id) < 0 && zb.indexOf(z.id) < 0 || x < z.x0 || x > z.x1) return true;
+        }
+      }
+      return false;
+    };
+  };
+
+  // Se dibuja y, si una flecha gira demasiado cerca de su punta o de su caja porque entre las dos no hay hueco, se abre
+  // más hueco entre ellas y se dibuja otra vez.
   Figura.prototype.dibujar = function (foco) {
+    this.aire = [];
+    for (var v = 0; v < 4; v++) {
+      this.dibujarUna();
+      if (v === 3 || !this.masAire()) break;
+    }
+    if (foco) {
+      var nd = this.svg.querySelector('[data-esq-id="' + foco + '"]');
+      if (nd) nd.focus();
+    }
+  };
+  Figura.prototype.masAire = function () {
+    var self = this, pide = {};
+    function abrir(a, b, falta) {
+      var arr = a.y < b.y ? a : b, aba = arr === a ? b : a, y0 = arr.y + arr.h, y1 = aba.y;
+      if ((arr.tipo === "zona" || arr.tipo === "region") && !self.plegadas[arr.id]) return;
+      // el corte, por donde no parta ninguna caja
+      var hoja = function (y) { return !self.spec.cajas.some(function (c) { return c.tipo !== "zona" && c.tipo !== "region" && !self.oculta(c.id) && c.y < y - 0.01 && c.y + c.h > y + 0.01; }); };
+      for (var y = y1; y >= y0; y -= 4) if (hoja(y)) { pide[y] = Math.max(pide[y] || 0, Math.ceil(falta / 4) * 4); return; }
+    }
+    this.trazos.forEach(function (pts, i) {
+      var u = pts.length - 1;
+      if (u < 2) return;
+      var falta = (pts[u][0] === pts[u - 1][0] ? Math.max(0, PUNTA - Math.abs(pts[u][1] - pts[u - 1][1])) : 0)
+        + (pts[0][0] === pts[1][0] ? Math.max(0, SALIDA - Math.abs(pts[1][1] - pts[0][1])) : 0);
+      if (falta >= 1) abrir(self.cajas[self.extremos[i][0]], self.cajas[self.extremos[i][1]], falta);
+    });
+    this.sinSitio.forEach(function (e) { abrir(self.cajas[e[0]], self.cajas[e[1]], 8); });
+    Object.keys(pide).forEach(function (y) { self.aire.push([+y, pide[y]]); });
+    return Object.keys(pide).length > 0;
+  };
+  Figura.prototype.dibujarUna = function () {
     var self = this, s = this.spec, svg = this.svg, p = s.id;
+    this._zonas = null;
+    this.sinSitio = [];              // las flechas con una etiqueta que no cabe junto a ellas
     this.calcularMapa();
+    var anchas = [];                 // lo que va de lado a lado: se alarga al saber cuánto sitio piden los carriles
     this.mascaras = []; this.trazos = []; this.extremos = []; this.ocupado = {}; this.lineasF = []; this.etqs = [];
     while (svg.lastChild && svg.lastChild.nodeName !== "title" && svg.lastChild.nodeName !== "desc") svg.removeChild(svg.lastChild);
     var defs = el("defs", {}, svg);
@@ -872,7 +1031,7 @@
       var y0 = self.mapa(c.y), y1 = self.mapa(c.y + c.h), plegada = !!self.plegadas[c.id];
       var fondo = c.tono && !plegada ? "var(--fondo-suave)" : "var(--pagina)";
       bandas.push([y0, y1, fondo]);
-      if (!plegada) el("rect", { x: 0, y: y0, width: 400, height: y1 - y0, style: "fill:" + fondo }, capaZonas);
+      if (!plegada) anchas.push([el("rect", { x: 0, y: y0, width: 400, height: y1 - y0, style: "fill:" + fondo }, capaZonas), "r"]);
       if (c.frontera) {
         var huecos = s.cajas.filter(function (d) {
           if ((d.tipo !== "puerta" && d.tipo !== "equipo") || self.oculta(d.id)) return false;
@@ -883,7 +1042,12 @@
         }).sort(function (m, n) { return m[0] - n[0]; });
         var x = 0;
         huecos.concat([[400, 400]]).forEach(function (h) {
-          if (h[0] - x > 8) { el("line", { x1: x, y1: y0, x2: h[0], y2: y0, style: "stroke:var(--texto-tenue);stroke-width:1.2" }, capaZonas); self.lineasF.push([x, h[0], y0]); }
+          if (h[0] - x > 8) {
+            var ln = el("line", { x1: x, y1: y0, x2: h[0], y2: y0, style: "stroke:var(--texto-tenue);stroke-width:1.2" }, capaZonas);
+            if (x === 0) anchas.push([ln, "i"]);
+            if (h[0] === 400) anchas.push([ln, "d"]);
+            self.lineasF.push([x, h[0], y0]);
+          }
           x = Math.max(x, h[1]);
         });
       }
@@ -927,7 +1091,7 @@
       var e = c.etq || [c.x + 10, c.y + 9 + (c.cabeza || 0)];
       var ey = self.mapa(e[1]);
       var gz = el("g", { "class": "esq-rotulo" }, capaCajas);
-      el("rect", { x: e[0] - 4, y: ey - 7, width: 30 + c.nombre.length * 5.9, height: 30, rx: 3, style: "fill:transparent" }, gz);
+      el("rect", { x: e[0] - 4, y: ey - 8, width: 30 + c.nombre.length * 5.9, height: 34, rx: 3, style: "fill:transparent" }, gz);
       icono(gz, c.icono, e[0], ey, 14, ROT);
       texto(gz, e[0] + 20, ey + 11, c.nombre, T_ZONA);
       if (c.plegable) self.control(gz, c, false);
@@ -939,7 +1103,9 @@
     //    buscando el carril libre más cercano al centro.
     // 4. Las que llegan o salen por el mismo lado se reparten a lo largo de él, ordenadas por de dónde vienen.
     // 5. Solo si nada de eso cabe, la búsqueda de caminos, con el menor número de codos.
-    var MIN_SEP = 14, grupos = {}, orden = [];
+    // 6. Entre dos contenedores, lo que sale por un lateral va por fuera de ellos, a FUERA del borde, una por carril.
+    // 7. Cada flecha, su punto en el borde: a MIN_SEP de los demás de ese lado.
+    var grupos = {}, orden = [];
     var flechas = s.flechas.slice();
     // Un equipo montado en el borde de una zona queda unido a ella cuando la zona se pliega.
     s.cajas.forEach(function (d) {
@@ -979,7 +1145,7 @@
       var est = FLECHA[tipo || "g"];
       el("path", { d: trazado(pts), style: est[0], "marker-end": est[1] ? "url(#" + p + "-m" + est[1] + ")" : null }, capaFlechas);
       self.trazos.push(pts);
-      self.extremos.push(trazoDe);
+      self.extremos.push([trazoDe[0], trazoDe[1], !!est[1]]);
       for (var i = 0; i < pts.length - 1; i++) {
         var a = pts[i], b = pts[i + 1], n = Math.max(1, Math.round((Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1])) / 4));
         for (var j = 0; j <= n; j++) self.ocupado[Math.round((a[0] + (b[0] - a[0]) * j / n) / 4) * 4 + "," + Math.round((a[1] + (b[1] - a[1]) * j / n) / 4) * 4] = de || 1;
@@ -987,9 +1153,11 @@
     }
     var alto = this.mapa(s.alto);
     function rej(v) { return Math.round(v * 100) / 100; }
+    var corto = false;               // el tramo recto junto a la caja: el entero o, si así no hay ruta, 12
     function puerto(pt, d, llegada) {
       var sg = llegada ? -1 : 1;
-      return { p: [rej(pt[0]), rej(pt[1])], q: [rej(pt[0] + DIRS[d][0] * 12 * sg), rej(pt[1] + DIRS[d][1] * 12 * sg)], d: d };
+      var l = corto ? 12 : llegada ? PUNTA : SALIDA;
+      return { p: [rej(pt[0]), rej(pt[1])], q: [rej(pt[0] + DIRS[d][0] * l * sg), rej(pt[1] + DIRS[d][1] * l * sg)], d: d };
     }
     // Geometría de un extremo: su cuerpo (por donde se entra y se sale) y qué lados admite.
     function extremo(id, f, fin) {
@@ -1013,13 +1181,14 @@
       e.margen = c.tipo === "segmento" ? 12 : 14;
       return e;
     }
-    function rangoX(e) { return e.celda ? e.celda : e.fx !== undefined ? [e.fx, e.fx] : [e.r.x + e.margen, e.r.x + e.r.w - e.margen]; }
-    function rangoY(e) { return e.fy !== undefined ? [e.fy, e.fy] : [e.r.y + 12, e.r.y + e.r.h - 12]; }
+    // Lo plegado recibe en el centro de su icono, o un poco a un lado si así la flecha va recta.
+    function rangoX(e) { return self.plegadas[e.id] ? [e.fx - 14, e.fx + 14] : e.celda ? e.celda : e.fx !== undefined ? [e.fx, e.fx] : [e.r.x + e.margen, e.r.x + e.r.w - e.margen]; }
+    function rangoY(e) { return self.plegadas[e.id] ? [e.fy - 12, e.fy] : e.fy !== undefined ? [e.fy, e.fy] : [e.r.y + 10, e.r.y + e.r.h - 10]; }
     function pisa(pts, gr) {
       // Los rótulos de las zonas y regiones que contienen a los extremos también cuentan: ninguna flecha los cruza.
       var excl = {}; excl[gr.de] = 1; excl[gr.a] = 1;
       var rs = [];
-      s.cajas.forEach(function (c) { if (!excl[c.id] && !self.oculta(c.id)) self.ocupa(c).forEach(function (r) { rs.push(inflar(r, 5)); }); });
+      s.cajas.forEach(function (c) { if (!excl[c.id] && !self.oculta(c.id)) self.ocupa(c).forEach(function (r) { rs.push(inflar(r, c.tipo === "zona" ? 2 : 5)); }); });
       // Lo plegado que es extremo: su nombre no se cruza.
       [gr.de, gr.a].forEach(function (id) { if (self.plegadas[id]) { var k = self.chip(self.cajas[id]); rs.push({ x: k.cx - k.w / 2, y: k.ib + 2, w: k.w, h: k.nb - k.ib - 4 }); } });
       return rs.some(function (r) {
@@ -1042,10 +1211,18 @@
         return false;
       });
     }
+    // La x del carril k por fuera de las zonas que quedan entre las alturas ya e yb, por la izquierda (-1) o la derecha (1).
+    function carril(sg, ya, yb, k) {
+      var y0 = Math.min(ya, yb), y1 = Math.max(ya, yb), xs = [sg < 0 ? 12 : 388];
+      self.zonasVistas().forEach(function (z) { if (z.y < y1 && z.y + z.h > y0) xs.push(sg < 0 ? z.x : z.x + z.w); });
+      return (sg < 0 ? Math.min.apply(null, xs) : Math.max.apply(null, xs)) + sg * (FUERA + CARRIL * k);
+    }
     // Valores de un rango, del preferido hacia fuera.
     function barrido(lo, hi, pref) {
       var l = [], v = Math.max(lo, Math.min(hi, pref));
       l.push(v);
+      if (hi - lo < 8 * MIN_SEP && v - lo >= MIN_SEP) l.push(v - MIN_SEP);
+      if (hi - lo < 8 * MIN_SEP && hi - v >= MIN_SEP) l.push(v + MIN_SEP);
       for (var d = 8; d <= 400; d += 8) { if (v + d <= hi) l.push(v + d); if (v - d >= lo) l.push(v - d); if (v + d > hi && v - d < lo) break; }
       return l;
     }
@@ -1055,6 +1232,12 @@
       var sepV = A.r.y + A.r.h <= B.r.y + 4 || B.r.y + B.r.h <= A.r.y + 4;
       var sepH = A.r.x + A.r.w <= B.r.x + 4 || B.r.x + B.r.w <= A.r.x + 4;
       var baja = B.cy > A.cy, dcha = B.cx > A.cx, i, x, y, pts;
+      var entre = self.entreZonas(gr.de, gr.a), nr, mal = function (q) { return pisa(q, gr) || (entre && entre(q)); };
+      gr.entre = entre;
+      var corta = function (q) {       // gira demasiado cerca de su punta o de su caja
+        var u = q.length - 1, l = function (m, n) { return Math.abs(m[0] - n[0]) + Math.abs(m[1] - n[1]); };
+        return l(q[u], q[u - 1]) < PUNTA - 0.01 || l(q[0], q[1]) < SALIDA - 0.01;
+      };
       // Recta vertical.
       if (sepV) {
         var ra = rangoX(A), rb = rangoX(B), lo = Math.max(ra[0], rb[0]), hi = Math.min(ra[1], rb[1]);
@@ -1064,7 +1247,7 @@
           for (i = 0; i < xs.length; i++) {
             x = xs[i];
             pts = [[x, baja ? A.bot : A.top], [x, baja ? B.top : B.bot]];
-            if (!pisa(pts, gr)) return { tipo: "recta", lados: [baja ? "abajo" : "arriba", baja ? "arriba" : "abajo"], pos: [x, x], pts: pts };
+            if (!mal(pts)) return { tipo: "recta", lados: [baja ? "abajo" : "arriba", baja ? "arriba" : "abajo"], pos: [x, x], pts: pts };
           }
         }
       }
@@ -1113,7 +1296,7 @@
         return l + (hor && ult < necesita ? 1000 : 0);
       };
       cands.sort(function (a, b) { return largo(a.pts) - largo(b.pts); });
-      for (i = 0; i < cands.length; i++) if (!pisa(cands[i].pts, gr)) return cands[i];
+      for (i = 0; i < cands.length; i++) if (!corta(cands[i].pts) && !mal(cands[i].pts)) return cands[i];
       // Dos codos por un carril libre: sale recta, cruza por un hueco y entra recta.
       var zs = [];
       if (sepV) {
@@ -1137,7 +1320,30 @@
       }
       var desv = function (z) { var P = z.pts; return Math.abs(P[0][0] - (A.fx !== undefined ? A.fx : A.cx)) + Math.abs(P[3][0] - (B.fx !== undefined ? B.fx : B.cx)); };
       zs.sort(function (a, b) { return largo(a.pts) - largo(b.pts) || desv(a) - desv(b); });
-      for (i = 0; i < zs.length && i < 4000; i++) if (!pisa(zs[i].pts, gr)) return zs[i];
+      for (i = 0, nr = 0; i < zs.length && nr < 4000; i++) if (!corta(zs[i].pts) && ++nr && !mal(zs[i].pts)) return zs[i];
+      // Por fuera de los contenedores, por un lado o por el otro: sale y entra de lado.
+      if (entre && !A.soloV && !B.soloV) {
+        var fs = [];
+        [-1, 1].forEach(function (sg) {
+          var ya4 = rangoY(A), yb4 = rangoY(B);
+          barrido(ya4[0], ya4[1], A.fy !== undefined ? A.fy : A.cy).forEach(function (ya) {
+            barrido(yb4[0], yb4[1], B.fy !== undefined ? B.fy : B.cy).forEach(function (yb) {
+              var xc = carril(sg, ya, yb, 0), ld = sg < 0 ? "izquierda" : "derecha";
+              fs.push({ tipo: "fuera", sg: sg, lados: [ld, ld], pts: [[sg < 0 ? A.izq : A.der, ya], [xc, ya], [xc, yb], [sg < 0 ? B.izq : B.der, yb]] });
+            });
+          });
+        });
+        // (su etiqueta cabe en cualquiera de sus tres tramos: aquí solo cuenta el largo)
+        var coste = function (z) {
+          var P = z.pts;
+          return Math.abs(P[0][0] - P[1][0]) + Math.abs(P[1][1] - P[2][1]) + Math.abs(P[2][0] - P[3][0]) + 4 * (Math.abs(P[0][1] - A.cy) + Math.abs(P[3][1] - B.cy));
+        };
+        fs.sort(function (a, b) { return coste(a) - coste(b); });
+        for (i = 0; i < fs.length; i++) if (!mal(fs[i].pts)) return fs[i];
+      }
+      // Lo que gira cerca, solo si no hay otra cosa (masAire abre luego el hueco).
+      for (i = 0; i < cands.length; i++) if (!mal(cands[i].pts)) return cands[i];
+      for (i = 0; i < zs.length && i < 4000; i++) if (!mal(zs[i].pts)) return zs[i];
       return { tipo: "libre" };
     }
     orden.sort(function (a, b) { return (RANGO[grupos[a].fl[0].tipo] || 1) - (RANGO[grupos[b].fl[0].tipo] || 1); });
@@ -1162,6 +1368,11 @@
           // Las que giran a un lado van antes que las que giran al otro; entre las del mismo lado, la que gira antes va por fuera.
           ord = dir * (10000 - L);
         }
+        // Por fuera: lo que sube, arriba y, de ello, primero lo que va más cerca; lo que baja, debajo y al revés.
+        if (pl.tipo === "fuera") {
+          var dist = Math.abs(pl.pts[3][1] - pl.pts[0][1]);
+          ord = (otro.cy < e.cy ? -1 : 1) * (10000 - dist);
+        }
         (lados[kk] = lados[kk] || []).push({ gr: gr, n: n, pos: pos, orden: ord, horiz: horiz, e: e });
       });
     });
@@ -1179,7 +1390,7 @@
         l.sort(function (a, b) { return a.orden - b.orden; });
         var e = l[0].e, horiz = l[0].horiz;
         var lo = horiz ? e.r.x + 8 : e.r.y + 8, hi = horiz ? e.r.x + e.r.w - 8 : e.r.y + e.r.h - 8;
-        if (self.plegadas[e.id]) { var c0 = horiz ? e.cx : e.fy; lo = c0 - 16; hi = c0 + 16; }
+        if (self.plegadas[e.id]) { var c0 = horiz ? e.cx : e.fy; lo = c0 - (horiz ? 16 : 18); hi = c0 + (horiz ? 16 : 0); }   // de lado, por encima del «+»
         var sp = Math.min(MIN_SEP, (hi - lo) / (l.length - 1));
         var media = l.reduce(function (t, it) { return t + it.pos; }, 0) / l.length;
         var copia = l.map(function (it) { return { tipo: it.gr.plan.tipo, pts: it.gr.plan.pts.map(function (q) { return q.slice(); }) }; });
@@ -1191,12 +1402,12 @@
             if (it.horiz) P[j][0] = v; else P[j][1] = v;
             if (pl.tipo === "recta") {
               var otroE = it.n === 0 ? it.gr.B : it.gr.A, r = it.horiz ? rangoX(otroE) : rangoY(otroE), jo = P.length - 1 - j;
-              if (otroE.fx === undefined && v >= r[0] && v <= r[1]) { if (it.horiz) P[jo][0] = v; else P[jo][1] = v; if (pisa(P, it.gr)) ok = false; }
+              if ((otroE.fx === undefined || self.plegadas[otroE.id]) && v >= r[0] && v <= r[1]) { if (it.horiz) P[jo][0] = v; else P[jo][1] = v; if (pisa(P, it.gr)) ok = false; }
               else { pl.tipo = "puertos"; ok = false; }
             } else if (pl.tipo === "codo") {
               if (it.horiz) P[1][0] = v; else P[1][1] = v;
               if (pisa(P, it.gr)) ok = false;
-            } else if (pl.tipo === "z") {
+            } else if (pl.tipo === "z" || pl.tipo === "fuera") {
               var jj = j === 0 ? 1 : P.length - 2;
               if (it.horiz) P[jj][0] = v; else P[jj][1] = v;
               if (pisa(P, it.gr)) ok = false;
@@ -1206,8 +1417,8 @@
         }
         // Se prueba el reparto centrado y, si algo pisa, desplazado hacia uno u otro lado.
         var base = Math.max(lo, Math.min(hi - sp * (l.length - 1), media - sp * (l.length - 1) / 2)), hecho = false;
-        for (var d = 0; d <= 6 && !hecho; d++) {
-          [base - d * sp, base + d * sp].forEach(function (ini) {
+        for (var d = 0; d <= 84 && !hecho; d += 2) {
+          [base - d, base + d].forEach(function (ini) {
             if (hecho || ini < lo - 0.01 || ini + sp * (l.length - 1) > hi + 0.01) return;
             if (aplicar(ini)) hecho = true;
           });
@@ -1215,26 +1426,117 @@
         if (!hecho) { aplicar(base); l.forEach(function (it) { if (it.gr.plan.tipo !== "recta" || pisa(it.gr.plan.pts, it.gr)) it.gr.plan.tipo = "puertos"; }); }
       });
     });
+    // Los carriles de fuera, uno por flecha: el más corto, el más cerca de los contenedores. Dos que no coinciden en altura
+    // (a MIN_SEP o más) comparten carril.
+    var puestos = [];
+    orden.map(function (k) { return grupos[k]; }).filter(function (gr) { return gr.plan.tipo === "fuera"; }).sort(function (a, b) {
+      return Math.abs(a.plan.pts[3][1] - a.plan.pts[0][1]) - Math.abs(b.plan.pts[3][1] - b.plan.pts[0][1]);
+    }).forEach(function (gr) {
+      var P = gr.plan.pts, sg = gr.plan.sg, m = MIN_SEP / 2 - 0.1, y0 = Math.min(P[0][1], P[3][1]) - m, y1 = Math.max(P[0][1], P[3][1]) + m, k = 0, x;
+      for (;; k++) {
+        x = carril(sg, P[0][1], P[3][1], k);
+        // una caja que sobresale de los contenedores también pide su tramo recto
+        x = sg < 0 ? Math.min(x, P[0][0] - SALIDA, P[3][0] - PUNTA) : Math.max(x, P[0][0] + SALIDA, P[3][0] + PUNTA);
+        if (!puestos.some(function (q) { return Math.abs(q[0] - x) < CARRIL - 0.01 && q[1] < y1 && q[2] > y0; })) break;
+      }
+      puestos.push([x, y0, y1]);
+      P[1][0] = P[2][0] = x;
+    });
     var DIRL = { arriba: [1, 3], abajo: [3, 1], izquierda: [0, 2], derecha: [2, 0] };
-    function todosLados(e, llegada) {
+    // Los puntos ya usados de cada lado de cada caja: ninguna flecha toma uno a menos de MIN_SEP de otro, salvo si en
+    // ninguno de sus lados queda sitio.
+    var anclas = {};
+    function anotar(id, ld, v) { (anclas[id + "|" + ld] = anclas[id + "|" + ld] || []).push(v); }
+    function anotarRuta(gr, pts) {
+      var u = pts.length - 1;
+      [[gr.A, pts[0], pts[1]], [gr.B, pts[u], pts[u - 1]]].forEach(function (it) {
+        var e = it[0], a = it[1], b = it[2], v = a[0] === b[0];
+        anotar(e.id, v ? (b[1] < a[1] ? "arriba" : "abajo") : (b[0] < a[0] ? "izquierda" : "derecha"), v ? a[0] : a[1]);
+      });
+    }
+    function todosLados(e, llegada, justo) {
       var l = [];
-      [["arriba", [e.fx !== undefined ? e.fx : e.cx, e.top]], ["abajo", [e.fx !== undefined ? e.fx : e.cx, e.bot]],
-       ["izquierda", [e.izq, e.fy !== undefined ? e.fy : e.cy]], ["derecha", [e.der, e.fy !== undefined ? e.fy : e.cy]]].forEach(function (it) {
-        if (e.soloV && (it[0] === "izquierda" || it[0] === "derecha")) return;
-        l.push(puerto(it[1], DIRL[it[0]][llegada ? 0 : 1], llegada));
+      ["arriba", "abajo", "izquierda", "derecha"].forEach(function (ld) {
+        var horiz = ld === "arriba" || ld === "abajo";
+        if (e.soloV && !horiz) return;
+        var pref = horiz ? (e.fx !== undefined ? e.fx : e.cx) : (e.fy !== undefined ? e.fy : e.cy);
+        var rg = horiz ? rangoX(e) : rangoY(e), usados = anclas[e.id + "|" + ld] || [];
+        if (self.plegadas[e.id]) rg = horiz ? [pref - 16, pref + 16] : [pref - 16, pref];
+        var libres = barrido(rg[0], rg[1], pref).filter(function (v) { return !usados.some(function (u) { return Math.abs(u - v) < MIN_SEP - 0.01; }); });
+        if (!libres.length && !justo) return;
+        (libres.length ? libres.slice(0, 3) : [pref]).forEach(function (v, i) {
+          var pt = puerto(horiz ? [v, ld === "arriba" ? e.top : e.bot] : [ld === "izquierda" ? e.izq : e.der, v], DIRL[ld][llegada ? 0 : 1], llegada);
+          pt.coste = 4 * i;
+          l.push(pt);
+        });
       });
       return l;
     }
-    orden.forEach(function (k) {
-      var gr = grupos[k], pl = gr.plan, f0 = gr.fl[0], pts = null;
-      if (pl.tipo === "recta" || pl.tipo === "codo" || pl.tipo === "z") pts = pl.pts;
-      else if (pl.tipo === "puertos") {
-        var P = pl.pts, n = P.length;
-        pts = self.enrutar([puerto(P[0], DIRL[pl.lados[0]][1], false)], [puerto(P[n - 1], DIRL[pl.lados[1]][0], true)], [gr.de, gr.a], alto);
+    function buscar(gr, sal, lle) { return self.enrutar(sal, lle, [gr.de, gr.a], alto, gr.entre); }
+    // Se pasa de largo y vuelve: dos tramos seguidos en sentidos contrarios, casi pegados.
+    function gancho(q) {
+      for (var i = 0; i + 3 < q.length; i++) {
+        var a = q[i], b = q[i + 1], c = q[i + 2], d = q[i + 3];
+        if ((b[0] - a[0]) * (d[0] - c[0]) + (b[1] - a[1]) * (d[1] - c[1]) < 0 && Math.abs(c[0] - b[0]) + Math.abs(c[1] - b[1]) < 16) return true;
       }
-      if (!pts) pts = self.enrutar(todosLados(gr.A, false), todosLados(gr.B, true), [gr.de, gr.a], alto);
+      return false;
+    }
+    // Un escalón de pocos píxeles sobra: se quita alineando sus dos tramos, también corriendo el punto de salida o de
+    // llegada, si con eso la flecha no pisa nada ni se pega a otra.
+    function enderezar(q, gr) {
+      function pegada(t) {
+        return orden.some(function (k) {
+          var o = grupos[k];
+          return o !== gr && o.pts && o.pts.some(function (b, j) {
+            if (!j) return false;
+            var a = o.pts[j - 1];
+            return t.some(function (d, i) {
+              if (!i) return false;
+              var c = t[i - 1], e = a[0] === b[0] ? 0 : 1;
+              return c[e] === d[e] && a[e] === b[e] && Math.abs(c[e] - a[e]) < 8 && Math.min(Math.max(a[1 - e], b[1 - e]), Math.max(c[1 - e], d[1 - e])) - Math.max(Math.min(a[1 - e], b[1 - e]), Math.min(c[1 - e], d[1 - e])) > 4;
+            });
+          });
+        });
+      }
+      function cabe(E, p, sig) {       // el punto, en su lado y con su sitio
+        var v = p[0] === sig[0], rg = v ? rangoX(E) : rangoY(E), x = v ? p[0] : p[1];
+        var ld = v ? (sig[1] < p[1] ? "arriba" : "abajo") : (sig[0] < p[0] ? "izquierda" : "derecha");
+        return x >= rg[0] && x <= rg[1] && !(anclas[E.id + "|" + ld] || []).some(function (w) { return Math.abs(w - x) < MIN_SEP - 0.01; });
+      }
+      for (var i = 1; i + 2 < q.length; i++) {
+        var e = q[i][0] === q[i + 1][0] ? 1 : 0, largo = Math.abs(q[i][e] - q[i + 1][e]);
+        if (largo >= 16 || (q[i][1 - e] - q[i - 1][1 - e]) * (q[i + 2][1 - e] - q[i + 1][1 - e]) <= 0) continue;
+        for (var m = 0; m < 2; m++) {
+          var t = q.map(function (a) { return a.slice(); }), u = t.length - 1;
+          if (m) t[i + 2][e] = t[i + 1][e] = q[i][e]; else t[i - 1][e] = t[i][e] = q[i + 1][e];
+          if (m ? i + 2 < u && q[i + 3][e] !== undefined && (q[i + 3][e] - q[i][e]) * (q[i + 3][e] - q[i + 2][e]) <= 0 : i - 1 > 0 && (q[i - 2][e] - q[i + 1][e]) * (q[i - 2][e] - q[i - 1][e]) <= 0) continue;
+          if (i - 1 === 0 && !m && !cabe(gr.A, t[0], t[1])) continue;
+          if (i + 2 === u && m && !cabe(gr.B, t[u], t[u - 1])) continue;
+          if (pisa(t, gr) || (gr.entre && gr.entre(t)) || pegada(t)) continue;
+          return enderezar(limpiar(t), gr);
+        }
+      }
+      return q;
+    }
+    function largoDe(q) { for (var l = 0, i = 1; i < q.length; i++) l += Math.abs(q[i][0] - q[i - 1][0]) + Math.abs(q[i][1] - q[i - 1][1]); return l; }
+    // Primero, las que ya tienen su ruta; luego, con lo que dejan libre, las que hay que buscar.
+    orden.forEach(function (k) {
+      var pl = grupos[k].plan;
+      if (pl.tipo !== "libre" && pl.tipo !== "puertos") { grupos[k].pts = limpiar(pl.pts); anotarRuta(grupos[k], grupos[k].pts); }
+    });
+    orden.forEach(function (k) {
+      var gr = grupos[k], f0 = gr.fl[0], pts = gr.pts;
+      for (var v = 0; !pts && v < 2; v++) {
+        // con sus tramos rectos enteros, salvo si eso obliga a dar un rodeo
+        corto = false;
+        pts = buscar(gr, todosLados(gr.A, false, v > 0), todosLados(gr.B, true, v > 0));
+        corto = true;
+        var cortas = buscar(gr, todosLados(gr.A, false, v > 0), todosLados(gr.B, true, v > 0));
+        if (cortas && (!pts || largoDe(pts) > largoDe(cortas) + 40 || gancho(limpiar(pts)))) pts = cortas;
+      }
+      corto = false;
       if (!pts) return;
-      pts = limpiar(pts);
+      if (!gr.pts) { pts = enderezar(limpiar(pts), gr); anotarRuta(gr, pts); }
       trazoDe = [gr.de, gr.a];
       trazar(pts, f0.tipo, gr.de);
       gr.pts = pts;
@@ -1246,6 +1548,7 @@
       gr.fl.forEach(function (f) { if (f.t && ts.indexOf(f.t) < 0) ts.push(f.t); });
       if (ts.length) {
         var t = ts.join(" · "), sitio = self.sitioEtiqueta(gr.pts, t, f0.llano ? T_LLANO : T_ETQ);
+        if (!sitio) self.sinSitio.push([gr.de, gr.a]);
         if (sitio) etiqueta(sitio.x, sitio.y, t, f0.tipo, sitio.anc, f0.llano, gr.pts);
       }
     });
@@ -1346,12 +1649,19 @@
       texto(svg, x + 36, y + 1, it[1], T_DET);
     });
     var total = s.leyenda.length ? h + 16 + Math.ceil(s.leyenda.length / 2) * 22 : h + 8;
-    svg.setAttribute("viewBox", "0 0 400 " + total);
+    // El ancho: el de la colocación y, a cada lado, lo que piden los carriles de fuera y sus etiquetas.
+    var xi = 0, xd = 400;
+    self.trazos.forEach(function (t) { t.forEach(function (q) { xi = Math.min(xi, q[0] - 8); xd = Math.max(xd, q[0] + 8); }); });
+    self.mascaras.forEach(function (m) { xi = Math.min(xi, m.x - 4); xd = Math.max(xd, m.x + m.w + 4); });
+    this.ladosUsados = [-xi, xd - 400];
+    xi = -Math.max(-xi, this.lados[0]); xd = 400 + Math.max(xd - 400, this.lados[1]);
+    if (xi < 0 || xd > 400) anchas.forEach(function (it) {
+      if (it[1] === "r") { it[0].setAttribute("x", xi); it[0].setAttribute("width", xd - xi); }
+      else if (it[1] === "i") it[0].setAttribute("x1", xi); else it[0].setAttribute("x2", xd);
+    });
+    svg.setAttribute("viewBox", xi + " 0 " + (xd - xi) + " " + total);
+    svg.style.maxWidth = xd - xi > 400 ? Math.round((xd - xi) * 1.1) + "px" : "";
     this.altoTotal = total;
-    if (foco) {
-      var nd = svg.querySelector('[data-esq-id="' + foco + '"]');
-      if (nd) nd.focus();
-    }
   };
   function limpiar(pts) {
     var r = [];

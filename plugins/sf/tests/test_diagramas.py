@@ -903,7 +903,7 @@ class Generador(unittest.TestCase):
 
     def test_la_etiqueta_de_cada_flujo_cerca_de_su_salida(self):
         """Decisión 446: la etiqueta de cada flujo (y de cada carril), junto al primer tramo tras su origen; solo si ahí
-        no cabe o pisa algo, más adelante. En vertical, en los primeros 116 de su camino (o su primer 30 %)."""
+        no cabe o pisa algo, más adelante. En vertical, en los primeros 129 de su camino (o su primer 30 %)."""
         raiz = Path(__file__).resolve().parents[3]
         for ruta in (raiz / 'sf' / 'informes' / 'diagramas' / 'flujo-audio-lupdub.diagrama',
                      raiz / 'plugins' / 'sf' / 'tests' / 'diagramas' / 'piloto-475-actores-4.diagrama'):
@@ -915,7 +915,7 @@ class Generador(unittest.TestCase):
                 for f, c in L.rotulos:
                     p = caminos[(f['de'], f['a'])]
                     largo = sum(abs(b[0] - a[0]) + abs(b[1] - a[1]) for a, b in zip(p, p[1:]))
-                    # (116: los 100 y el aire de 16 que deja la línea con el borde de su carpeta, 483). Lo que corre
+                    # (129: los 100 y el aire de 29 que deja la línea con el borde de su carpeta, 591). Lo que corre
                     # por fuera, junto a su carpeta abierta, hasta dejarla atrás (449), no cuenta: ahí no cabe
                     z = next((L.marcos.get(L.zid(nombre)) for nombre, ids in m['zonas'] if f['de'] in ids), None)
                     junto = 0
@@ -925,7 +925,7 @@ class Generador(unittest.TestCase):
                                 junto += max(0, min(abs(b_[1] - a_[1]), (z.b - a_[1]) if b_[1] > a_[1] else (a_[1] - z.y)))
                                 break
                             junto += abs(b_[0] - a_[0]) + abs(b_[1] - a_[1])
-                    self.assertLessEqual(mo.a_lo_largo(p, c), max(116 + junto, .3 * largo), (ruta.name, ab, f['etiqueta']))
+                    self.assertLessEqual(mo.a_lo_largo(p, c), max(129 + junto, .3 * largo), (ruta.name, ab, f['etiqueta']))
 
     def test_lo_exterior_se_lee_y_fuera_del_proceso_avisa_de_que_aun_no_se_dibuja(self):
         """Decisiones 447 y 448: «exterior:», entradas («fuera > caja») y salidas («caja > fuera») con su etiqueta, quién

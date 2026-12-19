@@ -8,6 +8,21 @@ const I = motor.interno;
 // los ajustes que el motor pone al dibujar cada vista (el ancho, desde dónde empieza la horizontal…), con su nombre de aquí
 const preparar = ({ modelo, extra }) => Object.assign(motor.preparar(modelo), { _medidas: new Map() }, extra);
 const lienzos = [];
+// el motor decide el margen de los carriles para todas las vistas de la figura: más cerca si en alguna no cabe algo (570)
+const justas = new Map();
+function conMargen(p) {
+  const clave = JSON.stringify([p.modelo, p.cajas, p.forma]);
+  if (!justas.has(clave)) {
+    const m = preparar(p);
+    let justo = false;
+    try { for (const [, ab] of I.porNiveles(m) ? I.vistasNiveles(m) : []) I.esqueleto(m, 'v', p.cajas, p.forma, ab); } catch (e) {
+      if (!(e instanceof motor.Error)) throw e;
+      justo = true;
+    }
+    justas.set(clave, justo);
+  }
+  return Object.assign(preparar(p), { _justo: justas.get(clave) });
+}
 const rect = r => [r.x, r.y, r.w, r.h];
 const deMapa = (mapa, valor = x => x) => Object.fromEntries([...mapa].map(([k, v]) => [k, valor(v)]));
 const suelta = x => JSON.parse(JSON.stringify(x, (k, v) => (v instanceof Set ? [...v] : v instanceof Map ? [...v] : v)));
@@ -28,10 +43,10 @@ function contar(L) {
 const ordenes = {
   preparar: p => { const m = preparar(p); return suelta(Object.assign({}, m, { nodos: m.orden.map(n => m.nodos[n]), flechas: m.flechas })); },
   dibujar: p => {                            // por niveles, con todas las carpetas abiertas
-    const m = preparar(p);
+    const m = conMargen(p);
     return contar(I.porNiveles(m) ? I.esqueleto(m, p.o, p.cajas, p.forma, m.zonas.map((_, z) => z)) : motor.dibujar(m, p.o, p.cajas, p.forma));
   },
-  esqueleto: p => contar(I.esqueleto(preparar(p), p.o, p.cajas, p.forma, p.abiertas)),
+  esqueleto: p => contar(I.esqueleto(conMargen(p), p.o, p.cajas, p.forma, p.abiertas)),
   // verifica un dibujo ya hecho, antes estropeado a propósito: sin una pieza, con una caja en otro sitio u otro camino
   verificar: ({ id, quita, cajas = {}, caminos = [] }) => {
     const L = lienzos[id];

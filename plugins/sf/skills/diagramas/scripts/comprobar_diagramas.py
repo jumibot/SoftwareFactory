@@ -216,14 +216,15 @@ MEDIR = r"""
     });
     if (!svg.querySelector('.d-vida')) svg.querySelectorAll('g.d-et[data-de][data-a]').forEach(g => {
       if (!visto(g)) return;
-      const p = svg.querySelector(`path[data-de="${CSS.escape(g.dataset.de)}"][data-a="${CSS.escape(g.dataset.a)}"]`);
+      const ps = [...svg.querySelectorAll(`path[data-de="${CSS.escape(g.dataset.de)}"][data-a="${CSS.escape(g.dataset.a)}"]`)], p = ps[0];
       const t = g.querySelector('text'), mk = g.querySelector('rect');
       if (!p || !t || !mk || !visto(p)) return;
       let L = 0; try { L = p.getTotalLength(); } catch (_) { return; }
       const m = p.getScreenCTM(), b = caja(mk), k = escala(mk);
       if (!m || !L) return;
       let mejor = Infinity, en = 0;
-      for (let s = 0; s <= L; s += 2) {
+      // dos flechas entre las mismas cajas: la etiqueta, junto a una de ellas
+      for (const p of ps) for (let s = 0, L = p.getTotalLength(); s <= L; s += 2) {
         const q = p.getPointAtLength(s), x = m.a * q.x + m.c * q.y + m.e, y = m.b * q.x + m.d * q.y + m.f;
         const d = Math.hypot(Math.max(b.x - x, 0, x - b.x - b.w), Math.max(b.y - y, 0, y - b.y - b.h));
         if (d < mejor) { mejor = d; en = s; }
@@ -544,7 +545,22 @@ ESQUEMAS = r"""
   };
   function revisar(G, err) {
     G.flechas.forEach(f => {
-      const p = f.pts, min = Math.abs(p[p.length-1][0]-p[0][0]) + Math.abs(p[p.length-1][1]-p[0][1]);
+      const p = f.pts, u = p[p.length-1];
+      let min = Math.abs(u[0]-p[0][0]) + Math.abs(u[1]-p[0][1]);
+      // la que va por fuera de los contenedores (decisión 591): lo mínimo, hasta 20 más allá de su borde y volver
+      const y0 = Math.min(p[0][1], u[1]), y1 = Math.max(p[0][1], u[1]), zs = G.cajas.filter(c => c.tipo === 'zona' && !c.plegada && c.r.y < y1 && c.r.y + c.r.h > y0);
+      const lado = p.length === 4 && p[0][1] === p[1][1] && (p[1][0] - p[0][0]) * (p[2][0] - p[3][0]) > 0;
+      // la que rodea por un lado lo que hay entre las dos: sus tramos rectos junto a las cajas (20 al salir y 32 al llegar) no son rodeo
+      if (lado) min = Math.max(min, y1 - y0 + 52);
+      // ni rodear, por su lado más corto, la caja que está justo en medio
+      const recto = min, medio = G.cajas.filter(c => c.id !== f.de && c.id !== f.a && (c.tipo !== 'zona' || c.plegada) && c.r.y >= y0 && c.r.y + c.r.h <= y1
+        && Math.min(p[0][0], u[0]) > c.r.x - 8 && Math.max(p[0][0], u[0]) < c.r.x + c.r.w + 8);
+      medio.forEach(c => { min = Math.max(min, recto + 2 * Math.min(Math.min(p[0][0], u[0]) - c.r.x + 8, c.r.x + c.r.w - Math.max(p[0][0], u[0]) + (c.plegada ? 23 : 8))); });
+      if (zs.length && p.length === 4) {
+        const i = Math.min(...zs.map(c => c.r.x)) - 20, d = Math.max(...zs.map(c => c.r.x + c.r.w)) + 20;
+        if (p[1][0] <= i + 0.5) min = p[0][0] + u[0] - 2 * i + y1 - y0;
+        else if (p[1][0] >= d - 0.5) min = 2 * d - p[0][0] - u[0] + y1 - y0;
+      }
       if (largo(p) > min + 40) err(`rodeo en ${f.de} → ${f.a}: ${Math.round(largo(p))} frente a ${Math.round(min)}`);
     });
     for (let i = 0; i < G.flechas.length; i++) for (let j = i + 1; j < G.flechas.length; j++) {
@@ -558,6 +574,16 @@ ESQUEMAS = r"""
         if (!tronco && sep < 8 && sol > 16) err(`paralelas pegadas (${Math.round(sep)} px en ${Math.round(sol)} px): ${G.flechas[i].de} → ${G.flechas[i].a} y ${G.flechas[j].de} → ${G.flechas[j].a}`);
       }));
     }
+    // la que entra y la que sale de una caja, nunca por el mismo punto; un cable, sin punta, no entra ni sale (570)
+    G.flechas.forEach(f => G.flechas.forEach(g => {
+      const a = f.pts[f.pts.length - 1], b = g.pts[0];
+      if (f !== g && f.punta && g.punta && f.a === g.de && Math.hypot(a[0] - b[0], a[1] - b[1]) < 4) err(`ancla compartida en «${f.a}»: entra ${f.de} → ${f.a} y sale ${g.de} → ${g.a}`);
+    }));
+    // el botón «+» de lo plegado es parte de la pieza: ninguna flecha lo toca (570)
+    G.cajas.filter(c => c.plegada).forEach(c => {
+      const m = { x: c.r.x + c.r.w + 8, y: c.r.y + c.r.h - 6, w: 0, h: 0 };
+      G.flechas.forEach(f => { if (segs(f.pts).some(([a, b]) => dist(m, a, b) < 7)) err(`${f.de} → ${f.a} toca el «+» de «${c.id}»`); });
+    });
     G.etiquetas.forEach(e => {
       const d = Math.min(...segs(e.pts).map(([a, b]) => dist(e.m, a, b)));
       if (d > 14) err(`etiqueta lejos de su flecha: «${e.t}», a ${Math.round(d)} px`);

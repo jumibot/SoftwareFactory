@@ -290,12 +290,29 @@ class Detectores(unittest.TestCase):
         self.assertEqual(err, [])
         self.assertGreater(n, 40)
 
+    def test_las_flechas_por_fuera_lejos_de_la_punta_y_cada_una_con_su_ancla(self):
+        """La figura de la tarea 570, desplegada, plegada, con unas piezas plegadas y otras no, y en 60 estados más."""
+        from playwright.sync_api import sync_playwright
+        html = Path(self.dir.name) / 'recorridos.html'
+        subprocess.run([sys.executable, '-I', '-X', 'utf8', str(SKILL / 'scripts' / 'generar_diagrama.py'),
+                        str(RECORRIDOS), '-o', str(html), '--sin-comprobar'], check=True, capture_output=True)
+        with sync_playwright() as pw:
+            nav = self.cd.navegador(pw)
+            pg = nav.new_page(viewport={'width': 1440, 'height': 900})
+            pg.goto(html.as_uri())
+            fallos, estados = pg.evaluate(RECORRIDO)
+            nav.close()
+        self.assertGreater(estados, 60)
+        self.assertEqual(fallos, [])
+
     def test_cada_fallo_se_detecta(self):
         geo = "const F = document.querySelector('figure[data-esquema]')._esq; const g0 = F.geometria.bind(F); F.geometria = () => { const g = g0(); %s; return g; };"
         casos = {
             'rodeo': "g.flechas.push({de: 'a', a: 'b', pts: [[10, 10], [10, 200], [60, 200], [60, 10]]})",
             'paralelas': "g.flechas.push({de: 'a', a: 'b', pts: [[200, 0], [200, 100]]}, {de: 'c', a: 'd', pts: [[204, 0], [204, 100]]})",
             'lejos': "g.etiquetas.push({t: 'X', m: {x: 300, y: 300, w: 20, h: 14}, pts: [[10, 10], [10, 50]]})",
+            'ancla compartida': "const f = g.flechas[0], u = f.pts[f.pts.length - 1]; f.punta = true; g.flechas.push({de: f.a, a: 'z', punta: true, pts: [u, [u[0], u[1] + 40]]})",
+            'toca el «+»': "const c = Object.assign({}, g.cajas[0], {id: 'q', plegada: true, r: {x: 900, y: 900, w: 28, h: 28}}); g.cajas.push(c); g.flechas.push({de: 'a', a: 'b', pts: [[936, 800], [936, 1000]]})",
             'frontera': "g.fronteras.push([0, 400, g.cajas[0].r.y + g.cajas[0].r.h / 2])",
         }
         for clave, cuerpo in casos.items():
@@ -304,6 +321,42 @@ class Detectores(unittest.TestCase):
                 self.assertTrue(any(clave in e for e in err), err[:3])
         err, _ = self.evaluar("const s = document.createElement('style'); s.textContent = '.esq-figura .esq-chip:focus > rect, .esq-figura .esq-rotulo:focus > rect { stroke: red !important; stroke-width: 2 !important; }'; document.head.appendChild(s);")
         self.assertTrue(any('marco de foco' in e for e in err))
+
+
+RECORRIDOS = Path(__file__).resolve().parent / 'esquemas' / 'recorridos.diagrama'
+# En cada estado de plegado: una flecha entre contenedores no baja por dentro de uno ajeno ni pegada a su borde; no hay
+# escalones de pocos píxeles; cada flecha tiene su punto; y, en los tres primeros, el último tramo mide lo suyo.
+RECORRIDO = """() => {
+  const F = document.querySelector('figure[data-esquema]')._esq, pl = F.plegables(), fallos = [];
+  const estados = [[], pl, ['app', 'kit', 'avisos', 'coment', 'resto', 'cc', 'vite', 'front']];
+  let r = 7; const azar = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  while (estados.length < 63) estados.push(pl.filter(() => azar() < .5));
+  estados.forEach((e, n) => {
+    F.estado(e);
+    const g = F.geometria(), zonas = g.cajas.filter(c => c.tipo === 'zona' && !c.plegada), puntos = [];
+    const di = t => fallos.push(`[${e}] ${t}`);
+    const suya = id => { const c = g.cajas.find(k => k.id === id); return zonas.find(z => z !== c && c.r.x >= z.r.x && c.r.x + c.r.w <= z.r.x + z.r.w && c.r.y >= z.r.y && c.r.y + c.r.h <= z.r.y + z.r.h); };
+    g.flechas.forEach(f => {
+      const P = f.pts, u = P.length - 1, id = f.de + ' > ' + f.a, lg = k => Math.abs(P[k][0] - P[k + 1][0]) + Math.abs(P[k][1] - P[k + 1][1]);
+      for (let k = 1; k < u - 1; k++) if (lg(k) < 6) di(`${id}: escalón de ${lg(k)}`);
+      if (n < 3 && u > 1 && lg(u - 1) < 31.5) di(`${id}: gira a ${lg(u - 1)} de la punta`);
+      puntos.push([f.de, P[0], id], [f.a, P[u], id]);
+      const a = suya(f.de), b = suya(f.a);
+      if (a && a === b) return;
+      for (let k = 0; k < u; k++) {
+        const x = P[k][0], y0 = Math.min(P[k][1], P[k + 1][1]), y1 = Math.max(P[k][1], P[k + 1][1]);
+        if (x === P[k + 1][0]) zonas.forEach(z => {
+          if (Math.min(y1, z.r.y + z.r.h) - Math.max(y0, z.r.y) < 12) return;
+          const d = Math.min(Math.abs(x - z.r.x), Math.abs(x - z.r.x - z.r.w));
+          if (d < 18) di(`${id}: a ${d} del borde de ${z.id}`);
+          else if (z !== a && z !== b && x > z.r.x && x < z.r.x + z.r.w) di(`${id}: por dentro de ${z.id}`);
+        });
+      }
+    });
+    puntos.forEach(([c, p, i], k) => puntos.slice(k + 1).forEach(([d, q, j]) => { if (c === d && i !== j && Math.hypot(p[0] - q[0], p[1] - q[1]) < 9.5) di(`${i} y ${j}: comparten punto en ${c}`); }));
+  });
+  return [fallos, estados.length];
+}"""
 
 
 DOCUMENTO = SKILL.parent / 'crear_documentos' / 'scripts' / 'documento_a_html.py'

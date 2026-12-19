@@ -38,6 +38,10 @@ Cada una con su medida; las que salen al generar, como aviso o como error, entre
 | La historia avanza con el scroll | Nada obliga a volver arriba salvo las vueltas, que se ven como vueltas | Flechas que suben sin ser vuelta, cero («sube») |
 | Origen y destino a la vista | Una flecha se sigue sin perder su origen | Una pantalla o menos a 375 y a 1440, salvo vueltas («pantallas a 375») |
 | Vueltas por fuera | La vuelta, por el carril más exterior, discontinua, una por carril | Ningún trazo entre su carril y el borde |
+| Laterales por fuera | La flecha que sale por el lado de una caja hacia otra zona, o pasa junto a una que no es suya, sale de la zona por ese lado y baja o sube a 20 o más de su borde (decisión 591) | Pegadas al borde, o entre el borde y las cajas |
+| Girar lejos de la punta | El último tramo, de 30 o más; el primero, de 18 o más. Un desvío de pocos píxeles se quita corriendo el punto de salida o de llegada | Escalones junto a la punta |
+| Un punto por flecha | Cada flecha, su punto en la caja, a 12 o más del de otra. Solo lo comparten las de un mismo flujo que se reparte o se junta: un extremo común, la misma etiqueta y la misma línea | Una que entra y otra que sale por el mismo punto |
+| El nombre de la zona, libre | El nombre guarda su sitio: las flechas pasan por su lado y el nombre no se acorta | Trazos sobre el nombre |
 | Un foco | Lo nuevo o lo que cambia, con el acento; la cadena, con el color del camino | Un foco, dos como mucho |
 | La idea, no todo el detalle | Primero, la versión más simple que transmite el objetivo: las cajas que pide el objetivo, no el concepto entero; una caja puede resumir varias cosas; códigos, cifras y detalles, a las fichas (387, criterio) | Aviso con más de ocho cajas y con un código o una cifra en un nombre o una etiqueta |
 | Nada que no aporte | Cada etiqueta dice algo que la flecha no dice ya; el detalle, a la ficha | Etiquetas que repiten el destino, cero; detalle plegado en una línea |
