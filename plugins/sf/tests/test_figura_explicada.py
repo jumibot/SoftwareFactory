@@ -132,15 +132,27 @@ class Generador(unittest.TestCase):
             fig = p.evaluate(self.CAJA + "('.figura-pegada')")
             return col, fig, p.evaluate(fijo)
 
+        def asentada(p):
+            # Espera a la condición, no a un tiempo: letra cargada y, durante 5 fotogramas seguidos, ni el scroll
+            # (el documento desplaza en suave) ni la figura se mueven.
+            p.evaluate("document.fonts.ready")
+            p.wait_for_function("""() => {
+                const f = document.querySelector('.figura-pegada'), clave = scrollY + '|' + f.style.transform + '|' + f.getBoundingClientRect().top;
+                const w = window.__asent || (window.__asent = {clave: null, n: 0});
+                w.n = w.clave === clave ? w.n + 1 : 0; w.clave = clave;
+                return w.n >= 5;
+            }""", polling='raf', timeout=15000)
+            p.evaluate("delete window.__asent")
+
         def a_la_posicion(p, col_top):
-            p.evaluate(f"window.scrollTo(0, scrollY + document.querySelector('.figura-fija').getBoundingClientRect().top - ({col_top}))")
-            p.wait_for_timeout(150)
+            p.evaluate(f"window.scrollTo({{top: scrollY + document.querySelector('.figura-fija').getBoundingClientRect().top - ({col_top}), behavior: 'instant'}})")
+            asentada(p)
 
         def comprobar(p, nombre, larga):
             p.add_style_tag(content='.seccion-titulo { position: sticky; top: 45px; background: #fff; z-index: 9; }')
             p.goto(self.md.with_suffix('.html').resolve().as_uri())
             p.add_style_tag(content='.seccion-titulo { position: sticky; top: 45px; background: #fff; z-index: 9; }')
-            p.wait_for_timeout(200)
+            asentada(p)
             if larga:
                 h = p.evaluate(self.CAJA + "('.figura-pegada')")[3]
                 col = p.evaluate(self.CAJA + "('.figura-explicada > .figura-fija')")
@@ -157,8 +169,8 @@ class Generador(unittest.TestCase):
                     self.assertLessEqual(fig[1] + fig[3], col[1] + col[3] + 1, nom)
                 a_la_posicion(p, -(col[3] - 800) / 2)
             else:
-                p.evaluate("document.querySelector('.figura-explicada').scrollIntoView({block: 'center'})")
-                p.wait_for_timeout(150)
+                p.evaluate("document.querySelector('.figura-explicada').scrollIntoView({block: 'center', behavior: 'instant'})")
+                asentada(p)
                 ex = p.evaluate(self.CAJA + "('.figura-explicada > .explicacion')")
                 fig = p.evaluate(self.CAJA + "('.figura-pegada')")
                 self.assertAlmostEqual(fig[1] + fig[3] / 2, ex[1] + ex[3] / 2, delta=3)

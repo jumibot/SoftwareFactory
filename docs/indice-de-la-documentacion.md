@@ -99,22 +99,28 @@ herramientas: -notas -nota-texto -nota-seccion -nota-global
 | --- | --- |
 | [Primeros cinco minutos](../sf/informes/Primeros%20cinco%20minutos.md) | Noviembre 2026 |
 
-## Informe de diseño (5)
+## Informe de diseño (10)
 
 | Informe | Fecha |
 | --- | --- |
+| [Comentar una aplicación web en marcha](../sf/informes/Comentar%20una%20aplicaci%C3%B3n%20web%20en%20marcha.md) | Diciembre 2026 |
 | [Configuración inicial](../sf/informes/Configuraci%C3%B3n%20inicial.md) | Noviembre 2026 |
 | [Cuidar lo que se publica](../sf/informes/Cuidar%20lo%20que%20se%20publica.md) | Noviembre 2026 |
+| [El proxy único de la SF](../sf/informes/El%20proxy%20%C3%BAnico%20de%20la%20SF.md) | Diciembre 2026 |
+| [La interfaz de la isla dinámica de la SF](../sf/informes/La%20interfaz%20de%20la%20isla%20din%C3%A1mica%20de%20la%20SF.md) | Diciembre 2026 |
+| [La isla dinámica de la SF](../sf/informes/La%20isla%20din%C3%A1mica%20de%20la%20SF.md) | Diciembre 2026 |
 | [Muestras de estilo y estilo de partida de la SF](../sf/informes/Muestras%20de%20estilo%20y%20estilo%20de%20la%20SF.md) | Noviembre 2026 |
 | [Parámetros del estilo de un proyecto: qué lleva, dónde vive y cómo evoluciona](../sf/informes/Par%C3%A1metros%20del%20estilo%20de%20un%20proyecto.md) | Noviembre 2026 |
 | [Responder a un informe desde la página](../sf/informes/Responder%20a%20un%20informe%20desde%20la%20p%C3%A1gina.md) | Noviembre 2026 |
+| [SF desktop](../sf/informes/SF%20desktop.md) | Diciembre 2026 |
 
-## Informe de investigación (5)
+## Informe de investigación (6)
 
 | Informe | Fecha |
 | --- | --- |
 | [Atención en tiempo real a las páginas](../sf/informes/Atenci%C3%B3n%20en%20tiempo%20real%20a%20las%20p%C3%A1ginas.md) | Noviembre 2026 |
 | [El off-topic con una tarea en foco](../sf/informes/El%20off-topic%20con%20una%20tarea%20en%20foco.md) | Noviembre 2026 |
+| [La plantilla de infografía en un iPhone real](../sf/informes/Infograf%C3%ADa%20en%20un%20iPhone%20real.md) | Noviembre 2026 |
 | [Prueba de diagramas: el flujo de audio de LupDub](../sf/informes/Prueba%20de%20diagramas%20con%20el%20flujo%20de%20audio%20de%20LupDub.md) | Noviembre 2026 |
 | [Testear con una sola orden](../sf/informes/Gastar%20menos%20tokens%20al%20probar.md) | Noviembre 2026 |
 | [Un estilo de documentos por proyecto: un generador único con el estilo del proyecto](../sf/informes/Un%20estilo%20de%20documentos%20por%20proyecto.md) | Noviembre 2026 |
