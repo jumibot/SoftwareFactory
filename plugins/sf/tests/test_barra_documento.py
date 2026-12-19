@@ -14,7 +14,7 @@ MD = """---
 destino: proyecto
 herramientas: {herramientas}
 version: Versión 1.0
----
+{menu}---
 # Un informe
 
 ## Resumen | R | R {{#resumen}}
@@ -49,9 +49,10 @@ class Barra(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         raiz = Path(cls.tmp.name)
         cls.html = {}
-        for nombre, herramientas in (('sin-notas', 'buscador lectura'), ('con-notas', 'recomendadas')):
+        for nombre, herramientas, menu in (('sin-notas', 'buscador lectura', ''), ('con-notas', 'recomendadas', ''),
+                                           ('sin-menu', 'buscador lectura', 'menu: no\n')):
             md = raiz / f'{nombre}.md'
-            generar(md, MD.format(herramientas=herramientas))
+            generar(md, MD.format(herramientas=herramientas, menu=menu))
             cls.html[nombre] = md.with_suffix('.html')
 
     @classmethod
@@ -68,14 +69,14 @@ class Barra(unittest.TestCase):
         return p
 
     def test_con_la_columna_la_barra_es_la_misma_con_notas_o_sin_ellas(self):
-        for nombre in self.html:
+        for nombre in ('sin-notas', 'con-notas'):
             with self.subTest(nombre):
                 p = self.abrir(nombre, 1600)
                 self.assertEqual(p.evaluate(VISIBLES), ['config', 'chincheta', 'plegar', 'imprimir', 'guardar'])
                 self.assertEqual(p.evaluate(TEXTO_MENU), 0)
 
     def test_sin_la_columna_plegar_e_imprimir_van_solo_como_iconos(self):
-        for nombre in self.html:
+        for nombre in ('sin-notas', 'con-notas'):
             with self.subTest(nombre):
                 p = self.abrir(nombre, 1000)
                 self.assertEqual(p.evaluate(VISIBLES), ['config', 'plegar', 'imprimir', 'guardar'])
@@ -89,6 +90,15 @@ class Barra(unittest.TestCase):
         icono.click()
         self.assertNotEqual(p.evaluate(abiertas), antes)
         self.assertIn(icono.get_attribute('aria-label'), ('Plegar todo', 'Desplegar todo'))
+
+    def test_sin_menu_el_engranaje_no_se_sale_de_la_pagina(self):
+        for ancho in (1440, 375):
+            for tema in ('light', 'dark'):
+                with self.subTest(ancho=ancho, tema=tema):
+                    p = self.abrir('sin-menu', ancho)
+                    p.evaluate(f"document.documentElement.setAttribute('data-theme', '{tema}')")
+                    izq = p.evaluate("document.querySelector('.dc-config').getBoundingClientRect().left")
+                    self.assertGreaterEqual(izq, 0)
 
 
 if __name__ == '__main__':

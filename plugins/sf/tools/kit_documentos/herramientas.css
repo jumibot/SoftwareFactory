@@ -228,8 +228,8 @@ html[data-modo="oscuro"] .modal-lectura { background: rgba(0, 0, 0, .55); }
 .dc-anclar[aria-pressed="false"] svg { transform: rotate(45deg); }
 .botones-herramientas > .dc-anclar, .menu-botones > .dc-anclar { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px;
   padding: 0; border: 0; border-radius: 50%; background: none; color: var(--texto-suave); cursor: pointer; }
-/* El engranaje abre la barra por la izquierda, sin margen propio */
-.barra-doc > .dc-config { margin-left: -.3rem; }
+/* El engranaje abre la barra por la izquierda; el margen negativo solo en el menú, que tiene relleno: sin menú se saldría de la página */
+.menu-dentro > .barra-doc > .dc-config { margin-left: -.3rem; }
 /* En el menú, la barra ocupa el hueco libre: el engranaje a la izquierda y los iconos y «Guardar» junto a los botones */
 .menu-dentro > .barra-doc { flex: 1 1 auto; }
 
