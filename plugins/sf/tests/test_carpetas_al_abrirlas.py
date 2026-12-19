@@ -265,7 +265,7 @@ class EnUnDocumento(Navegador):
         p.wait_for_selector('.d-vista', state='attached')
         self.assertEqual(len(p.evaluate(PENDIENTES)), len(VISTAS) - 1)
         p.evaluate("""() => { const c = document.querySelector('input[name="buscar-documento"]'); c.value = 'zanahorias'; c.dispatchEvent(new Event('input')); }""")
-        p.wait_for_function("document.querySelectorAll('mark.bd-hit').length > 0", timeout=5000)
+        p.wait_for_function("document.querySelectorAll('mark.bd-hit, .bd-svg-hit').length > 0", timeout=5000)
         self.assertIn('El pedido', p.evaluate("document.querySelector('.bd-resultados').textContent"))
         q, _ = self.abrir()
         q.wait_for_selector('.d-vista', state='attached')

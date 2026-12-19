@@ -23,7 +23,7 @@
  *   #notas-documento) y sube la versión. Esa copia se puede pasar al autor: tools/kit_documentos/extraer_notas.py las lista.
  * Sin JavaScript no aparece nada; no se imprime. */
 (function () {
-  const VERSION = '1.11.1';
+  const VERSION = '1.11.2';
   const main = document.querySelector('main, .report-body');
   if (!main) return;
   const SECCION = 'details.seccion, details.bloque', TITULO = '.etiqueta, .bloque-title, .seccion-titulo h2';
@@ -236,19 +236,108 @@
   bus.alAbrir = () => campo.focus();
   const MAX = 500;
   let marcas = [], actual = -1;
+  // Dentro de un SVG un <mark> no se pinta (y se lleva el texto): lo encontrado se señala con rectángulos en una capa
+  // aparte, añadidos al final del propio SVG (g.bd-svg-hit, con pointer-events none) y quitados al limpiar; el texto
+  // no se toca. Un resultado puede estar repetido en varias combinaciones de carpetas (cada una con su dibujo): cuenta
+  // una vez, con sus copias en `_grupo`.
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  let svgHits = [], observador = null;
+  const textoSvg = n => { const t = n.parentElement && n.parentElement.closest('text'); return t && t.ownerSVGElement ? t : null; };
+  const rotuloSvg = n => n.parentElement.closest('svg') && !n.parentElement.closest('foreignObject') && !textoSvg(n);  // title, desc…
+  const enPantalla = el => { const s = el.ownerSVGElement; return !!(s && s.getClientRects().length && !el.closest('[hidden]')); };
+  function colocarHit(g) {  // los rectángulos de cada trozo, en las coordenadas de su SVG (si no se ve, sin ellos)
+    g.textContent = '';
+    const svg = g.ownerSVGElement, ctm = enPantalla(g) && svg.getScreenCTM();
+    if (!ctm) return;
+    const inv = ctm.inverse();
+    const p = (x, y) => { const q = svg.createSVGPoint(); q.x = x; q.y = y; return q.matrixTransform(inv); };
+    for (const [nodo, s, e] of g._trozos) {
+      const r = document.createRange();
+      r.setStart(nodo, s); r.setEnd(nodo, e);
+      for (const c of r.getClientRects()) {
+        if (!c.width || !c.height) continue;
+        const a = p(c.left, c.top), z = p(c.right, c.bottom);
+        const rect = document.createElementNS(SVG_NS, 'rect');
+        rect.setAttribute('x', Math.min(a.x, z.x) - 1.5); rect.setAttribute('y', Math.min(a.y, z.y) - 1);
+        rect.setAttribute('width', Math.abs(z.x - a.x) + 3); rect.setAttribute('height', Math.abs(z.y - a.y) + 2);
+        rect.setAttribute('rx', 2);
+        g.appendChild(rect);
+      }
+    }
+  }
+  let pendiente = 0;
+  const colocarTodo = () => { cancelAnimationFrame(pendiente); pendiente = requestAnimationFrame(() => svgHits.forEach(colocarHit)); };
+  addEventListener('resize', () => { if (svgHits.length) colocarTodo(); });
   function limpiar() {
     for (const m of main.querySelectorAll('mark.bd-hit')) {
       const padre = m.parentNode;
       padre.replaceChild(document.createTextNode(m.textContent), m);
       padre.normalize();
     }
+    svgHits.forEach(g => g.remove());
+    svgHits = [];
+    if (observador) { observador.disconnect(); observador = null; }
     marcas = []; actual = -1;
+  }
+  // Las coincidencias dentro de los textos de un SVG: el texto de cada «unidad» (los <text> hermanos, con sus <tspan>;
+  // entre un <text> y otro, un espacio) y, por cada una, sus trozos de nodo de texto.
+  function buscarEnSvg(nodos, q, nuevas) {
+    const unidades = new Map();
+    for (const n of nodos) {
+      const t = textoSvg(n), u = t.parentNode;
+      if (!unidades.has(u)) unidades.set(u, []);
+      unidades.get(u).push([n, t]);
+    }
+    const grupos = new Map(), vistos = new Map();
+    for (const lista of unidades.values()) {
+      let texto = '', ult = null;
+      const segs = [];
+      for (const [n, t] of lista) {
+        if (ult && t !== ult) texto += ' ';
+        segs.push([n, texto.length, t]); texto += n.data; ult = t;
+      }
+      let norma = '';
+      const pos = [];
+      for (let i = 0; i < texto.length; i++) for (const c of norm(texto[i])) { norma += c; pos.push(i); }
+      for (let p = norma.indexOf(q); p !== -1; p = norma.indexOf(q, p + q.length)) {
+        const a = pos[p], b = pos[p + q.length - 1] + 1;
+        const trozos = segs.filter(([n, ini]) => ini < b && ini + n.data.length > a)
+          .map(([n, ini]) => [n, Math.max(a, ini) - ini, Math.min(b, ini + n.data.length) - ini]).filter(([n, s, e]) => n.data.slice(s, e).trim());
+        if (!trozos.length) continue;
+        const t = segs.find(([n]) => n === trozos[0][0])[2], svg = t.ownerSVGElement;
+        const g = document.createElementNS(SVG_NS, 'g');
+        g.setAttribute('class', 'bd-svg-hit'); g.setAttribute('aria-hidden', 'true');
+        g._trozos = trozos; g._texto = t;
+        svg.appendChild(g); svgHits.push(g);
+        // la misma coincidencia en otra combinación de carpetas, o en otra de las copias de la figura (una por ancho), es la misma
+        const fig = t.closest('figure.d-gen');
+        let clave = null;
+        if (fig) {
+          const base = [fig.id, trozos[0][1], ...trozos.map(([n]) => n.data)].join('|');
+          const cuenta = vistos.get(svg) || new Map();
+          vistos.set(svg, cuenta);
+          const k = (cuenta.get(base) || 0);
+          cuenta.set(base, k + 1);
+          clave = base + '|' + k;
+        }
+        const previo = clave && grupos.get(clave);
+        if (previo) { previo._grupo.push(g); g._grupo = previo._grupo; continue; }
+        g._grupo = [g];
+        if (clave) grupos.set(clave, g);
+        const ant = texto.slice(0, a), des = texto.slice(b);
+        g._frag = [ant.length > 60 ? '…' + ant.slice(-60) : ant, texto.slice(a, b), des.length > 80 ? des.slice(0, 80) + '…' : des];
+        nuevas.push(g);
+      }
+    }
   }
   function buscar() {
     limpiar();
     const q = norm(campo.value.trim());
     if (q.length >= 2) {
+      const delSvg = [];
       for (const [nodo] of mapa(main).nodos) {
+        if (textoSvg(nodo)) { if (nodo.data.trim()) delSvg.push(nodo); continue; }
+        if (rotuloSvg(nodo)) continue;
         if (marcas.length >= MAX) break;
         if (!nodo.data.trim()) continue;
         // Texto normalizado con el mapa a las posiciones originales (una letra con tilde puede ocupar dos).
@@ -269,6 +358,21 @@
           nuevas.unshift(m);
         }
         marcas.push(...nuevas);
+      }
+      if (delSvg.length) {
+        const nuevas = [];
+        buscarEnSvg(delSvg, q, nuevas);
+        // en el orden del documento
+        const sitio = m => m._texto || m;
+        marcas = marcas.concat(nuevas).sort((x, y) => (sitio(x).compareDocumentPosition(sitio(y)) & Node.DOCUMENT_POSITION_FOLLOWING) ? -1 : 1);
+        if (marcas.length > MAX) {
+          for (const m of marcas.slice(MAX)) if (m._grupo) m._grupo.forEach(g => { g.remove(); svgHits = svgHits.filter(x => x !== g); });
+          marcas.length = MAX;
+        }
+        // hijas de una carpeta cerrada, la tabla de pestañas… se colocan al verse
+        observador = new MutationObserver(colocarTodo);
+        observador.observe(main, { attributes: true, attributeFilter: ['hidden', 'open'], subtree: true });
+        colocarTodo();
       }
     }
     pintar();
@@ -299,6 +403,13 @@
     }
   }
   function fragmento(m) {
+    if (m._frag) {
+      const f = document.createElement('span'), fuerte = document.createElement('b');
+      f.className = 'bd-fragmento';
+      fuerte.textContent = m._frag[1];
+      f.append(m._frag[0], fuerte, m._frag[2]);
+      return f;
+    }
     const bloque = m.closest('p, li, dd, dt, h2, h3, h4, td, blockquote') || m.parentElement;
     const antes = document.createRange(), despues = document.createRange();
     antes.setStart(bloque, 0); antes.setEndBefore(m);
@@ -311,13 +422,30 @@
     f.append(a.length > 60 ? '…' + a.slice(-60) : a, fuerte, d.length > 80 ? d.slice(0, 80) + '…' : d);
     return f;
   }
+  function ensenarSvg(g) {
+    const panel = g.closest('.vistas-panel[hidden]');
+    const pestana = panel && document.getElementById(panel.getAttribute('aria-labelledby'));
+    if (pestana) pestana.click();
+    const v = g._texto.closest('.d-vista');
+    if (v && v.hidden) {
+      const fig = v.parentElement;
+      if (window.sfDiagramas && window.sfDiagramas.ensenar && fig.id) window.sfDiagramas.ensenar(`#${CSS.escape(fig.id)} > .d-vista[data-vista="${v.dataset.vista}"]`);
+      else if (fig._ver) fig._ver(v.dataset.vista);
+    }
+    (g._grupo || [g]).forEach(colocarHit);
+  }
   function ir(i) {
     if (!marcas.length) return;
     actual = (i + marcas.length) % marcas.length;
-    marcas.forEach((m, k) => m.classList.toggle('actual', k === actual));
-    const m = marcas[actual];
-    abrirHasta(m);
-    m.scrollIntoView({ block: 'center', behavior: suave });
+    marcas.forEach((m, k) => (m._grupo || [m]).forEach(x => x.classList.toggle('actual', k === actual)));
+    let m = marcas[actual];
+    if (m._grupo) {  // la copia que se ve, o la primera, enseñada: abre la carpeta del diagrama o la pestaña de la vista
+      m = m._grupo.find(enPantalla) || m._grupo[0];
+      abrirHasta(m);
+      ensenarSvg(m);
+      colocarHit(m);
+    } else abrirHasta(m);
+    (m._texto && !m.firstChild ? m._texto : m).scrollIntoView({ block: 'center', behavior: suave });
     destellar(m);
     for (const b of resultados.querySelectorAll('button')) {  // el grupo del resultado actual, marcado y a la vista
       const activo = actual >= +b.dataset.desde && actual <= +b.dataset.hasta;
@@ -353,7 +481,7 @@
     campo.focus();
     campo.select();
   });
-  alCopiar.push(c => c.querySelectorAll('mark.bd-hit').forEach(m => m.replaceWith(...m.childNodes)));
+  alCopiar.push(c => { c.querySelectorAll('mark.bd-hit').forEach(m => m.replaceWith(...m.childNodes)); c.querySelectorAll('.bd-svg-hit').forEach(g => g.remove()); });
   }
 
   // ── Notas y barra del documento ──
