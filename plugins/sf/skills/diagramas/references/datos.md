@@ -140,6 +140,7 @@ Lo que se fija antes de dibujar (decisiones 594 y 595), en la cabecera de los da
 | `fondo:` | Lo que está para situarse |
 
 - **Flujos**: cada flecha dice el suyo (`flujo=id`). El color lo pone el motor, por orden (segundo, acento, morado y verde; `color=` manda); `fondo`, en gris. Los pasos se numeran solos, en el orden de las flechas: 1, 2… en el primer flujo, A, B… en el segundo y a, b… en el tercero; ni los de fondo ni la `vuelta` de una pregunta llevan número.
+- **Leyenda de los flujos**: sale solo con dos flujos o más (con uno no distingue nada), salvo en la vista sencilla si explica algo más, como un router funcional. `leyenda: no` la quita siempre. Los `flujos:` siguen siendo obligatorios: sin leyenda, su nombre queda para la lectura en frío y para el lector de pantalla, y no queda hueco ni raya.
 - **`reparte: id`**: la pieza o la carpeta que reparte; tienen que salir de ella, o de lo que contiene, dos caminos o más.
 - **`fichas:`**, `id: texto`, con líneas `- …` debajo: lo que cuenta la ficha al pulsar la pieza; sin ella, su nombre y su dato.
 - **`opciones:`**, separadas por comas: `plegado` o `desplegado` (toda la figura; si no, la regla de abajo), `botones` («Plegar todo» y «Desplegar todo») y los ajustes de las figuras (`forma=croqueta`…). El pie solo se ve si se escribe `pie:`.

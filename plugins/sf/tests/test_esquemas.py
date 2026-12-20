@@ -691,6 +691,114 @@ class ComoLosDemas(unittest.TestCase):
                 self.assertEqual([e for f in m['figuras'] for e in f['errores']], [], (m['ancho'], m['modo']))
 
 
+class Leyenda(unittest.TestCase):
+    """La leyenda de los flujos: con uno solo no distingue nada y no sale; «leyenda: no» la quita siempre; los flujos siguen en
+    los datos y, sin leyenda, en un texto solo para el lector de pantalla (tarea 596)."""
+
+    def test_con_dos_flujos_sale(self):
+        s, _ = esquemas.leer_archivo(REPARTO)
+        html = esquemas.figura_html(s, 'x')
+        self.assertTrue(s['verCauces'])
+        self.assertEqual(html.count('class="d-cauce"'), 3)
+        self.assertIn('<p class="d-cauces" role="note">', html)
+        self.assertNotIn('d-solo-lector', html)
+
+    def test_con_un_flujo_no_sale_pero_el_nombre_queda_para_el_lector(self):
+        s, _ = esquemas.leer_archivo(CASOS.parent.parent / 'skills' / 'diagramas' / 'assets' / 'ejemplos' / 'red-flujo.diagrama')
+        self.assertEqual(len(s['flujos']), 1)
+        self.assertEqual(s['leyenda'], [])
+        html = esquemas.figura_html(s, 'x')
+        self.assertNotIn('<p class="d-cauces" role="note">', html)
+        self.assertIn('d-solo-lector', html)
+        self.assertIn('Tu petición', html)
+
+    def test_con_un_flujo_por_niveles(self):
+        t = REPARTO.read_text(encoding='utf-8')
+        s = spec(re.sub(r'(?m)^  (mod|otro): .*\n', '', t).replace('flujo=mod', 'flujo=men').replace('flujo=otro', 'flujo=men'))[0]
+        self.assertTrue(s['porNiveles'])
+        self.assertEqual(len(s['flujos']), 1)
+        html = esquemas.figura_html(s, 'x')
+        self.assertFalse(s['verCauces'])
+        self.assertNotIn('<p class="d-cauces" role="note">', html)
+        self.assertIn('<p class="d-cauces d-solo-lector" role="note">', html)
+
+    def test_leyenda_no_la_quita_con_varios_flujos_y_conserva_los_datos(self):
+        t = REPARTO.read_text(encoding='utf-8')
+        s = spec(t.replace('reparte: puerta', 'leyenda: no\nreparte: puerta'))[0]
+        self.assertEqual(len(s['flujos']), 3)
+        self.assertEqual(s['leyenda'], [])
+        html = esquemas.figura_html(s, 'x')
+        self.assertNotIn('<p class="d-cauces" role="note">', html)
+        self.assertIn('d-solo-lector', html)
+        self.assertIn('Flujos (sin leyenda en el dibujo):', esquemas.lectura(s))
+
+    def test_valor_desconocido(self):
+        t = REPARTO.read_text(encoding='utf-8')
+        with self.assertRaises(esquemas.Error):
+            spec(t.replace('reparte: puerta', 'leyenda: tal\nreparte: puerta'))
+
+    def test_un_flujo_con_router_funcional_conserva_la_leyenda(self):
+        t = (EJEMPLOS / 'red-logica.diagrama').read_text(encoding='utf-8')
+        s = spec(t)[0]
+        if any(x.get('estilo') == 'func' for x in s['cajas']):
+            self.assertTrue(s['leyenda'])
+
+
+class ToquesDePlegar(unittest.TestCase):
+    """La zona que se toca de los botones de plegar no baja de 24 × 24 px a ningún ancho de figura desde 300 (tarea 596)."""
+
+    def test_no_baja_de_24(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('sin Playwright')
+        with tempfile.TemporaryDirectory() as t:
+            salida = Path(t) / 'p.html'
+            subprocess.run([sys.executable, '-I', '-X', 'utf8', str(SKILL / 'scripts' / 'generar_diagrama.py'),
+                            str(EJEMPLOS / 'sistemas.diagrama'), '-o', str(salida), '--sin-comprobar'], check=True, capture_output=True)
+            with sync_playwright() as p:
+                try:
+                    b = p.chromium.launch()
+                except Exception:
+                    b = p.chromium.launch(channel='msedge')
+                for ancho in (300, 330, 360, 390, 400, 1280):
+                    pg = b.new_page(viewport={'width': ancho, 'height': 900})
+                    pg.goto(salida.as_uri())
+                    pg.wait_for_timeout(300)
+                    medidas = pg.evaluate("""() => [...document.querySelectorAll('figure[data-esquema] .esq-toque')]
+                        .map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => [r.width, r.height])""")
+                    self.assertTrue(medidas, ancho)
+                    for w, h in medidas:
+                        self.assertGreaterEqual(round(h, 1), 24, (ancho, w, h))
+                        self.assertGreaterEqual(round(w, 1), 24, (ancho, w, h))
+                    pg.close()
+                b.close()
+
+
+class NodosEnUnInforme(unittest.TestCase):
+    """Un informe con tres esquemas en columnas, con título fijo de sección: cada nodo se pulsa en su centro y los botones de
+    plegar no bajan de 24 × 24 px. El título fijo se recoloca en el fotograma siguiente al desplazamiento: el comprobador
+    espera a que asiente (antes daba «no se pulsa en su centro» en un nodo que nada tapaba) (tarea 596)."""
+
+    def test_el_informe_pasa_el_comprobador(self):
+        import comprobar_diagramas as cd
+        repo = Path(__file__).resolve().parents[3]
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            shutil.copytree(CASOS / 'informe', t / 'doc')
+            ident = t / 'doc' / 'docs' / 'identidad'
+            ident.mkdir(parents=True)
+            for f in (repo / 'docs' / 'identidad').iterdir():
+                if f.is_file():
+                    shutil.copy(f, ident / f.name)
+            subprocess.run([sys.executable, '-I', '-X', 'utf8', str(SKILL.parent / 'crear_documentos' / 'scripts' / 'documento_a_html.py'),
+                            str(t / 'doc' / 'informe.md')], check=True, capture_output=True, cwd=t / 'doc')
+            for m in cd.comprobar(t / 'doc' / 'informe.html', [375, 1440], 6.5, ('claro',)):
+                self.assertTrue(m['figuras'])
+                self.assertEqual(m['interaccion'], [], (m['ancho'], m['modo']))
+                self.assertEqual([e for f in m['figuras'] for e in f['errores']], [], (m['ancho'], m['modo']))
+
+
 class Lectura(unittest.TestCase):
     """La lectura en frío: lo que se ve escrito, con su flujo, su paso y su condición, y nada de los objetivos."""
 

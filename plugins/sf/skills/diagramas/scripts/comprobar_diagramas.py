@@ -437,10 +437,14 @@ async () => {
       else { todo.click(); await espera(); if (vis() !== 'todo') errores.push('«Abrir todas» no abre el dibujo entero'); }
     }
     const nodo = [...fig.querySelectorAll('[data-nodo][tabindex]')].find(n => n.getBoundingClientRect().width > 0 && !n.dataset.nodo.startsWith('_b'));
-    fig.querySelectorAll('[data-nodo][tabindex]').forEach(n => { if (!n.getBoundingClientRect().width) return;
-      n.scrollIntoView({block: 'center', behavior: 'instant'}); const r = n.getBoundingClientRect();
+    for (const n of fig.querySelectorAll('[data-nodo][tabindex]')) { if (!n.getBoundingClientRect().width) continue;
+      n.scrollIntoView({block: 'center', behavior: 'instant'});
+      // Se espera a que la página asiente: el título fijo de la sección se recoloca en el fotograma siguiente al desplazamiento
+      // y, a medias, puede tapar el nodo (no es un fallo de la figura).
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const r = n.getBoundingClientRect();
       const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      if (!e || !n.contains(e)) errores.push(`«${n.dataset.nodo}» no se pulsa en su centro (falta .d-caja o pointer-events)`); });
+      if (!e || !n.contains(e)) errores.push(`«${n.dataset.nodo}» no se pulsa en su centro (falta .d-caja o pointer-events)`); }
     const hud = fig.querySelector('.d-hud');
     if (!nodo) { if (fig.querySelector('[data-ficha]:not([data-ficha^="_b"])')) errores.push('figura con fichas y sin nodos que se pulsen'); continue; }
     nodo.focus();

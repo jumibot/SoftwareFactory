@@ -1,0 +1,25 @@
+tipo: sistemas
+vista: negocio
+titulo: Sistemas de información de una tienda
+descripcion: El cliente pide en la web; la API guarda el pedido en la base de datos y envía la confirmación por correo.
+objetivo: Que quien dirige la tienda entienda qué sistemas intervienen en un pedido y qué datos pasan de uno a otro.
+primero: El pedido, del cliente a la base de datos, con la confirmación que sale por correo.
+puntos-clave:
+  Todo pasa por la API: guarda el pedido y manda la confirmación. | web > api, api > bd, api > correo
+fondo: Nada: es un solo pedido.
+flujos:
+  pedido: Pedido | Del cliente a la base de datos, y la confirmación por correo
+foco: api
+zonas:
+  tienda: La tienda | web, API y datos | icono=servicio | contiene=web, api, bd
+nodos:
+  cliente: Cliente | hace pedidos | icono=usuario | externo
+  web: Aplicación web | catálogo y pedidos | icono=navegador
+  api: API | reglas y permisos | icono=api
+  bd: Base de datos | productos y pedidos | icono=bd
+  correo: Correo | servidor externo | icono=correo | externo
+flechas:
+  cliente > web: Pide | principal | flujo=pedido
+  web > api: Peticiones | principal | flujo=pedido
+  api > bd: Lee y guarda | principal | flujo=pedido
+  api > correo: Confirma | flujo=pedido

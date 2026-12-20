@@ -419,6 +419,14 @@ def modelo(d):
                or [[t, LEYENDA[t]] for t in ('p', 'fp', 'g', 'f', 'l', 'nv', 'lnv') if t in usados])
     if any(x['estilo'] == 'func' for x in nodos):
         leyenda.append(['func', 'router funcional'])
+    # Con un solo flujo la leyenda no distingue nada: no sale (salvo que explique algo más, como el router funcional);
+    # «leyenda: no» la quita siempre. Los flujos siguen en los datos: son la lectura en frío y el texto para el lector de pantalla.
+    ley = (d.get('leyenda') or 'si').strip().lower()
+    if ley not in ('si', 'no'):
+        raise Error(f'leyenda: «{ley}»: «no» o «si» (por defecto, «si» y solo con dos flujos o más)')
+    if ley == 'no' or (len(flujos) == 1 and len(leyenda) == 1):
+        leyenda = []
+    ver_cauces = ley != 'no' and len(flujos) >= 2
     otras = {}
     for n, s in d.get('vistas', []):
         m = re.match(r'([\w-]+):\s*(\S+)$', s)
@@ -438,7 +446,7 @@ def modelo(d):
                 fichas=[[c['id'], c['nombre'], fichas.get(c['id']) or ficha(c, flechas, items)]
                         for c in regiones + zonas + nodos if c['id'] in fichas or c['tipo'] not in ('region', 'zona')],
                 cajas=limpio(regiones) + limpio(zonas) + limpio(nodos), flechas=limpio(flechas),
-                foco=foco, leyenda=leyenda, vistas=otras)
+                foco=foco, leyenda=leyenda, verCauces=ver_cauces, vistas=otras)
     return spec, avisos
 
 
@@ -472,7 +480,7 @@ def lectura(spec):
     out = ['Piezas:'] + [f'- {c["nombre"]}' + (f' ({junto(c.get("detalle") or c.get("dato"))})' if c.get('detalle') or c.get('dato') else '')
                          + (f' [{de[c["id"]]}]' if c['id'] in de else '') for c in spec['cajas']]
     if spec['flujos']:
-        out += ['Leyenda:'] + [f'- {x["nombre"]}' + (f': {x["recorrido"]}' if x.get('recorrido') else '') for x in spec['flujos']]
+        out += ['Leyenda:' if spec['leyenda'] or spec['verCauces'] else 'Flujos (sin leyenda en el dibujo):'] + [f'- {x["nombre"]}' + (f': {x["recorrido"]}' if x.get('recorrido') else '') for x in spec['flujos']]
     out.append('Flechas:')
     for f in spec['flechas']:
         marca = ' '.join(str(x) for x in (flujo.get(f.get('flujo')), f.get('paso')) if x)
@@ -511,6 +519,9 @@ def figura_niveles(spec, ident):
                     separators=(',', ':')).replace('</', '<\\/')
     leyenda = ''.join(f'<span class="d-cauce"><span class="d-cauce-m{" d-c-" + x["color"] if x.get("color") else ""}" aria-hidden="true"></span>'
                       f'{escape(x["nombre"])}</span>' for x in spec['flujos'])
+    # Sin leyenda a la vista (un solo flujo o «leyenda: no»), los flujos quedan para el lector de pantalla, sin hueco ni raya.
+    cauces = (f'<p class="d-cauces" role="note">{leyenda}</p>\n' if spec['verCauces'] else
+              f'<p class="d-cauces d-solo-lector" role="note">{leyenda}</p>\n' if spec['flujos'] else '')
     i, _, j = spec['descripcion'].partition('. ')
     desc = f'<p class="d-desc"><span class="d-desc-1">{escape(i + ("." if j else ""))}</span>' + (f'<span class="d-desc-resto"> {escape(j)}</span>' if j else '') + '</p>'
     n = len([c for c in spec['cajas'] if c['tipo'] != 'zona'])
@@ -520,7 +531,7 @@ def figura_niveles(spec, ident):
             f'data-esquema data-diagrama{datos}>\n<script type="application/json" class="esq-spec">{js}</script>\n'
             f'<div class="d-cabecera"><p class="d-antetitulo">{escape(NOMBRE_VISTA[spec["vista"]].upper())}</p>'
             f'<p class="d-titulo">{escape(spec["titulo"])}</p>{desc}</div>\n<p class="d-ayuda">{AYUDA}</p>\n{botones}'
-            f'<p class="d-cauces" role="note">{leyenda}</p>\n<div class="esq-lienzo"></div>\n'
+            f'{cauces}<div class="esq-lienzo"></div>\n'
             f'<div class="d-pie"><span>{escape(spec["pie"])}</span><span><span class="d-recuento">{n} NODOS · {len(spec["flechas"])} FLECHAS</span></span></div>\n'
             f'{fichas_html(spec)}\n</figure>')
 
@@ -541,7 +552,10 @@ def figura_html(spec, ident):
     js = json.dumps(datos, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     botones = BOTONES if spec['botones'] else ''
     pie = escape(spec['pie'])
-    return (f'<figure class="diagrama vertical esq-figura" id="{ident}" data-esquema data-diagrama data-inicial="{spec["inicial"]}">\n{botones}'
+    # Sin leyenda en el dibujo, el nombre del flujo queda para el lector de pantalla.
+    flujos = (f'<p class="d-cauces d-solo-lector" role="note">' + ' '.join(escape(x['nombre']) for x in spec['flujos']) + '</p>\n'
+              if spec['flujos'] and not spec['leyenda'] else '')
+    return (f'<figure class="diagrama vertical esq-figura" id="{ident}" data-esquema data-diagrama data-inicial="{spec["inicial"]}">\n{botones}{flujos}'
             f'<script type="application/json" class="esq-spec">{js}</script>\n'
             f'<svg class="esq-svg" viewBox="0 0 400 400" role="group" aria-labelledby="{ident}-t {ident}-d">'
             f'<title id="{ident}-t">{escape(spec["titulo"])}</title><desc id="{ident}-d">{escape(spec["descripcion"])}</desc></svg>\n'

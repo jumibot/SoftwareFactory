@@ -40,6 +40,8 @@
 .esq-niveles .esq-marco { fill: none; stroke: color-mix(in srgb, var(--texto-tenue) 75%, var(--borde)); stroke-width: 1; }
 .esq-niveles .d-caja { stroke-width: 1.2; }
 .esq-niveles .d-caja.d-toque, .esq-niveles .esq-toque { fill: transparent !important; stroke: none !important; pointer-events: all; }
+.esq-niveles .esq-chip > .esq-toque, .esq-plega > .esq-toque, .esq-figura .esq-plega > .esq-toque { transform-box: fill-box; transform-origin: center; transform: scale(var(--esq-k, 1)); }
+.esq-niveles .esq-rotulo > .esq-toque { transform-box: fill-box; transform-origin: center; transform: scale(1, var(--esq-k, 1)); }
 .esq-niveles .esq-func > .d-caja { stroke-dasharray: 6 4; }
 .esq-niveles .esq-nom { font-size: 14px; font-weight: 650; }
 .esq-niveles .esq-sub { font-size: 10.5px; }

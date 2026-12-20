@@ -1,0 +1,22 @@
+tipo: infraestructura
+titulo: Infraestructura de una tienda
+descripcion: En un servidor Linux corren tres contenedores: un proxy que recibe las peticiones, la API que hace el trabajo y la base de datos donde quedan los pedidos.
+objetivo: Que quien mantiene la tienda sepa qué corre en el servidor, con qué imagen, y dónde están los datos.
+primero: Los tres contenedores dentro del servidor, y el volumen de la base de datos.
+puntos-clave:
+  Los datos viven en un solo contenedor, en su volumen. | api > db
+fondo: Nada: son tres piezas en cadena.
+flujos:
+  pet: Una petición | De Internet a la base de datos, por el proxy y la API
+foco: db
+zonas:
+  srv: Servidor Linux | 3 contenedores | icono=vm | contiene=proxy, api, db
+nodos:
+  internet: Internet | quien compra | icono=nubered | externo
+  proxy: proxy | icono=proxy | lineas=img nginx:1.27; proc nginx | dato=nginx:1.27
+  api: api | icono=api | lineas=img build ./api; proc uvicorn | dato=build ./api
+  db: db | icono=contenedor | lineas=img mysql:8.4; vol db_data foco; proc mysqld | dato=mysql:8.4 | desplegada
+flechas:
+  internet > proxy | flujo=pet
+  proxy > api | flujo=pet
+  api > db | flujo=pet

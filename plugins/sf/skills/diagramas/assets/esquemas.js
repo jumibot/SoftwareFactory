@@ -710,7 +710,7 @@
     if (!this.conFicha[c.id]) { pinta(g, x, y); this.control(g, c, plegada); return; }
     g.setAttribute("class", (g.getAttribute("class") || "") + " d-nodo"); g.setAttribute("data-nodo", c.id);
     var b = el("g", { "class": "esq-plega" }, capa);
-    el("rect", { x: x - 14, y: y - 14, width: 28, height: 28, style: "fill:transparent;stroke:none" }, b);
+    el("rect", { "class": "esq-toque", x: x - 14, y: y - 14, width: 28, height: 28, style: "fill:transparent;stroke:none" }, b);
     pinta(b, x, y); this.control(b, c, plegada);
   };
   function toque(g, rs) {
@@ -2649,12 +2649,26 @@
   function crear(fig) {
     return JSON.parse(fig.querySelector("script.esq-spec").textContent).porNiveles ? new FiguraNiveles(fig) : new Figura(fig);
   }
+  // Lo que se toca no baja de 24 × 24 px a ningún ancho: la figura encoge, así que la zona de los botones de plegar crece, desde su
+  // centro, lo que haga falta (--esq-k, que usa esquemas.css); y sin tapar nada, porque es transparente y queda en su sitio.
+  var TOQUE_MIN = 24, TOQUE_BASE = 28;
+  function ajustarToques(fig) {
+    function mide() {
+      var svgs = fig.querySelectorAll("svg.esq-svg"), v = null, i;
+      for (i = 0; i < svgs.length; i++) if (svgs[i].getBoundingClientRect().width) { v = svgs[i]; break; }
+      if (!v || !v.viewBox || !v.viewBox.baseVal || !v.viewBox.baseVal.width) return;
+      var esc = v.getBoundingClientRect().width / v.viewBox.baseVal.width;
+      fig.style.setProperty("--esq-k", String(Math.max(1, Math.round(TOQUE_MIN / (TOQUE_BASE * esc) * 100) / 100)));
+    }
+    mide();
+    if (typeof ResizeObserver !== "undefined") new ResizeObserver(mide).observe(fig);
+  }
   function iniciar() {
     Array.prototype.forEach.call(DOC.querySelectorAll("figure[data-esquema]"), function (f) {
       if (f._esq || f.hasAttribute("data-motor-error")) return;
       // Si no se puede dibujar, al lector no se le enseña nada: la figura se oculta con el motivo en data-motor-error,
       // como en motor.js; lo leen el generador, que entonces no deja la página, y comprobar_diagramas.py.
-      try { f._esq = crear(f); } catch (e) {
+      try { f._esq = crear(f); ajustarToques(f); } catch (e) {
         f.setAttribute("data-motor-error", String(e && e.message || e));
         f.style.display = "none";
       }
