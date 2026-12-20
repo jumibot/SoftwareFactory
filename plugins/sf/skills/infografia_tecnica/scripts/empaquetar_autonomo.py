@@ -194,5 +194,16 @@ def main():
     print(out, len(s) // 1024, 'KB')
 
 
+USO = 'Uso: empaquetar_autonomo.py ENTRADA.html SALIDA.html [VERSION_THREE]'
+
 if __name__ == '__main__':
+    for _flujo in (sys.stdout, sys.stderr):  # consola de Windows sin UTF-8
+        if hasattr(_flujo, 'reconfigure'):
+            _flujo.reconfigure(encoding='utf-8')
+    if any(a in ('-h', '--help') for a in sys.argv[1:]):
+        print(USO)
+        sys.exit(0)
+    if len(sys.argv) < 3:
+        print(USO, file=sys.stderr)
+        sys.exit(2)
     main()
