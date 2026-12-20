@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 604 | 2026-12-20 | [La próxima versión de la SF es la 2.2.0](604-2026-12-20-la-proxima-version-de-la-sf-es-la-2-2-0.md) |
 | 603 | 2026-12-20 | [Los sprints se diseñan y construyen justo después de la próxima versión](603-2026-12-20-los-sprints-se-disenan-y-construyen-justo-despues-de-la-proxima-version.md) |
 | 602 | 2026-12-19 | [Una tarea en curso con trabajo en su rama puede volver a PENDIENTES sin perderlo](602-2026-12-19-una-tarea-en-curso-con-trabajo-en-su-rama-puede-volver-a-pendientes-sin-perderlo.md) |
 | 601 | 2026-12-19 | [La versión para compartir de una infografía avisa si el navegador es demasiado antiguo](601-2026-12-19-la-version-para-compartir-de-una-infografia-avisa-si-el-navegador-es-demasiado-antiguo.md) |
