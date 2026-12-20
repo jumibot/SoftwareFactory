@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 606 | 2026-12-20 | [Ver la aplicación en el móvil no se anuncia en la 2.2.0: tendrá su versión cuando esté bien probado](606-2026-12-20-ver-la-aplicacion-en-el-movil-no-se-anuncia-en-la-2-2-0-tendra-su-version-cuando-este-bien-probado.md) |
 | 605 | 2026-12-20 | [Las tarjetas de los documentos de la SF van sin cabecera de color y se pliegan](605-2026-12-20-las-tarjetas-de-los-documentos-de-la-sf-van-sin-cabecera-de-color-y-se-pliegan.md) |
 | 604 | 2026-12-20 | [La próxima versión de la SF es la 2.2.0](604-2026-12-20-la-proxima-version-de-la-sf-es-la-2-2-0.md) |
 | 603 | 2026-12-20 | [Los sprints se diseñan y construyen justo después de la próxima versión](603-2026-12-20-los-sprints-se-disenan-y-construyen-justo-despues-de-la-proxima-version.md) |
