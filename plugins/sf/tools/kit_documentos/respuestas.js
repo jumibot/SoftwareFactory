@@ -46,7 +46,9 @@
     .filter(e => !e.closest('.tarjeta.pregunta'));
   const insitu = insituDe(document);
   if (!abiertas.length && !puntos.length && !insitu.length) return;
-  const meta = (() => { try { return JSON.parse(document.getElementById('sf-documento').textContent) || {}; } catch (_) { return {}; } })();
+  const leerDatos = () => { try { return JSON.parse(document.getElementById('sf-documento').textContent) || {}; } catch (_) { return {}; } };
+  let meta = leerDatos();
+  document.addEventListener('sf-documento', () => { meta = leerDatos(); });   // al ponerse al día sin recargar (actualizar.js)
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && location.protocol.startsWith('http') ? window.SF : null;
   const CLAVE = 'sf-respuestas:' + (SF ? SF.ruta : location.pathname);
   const REINTENTO = 10000, CONSULTA = 4000, RECONEXION = 5000;
@@ -328,6 +330,7 @@
   function pintarLista() {
     if (!listaEl) return;
     const abiertas = new Map(preguntas.map(p => [p.t, p]));
+    const foco = [...listaEl.querySelectorAll('.sf-ir')].indexOf(document.activeElement);   // al repintar, el foco sigue en su pregunta
     listaEl.replaceChildren();
     // Las preguntas y los pendientes, en el orden del documento; con más de una sección, un rótulo antes de cada una.
     const elementos = tarjetas.concat(preguntas.filter(p => p.libre || p.soloInsitu).map(p => p.t))
@@ -358,6 +361,7 @@
       b.children[2].textContent = texto; b.children[2].classList.add(estado);
       b.addEventListener('click', () => irA(t, p));
       li.appendChild(b); listaEl.appendChild(li);
+      if (i === foco) b.focus({ preventScroll: true });
     });
   }
   function colocarBarra(barra) {

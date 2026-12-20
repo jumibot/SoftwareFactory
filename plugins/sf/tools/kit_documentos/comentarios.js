@@ -21,9 +21,13 @@
   const VERSION = '1.10.0', REINTENTO = 5000, CADA_NOTA = 10000, MAX = 4000;
   const limpio = s => String(s || '').replace(/\s+/g, ' ').trim();
   const corto = (s, n) => { s = limpio(s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
-  let meta = {};
-  try { meta = JSON.parse(document.getElementById('sf-documento').textContent) || {}; } catch (_) {}
-  const titulo = meta.titulo || (APP && SF.pagina) || document.title;
+  let meta = {}, titulo = '';
+  function leerDatos() {
+    try { meta = JSON.parse(document.getElementById('sf-documento').textContent) || {}; } catch (_) {}
+    titulo = meta.titulo || (APP && SF.pagina) || document.title;
+  }
+  leerDatos();
+  document.addEventListener('sf-documento', leerDatos);   // al ponerse al día sin recargar (actualizar.js)
   const RUTA = SF.ruta || SF.pagina || '';
   const nucleo = { mensaje: null };   // en una aplicación, aplicacion.js pone aquí cómo se escribe el mensaje
   const CLAVE = 'sf-comentarios:' + RUTA;
@@ -292,9 +296,11 @@
   // ── La ventana ──
   function cerrar() {
     if (!abierta) return;
+    // Tras enviar se cierra sola: si ya se está en otro sitio (escribiendo, en una tarjeta), el foco se queda allí (tarea 592).
+    const foco = document.activeElement, suyo = !foco || foco === document.body || abierta.ventana.contains(foco);
     abierta.ventana.remove(); abierta.marca.remove(); document.removeEventListener('keydown', abierta.teclas, true);
     const volver = abierta.volver; abierta = null;
-    if (volver && volver.focus) volver.focus({ preventScroll: true });
+    if (suyo && volver && volver.focus) volver.focus({ preventScroll: true });
   }
   function abrir(ev, cerca) {
     cerrar();

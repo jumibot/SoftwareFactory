@@ -95,6 +95,36 @@ class Comentar(Navegador):
         self.assertEqual(p.locator('.sf-cm-ventana').count(), 1)
         self.assertEqual(p.locator('.sf-cm-texto').input_value(), 'Otro a medias.')
 
+    def test_al_cerrarse_sola_tras_enviar_no_quita_el_foco_de_donde_ya_se_escribe(self):
+        """Tarea 592: la ventana se cierra 0,9 s después de enviar; si ya se está en otro sitio, el foco se queda allí."""
+        p, _ = self.abrir()
+        self.comentar(p, 'Uno.')
+        p.locator('#p7 .sf-elegir', has_text='Elegir A').click()
+        area = p.locator('#p7 .sf-matiz textarea')
+        area.wait_for(state='visible')
+        p.locator('.sf-cm-texto').focus()
+        p.keyboard.press('Control+Enter')
+        p.wait_for_function("document.querySelector('.sf-cm-estado').textContent.includes('Enviado')")
+        area.focus()
+        p.keyboard.type('a medias')
+        p.keyboard.press('Home')
+        self.assertEqual(p.locator('.sf-cm-ventana').count(), 1)   # aún no se ha cerrado
+        p.wait_for_selector('.sf-cm-ventana', state='detached', timeout=4000)
+        p.keyboard.type('Sigo ')
+        self.assertEqual(area.input_value(), 'Sigo a medias')
+
+    def test_al_cerrarse_con_el_foco_dentro_lo_devuelve_a_donde_estaba(self):
+        p, _ = self.abrir()
+        p.evaluate("document.querySelector('#p7').open = true")
+        for como in ('Control+Enter', 'Enviar', 'Escape'):
+            with self.subTest(como):
+                p.locator('#p7 .tarjeta-cabecera').focus()
+                p.evaluate("() => { const r = document.querySelector('#p7 .tarjeta-cuerpo p'); comentariosDocumento.abrir({ target: r, clientX: 200, clientY: 200, pageX: 200, pageY: 200 }); }")
+                p.locator('.sf-cm-texto').fill('Otro.')
+                p.locator('.sf-cm-enviar').click() if como == 'Enviar' else p.keyboard.press(como)   # «Enviar» queda desactivado: el foco cae en la página
+                p.wait_for_selector('.sf-cm-ventana', state='detached', timeout=4000)
+                self.assertTrue(p.evaluate("document.activeElement.matches('#p7 .tarjeta-cabecera')"))
+
     def test_sin_conexion_se_guarda_y_se_envia_al_reconectar(self):
         p, _ = self.abrir()
         p.route('**/api/comentarios', lambda ruta: ruta.abort())
@@ -239,6 +269,33 @@ class PonerseAlDia(Navegador):
         p.wait_for_selector('.sf-toast:has-text("ya no está conectada")', timeout=8000)
         self.assertGreater(p.locator('details.seccion').count(), 0)
         self.assertFalse(p.evaluate('window.sfActualizar.conectada'))
+
+    def test_tras_ponerse_al_dia_los_mensajes_dicen_la_version_que_se_ve(self):
+        """Tarea 592: también la huella de las respuestas, que dice sobre qué versión se contestó."""
+        huella = lambda: json.loads(re.search(r'id="sf-documento">(.*?)</script>', self.html.read_text(encoding='utf-8')).group(1))['huella']
+        p, _ = self.abrir()
+        vieja = huella()
+        p.evaluate('window.sinRecargar = true')
+        p.evaluate("sessionStorage.setItem('sf-comentario-enviado:informe.html', String(Date.now()))")   # se aplica solo
+        p.wait_for_function('window.sfActualizar && window.sfActualizar.conectada === true')
+        self.cambiar('Contexto nuevo.')
+        self.assertNotEqual(huella(), vieja)
+        p.wait_for_function("document.querySelector('#p7 .tarjeta-cuerpo').textContent.includes('Contexto nuevo')", timeout=10000)
+        self.assertTrue(p.evaluate('window.sinRecargar === true'))
+        p.evaluate("document.querySelector('#p7').open = true")
+        p.locator('#p7 .tarjeta-cuerpo p').first.click(modifiers=['Control', 'Shift'])
+        p.locator('.sf-cm-texto').fill('Otro.')
+        p.keyboard.press('Control+Enter')
+        p.wait_for_selector('.sf-cm-ventana', state='detached', timeout=4000)
+        p.locator('#p7 .sf-elegir', has_text='Elegir A').click()
+        p.locator('.sf-enviar').click()
+        self.assertTrue(self.esperar(lambda: len(self.peticiones()) == 2))
+        comentario, respuestas = map(cuerpo, self.peticiones())
+        with self.subTest('comentario'):
+            self.assertIn('versión 1.3', comentario['texto'].splitlines()[0])
+        with self.subTest('respuestas'):
+            self.assertEqual((respuestas['version'], respuestas['huella']), ('1.3', huella()))
+            self.assertIn('la versión 1.3 generada de informe.md con la huella ' + huella(), respuestas['texto'])
 
     def test_dos_actualizaciones_no_duplican_escuchas(self):
         p, _ = self.abrir()
@@ -748,6 +805,17 @@ class TarjetasPlegables(ConHerramientas):
         self.srv.estado.avisar('Lo cambio.', para='comentario', ref='c1', estado='en-curso', estimacion=[2, 2])   # la última: se pinta otra vez
         p.wait_for_function(f"{self.CHIPS}.endsWith('En curso')", timeout=10000)
         self.assertEqual(p.evaluate(donde), antes)
+
+    def test_la_lista_de_preguntas_conserva_el_foco_al_repintarse(self):
+        p, _ = self.abrir()
+        p.evaluate("document.querySelector('#p7').open = true")
+        p.locator('#p7 .sf-elegir', has_text='Elegir A').click()
+        p.locator('.herr-respuestas .sf-enviar').click()
+        p.wait_for_function("document.querySelector('#p7 .sf-estado').textContent === 'Enviada · A'")
+        p.evaluate("() => { window.boton = document.querySelectorAll('.sf-ir')[1]; boton.focus(); }")
+        self.srv.estado.acusar(self.peticiones()[-1]['id'], 'en-el-chat')
+        p.wait_for_function('!boton.isConnected', timeout=10000)   # se ha pintado otra vez
+        self.assertTrue(p.evaluate("document.activeElement === document.querySelectorAll('.sf-ir')[1]"))
 
     def test_a_375_de_ancho_la_nota_cabe_en_su_tarjeta(self):
         p, _ = self.abrir()

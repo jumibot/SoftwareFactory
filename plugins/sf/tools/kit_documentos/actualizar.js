@@ -77,6 +77,15 @@
   const firmasDe = doc => ({ resto: firmaResto(doc), estatico: firmaEstatico(doc), secciones: new Map([...doc.querySelectorAll('details.seccion')].map(d => [d.id, firmaSeccion(d)])),
     resumen: resumenDe(doc) });
 
+  // Los datos del documento (#sf-documento: su versión, su huella…), los de lo que se enseña: comentarios.js y respuestas.js los
+  // vuelven a leer con «sf-documento» para decir en sus mensajes la versión puesta, no la que había al abrir la página.
+  function ponerDatos(doc) {
+    const viejo = document.getElementById('sf-documento'), nuevo = doc.getElementById('sf-documento');
+    if (!viejo || !nuevo || viejo.textContent === nuevo.textContent) return;
+    viejo.textContent = nuevo.textContent;
+    document.dispatchEvent(new CustomEvent('sf-documento'));
+  }
+
   // ── Qué cambia: la lista del aviso ──
   // De cada sección se guarda su título y sus partes (título, párrafo, tabla, lista, tarjeta…), cada una con su huella; las
   // tarjetas y las subsecciones se abren para ver sus partes. Al llegar una versión nueva se comparan con las de la que se
@@ -524,7 +533,7 @@
       recargarEntera();
       return;
     }
-    firmas = firmasDe(plan.doc); versionPuesta = versionDe(plan.doc) || versionPuesta;
+    firmas = firmasDe(plan.doc); versionPuesta = versionDe(plan.doc) || versionPuesta; ponerDatos(plan.doc);
     volverAlAncla(a);
     vigilar(nuevas);
     const que = queEs();
@@ -539,7 +548,7 @@
       if (pendiente === 'recargar') { await recargarEntera(); return; }
       const doc = await bajar();
       const plan = planear(doc);
-      if (plan.modo === 'nada') { firmas = firmasDe(doc); versionPuesta = versionDe(doc) || versionPuesta; if (marca) marca.hidden = true; pendiente = null; return; }
+      if (plan.modo === 'nada') { firmas = firmasDe(doc); versionPuesta = versionDe(doc) || versionPuesta; ponerDatos(doc); if (marca) marca.hidden = true; pendiente = null; return; }
       if (plan.modo === 'entera') { await recargarEntera(); return; }
       aplicarSecciones(plan, cambios(doc));
       if (marca) marca.hidden = true;
@@ -557,7 +566,7 @@
     try {
       const doc = await bajar();
       const plan = planear(doc);
-      if (plan.modo === 'nada') { firmas = firmasDe(doc); versionPuesta = versionDe(doc) || versionPuesta; return; }   // ya se ve igual
+      if (plan.modo === 'nada') { firmas = firmasDe(doc); versionPuesta = versionDe(doc) || versionPuesta; ponerDatos(doc); return; }   // ya se ve igual
       if (reciente()) { pendiente = plan.modo; await ejecutar(true); return; }
       ofrecer(plan.modo, cambios(doc));
     } catch (_) { ofrecer('entera'); }
