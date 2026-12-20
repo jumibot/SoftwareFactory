@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 605 | 2026-12-20 | [Las tarjetas de los documentos de la SF van sin cabecera de color y se pliegan](605-2026-12-20-las-tarjetas-de-los-documentos-de-la-sf-van-sin-cabecera-de-color-y-se-pliegan.md) |
 | 604 | 2026-12-20 | [La próxima versión de la SF es la 2.2.0](604-2026-12-20-la-proxima-version-de-la-sf-es-la-2-2-0.md) |
 | 603 | 2026-12-20 | [Los sprints se diseñan y construyen justo después de la próxima versión](603-2026-12-20-los-sprints-se-disenan-y-construyen-justo-despues-de-la-proxima-version.md) |
 | 602 | 2026-12-19 | [Una tarea en curso con trabajo en su rama puede volver a PENDIENTES sin perderlo](602-2026-12-19-una-tarea-en-curso-con-trabajo-en-su-rama-puede-volver-a-pendientes-sin-perderlo.md) |
