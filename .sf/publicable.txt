@@ -14,3 +14,6 @@ clave@datos.example
 D:/Projectes/Proyecto
 D:/Projectes/Ajeno
 D:/Projectes/Proyecto-wt-1
+
+# Ruta inventada de una prueba del control de escritura, la web en caliente (598) (OK del propietario, 20/12/2026)
+D:/Projectes/Otra-previsualizacion
