@@ -157,6 +157,8 @@ COLORES = {"turquesa": "#1f7a7a", "naranja": "#a6501a", "verde": "#1f812d", "fra
 # porque dicen algo. La fija main; sin él, cada una el suyo. Va como rgb() para que no pase a variable del tema, que
 # en oscuro cambiaría y dejaría el texto blanco sin contraste.
 COLOR_UNICO = ""
+SOBRIAS = False  # «tarjetas.cabecera: sobria»: las de significado llevan su clase, para su borde de color
+PLEGAR_TODAS = False  # «tarjetas.plegado: todas»: toda tarjeta de «::: tarjetas» con título es plegable, la diga o no el .md
 ICONOS = {  # trazos de 24 × 24, sin relleno
     "codigo": '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>',
     "dialogo": '<path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M19 9h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-3-3h-3"/>',
@@ -173,6 +175,10 @@ def mezclar(hex_color: str, con: str, t: float) -> str:
     a = [int(hex_color[i:i + 2], 16) for i in (1, 3, 5)]
     b = [int(con[i:i + 2], 16) for i in (1, 3, 5)]
     return "#" + "".join(f"{round(x + (y - x) * t):02x}" for x, y in zip(a, b))
+
+
+# Los tipos de tarea de la cola (cola.py); el generador no lee la cola, que no está en git: «tarea-tipo» de la cabecera.
+TIPOS_TAREA = ("deliberar", "investigar", "diseñar", "especificar", "implementar", "corregir", "documentar")
 
 
 def numero_tarea(datos: dict) -> str:
@@ -273,6 +279,8 @@ def tarjeta(clase: str, piezas: list, plegable: bool, pregunta: bool = False) ->
                        f'--c-suave-o:{mezclar(OSCURO["superficie"], claro, .16)}')
         estilo += '"'
         clases += " con-color"
+        if SOBRIAS and opciones["color"] in estilo_proyecto.SIGNIFICADO:
+            clases += " con-significado"
     if pregunta:
         extra, datos, marca = opciones_pregunta(opciones, texto)
         clases += extra
@@ -378,7 +386,10 @@ def emitir(nodos: list) -> list[str]:
             intro, piezas = trocear(hijos, por_titulo=True)
             out += emitir(intro)
             clase = "tarjeta ficha" if tipo == "fichas" else "tarjeta"
-            hechas = [tarjeta(clase, p, plegables, pregunta=tipo == "preguntas") for p in piezas]
+            def con_titulo(p):  # «tarjetas.plegado: todas»: solo las que empiezan por su título
+                return bool(p and isinstance(p[0], str) and re.match(r"^#{3,4}\s+\S", p[0]))
+            hechas = [tarjeta(clase, p, plegables or (PLEGAR_TODAS and tipo == "tarjetas" and con_titulo(p)),
+                              pregunta=tipo == "preguntas") for p in piezas]
             # Las anclas de las preguntas que no salen van fuera de la rejilla; sin ninguna tarjeta, no hay rejilla.
             visibles = [h for h in hechas if any(x.startswith(("<article", "<details")) for x in h)]
             for h in hechas:
@@ -1035,7 +1046,7 @@ def elegir_tema(args, identidad: dict, ruta_id: Path | None, src: Path, ruta_est
 
 
 def main():
-    global PERMITIDOS, NOMBRE_PERFIL, CARPETA_DOC, SUBSECCIONES, ANCLAS, COLOR_UNICO
+    global PERMITIDOS, NOMBRE_PERFIL, CARPETA_DOC, SUBSECCIONES, ANCLAS, COLOR_UNICO, PLEGAR_TODAS, SOBRIAS
     OCULTAS.clear()
     ap = argparse.ArgumentParser(description="Documento .md → HTML editorial (generador común de crear_documentos)")
     ap.add_argument("md", nargs="*", help="el documento .md; con --comprobar, la carpeta del proyecto; con --regenerar, "
@@ -1098,6 +1109,8 @@ def main():
         if contraste("#ffffff", COLOR_UNICO) < 4.5:
             sys.exit(f"tarjetas.tono «{tono}» ({COLOR_UNICO}) no lleva texto blanco a 4,5:1 "
                      f"({contraste('#ffffff', COLOR_UNICO):.2f}:1). Elige otro: {', '.join(estilo_proyecto.TONOS_TARJETA)}.")
+    SOBRIAS = estilo_proyecto.param(estilo, "tarjetas", "cabecera", "color") == "sobria"
+    PLEGAR_TODAS = estilo_proyecto.param(estilo, "tarjetas", "plegado", "documento") == "todas"
     OSCURO.update(tema["colores-oscuro"])
     # Contraste (decisión 320): un texto por debajo de 4,5:1 (3:1 el grande) detiene el generador; un borde o una línea
     # por debajo de 3:1, solo avisa. Sin estilo.json, el tema por defecto no bloquea (323): todo va en el aviso.
@@ -1223,7 +1236,13 @@ def main():
         p.append(f'<p class="marca">{marca}</p>')
     tarea = numero_tarea(datos)
     if tarea:
-        p.append(f'<p class="tipo-doc portada-tarea">Tarea {esc(tarea)}</p>')
+        tipo_tarea = str(datos.get("tarea-tipo", "")).strip().lower()
+        if tipo_tarea and tipo_tarea not in TIPOS_TAREA:
+            print(f"Aviso: «tarea-tipo: {tipo_tarea}» no es un tipo de tarea ({', '.join(TIPOS_TAREA)}); no sale en la portada.",
+                  file=sys.stderr)
+            tipo_tarea = ""
+        rotulo = f"Tarea {esc(tarea)}" + (f" · {tipo_tarea.capitalize()}" if tipo_tarea else "")
+        p.append(f'<p class="tipo-doc portada-tarea">{rotulo}</p>')
     if datos.get("antetitulo"):
         p.append(f'<h1 class="titular">{esc(nombre)}' + (f'<span class="lema">{lema}</span>' if lema else "") + "</h1>")
     else:

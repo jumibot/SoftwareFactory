@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "origen": "tinta",
   "historial": [
     {
@@ -49,6 +49,12 @@
       "fecha": "2026-11-29",
       "cambio": "tarjetas.tono: \"segundo\"",
       "motivo": "el dorado en todas las tarjetas pesa demasiado: van en el azul del tema, con texto blanco a 7,3:1 (decisión 502)"
+    },
+    {
+      "version": 9,
+      "fecha": "2026-12-20",
+      "cambio": "tarjetas.cabecera: \"sobria\"; tarjetas.plegado: \"todas\"; tablas.cabecera: \"suave\"; colores.fondo: \"#fbf0c0\"; colores.colores-oscuro.fondo: \"#4a4121\"; recuadros.sin-titulo: \"centrado\"",
+      "motivo": "las tarjetas sin cabecera de color, blancas con borde fino, y todas plegables; sustituye a la 490 y la 502 (decisión 605); la cabecera de las tablas, discreta como las tarjetas; los recuadros, con un amarillo que se distinga de la página; las citas sin título (límites y precauciones), como recuadro en cursiva y centradas"
     }
   ],
   "identidad": {
@@ -62,7 +68,7 @@
     "primario": "#f5c400",
     "oscuro": "#25283a",
     "primario-vivo": "#f8d340",
-    "fondo": "#fefcf2",
+    "fondo": "#fbf0c0",
     "borde": "#b9bcc4",
     "linea": "#d8d8da",
     "fondo-medio": "#ebeae7",
@@ -100,7 +106,7 @@
       "primario-texto": "#f5c400",
       "primario-linea": "#f5c400",
       "sobre-primario": "#1b1d2c",
-      "fondo": "#3e3825",
+      "fondo": "#4a4121",
       "tenue": "#77631a",
       "cabecera": "#67571d",
       "sobre-cabecera": "#f2f2f0",
@@ -147,7 +153,8 @@
     "esquinas": 6
   },
   "recuadros": {
-    "filete": "no"
+    "filete": "no",
+    "sin-titulo": "centrado"
   },
   "lectura": {
     "menu": "botones"
@@ -163,6 +170,11 @@
   "nombre": "Áureo",
   "tarjetas": {
     "color": "unico",
-    "tono": "segundo"
+    "tono": "segundo",
+    "cabecera": "sobria",
+    "plegado": "todas"
+  },
+  "tablas": {
+    "cabecera": "suave"
   }
 }

@@ -241,6 +241,71 @@ class Parametros(Base):
         self.escribir_estilo(estilo_morado(tarjetas={'color': 'gris'}))
         self.assertIn('Posibles: variado | unico.', self.generar(md=md, ok=False))
 
+    def test_tarjetas_sobrias_y_plegables_sin_cambiar_lo_de_hoy(self):
+        md = ('---\ndestino: proyecto\nherramientas: ninguna\n---\n# Prueba\n\n## Uno\n\n::: tarjetas 2\n\n'
+              '### A {color=aviso icono=aviso}\n\nUno.\n\n### B\n\nDos.\n\n:::\n')
+        self.escribir_estilo(estilo_morado())
+        hoy = self.generar(md=md)
+        self.assertNotIn('<details class="tarjeta', hoy)
+        self.escribir_estilo(estilo_morado(tarjetas={'cabecera': 'color', 'plegado': 'documento'}))
+        self.assertEqual(sin_procedencia(hoy).replace('versión 1', ''), sin_procedencia(self.generar(md=md)).replace('versión 1', ''))
+        self.escribir_estilo(estilo_morado(tarjetas={'cabecera': 'sobria'}))
+        sobria = self.generar(md=md)
+        self.assertIn('con-significado', sobria)
+        self.assertIn('.tarjeta.con-cabecera:not(.pregunta) > .tarjeta-cabecera { background: var(--cabecera-suave);', sobria)
+        self.assertNotIn('<details class="tarjeta', sobria)
+        self.assertIn('.pregunta > .tarjeta-cabecera { background: var(--cabecera-suave); }', sobria)
+        self.assertNotIn('con-significado', hoy)
+        self.escribir_estilo(estilo_morado(tarjetas={'plegado': 'todas'}))
+        todas = self.generar(md=md)
+        self.assertEqual(len(re.findall(r'<details class="tarjeta[^"]* plegable"', todas)), 2)
+        self.assertIn('<summary class="tarjeta-cabecera">', todas)
+        self.assertIn('.tarjetas > details.tarjeta:not([open]) { align-self: start; }', todas)
+        self.assertNotIn('.tarjetas > details.tarjeta:not([open])', hoy)
+        self.escribir_estilo(estilo_morado(tarjetas={'cabecera': 'rojo'}))
+        self.assertIn('Posibles: color | sobria.', self.generar(md=md, ok=False))
+        self.escribir_estilo(estilo_morado(tarjetas={'plegado': 'algunas'}))
+        self.assertIn('Posibles: documento | todas.', self.generar(md=md, ok=False))
+
+    def test_cabecera_suave_de_las_tablas(self):
+        md = MD.format(extra='') + '\n| A | B |\n|---|---|\n| 1 | 2 |\n'
+        self.escribir_estilo(estilo_morado())
+        hoy = self.generar(md=md)
+        self.escribir_estilo(estilo_morado(tablas={'cabecera': 'oscura'}))
+        self.assertEqual(sin_procedencia(hoy), sin_procedencia(self.generar(md=md)))
+        self.assertNotIn('color: var(--texto-suave); border-bottom: 1px solid var(--borde); }', hoy)
+        self.escribir_estilo(estilo_morado(tablas={'cabecera': 'suave'}))
+        self.assertIn(' .seccion th { background: var(--cabecera-suave); color: var(--texto-suave);', self.generar(md=md))
+        self.escribir_estilo(estilo_morado(tablas={'cabecera': 'verde'}))
+        self.assertIn('Posibles: oscura | suave.', self.generar(md=md, ok=False))
+
+    def test_tipo_de_la_tarea_en_la_portada(self):
+        self.escribir_estilo(estilo_morado())
+        h = self.generar(extra='tarea: 594\n')
+        self.assertIn('portada-tarea">Tarea 594</p>', h)
+        h = self.generar(extra='tarea: 594\ntarea-tipo: documentar\n')
+        self.assertIn('portada-tarea">Tarea 594 · Documentar</p>', h)
+        self.assertIn('"tarea": "594"', h)
+        h = self.generar(extra='tarea: 594\ntarea-tipo: soñar\n')
+        self.assertIn('portada-tarea">Tarea 594</p>', h)
+        self.assertIn('no es un tipo de tarea', self.stderr)
+
+    def test_recuadros_sin_titulo_centrados(self):
+        md = MD.format(extra='') + '\n> - Uno corto.\n>\n> - Otro, algo más largo.\n\nEntre medias.\n\n> **Con título**\n> Texto.\n'
+        self.escribir_estilo(estilo_morado())
+        hoy = self.generar(md=md)
+        self.escribir_estilo(estilo_morado(recuadros={'sin-titulo': 'cita'}))
+        self.assertEqual(sin_procedencia(hoy), sin_procedencia(self.generar(md=md)))
+        self.assertNotIn('blockquote.destacado {', hoy)
+        self.escribir_estilo(estilo_morado(recuadros={'sin-titulo': 'centrado'}))
+        h = self.generar(md=md)
+        self.assertIn('blockquote.destacado { margin: 1.5rem 0; padding: 1rem 1.3rem; background: var(--fondo);', h)
+        self.assertIn('text-align: center', h)
+        self.assertEqual(h.count('<blockquote class="destacado">'), 1)   # el recuadro con título no cambia
+        self.assertEqual(h.count('<aside class="recuadro"><p class="recuadro-etiqueta">Con título'), 1)
+        self.escribir_estilo(estilo_morado(recuadros={'sin-titulo': 'otro'}))
+        self.assertIn('Posibles: cita | centrado.', self.generar(md=md, ok=False))
+
     def test_tono_de_las_tarjetas_de_un_solo_color(self):
         md = ('---\ndestino: proyecto\nherramientas: ninguna\n---\n# Prueba\n\n## Uno\n\n::: tarjetas 2\n\n'
               '### A {color=frambuesa}\n\nUno.\n\n### B {color=turquesa}\n\nDos.\n\n:::\n')

@@ -121,8 +121,10 @@ CATALOGO = {
                   "plegado": _opciones("primera", "todas", "ninguna")},
     "pagina": {"ancho": _numero(980, 1400, entero=True), "esquinas": _numero(0, 16), "codigo": _opciones("bloque", "linea"),
                "pie": _opciones("claro", "oscuro"), "filetes": _si_no},
-    "recuadros": {"filete": _si_no},
-    "tarjetas": {"color": _opciones("variado", "unico"), "tono": _opciones(*TONOS_TARJETA)},
+    "recuadros": {"filete": _si_no, "sin-titulo": _opciones("cita", "centrado")},
+    "tarjetas": {"color": _opciones("variado", "unico"), "tono": _opciones(*TONOS_TARJETA),
+                 "cabecera": _opciones("color", "sobria"), "plegado": _opciones("documento", "todas")},
+    "tablas": {"cabecera": _opciones("oscura", "suave")},
     "lectura": {"destino": _opciones("proyecto", "usuario"), "herramientas": _herramientas,
                 "menu": _opciones("botones", "secciones", "no")},
     "diagramas": None,  # se rellena al validar, con los selectores de la skill de diagramas
@@ -137,8 +139,9 @@ POR_DEFECTO = {
     "secciones": {"cabecera": "numero-etiqueta", "etiqueta": "tinte", "opacidad": 1, "marcador": "flecha",
                   "plegado": "primera"},
     "pagina": {"ancho": 1240, "esquinas": "las de cada pieza", "codigo": "bloque", "pie": "claro", "filetes": "si"},
-    "recuadros": {"filete": "si"},
-    "tarjetas": {"color": "variado", "tono": "primario-texto"},
+    "recuadros": {"filete": "si", "sin-titulo": "cita"},
+    "tarjetas": {"color": "variado", "tono": "primario-texto", "cabecera": "color", "plegado": "documento"},
+    "tablas": {"cabecera": "oscura"},
     "lectura": {"menu": "botones"},
     "aparte": {"escenario": "derivado", "hud": "primario"},
     "diagramas": {"marco": "si"},
@@ -451,6 +454,41 @@ def css_parametros(estilo: dict | None) -> str:
                        " .seccion[open] > .seccion-titulo::after { background: currentColor; }")
     elif marcador == "ninguno":
         css.append(".seccion-titulo::after { display: none; }")
+    tarjetas = estilo.get("tarjetas", {})
+    if tarjetas.get("cabecera") == "sobria":
+        # Decisión 605: sin banda de color en la cabecera: un gris muy claro (a medio camino entre el fondo medio del tema y la
+        # superficie, que se distingue de la página y del cuerpo sin pesar; en oscuro, su equivalente), el mismo de la cabecera
+        # de las tablas «suaves». El color, solo en el icono (o en un punto si no lleva) y en el borde de las de significado.
+        # Las preguntas llevan el mismo gris y se quedan con la marca de su estado; las fichas, igual que las tarjetas.
+        sob = ".tarjeta.con-cabecera:not(.pregunta)"
+        css.append(":root { --cabecera-suave: color-mix(in srgb, var(--fondo-medio) 55%, var(--superficie)); }")
+        css.append(".pregunta > .tarjeta-cabecera { background: var(--cabecera-suave); }")
+        css.append(f"{sob} > .tarjeta-cabecera {{ background: var(--cabecera-suave); color: var(--texto); }}"
+                   f" {sob} > .tarjeta-cabecera .tarjeta-titulo {{ color: var(--tinta-oscura); }}"
+                   f" {sob} > .tarjeta-cabecera .tarjeta-icono {{ color: var(--c, currentColor); }}"
+                   f" {sob}.con-color > .tarjeta-cabecera:not(:has(.tarjeta-icono))::before {{ content: \"\"; flex: none; width: .6rem;"
+                   " height: .6rem; border-radius: 2px; background: var(--c); }"
+                   f" {sob}.con-significado {{ border-color: var(--c); }}"
+                   f" @media screen {{ :root[data-theme=\"dark\"] {sob} > .tarjeta-cabecera .tarjeta-icono {{ color: var(--c-oscuro-o, var(--c, currentColor)); }}"
+                   f" :root[data-theme=\"dark\"] {sob}.con-significado {{ border-color: var(--c-oscuro-o, var(--c)); }}"
+                   f" :root[data-theme=\"dark\"] {sob}.con-color > .tarjeta-cabecera:not(:has(.tarjeta-icono))::before {{ background: var(--c-oscuro-o, var(--c)); }} }}")
+        # Plegable: el chevron a la derecha, algo más grande y en el color del proyecto; el puntero, y un gris algo más
+        # marcado al pasar el ratón o con el foco del teclado.
+        css.append(f"details{sob} > summary.tarjeta-cabecera {{ cursor: pointer; transition: background-color .15s; }}"
+                   f" details{sob} > summary.tarjeta-cabecera::after {{ width: .65rem; height: .65rem; color: var(--primario-texto, var(--primario)); }}"
+                   f" details{sob} > summary.tarjeta-cabecera:hover, details{sob} > summary.tarjeta-cabecera:focus-visible"
+                   " { background: var(--fondo-medio); }"
+                   f" details{sob} > summary.tarjeta-cabecera:hover .tarjeta-titulo {{ color: var(--primario-texto, var(--primario)); }}"
+                   )
+    if estilo.get("tablas", {}).get("cabecera") == "suave":
+        # Cabecera de tabla discreta, a juego con las tarjetas sobrias: sin fondo oscuro, un gris muy claro, el texto suave del tema (4,5:1 sobre
+        # él, también en oscuro) y una línea fina que la separa de las filas. No lleva nada fijo ni se ve en el móvil
+        # (ahí cada fila es una ficha); al imprimir, igual de ligera.
+        css.append(":root { --cabecera-suave: color-mix(in srgb, var(--fondo-medio) 55%, var(--superficie)); }"
+                   " .seccion th { background: var(--cabecera-suave); color: var(--texto-suave); border-bottom: 1px solid var(--borde); }")
+    if tarjetas.get("plegado") == "todas":
+        # Plegadas, no estiran su alto al de la fila de la rejilla: sin huecos vacíos junto a las abiertas.
+        css.append(".tarjetas > details.tarjeta:not([open]) { align-self: start; }")
     pagina = estilo.get("pagina", {})
     if pagina.get("ancho", 1240) != 1240:
         a = pagina["ancho"]
@@ -468,6 +506,18 @@ def css_parametros(estilo: dict | None) -> str:
         css.append(".portada, .menu { border-bottom: 0; } .pie { border-top: 0; }")
     if estilo.get("recuadros", {}).get("filete") in ("no", False):  # recuadros sin la barra izquierda
         css.append(".recuadro:not(.decision) { border-left: 0; border-radius: var(--esquinas, 8px); }")
+    if estilo.get("recuadros", {}).get("sin-titulo") == "centrado":
+        # Una cita «>» sin título (sin línea en negrita) sale como recuadro: el fondo de los recuadros, en cursiva y centrada.
+        # Las viñetas llevan su punto pegado al texto (no una sangría a la izquierda), así que el conjunto se centra y,
+        # si una ocupa dos líneas, la segunda también va centrada.
+        css.append("blockquote.destacado { margin: 1.5rem 0; padding: 1rem 1.3rem; background: var(--fondo); border: 0;"
+                   " border-radius: var(--esquinas, 8px); font-family: inherit; font-size: 1rem; font-style: italic;"
+                   " line-height: 1.55; text-align: center; color: var(--texto); }"
+                   " blockquote.destacado p { margin: 0 0 .5rem; } blockquote.destacado > :last-child { margin-bottom: 0; }"
+                   " blockquote.destacado ul { list-style: none; margin: 0; padding: 0; }"
+                   " blockquote.destacado li { margin: 0 0 .5rem; padding: 0; }"
+                   " blockquote.destacado li:last-child { margin-bottom: 0; } blockquote.destacado li > p { display: inline; margin: 0; }"
+                   " blockquote.destacado li::before { content: \"\\2022\\00a0\"; font-style: normal; color: var(--primario-texto, var(--primario)); }")
     if pagina.get("pie") == "oscuro":
         css.append(".pie { background: var(--oscuro); color: rgba(255,255,255,.86); border: 0; padding: 1.2rem 1.4rem 2rem;"
                    " border-radius: var(--esquinas, 6px) var(--esquinas, 6px) 0 0; } .pie a { color: #fff; }"
