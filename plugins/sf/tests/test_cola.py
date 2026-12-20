@@ -2602,6 +2602,12 @@ class Encargo(Base):
             self.assertIn(texto, m)
         self.assertEqual((r['encargo'], r['worktree'], r['rama_auxiliar']), (m, 'D:/wt-11', 'sub-11'))
 
+    def test_comparar_con_develop_sin_tocar_el_worktree(self):  # tarea 540
+        regla = 'no cambies los archivos del worktree, ni un momento'
+        self.assertIn(regla, self.orden('encargo', '11'))
+        self.orden('crear', 'Deliberar', '--tipo', 'deliberar', '--en-curso')
+        self.assertNotIn(regla, self.orden('encargo', '12'))  # lee develop y no lanza pruebas
+
     def test_regla_del_modelo_de_los_subagentes(self):
         for n in ('11',):
             self.assertIn('Si lanzas algún subagente, con `model` siempre', self.orden('encargo', n))

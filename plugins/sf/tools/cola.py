@@ -3554,6 +3554,10 @@ def o_encargo(cola: Cola, a) -> str:
             f' lo lanza a la vez y resume; su línea «Comprobado: …» pasa tal cual al informe. «Sin terminar: …» no es un'
             f' fallo ni está comprobado: lanza solo lo que nombra, con la orden que da, y pasa las dos líneas al informe.'
             f' Las órdenes sueltas (un test, un script de comprobación), solo para depurar un fallo que dé.',
+            # Una sesión cortada a media prueba dejó en el worktree dos archivos con la versión de develop (tarea 540).
+            '- Para ver si algo ya fallaba en develop, no cambies los archivos del worktree, ni un momento: si la sesión'
+            ' se corta, se quedan cambiados. Pruébalo en otro worktree temporal, fuera del proyecto («git worktree add'
+            ' --detach RUTA develop»), y quítalo al acabar.',
             '- La captura la saca la orden, una sola y solo si el cambio toca un documento o un diagrama o la'
             ' comprobación de un documento avisa: mírala (su ruta va en la línea «Captura: …»); otras, solo para'
             ' depurar.']),
