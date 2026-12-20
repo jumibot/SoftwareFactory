@@ -125,6 +125,12 @@ herramientas: -notas -nota-texto -nota-seccion -nota-global
 | [Testear con una sola orden](../sf/informes/Gastar%20menos%20tokens%20al%20probar.md) | Noviembre 2026 |
 | [Un estilo de documentos por proyecto: un generador único con el estilo del proyecto](../sf/informes/Un%20estilo%20de%20documentos%20por%20proyecto.md) | Noviembre 2026 |
 
+## Informe de resultado (1)
+
+| Informe | Fecha |
+| --- | --- |
+| [Novedades de la SF](../sf/informes/Novedades%20de%20la%20SF.md) | Diciembre 2026 |
+
 ## Otros (6)
 
 | Informe | Fecha |

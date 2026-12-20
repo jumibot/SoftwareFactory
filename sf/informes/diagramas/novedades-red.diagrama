@@ -1,0 +1,22 @@
+tipo: red
+vista: flujo
+titulo: Red de una tienda, vista sencilla
+descripcion: Pides la página desde tu ordenador; llega a la web, que pide los datos a la aplicación, y la aplicación guarda tu pedido.
+objetivo: Que quien compra en la tienda entienda qué pasa desde que pide la página hasta que su pedido queda guardado.
+primero: El camino único, de arriba abajo, entre tú y los datos.
+puntos-clave:
+  Lo que pides acaba en un pedido guardado. | tu > ord, app > datos
+fondo: Nada: es un solo camino.
+flujos:
+  pet: Tu petición | De tu ordenador a los datos, y vuelve por el mismo camino
+nodos:
+  tu: Tú | abres la tienda | icono=usuario | foco
+  ord: Tu ordenador | donde trabajas | icono=equipo
+  web: La web | prepara la página | icono=navegador
+  app: La aplicación | hace el trabajo | icono=servicio
+  datos: Los datos | los pedidos | icono=bd | foco
+flechas:
+  tu > ord: pides la página | principal | flujo=pet
+  ord > web: llega a la web | principal | flujo=pet
+  web > app: pide los datos | principal | flujo=pet
+  app > datos: guarda tu pedido | principal | flujo=pet
