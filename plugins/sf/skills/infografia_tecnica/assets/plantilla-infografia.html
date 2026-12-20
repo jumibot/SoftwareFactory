@@ -107,7 +107,7 @@ html.incrustada #view{border-radius:0}
 .pw-needle{stroke:var(--hud-fuerte);stroke-width:2;stroke-linecap:round}
 .pw-num{font:600 26px/1 var(--body);color:var(--hud-fuerte);margin-top:2px;font-variant-numeric:tabular-nums}
 .pw-num small{font:500 12px/1 var(--mono);color:var(--hud);margin-left:3px}
-.pw-auto{font:500 11px/1.3 var(--mono);color:var(--hud);margin-top:2px}
+.pw-auto{font:500 11px/1.3 var(--mono);color:var(--hud);margin-top:2px;padding-right:30px}   /* deja sitio al botón «i», que va abajo a la derecha */
 .pw-info{position:absolute;bottom:22px;right:4px;width:24px;height:24px;border-radius:50%;border:1px solid var(--hud);background:rgba(var(--vidrio-rgb),.7);color:var(--hud);font:italic 700 13px/1 var(--body);cursor:pointer;pointer-events:auto;box-shadow:0 0 10px rgba(var(--hud-rgb),.35)}
 .pw-info:hover,.pw-info:focus-visible{background:var(--hud);color:var(--sobre-hud);outline:none}
 #view.phone .power{width:130px;top:10px;right:10px}
@@ -248,8 +248,9 @@ html.incrustada #view{border-radius:0}
 try { if (window.self !== window.top) document.documentElement.classList.add('incrustada'); } catch (e) { document.documentElement.classList.add('incrustada'); }
 // aviso visible si la escena 3D no arranca o falla (útil en móviles)
 (function(){
-  function show(msg, wait){ var v=document.getElementById('view'); if(!v||v.querySelector('.err:not(.wait)'))return; var old=v.querySelector('.err.wait'); if(old)old.remove(); var d=document.createElement('div'); d.className='err'+(wait?' wait':''); d.textContent=msg; v.appendChild(d); }
+  function show(msg, wait, key){ var v=document.getElementById('view'); if(!v||v.querySelector('.err:not(.wait)'))return; var old=v.querySelector('.err.wait'); if(old)old.remove(); var d=document.createElement('div'); d.className='err'+(wait?' wait':''); if(key)d.setAttribute('data-clave',key); d.textContent=msg; v.appendChild(d); }
   window.__sceneError = show;
+  window.__sceneErrorClear = function(key){ var v=document.getElementById('view'); if(v)v.querySelectorAll('.err[data-clave="'+key+'"]').forEach(function(n){n.remove();}); };
   window.addEventListener('error', function(e){ show('No se ha podido mostrar el modelo 3D: ' + (e.message || 'error al cargar')); });
   window.addEventListener('unhandledrejection', function(e){ show('No se ha podido mostrar el modelo 3D: ' + ((e.reason && e.reason.message) || 'error al cargar')); });
   setTimeout(function(){ if(!window.__sceneReady) show('Cargando el modelo 3D… si no aparece, comprueba la conexión y recarga la página.', true); }, 15000);
@@ -406,7 +407,8 @@ renderer.shadowMap.enabled = !LITE;
 renderer.shadowMap.type = THREE.PCFShadowMap;   // r182+: el PCF ya es suave
 renderer.localClippingEnabled = true;
 view.prepend(renderer.domElement);
-renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); window.__sceneError && window.__sceneError('El dispositivo se ha quedado sin memoria gráfica. Recarga la página.'); });
+renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); window.__sceneError && window.__sceneError('El dispositivo se ha quedado sin memoria gráfica. Recarga la página.', false, 'contexto'); });
+renderer.domElement.addEventListener('webglcontextrestored', () => { window.__sceneErrorClear && window.__sceneErrorClear('contexto'); });
 renderer.domElement.setAttribute('tabindex', '0');
 renderer.domElement.setAttribute('aria-label', tr('Modelo 3D. Arrastra para girar.'));
 
@@ -739,18 +741,26 @@ function setOutline() { if (outline) outline.selectedObjects = selected ? partMe
 const hudBarEl = document.getElementById('hudbar'), titleEl = document.querySelector('.scenetitle'), powerEl = document.getElementById('power');
 function layoutHud() { layersEl.style.top = (titleBox().b + 10) + 'px'; }   // capas justo debajo del título
 let centerFix = 0, centerFixY = 0;
+// En el perfil ligero, un lienzo cuadrado tan grande como el lado mayor de la pantalla, del que solo se dibuja y se ve la esquina que ocupa
+// el visor: así girar el teléfono no cambia el tamaño del búfer. WebKit (visto en el de Windows) deja de mostrar un lienzo WebGL al que se le cambia.
+let lado = 0;
+function ajustarLienzo(w, h) {
+  if (!LITE) { renderer.setSize(w, h, false); return; }
+  const falta = Math.max(w, h);
+  if (falta > lado) { lado = Math.ceil(Math.max(falta, screen.width, screen.height) / 2) * 2; renderer.setSize(lado, lado, false); Object.assign(renderer.domElement.style, {position: 'absolute', width: lado + 'px', height: lado + 'px'}); }
+  renderer.setViewport(0, lado - h, w, h);   // esquina superior izquierda
+  controls.rotateSpeed = controls.panSpeed = lado / h;   // OrbitControls mide el gesto con el alto del lienzo, no con el del visor
+}
+let marco = null;   // {w, h, barra} del último encuadre
 function resize() {
-  const w = view.clientWidth, h = view.clientHeight;
+  const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return;
   view.classList.toggle('narrow', w < 980); view.classList.toggle('phone', w < 600);
   view.style.setProperty('--barH', hudBarEl.offsetHeight + 'px');
-  renderer.setSize(w, h, false); camera.aspect = w / h;
+  ajustarLienzo(w, h); camera.aspect = w / h;
   camera.setViewOffset(w, h, centerFix, centerFixY, w, h); camera.updateProjectionMatrix();
   if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); }
+  if (!marco || marco.w !== w || marco.h !== h) { layoutHud(); reencuadrar({w, h, barra: hudBarEl.offsetHeight}); }
 }
-new ResizeObserver(resize).observe(view);
-new ResizeObserver(layoutHud).observe(titleEl);
-resize();
-{ const dist = 560 * Math.max(1, 1.3 / camera.aspect); const dir = new THREE.Vector3(0.6, 0.5, 0.78).normalize(); camera.position.copy(controls.target).addScaledVector(dir, dist); }
 
 const v3 = new THREE.Vector3(), bb = new THREE.Box3();
 const shown = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };   // el raycaster no mira visible
@@ -768,16 +778,46 @@ function measureSilhouette(w, h) {
   });
   return x0 < Infinity ? {x0, y0, x1, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2} : null;
 }
+// ¿cabe la silueta con margen? (≈ 40 px arriba y abajo, sitio para etiquetas a los lados, sin meterse bajo los paneles)
+const cabe = (s, m, paneles) => s.y1 - s.y0 <= m.h - 80 - m.barra * 0.5 && s.x1 - s.x0 <= m.w * 0.56 && !paneles.some(o => s.x0 < o.r && s.x1 > o.l && s.y0 < o.b && s.y1 > o.t);
+const panelesHud = () => view.classList.contains('phone') ? [] : [titleBox(), boxOf(layersEl), boxOf(powerEl)];   // título, capas e indicadores también son obstáculos
+const limitar = (v, a) => Math.max(-a, Math.min(a, v));
+function ponerCamara(dir, dist, m) {   // coloca la cámara y centra el modelo de una vez
+  camera.position.copy(controls.target).addScaledVector(dir, dist); camera.lookAt(controls.target); camera.updateMatrixWorld();
+  camera.aspect = m.w / m.h; camera.setViewOffset(m.w, m.h, 0, 0, m.w, m.h); camera.updateProjectionMatrix();
+  const s = measureSilhouette(m.w, m.h); if (!s) return null;
+  centerFix = limitar(s.cx - m.w / 2, m.w / 4); centerFixY = limitar(s.cy - m.h / 2, m.h / 4);
+  camera.setViewOffset(m.w, m.h, centerFix, centerFixY, m.w, m.h); camera.updateProjectionMatrix();
+  return {x0: s.x0 - centerFix, x1: s.x1 - centerFix, y0: s.y0 - centerFixY, y1: s.y1 - centerFixY};
+}
+function distanciaEncaje(dir, m, paneles) {
+  let d = Math.min(560 * Math.max(1, 1.3 * m.h / m.w), controls.maxDistance);
+  for (;;) { const s = ponerCamara(dir, d, m); if (!s || cabe(s, m, paneles) || d >= controls.maxDistance) return d; d = Math.min(d * 1.015, controls.maxDistance); }
+}
+// Al cargar y en cada cambio de tamaño (girar el teléfono, redimensionar la ventana). Si el usuario ha movido la cámara se respetan su ángulo
+// y su zoom relativo: la distancia cambia en la proporción en que cambia la de encaje, y al volver al tamaño anterior vuelve a la suya.
+let distPedida = 0, distPuesta = 0;
+function reencuadrar(m) {
+  const dir = camera.position.clone().sub(controls.target); let d = dir.length();
+  if (marco) dir.normalize(); else dir.set(0.6, 0.5, 0.78).normalize();
+  scene.updateMatrixWorld();
+  if (marco && userView) {
+    if (Math.abs(d - distPuesta) < 0.5) d = distPedida;   // sin zoom desde el último giro: se parte de la distancia sin recortar por los límites
+    d *= distanciaEncaje(dir, m, []) / distanciaEncaje(dir, marco, []);
+  } else d = distanciaEncaje(dir, m, panelesHud());
+  distPedida = d; distPuesta = Math.max(controls.minDistance, Math.min(controls.maxDistance, d));
+  ponerCamara(dir, distPuesta, m); marco = m;
+}
+new ResizeObserver(resize).observe(view);
+new ResizeObserver(layoutHud).observe(titleEl);
+resize();
 function recenter() {
   const w = view.clientWidth, h = view.clientHeight; sil = measureSilhouette(w, h); if (!sil) return;
   // centrado en horizontal y en todo el alto del visor; pasos pequeños y limitados, sin mover el punto de giro
-  const cl = (v, a) => Math.max(-a, Math.min(a, v));
-  centerFix = cl(centerFix + cl((sil.cx - w / 2) * 0.3, 10), w / 4); centerFixY = cl(centerFixY + cl((sil.cy - h / 2) * 0.3, 10), h / 4);
+  centerFix = limitar(centerFix + limitar((sil.cx - w / 2) * 0.3, 10), w / 4); centerFixY = limitar(centerFixY + limitar((sil.cy - h / 2) * 0.3, 10), h / 4);
   camera.setViewOffset(w, h, centerFix, centerFixY, w, h); camera.updateProjectionMatrix();
-  // encuadre automático: mientras el usuario no mueva la cámara, alejar si la silueta no cabe con margen (≈ 40 px arriba y abajo, sitio para etiquetas a los lados)
-  const hit = o => sil.x0 < o.r && sil.x1 > o.l && sil.y0 < o.b && sil.y1 > o.t;
-  const underTitle = !view.classList.contains('phone') && [titleBox(), boxOf(layersEl), boxOf(powerEl)].some(hit);   // título, capas e indicadores también son obstáculos
-  if (!userView && (sil.y1 - sil.y0 > h - 80 - hudBarEl.offsetHeight * 0.5 || sil.x1 - sil.x0 > w * 0.56 || underTitle)) {
+  // encuadre automático: mientras el usuario no mueva la cámara, alejar si la silueta deja de caber (despiece, giro lento)
+  if (!userView && !cabe(sil, {w, h, barra: hudBarEl.offsetHeight}, panelesHud())) {
     const d = camera.position.distanceTo(controls.target); if (d < controls.maxDistance) camera.position.sub(controls.target).multiplyScalar(1.015).add(controls.target);
   }
 }

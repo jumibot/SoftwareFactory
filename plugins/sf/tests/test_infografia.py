@@ -5,6 +5,8 @@ en el generador de documentos (marco, pie, «Abrir aparte», imagen fija al impr
 
 python -I -X utf8 -m pytest plugins/sf/tests/test_infografia.py
 """
+import base64
+import importlib.util
 import json
 import re
 import subprocess
@@ -39,6 +41,102 @@ class Plantilla(unittest.TestCase):
         self.assertIn('<link id="estilo-letra"', h)
         self.assertIn('alpha: true', h)  # el lienzo deja ver el escenario de la hoja
         self.assertIn("classList.add('incrustada')", h)
+
+EMPAQUETAR = SKILLS / 'infografia_tecnica' / 'scripts' / 'empaquetar_autonomo.py'
+WOFF2 = b'wOF2' + bytes(range(60))   # solo la cabecera y relleno: no se abre como letra
+
+
+def cargar_empaquetador():
+    spec = importlib.util.spec_from_file_location('empaquetar_autonomo', EMPAQUETAR)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def hoja_google(familia='IBM Plex Sans'):
+    # como la de Google Fonts: un @font-face por subconjunto, con su comentario
+    bloques = []
+    for sub, rango in (('cyrillic', 'U+0400-045F'), ('latin-ext', 'U+0100-02BA'), ('latin', 'U+0000-00FF, U+2013-2014')):
+        bloques.append(f"/* {sub} */\n@font-face {{\n  font-family: '{familia}';\n  font-style: normal;\n"
+                       f"  font-weight: 400;\n  font-display: swap;\n  src: url(https://fonts.gstatic.com/s/x/{sub}.woff2) format('woff2');\n"
+                       f"  unicode-range: {rango};\n}}")
+    return '\n'.join(bloques)
+
+
+class LetraIncrustada(unittest.TestCase):
+    # La letra de la versión autónoma va dentro del archivo (decisión 600). Sin red: la descarga se sustituye.
+    def setUp(self):
+        self.m = cargar_empaquetador()
+        self.pedidas = []
+
+    def falsa(self, url, binario=False):
+        self.pedidas.append(url)
+        if url.startswith('https://fonts.googleapis.com/'):
+            return hoja_google()
+        return WOFF2
+
+    def test_solo_latin_y_sin_google(self):
+        h = PLANTILLA.read_text(encoding='utf-8')
+        s, fuera = self.m.incrustar_letra(h, self.falsa)
+        self.assertNotIn('fonts.googleapis.com', s)
+        self.assertNotIn('fonts.gstatic.com', s)
+        self.assertNotIn('rel="preconnect"', s)
+        self.assertNotIn('id="estilo-letra"', s)
+        self.assertEqual(s.count('@font-face{'), 2)   # latin y latin-ext; no cyrillic
+        self.assertEqual(s.count('data:font/woff2;base64,' + base64.b64encode(WOFF2).decode()), 2)
+        self.assertFalse([u for u in self.pedidas if 'cyrillic' in u])
+        self.assertIn('SIL Open Font License', s)
+        self.assertIn('<style>', s)   # el primer <style> sigue siendo el de la plantilla
+        self.assertIn('≈', fuera)     # glifo que no cubre latin ni latin-ext: sale con la letra del sistema
+
+    def test_sin_letra_que_incrustar_no_toca_nada(self):
+        s, fuera = self.m.incrustar_letra('<style></style><p>hola</p>', self.falsa)
+        self.assertEqual((s, fuera), ('<style></style><p>hola</p>', ''))
+
+    def test_si_falla_la_descarga_se_para_con_mensaje(self):
+        def cae(url, binario=False):
+            raise SystemExit('No se pudo descargar ' + url)
+        with self.assertRaises(SystemExit) as e:
+            self.m.incrustar_letra(PLANTILLA.read_text(encoding='utf-8'), cae)
+        self.assertIn('No se pudo descargar', str(e.exception))
+
+    def test_hoja_sin_woff2_latino_falla(self):
+        with self.assertRaises(SystemExit) as e:
+            self.m.incrustar_letra(PLANTILLA.read_text(encoding='utf-8'), lambda u, binario=False: '/* cyrillic */\n')
+        self.assertIn('ningún woff2', str(e.exception))
+
+    def test_lo_descargado_tiene_que_ser_woff2(self):
+        def mala(url, binario=False):
+            return hoja_google() if url.startswith('https://fonts.googleapis.com/') else b'<html>error'
+        with self.assertRaises(SystemExit) as e:
+            self.m.incrustar_letra(PLANTILLA.read_text(encoding='utf-8'), mala)
+        self.assertIn('no es un woff2', str(e.exception))
+
+    def test_plantilla_normal_sigue_pidiendo_la_letra_a_google(self):
+        h = PLANTILLA.read_text(encoding='utf-8')
+        self.assertIn('<link id="estilo-letra" rel="stylesheet" href="https://fonts.googleapis.com/', h)
+
+    def test_aviso_de_navegador_antiguo_solo_en_la_autonoma(self):
+        a = self.m.AVISO_ANTIGUO
+        self.assertIn("HTMLScriptElement.supports('importmap')", a)
+        self.assertIn('role', a)
+        self.assertIn('demasiado antiguo', a)
+        self.assertIn('too old', a)
+        for moderno in ('?.', '??', '=>', 'let ', 'const ', '`'):   # script clásico en ES5
+            self.assertNotIn(moderno, a)
+        self.assertNotIn('es-module-shims', a)
+        self.assertNotIn('data-clave="navegador-antiguo"', PLANTILLA.read_text(encoding='utf-8'))
+        self.assertIn('es-module-shims', PLANTILLA.read_text(encoding='utf-8'))   # la normal conserva su respaldo
+
+    def test_el_aviso_va_tras_el_cargador_y_antes_del_modulo(self):
+        s = (PLANTILLA.read_text(encoding='utf-8'))
+        s = s.replace('<script type="module">', self.m.AVISO_ANTIGUO + '<script type="module">', 1)
+        self.assertLess(s.index('navegador-antiguo'), s.index('<script type="module">'))
+
+    def test_la_comprobacion_sin_red_vigila_la_letra(self):
+        c = (SKILLS / 'infografia_tecnica' / 'scripts' / 'comprobar_sin_red.py').read_text(encoding='utf-8')
+        for clave in ('fonts.googleapis.com', 'fonts.gstatic.com', 'document.fonts', 'navegador-antiguo', "'importmap'"):
+            self.assertIn(clave, c)
 
 
 class Base(unittest.TestCase):

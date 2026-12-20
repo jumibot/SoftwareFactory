@@ -48,6 +48,6 @@ Se instalan desde su propio repositorio, fijadas a un commit en el catálogo de 
 Los documentos e infografías que generan las skills cargan desde una CDN, al abrirse en el navegador:
 
 - [three.js](https://github.com/mrdoob/three.js) (MIT, Copyright 2010-2025 three.js authors) y [es-module-shims](https://github.com/guybedford/es-module-shims) (MIT), en las infografías. `infografia_tecnica/scripts/empaquetar_autonomo.py` incrusta three.js en la versión sin red con su cabecera de licencia.
-- Tipografías de Google Fonts, con su propia licencia (SIL Open Font License en las que usan los temas).
+- Tipografías de Google Fonts, con su propia licencia (SIL Open Font License en las que usan los temas). `empaquetar_autonomo.py` incrusta en base64 las de la infografía (IBM Plex, Copyright © 2017 IBM Corp., SIL Open Font License 1.1) y deja su aviso de licencia en el archivo.
 
 Los scripts de Python usan los paquetes `markdown` (BSD-3-Clause) y `Pillow` (MIT-CMU), que se instalan aparte.
