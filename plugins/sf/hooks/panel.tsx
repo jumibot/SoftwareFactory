@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { Register, RenderChildren } from 'claude-code'
 import type { Actualizacion, Cerrada, Estado, FuenteVersion, Incorporacion, Paso, Peticion, Prueba, Sesion, VistaIncorporacion, VistaPanel } from '../types'
-import { abrible, abrirCatalogoDecisiones, abrirDocumentoProyecto, abrirDocumentoTarea, actualizarPlugin, aPropuestaTarea, devolvible, avisoComprobacion, avisoRefresco, esRefresco, cerrable, observable, cerrarTarea, cerrarObservada, reobservarTarea, comprobarActualizacion, convertirPropuesta, descartable, descartarTarea, pedirIncorporar, elegirPasos, refrescar, eliminable, eliminarTarea, enCursoOObservando, enCursoTarea, esperaAlPropietario, listaParaProbar, ponibleEnCurso, explicarTarea, enCursoRecientes, limpiarCerradas, porCambio, pasoQuitable, pedirRedescripcion, pedirTurbo, preguntarPaso, probable, probarTarea, publicarVersion, revertibleEnObservacion, siguientesVersiones, versionActual, quitarPaso, revertirTarea, separablePendientes, tareaPrincipal } from './cola'
+import { aColaTarea, aparcable, conRamaGuardada, abrible, abrirCatalogoDecisiones, abrirDocumentoProyecto, abrirDocumentoTarea, actualizarPlugin, aPropuestaTarea, devolvible, avisoComprobacion, avisoRefresco, esRefresco, cerrable, observable, cerrarTarea, cerrarObservada, reobservarTarea, comprobarActualizacion, convertirPropuesta, descartable, descartarTarea, pedirIncorporar, elegirPasos, refrescar, eliminable, eliminarTarea, enCursoOObservando, enCursoTarea, esperaAlPropietario, listaParaProbar, ponibleEnCurso, explicarTarea, enCursoRecientes, limpiarCerradas, porCambio, pasoQuitable, pedirRedescripcion, pedirTurbo, preguntarPaso, probable, probarTarea, publicarVersion, revertibleEnObservacion, siguientesVersiones, versionActual, quitarPaso, revertirTarea, separablePendientes, tareaPrincipal } from './cola'
 import { CLAVE_PLEGADO, COLORES, FASES, FONDO_BLOQUE, PANEL, PLEGADAS_DE_INICIO, RGB } from './constantes'
 import { COLOR_MARCA, COLOR_MARCA_CLARO, DESPUES, RELLENO_MARCA, LEMA, LETRA_MARCA, NOMBRE, NOMBRE_ANCHO, ORDEN_EMPEZAR, PARA_EMPEZAR, bienvenida, sangriaOrden } from './bienvenida'
 import { ANCHO_LOGO, coloresLogo, logoSvg, logoTexto } from './logo'
@@ -858,6 +858,15 @@ export function registrarPanel(on: Parameters<Register>[0]): void {
           .then(r => emergenteRespuesta($, r))
           .catch(err => emergenteError($, `No se pudo poner en curso la ${String(p.id)}: ${String(err)}`))
       })
+    // A Pendientes (602), en las en curso de arriba: la devuelve a la cola con cola.py, con un clic y sin confirmar, como
+    // Poner en curso. Con commits en su rama, la rama se queda guardada con ellos; si su subagente tiene trabajo sin traer
+    // o cambios sin commit, cola.py no hace nada y el aviso dice cómo traerlos.
+    const botonACola = (p: Peticion, donde: string) =>
+      etiquetaOrden(`a-cola-tarea:${donde}:${p.id}`, 'success', 'A Pendientes', () => {
+        void aColaTarea($, p.id, p.texto)
+          .then(r => emergenteRespuesta($, r))
+          .catch(err => emergenteError($, `No se pudo pasar a Pendientes la ${String(p.id)}: ${String(err)}`))
+      })
     // Redescribir y Paso +, las órdenes que antes solo eran comandos (decisión 168): las dos acaban en Claude. Redescribir, en las que tienen descripción: lo mismo que /sf_redescribir N. Paso +, en las en
     // curso o en prueba, las de arriba: deja «/sf_paso N » en el prompt para escribir el paso, como /sf_paso N texto.
     const botonRedescribir = (p: Peticion, donde: string) =>
@@ -909,6 +918,7 @@ export function registrarPanel(on: Parameters<Register>[0]): void {
         p.descripcion ? botonRedescribir(p, donde) : null,
         botonExplicar(p, donde),
         conPropuesta(p, donde) ? botonAccion(p, donde, 'propuesta') : null,
+        donde === 'arriba' && aparcable(p) ? botonACola(p, donde) : null,
         accion !== null ? botonAccion(p, donde, accion) : null,
       ].filter(x => x !== null)
       const dePasos = [enCola && conSplit(p) ? botonSplit(p, donde) : null, donde === 'arriba' ? botonPaso(p, donde) : null].filter(x => x !== null)
@@ -1074,6 +1084,8 @@ export function registrarPanel(on: Parameters<Register>[0]): void {
         texto,
         ...(tipo ? [<Text>{sufijoTipo(tipo)}</Text>] : []),
         ...(espera !== null ? [<Text dimColor>{` · espera a la ${String(espera)}`}</Text>] : []),
+        // Una en cola con rama lleva trabajo guardado (602): al ponerla en curso sigue en esa rama.
+        ...(p && conRamaGuardada(p) ? [<Text dimColor>{' · rama guardada'}</Text>] : []),
       ]
     }
     // Con `delante`, un margen de ese ancho antes de la cabeza, fuera de su botón: alinea los números a la derecha.

@@ -106,10 +106,10 @@ Las órdenes van como `python -I -X utf8 "$HOME/.claude/sf/cola.py" <orden>` (el
 - **Cuándo:** se aparca una tarea empezada.
 - **Quién:** principal.
 - **Autorización:** el OK del propietario.
-- **Repositorio:** vuelve a la cola sin rama. Si la suya no tiene commits propios respecto a `develop`, se borra (antes pasa a `develop` si era la activa); si ya no existía, se quita la anotación. Lo de su subagente, vacío, se recoge como al cerrar: worktree y rama auxiliar. Con commits propios en su rama o en una auxiliar, o con cambios sin commit en el worktree del subagente, el CLI lo rechaza; para dejarla, se cierra, se pasa a observación o se descarta (170).
-- **Panel:** vuelve a Pendientes; la sesión la apunta en `dejadas`.
+- **Repositorio:** vuelve a la cola. Con commits propios en su rama (respecto a `develop`), la rama se conserva con ellos y la tarea la lleva anotada; si era la activa, antes pasa a `develop`, salvo que tenga cambios sin commit: entonces el CLI lo rechaza. Si no tiene commits propios, la rama se borra (antes pasa a `develop` si era la activa); si ya no existía, se quita la anotación. Lo de su subagente se recoge como al cerrar: worktree y rama auxiliar. Con commits de la auxiliar sin traer a la rama, o con cambios sin commit en el worktree del subagente, el CLI lo rechaza y dice cómo traerlos (602). Los pasos «en curso» vuelven a pendiente y el foco, si era la tarea, se quita. Al ponerla otra vez en curso (03), sigue en su rama guardada: no se crea otra ni se pierde ningún commit; si la rama ya no existe, se avisa.
+- **Panel:** A Pendientes, en las en curso: un clic, sin Claude; vuelve a Pendientes y, si guarda rama, la marca «rama guardada». La sesión la apunta en `dejadas`.
 - **CLI:** `cola.py en-cola 87`.
-- **Sale de:** 115 (9), 170.
+- **Sale de:** 115 (9), 170, 602.
 
 #### 05 · Crear la rama
 

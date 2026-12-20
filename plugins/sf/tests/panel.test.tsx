@@ -419,6 +419,12 @@ async function preparar([$, on]: Motor, { sinDecisiones = false, sinGenerador = 
         anotar(t, 'en-curso')
         guardar()
         return { ok: true, mensaje: `La ${String(n)}, en curso.` }
+      case 'en-cola':
+        if (t?.estado !== 'en-curso') return no(`La ${String(n)} no está en curso.`)
+        t.estado = 'en-cola'
+        anotar(t, 'en-cola', t.rama ? `con su rama ${t.rama as string} guardada (2 commits)` : undefined)
+        guardar()
+        return { ok: true, mensaje: `La ${String(n)}, en cola${t.rama ? `; rama ${t.rama as string} guardada con 2 commits: al ponerla en curso sigue en ella` : ''}.` }
       case 'probar': {
         const rama = t!.rama as string
         archivos['/sf/.git/HEAD'] = `ref: refs/heads/${rama}\n`
@@ -2800,6 +2806,82 @@ test('Poner en curso: si entretanto ya no está en cola, no llama a cola.py ni a
   await ui.unmount()
 })
 
+// A Pendientes (602): la en curso vuelve a la cola con un clic; con commits en su rama, la rama se queda guardada, y
+// la tarea de Pendientes que la lleva se distingue con «rama guardada».
+test('A Pendientes: solo en las en curso de arriba; Pendientes marca con «rama guardada» las que llevan rama', async (...m) => {
+  await preparar(m, { desplegadas: true, cola: ELIMINABLES, reloj: true })
+  const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
+  for (const k of ['arriba:1', 'arriba:6']) expect(await hay(ui, { type: 'Button', key: `a-cola-tarea:${k}`, text: /^ A Pendientes $/ })).toBe(true)
+  for (const k of ['cola:7', 'cola:8', 'observacion:2']) expect(await ui.find({ type: 'Button', key: `a-cola-tarea:${k}` })).toBe(undefined)
+  expect(await hay(ui, { type: 'Text', text: ' · rama guardada' })).toBe(true)
+  await ui.unmount()
+})
+
+test('A Pendientes: sin tareas en cola con rama, Pendientes no lleva «rama guardada»', async (...m) => {
+  await preparar(m, { desplegadas: true, cola: ELIMINABLES.filter(p => p.id !== 8), reloj: true })
+  const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
+  expect(await hay(ui, { type: 'Text', text: ' · rama guardada' })).toBe(false)
+  await ui.unmount()
+})
+
+test('A Pendientes: un clic la devuelve a la cola con cola.py, y el aviso dice que guarda la rama', async (...m) => {
+  const { archivos, colas, toasts } = await preparar(m, { desplegadas: true, cola: ELIMINABLES, reloj: true })
+  const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
+  await ui.press({ key: 'a-cola-tarea:arriba:6' })
+  expect(colas).toEqual(['en-cola 6'])
+  expect(estadoEnCola(archivos, 6)).toBe('en-cola')
+  expect(eventosDe(archivos, 6)).toEqual(['en-cola'])
+  expect(toasts.some(t => t.includes('La 6, en cola; rama feature/6-algo guardada con 2 commits'))).toBe(true)
+  await ui.unmount()
+})
+
+test('A Pendientes: si cola.py se niega (trabajo del subagente sin traer), lo dice y no cambia nada', async (...m) => {
+  const mensaje = 'La 1 tiene trabajo de su subagente que no está en develop: sub-1 (1 commit). No vuelve a la cola: se perdería.'
+  const { archivos, toasts } = await preparar(m, { desplegadas: true, cola: ELIMINABLES, reloj: true, respuestas: { 'en-cola': { ok: false, mensaje } } })
+  const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
+  await ui.press({ key: 'a-cola-tarea:arriba:1' })
+  expect(estadoEnCola(archivos, 1)).toBe('en-curso')
+  expect(toasts.some(t => t.includes('A Pendientes: ') && t.includes('se perdería'))).toBe(true)
+  await ui.unmount()
+})
+
+test('A Pendientes: si entretanto ya no está en curso, no llama a cola.py', async (...m) => {
+  const { archivos, colas, toasts } = await preparar(m, { desplegadas: true, cola: ELIMINABLES, reloj: true })
+  const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
+  archivos[COLA] = JSON.stringify({ peticiones: ELIMINABLES.map(p => (p.id === 1 ? { ...p, estado: 'en-cola' } : p)) })
+  await ui.press({ key: 'a-cola-tarea:arriba:1' })
+  expect(colas).toEqual([])
+  expect(toasts.some(t => t.includes('La 1 ya no está en curso'))).toBe(true)
+  await ui.unmount()
+})
+
+test('Poner en curso una con rama guardada: el encargo a Claude dice que sigue en ella, sin crear otra', async (...m) => {
+  const { prompts, reloj } = await preparar(m, { desplegadas: true, cola: ELIMINABLES, reloj: true })
+  const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
+  await ui.press({ key: 'en-curso-tarea:cola:8' })
+  await reloj!.advance(100)
+  const pedido = prompts.find(t => t.startsWith('He puesto en curso la 8'))
+  expect(pedido).toContain('Tiene su rama feature/8-otra, guardada con su trabajo: sigue en ella, sin crear otra')
+  expect(pedido).toContain('en-curso 8 --rama feature/8-otra')
+  await ui.unmount()
+})
+
+test('Avisos del panel: devolver a la cola con la rama guardada se dice, y el subagente se detiene', async (...m) => {
+  const aparcada: Pet = {
+    id: 12,
+    texto: 'Aparcada',
+    estado: 'en-cola',
+    rama: 'feature/12-x',
+    historial: [SUB_12, ev('recogida', 'D:/wt-12, sub-12', 4), ev('en-cola', 'con su rama feature/12-x guardada (2 commits)', 4)],
+  }
+  const { contextos, reloj } = await preparar(m, { cola: [aparcada], reloj: true })
+  await reloj!.advance(10_000)
+  await escribe(m, 'hola')
+  expect(contextos.at(-1)).toEqual([
+    'Desde el panel: la 12, en cola con su rama guardada. Detén el subagente de la 12: cola.py ya quitó su worktree y su rama auxiliar.',
+  ])
+})
+
 // La rama activa en la cabecera y la de cada tarea al desplegarla (decisión del propietario, 2026-10-29).
 const CON_RAMAS: Pet[] = [
   { id: 1, texto: 'Panel lateral', estado: 'en-curso', rama: 'feature/1-panel' },
@@ -3984,7 +4066,7 @@ test('Menú: Probar y Descartar van en la fila del menú; el título, entero en 
   expect(await hay(ui, { type: 'Button', key: 'probar-tarea:cola:6' })).toBe(true)
   expect(await hay(ui, { type: 'Button', key: 'descartar-tarea:cola:6' })).toBe(true)
   // El título, entero y partido con sangría colgante; las órdenes, debajo, en su menú.
-  expect(await hay(ui, { type: 'Text', text: new RegExp(`^${larga}$`) })).toBe(true)
+  expect(await hay(ui, { type: 'Text', text: new RegExp(`^${larga}`) })).toBe(true) // y, detrás, «rama guardada» (602)
   expect(await hay(ui, { type: 'Text', text: /…/ })).toBe(false)
   await ui.unmount()
 })
@@ -5936,7 +6018,7 @@ test('Menú: plegada, la tarea no lleva ninguna orden, solo el ● del subagente
   const textos = ((await ui.findAll({ type: 'Button' })) as { key?: string; children: Nodo[] }[])
     .filter(b => /-tarea:arriba:12$/.test(String(b.key)) && !String(b.key).startsWith('subagente'))
     .map(b => String(b.key).split('-tarea')[0])
-  expect(textos).toEqual(['probar', 'cerrar', 'a-observacion', 'explicar', 'descartar', 'paso'])
+  expect(textos).toEqual(['probar', 'cerrar', 'a-observacion', 'explicar', 'a-cola', 'descartar', 'paso'])
   await ui.unmount()
 })
 
@@ -6034,7 +6116,7 @@ test('Menú: orden completo, las de la tarea y después las de sus pasos, Separa
   const claves = ((await ui.findAll({ type: 'Button' })) as { key?: string }[])
     .filter(b => /-tarea:arriba:6$/.test(String(b.key)) && !String(b.key).startsWith('subagente'))
     .map(b => String(b.key).split('-tarea')[0])
-  expect(claves).toEqual(['probar', 'redescribir', 'explicar', 'descartar', 'split', 'paso'])
+  expect(claves).toEqual(['probar', 'redescribir', 'explicar', 'a-cola', 'descartar', 'split', 'paso'])
   // En dos filas: la de la tarea y, debajo, la de los pasos.
   const filas = todos((await ui.drawn()) as Nodo, n => n.props?.flexDirection === 'row' && n.props?.flexWrap === 'wrap')
     .map(f => JSON.stringify(f))

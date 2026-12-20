@@ -1945,17 +1945,110 @@ class ConGit(Base):
         # el subagente nuevo puede usar la misma carpeta y la misma rama
         git(self.raiz, 'worktree', 'add', '-q', '-b', f'sub-{id_}', str(wt), f'feature/{id_}-segunda')
 
-    def test_en_cola_sin_rama_si_con_commits_propios_no(self):  # decisión 170
+    def test_en_cola_sin_rama_si_con_commits_propios_la_guarda(self):  # decisión 602
         self.orden('crear', 'Sin rama', '--en-curso')
         self.assertIn('en cola', self.orden('en-cola', '11'))
         id_ = self.en_curso_con_rama()
-        self.commit_en(f'feature/{id_}-tarea', 'a.txt', 'dos\n')
-        mensaje = self.orden('en-cola', str(id_), ok=False)
-        self.assertIn('1 commit que no está en develop', mensaje)
-        self.assertIn('ciérrala, pásala a observación o descártala', mensaje)
+        rama = f'feature/{id_}-tarea'
+        self.commit_en(rama, 'a.txt', 'dos\n')
+        antes = git(self.raiz, 'rev-parse', rama)
+        self.orden('paso', 'añadir', str(id_), 'Hacer')
+        self.orden('paso', 'marcar', str(id_), '1', 'en-curso')
+        mensaje = self.orden('en-cola', str(id_))
+        self.assertIn(f'rama {rama} guardada con 1 commit', mensaje)
+        self.assertIn('Activa: develop.', mensaje)
         t = self.tarea(id_)
-        self.assertEqual((t['estado'], t['rama']), ('en-curso', f'feature/{id_}-tarea'))
-        self.assertIn(f'feature/{id_}-tarea', self.ramas())
+        self.assertEqual((t['estado'], t['rama']), ('en-cola', rama))
+        self.assertEqual(t['historial'][-1]['detalle'], f'con su rama {rama} guardada (1 commit)')
+        self.assertEqual([p['estado'] for p in t['pasos'][:1]], ['pendiente'])  # el paso en marcha vuelve a pendiente
+        self.assertEqual(git(self.raiz, 'rev-parse', rama), antes)
+        self.assertEqual(git(self.raiz, 'branch', '--show-current'), 'develop')
+        # vuelta: sigue en la misma rama, con sus commits, sin crear otra
+        self.assertIn(f'en su rama guardada {rama}', self.orden('en-curso', str(id_)))
+        t = self.tarea(id_)
+        self.assertEqual((t['estado'], t['rama']), ('en-curso', rama))
+        self.assertEqual(git(self.raiz, 'rev-parse', rama), antes)
+        self.assertEqual([r for r in self.ramas() if r.startswith('feature/')], [rama])
+
+    def test_en_cola_con_commits_y_foco_quita_el_foco(self):  # decisión 602
+        id_ = self.en_curso_con_rama()
+        self.commit_en(f'feature/{id_}-tarea', 'a.txt', 'dos\n')
+        self.orden('foco', str(id_))
+        self.assertIn(f'Sin foco: era la {id_}', self.orden('en-cola', str(id_)))
+        self.assertNotIn('foco', self.leer())
+
+    def test_en_cola_con_commits_en_la_rama_activa_sucia_se_niega(self):  # decisión 602
+        id_ = self.en_curso_con_rama()
+        rama = f'feature/{id_}-tarea'
+        self.commit_en(rama, 'a.txt', 'dos\n')
+        (self.raiz / 'a.txt').write_text('tres\n', encoding='utf-8')
+        mensaje = self.orden('en-cola', str(id_), ok=False)
+        self.assertIn('es la activa en la carpeta del proyecto y tiene cambios sin commit', mensaje)
+        self.assertEqual(git(self.raiz, 'branch', '--show-current'), rama)
+        self.assertEqual(self.tarea(id_)['estado'], 'en-curso')
+
+    def test_en_cola_con_commits_recoge_el_subagente_traido(self):  # decisión 602
+        id_, wt = self.subagente_vacio()
+        rama = f'feature/{id_}-tarea'
+        self.commit_sin_traer(wt)
+        git(self.raiz, 'branch', '-f', rama, f'sub-{id_}')  # el principal trae el trabajo del subagente
+        antes = git(self.raiz, 'rev-parse', rama)
+        mensaje = self.orden('en-cola', str(id_))
+        self.assertIn('Quitados:', mensaje)
+        self.assertFalse(wt.exists())
+        self.assertNotIn(f'sub-{id_}', self.ramas())
+        self.assertEqual(git(self.raiz, 'rev-parse', rama), antes)
+        self.assertEqual(self.eventos(self.tarea(id_))[-2:], ['recogida', 'en-cola'])
+        # al ponerla otra vez en curso, el subagente nuevo sale de su rama
+        self.assertIn('en marcha', self.orden('en-curso', str(id_), '--rama', 'tarea', '--worktree', wt.as_posix()))
+        self.assertEqual(git(wt, 'rev-parse', 'HEAD'), antes)
+        self.assertEqual(self.tarea(id_)['rama'], rama)
+
+    def test_en_curso_con_la_rama_guardada_perdida_avisa(self):  # decisión 602
+        id_ = self.en_curso_con_rama()
+        rama = f'feature/{id_}-tarea'
+        self.commit_en(rama, 'a.txt', 'dos\n')
+        self.orden('en-cola', str(id_))
+        git(self.raiz, 'branch', '-D', rama)
+        for args in (('en-curso', str(id_)), ('en-curso', str(id_), '--rama', 'tarea'), ('rama', str(id_), 'otra')):
+            self.assertIn('ya no existe en git', self.orden(*args, ok=False))
+        self.assertEqual(self.tarea(id_)['estado'], 'en-cola')
+
+    def test_en_curso_con_rama_guardada_no_crea_otra(self):  # decisión 602
+        id_ = self.en_curso_con_rama()
+        rama = f'feature/{id_}-tarea'
+        self.commit_en(rama, 'a.txt', 'dos\n')
+        self.orden('en-cola', str(id_))
+        self.assertIn('ya tiene rama', self.orden('rama', str(id_), 'otra', ok=False))
+        self.assertIn('sigue en ella', self.orden('en-curso', str(id_), '--rama', 'otra', ok=False))
+        self.assertEqual([r for r in self.ramas() if r.startswith('feature/')], [rama])
+
+    def test_con_rama_guardada_las_demas_ordenes_no_pierden_el_trabajo(self):  # decisión 602
+        id_ = self.en_curso_con_rama()
+        rama = f'feature/{id_}-tarea'
+        self.commit_en(rama, 'a.txt', 'dos\n')
+        self.orden('en-cola', str(id_))
+        self.assertIn('tiene rama', self.orden('eliminar', str(id_), ok=False))
+        self.assertIn('tiene rama', self.orden('a-propuesta', str(id_), ok=False))
+        self.assertIn(rama, self.ramas())
+        # descartar sí borra la rama, y lo dice con sus commits
+        self.assertIn('con sus 1 commit sin integrar', self.orden('descartar', str(id_)))
+        self.assertNotIn(rama, self.ramas())
+
+    def test_con_rama_guardada_fusionar_y_separar(self):  # decisión 602
+        id_ = self.en_curso_con_rama()
+        rama = f'feature/{id_}-tarea'
+        self.commit_en(rama, 'a.txt', 'dos\n')
+        self.orden('paso', 'añadir', str(id_), 'Uno', 'Dos')
+        self.orden('en-cola', str(id_))
+        self.assertIn('Separado de la', self.orden('split', str(id_), '2'))  # separa sin tocar la rama
+        self.assertIn(rama, self.ramas())
+        self.orden('crear', 'Otra')
+        otra = self.leer()['ultimo']
+        self.orden('fusionar', str(id_), str(otra))  # con trabajo es la que queda: conserva su rama
+        t = self.tarea(id_)
+        self.assertEqual((t['estado'], t['rama']), ('en-cola', rama))
+        self.assertIn(rama, self.ramas())
 
     def test_en_cola_con_la_rama_vacia_la_borra(self):  # tarea 275
         id_ = self.en_curso_con_rama()  # activa, sin commits propios
@@ -2236,6 +2329,14 @@ class Choques(Base):
         codigo, r = self.choques(str(n))
         self.assertEqual(codigo, cola.CON_CHOQUES)
         self.assertEqual(r['choques'][0]['id'], otra)
+
+    def test_con_una_en_cola_con_rama_guardada(self):  # decisión 602
+        otra = self.con_rama('a.txt')
+        self.orden('en-cola', str(otra))
+        n = self.con_rama('a.txt')
+        codigo, r = self.choques(str(n))
+        self.assertEqual((codigo, [c['id'] for c in r['choques']]), (cola.CON_CHOQUES, [otra]))
+        self.assertEqual(r['choques'][0]['estado'], 'en-cola')
 
     def test_rama_auxiliar_y_worktree_sin_commit(self):
         otra = self.con_rama('a.txt')

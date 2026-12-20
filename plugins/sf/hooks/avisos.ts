@@ -38,7 +38,7 @@ export function cambiosDelPanel(tareas: Tarea[], desde: number, hasta: number): 
 const FRASES: Record<string, (n: string, d: string) => string> = {
   creada: n => `nueva la ${n}`,
   'en-curso': n => `la ${n}, en curso`,
-  'en-cola': n => `la ${n}, en cola`,
+  'en-cola': (n, d) => `la ${n}, en cola${d.startsWith('con su rama') ? ' con su rama guardada' : ''}`,
   rama: n => `la ${n}, con rama`,
   paso: (n, d) => `la ${n}, ${frasePaso(d)}`,
   renombrada: n => `renombrada la ${n}`,
@@ -118,7 +118,8 @@ export function avisoPanel(cambios: CambioPanel[], tareas: Tarea[], perdido: Foc
     const n = String(c.id)
     aviso += ` Lanza el subagente de la ${n} si está en curso y marca hecho su paso «Esperar a …», si lo tiene.`
   }
-  const cerradas = [...new Set(cambios.filter(c => c.evento === 'cerrada' || c.evento === 'descartada').map(c => c.id))]
+  // Devuelta a la cola (602) también deja sin subagente a la tarea: cola.py quitó su worktree y su rama auxiliar.
+  const cerradas = [...new Set(cambios.filter(c => c.evento === 'cerrada' || c.evento === 'descartada' || c.evento === 'en-cola').map(c => c.id))]
   for (const id of cerradas) {
     const h = tareas.find(t => t.id === id)?.historial ?? []
     const sub = subagenteDe(h)

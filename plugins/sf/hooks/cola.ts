@@ -343,18 +343,41 @@ export function ponibleEnCurso(p: { estado?: unknown }): boolean {
   return p.estado === 'en-cola'
 }
 export async function enCursoTarea($: $, id: number, textoTarea: string): Promise<Resultado> {
-  if (!(await tareaVigente($, id, textoTarea, ponibleEnCurso)))
-    return { ok: false, mensaje: `La ${String(id)} ya no está en cola: ha cambiado en la cola.` }
+  const tarea = await tareaVigente($, id, textoTarea, ponibleEnCurso)
+  if (!tarea) return { ok: false, mensaje: `La ${String(id)} ya no está en cola: ha cambiado en la cola.` }
   const r = await cambiarCola($, ['en-curso', String(id)])
   if (!r.ok) return { ok: false, mensaje: `Poner en curso: ${r.mensaje}` }
+  // Con rama guardada (602), sigue en ella: el subagente nuevo sale de ella, sin crear otra desde develop.
+  const guardada = texto(tarea.rama)
   const pedido =
     `He puesto en curso la ${String(id)} («${textoTarea}») desde el panel. ` +
+    (guardada === null
+      ? ''
+      : `Tiene su rama ${guardada}, guardada con su trabajo: sigue en ella, sin crear otra ni tocar sus commits (\`${ordenColaClaude()} en-curso ${String(id)} --rama ${guardada}\` lanza su worktree desde ella). `) +
     `Mira antes los choques con \`${ordenColaClaude()} choques ${String(id)}\`: si comparte archivos con otra en curso o en observación, dime con cuál y espera mi OK. ` +
     `Si no, lanza ahora su subagente («Tarea ${String(id)}: …») y dime en una línea qué va a hacer.`
   $.clock.after(50, () => {
     void encargarAClaude($, pedido).catch(err => emergenteError($, `Poner en curso: no se pudo avisar a Claude (${String(err)}).`))
   })
   return { ok: true, mensaje: `${r.mensaje} Le pido a Claude que lance su subagente.` }
+}
+
+// A Pendientes (602): una tarea en curso vuelve a la cola con un clic, sin Claude, con «cola.py en-cola». Con commits en su
+// rama, la rama se queda guardada con ellos y, al ponerla otra vez en curso, sigue en ella. Si su subagente tiene trabajo sin
+// traer o cambios sin commit, cola.py no hace nada y dice cómo traerlos.
+export function aparcable(p: { estado?: unknown }): boolean {
+  return p.estado === 'en-curso'
+}
+export async function aColaTarea($: $, id: number, textoTarea: string): Promise<Resultado> {
+  if (!(await tareaVigente($, id, textoTarea, aparcable)))
+    return { ok: false, mensaje: `La ${String(id)} ya no está en curso: ha cambiado en la cola.` }
+  const r = await cambiarCola($, ['en-cola', String(id)])
+  return { ok: r.ok, mensaje: r.ok ? r.mensaje : `A Pendientes: ${r.mensaje}` }
+}
+
+// Una tarea en cola con rama: lleva trabajo guardado (602); el panel la marca.
+export function conRamaGuardada(p: { estado?: unknown; rama?: unknown }): boolean {
+  return p.estado === 'en-cola' && texto(p.rama) !== null
 }
 
 // Se cierra con Cerrar una tarea en curso que tiene «Cerrar la tarea» y ningún otro paso sin hacer, salvo el de prueba,

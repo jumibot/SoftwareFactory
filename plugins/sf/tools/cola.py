@@ -60,8 +60,10 @@ también a observación, pide «Cerrar la tarea» y hechos los demás salvo «Ac
 (va mal); los nombres de antes de la decisión 215 se convierten al cargar la cola. Las órdenes que dejan una tarea sin su
 subagente (cerrar, a-observacion, descartar, eliminar, a-propuesta, revertir, limpiar, reabrir y, en las absorbidas,
 fusionar) quitan su worktree y borran su rama auxiliar, sin forzar (salvo reabrir): lo que queda se avisa (decisión
-169). Una tarea en curso con commits propios en su rama no vuelve a la cola (decisión 170); con la rama vacía o ya
-borrada, sí: «en-cola» borra la rama y recoge su subagente vacío (tarea 275).
+169). Una tarea en curso vuelve a la cola con commits propios en su rama (decisión 602, que cambia la 170): la rama
+se conserva con ellos y la tarea la lleva anotada; al ponerla en curso sigue en ella. Si el subagente tiene commits sin
+traer a la rama o cambios sin commit, «en-cola» se niega sin tocar nada. Con la rama vacía o ya borrada, se borra y se
+quita de la tarea (tarea 275).
 Las deliberativas (investigar, deliberar, diseñar) no tienen rama, worktree ni rama auxiliar: «rama» y «subagente» se
 niegan, su único paso de cierre es «Cerrar la tarea» y no pasan a observación (decisiones 256 y 278). Una rama sin
 cambios respecto a develop se cierra sin commit: «cerrar» la borra y saca la tarea (tarea 345).
@@ -1099,10 +1101,20 @@ def o_en_curso(cola: Cola, a) -> str:
     if a.worktree:
         raise Rechazo(f'--worktree va con --rama o con --sin-rama: en-curso {a.n} --rama nombre --worktree RUTA.')
     t = cola.tarea(a.n, 'en-cola')
+    guardada = t.get('rama')
+    if guardada and not existe_rama(cola.repo, guardada):
+        raise Rechazo(rama_perdida(a.n, guardada))
     a_en_curso(t)
     cola.anotar(t, 'en-curso')
     cola.guardar()
-    return f'La {a.n}, en curso.'
+    return f'La {a.n}, en curso' + (f', en su rama guardada {guardada}.' if guardada else '.')
+
+
+def rama_perdida(n: int, rama: str) -> str:
+    """El rechazo de una tarea cuya rama anotada ya no existe en git (decisión 602): nada se cambia."""
+    return (f'La rama {rama} de la {n} ya no existe en git, y la tarea la lleva anotada: su trabajo no está. Si lo '
+            f'tienes en otra rama o en un commit, recréala («git branch {rama} COMMIT») y repite. Si no hace falta, '
+            f'descarta la tarea («descartar {n}») o ábrela de nuevo con otra rama.')
 
 
 def poner_en_marcha(cola: Cola, a) -> str:
@@ -1119,7 +1131,10 @@ def poner_en_marcha(cola: Cola, a) -> str:
         if not existe_rama(repo, 'develop'):
             raise Rechazo('No hay rama develop.')
         if t.get('rama') and not existe_rama(repo, rama):
-            raise Rechazo(f'La rama de la {a.n}, {rama}, no existe en git.')
+            raise Rechazo(rama_perdida(a.n, rama))
+        if t.get('rama') and a.rama and nombre_rama(a.n, a.rama) != rama:
+            raise Rechazo(f'La {a.n} ya tiene su rama, {rama}, guardada: sigue en ella y no se crea otra '
+                          f'({nombre_rama(a.n, a.rama)}). Repite con «en-curso {a.n} --rama {rama}».')
         if not t.get('rama') and existe_rama(repo, rama):
             raise Rechazo(f'La rama {rama} ya existe. Si es la de la {a.n}, anótala con «rama {a.n} {rama} --anotar» '
                           f'(con la tarea en curso) y repite.')
@@ -1223,51 +1238,74 @@ def worktrees_sucios(repo: Path, t: dict) -> list:
     return sucios
 
 
+def dejar_pasos_sin_hacer(t: dict) -> None:
+    """Una tarea que se deja en cola no tiene paso en marcha: el «en-curso» vuelve a pendiente; los hechos, como están."""
+    for x in pasos(t):
+        if isinstance(x, dict) and x.get('estado') == 'en-curso':
+            x['estado'] = 'pendiente'
+
+
 def o_en_cola(cola: Cola, a) -> str:
-    """Una en curso vuelve a la cola si no tiene trabajo: sin rama, con la rama ya borrada o con una rama sin commits
-    propios respecto a develop, que se borra; y lo de su subagente, también vacío, se recoge como al cerrar. Con
-    commits propios, en su rama o en una auxiliar, o con cambios sin commit en un worktree, se niega (decisión 170,
-    tarea 275): para dejarla, se cierra, se pasa a observación o se descarta."""
+    """Una en curso vuelve a la cola. Sin trabajo en su rama (sin rama, con la rama ya borrada o sin commits propios
+    respecto a develop), la rama se borra. Con commits propios, la rama se conserva con ellos y la tarea la lleva
+    anotada: al ponerla otra vez en curso sigue en ella (decisión 602, que cambia la 170). Su subagente, si no tiene
+    trabajo por traer a la rama ni cambios sin commit, se recoge como al cerrar; si no, se niega sin tocar nada."""
     t = cola.tarea(a.n, 'en-curso')
     repo, rama = cola.repo, t.get('rama')
     viva = bool(rama) and existe_rama(repo, rama)
     n = propios(repo, rama) if viva else 0
-    if n:  # decisión 170
-        raise Rechazo(f'La {a.n} tiene rama ({rama}) con {n} commit{"s" if n > 1 else ""} que no '
-                      f'{"están" if n > 1 else "está"} en develop: una tarea en curso con trabajo en su rama no vuelve '
-                      f'a la cola. Para dejarla, ciérrala, pásala a observación o descártala.')
     sin_integrar = sin_integrar_de(repo, t)
     falta = {aux: k for aux, k in sin_integrar.items() if k}
     if falta:
         lista = enumerar([f'{aux} ({k} commit{"s" if k > 1 else ""})' for aux, k in falta.items()])
-        raise Rechazo(f'La {a.n} tiene trabajo de su subagente que no está en develop: {lista}. No vuelve a la cola: '
-                      f'ciérrala, pásala a observación o descártala.')
+        uno = next(iter(falta))
+        traer = (f'Tráelo a {rama}: con ella activa, «git merge --ff-only {uno}»; sin activar, «git fetch . {uno}:{rama}»'
+                 if viva else 'Tráelo a develop')
+        raise Rechazo(f'La {a.n} tiene trabajo de su subagente que no está en {rama if viva else "develop"}: {lista}. '
+                      f'No vuelve a la cola: se perdería. {traer} y repite, o ciérrala, pásala a observación o descártala.')
     sucios = worktrees_sucios(repo, t)
     if sucios:
-        raise Rechazo(f'La {a.n} tiene cambios sin commit en {enumerar(sucios)}: no vuelve a la cola. Haz commit o '
-                      f'descártalos antes, o descarta la tarea.')
+        raise Rechazo(f'La {a.n} tiene cambios sin commit en {enumerar(sucios)}: no vuelve a la cola. Haz commit allí '
+                      f'(o descártalos) y repite, o descarta la tarea.')
     activa = False
     if viva:
         ajeno = worktree_ajeno(repo, rama)
         if ajeno:
             raise Rechazo(f'La rama {rama} está en el worktree {ajeno}. Para ese agente y quita el worktree antes.')
         activa = rama_activa(repo) == rama
+        if activa and git(repo, 'status', '--porcelain', '--untracked-files=no').stdout.strip():
+            raise Rechazo(f'La rama {rama} es la activa en la carpeta del proyecto y tiene cambios sin commit: la {a.n} '
+                          f'no vuelve a la cola con ellos. Haz commit (o descártalos) y repite.')
         if activa:
-            exigir_limpio(repo, rama)
             a_develop(repo)
-        r = git(repo, 'branch', '-D', rama)
-        if r.returncode != 0:
-            raise Rechazo(f'No se pudo borrar {rama}: {motivo(r)}')
-        cola.cargar()
-        t = cola.tarea(a.n)
+        if not n:  # sin commits propios, no hay nada que guardar
+            r = git(repo, 'branch', '-D', rama)
+            if r.returncode != 0:
+                raise Rechazo(f'No se pudo borrar {rama}: {motivo(r)}')
+            cola.cargar()
+            t = cola.tarea(a.n)
     recogido = recogida(cola, t, sin_integrar)
-    t.pop('rama', None)
+    guardada = bool(n)
+    if not guardada:
+        t.pop('rama', None)
     t['estado'] = 'en-cola'
-    cola.anotar(t, 'en-cola', (f'sin la rama {rama}: ' + ('borrada, sin commits propios' if viva else 'ya no existía'))
-                if rama else None)
+    dejar_pasos_sin_hacer(t)
+    plural = f'{n} commit{"s" if n > 1 else ""}'
+    if guardada:
+        detalle = f'con su rama {rama} guardada ({plural})'
+    else:
+        detalle = (f'sin la rama {rama}: ' + ('borrada, sin commits propios' if viva else 'ya no existía')) if rama else None
+    cola.anotar(t, 'en-cola', detalle)
+    foco = ''
+    if cola.datos.get('foco') == a.n:  # en cola no se está trabajando en ella: sin foco, como al cerrarla
+        del cola.datos['foco']
+        foco = f' Sin foco: era la {a.n}.'
     cola.guardar()
-    return (f'La {a.n}, en cola' + (f'; rama {rama} {"borrada: no tenía commits propios" if viva else "quitada: ya no existía"}'
-                                    if rama else '') + '.' + (' Activa: develop.' if activa else '') + recogido)
+    if guardada:
+        dice = f'; rama {rama} guardada con {plural}: al ponerla en curso sigue en ella'
+    else:
+        dice = (f'; rama {rama} {"borrada: no tenía commits propios" if viva else "quitada: ya no existía"}' if rama else '')
+    return f'La {a.n}, en cola{dice}.' + (' Activa: develop.' if activa else '') + foco + recogido
 
 
 def sin_rama_deliberativa(t: dict) -> str:
@@ -1278,9 +1316,15 @@ def sin_rama_deliberativa(t: dict) -> str:
 
 
 def o_rama(cola: Cola, a) -> str:
-    t = cola.tarea(a.n, 'en-curso')
+    t = cola.tarea(a.n, 'en-cola', 'en-curso')
     if t.get('rama'):
-        raise Rechazo(f'La {a.n} ya tiene rama: {t["rama"]}.')
+        if not existe_rama(cola.repo, t['rama']):
+            raise Rechazo(rama_perdida(a.n, t['rama']))
+        raise Rechazo(f'La {a.n} ya tiene rama: {t["rama"]}' + (
+            f', guardada al dejarla en cola: al ponerla en curso sigue en ella («en-curso {a.n} --rama {t["rama"]}»); '
+            f'no se crea otra.' if t['estado'] == 'en-cola' else '.'))
+    if t['estado'] == 'en-cola':
+        raise Rechazo(f'La {a.n} está en cola: ponla en curso antes de darle rama.')
     if es_deliberativa(t):
         raise Rechazo(sin_rama_deliberativa(t))
     rama = nombre_rama(a.n, a.nombre)
@@ -2492,6 +2536,7 @@ def o_descartar(cola: Cola, a) -> str:
         exigir_limpio(repo, rama)
         a_develop(repo)
     existe = existe_rama(repo, rama)
+    perdidos = propios(repo, rama) if existe else 0  # se dicen: descartar los borra con la rama
     if existe:
         r = git(repo, 'branch', '-D', rama)
         if r.returncode != 0:
@@ -2507,7 +2552,9 @@ def o_descartar(cola: Cola, a) -> str:
     if not hashes_de(t):
         recogido += quitar_reflejar(cola, t)
     cola.guardar()
-    return (f'Descartada la {a.n}: rama {rama} {"borrada" if existe else "ya no existía"}.' + (' Activa: develop.' if activa else '')
+    return (f'Descartada la {a.n}: rama {rama} {"borrada" if existe else "ya no existía"}'
+            + (f', con sus {perdidos} commit{"s" if perdidos > 1 else ""} sin integrar' if perdidos else '') + '.'
+            + (' Activa: develop.' if activa else '')
             + recogido)
 
 
@@ -3431,7 +3478,7 @@ def o_choques(cola: Cola, a) -> str:
         raise Rechazo(f'La {a.n} no tiene archivos que comparar: sin rama o sin cambios, pasa --archivos con los previstos.')
     choques, sin_git, comparadas = [], [], []
     for o in cola.tareas:
-        if o.get('id') == a.n or o.get('estado') not in ('en-curso', 'en-observacion') or not o.get('rama'):
+        if o.get('id') == a.n or o.get('estado') not in ('en-curso', 'en-observacion', 'en-cola') or not o.get('rama'):
             continue
         suyos, alguna = set(), False
         for rama in ramas_de(o):
@@ -3450,7 +3497,7 @@ def o_choques(cola: Cola, a) -> str:
     datos = {'choques': choques, 'archivos': sorted(propios), 'comparadas': comparadas, 'sin_rama': sin_git}
     nota = f' Sin rama en git: {enumerar(sin_git)}.' if sin_git else ''
     if not choques:
-        return Consulta(f'La {a.n} no comparte archivos con las tareas en curso ni en observación'
+        return Consulta(f'La {a.n} no comparte archivos con las tareas en curso, en observación ni en cola con rama guardada'
                         + (f' (comparada con {enumerar(comparadas)}).' if comparadas else '.') + nota, datos)
     lineas = [f'La {a.n} comparte archivos con:']
     for c in choques:
@@ -3641,7 +3688,7 @@ def analizador() -> argparse.ArgumentParser:
     s.add_argument('--pasos', help='los que quedan hechos: «todos» o 1,3 (nunca los de cierre ni «Esperar al propietario»)')
     s.add_argument('--comprobado', nargs='+', action='extend', metavar='TEXTO', help='una línea por comprobación, con su resultado')
     s.add_argument('--prueba', help='qué mirar: la deja lista para probar')
-    orden('en-cola', o_en_cola, 'de en curso a en cola, sin trabajo en su rama (170)', 'n')
+    orden('en-cola', o_en_cola, 'de en curso a en cola; con commits en su rama, la conserva (602); el subagente, sin trabajo por traer', 'n')
     s = orden('rama', o_rama, 'crea la rama feature/N-nombre desde develop', 'n', 'nombre')
     g = s.add_mutually_exclusive_group()
     g.add_argument('--sin-activar', action='store_true', help='la crea sin cambiar a ella (para un subagente)')
