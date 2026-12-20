@@ -429,7 +429,6 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 | 174 | 2026-11-01 | [Los pasos de cierre, desde que la tarea entra en curso](174-2026-11-01-los-pasos-de-cierre-desde-que-la-tarea-entra-en-curso.md) |
 | 172 | 2026-11-01 | [El paso de prueba es «Activar rama para poder probar»](172-2026-11-01-el-paso-de-prueba-es-activar-rama-para-poder-probar.md) |
 | 171 | 2026-11-01 | [Las automatizaciones del plugin, configurables y avisando antes que bloquear](171-2026-11-01-las-automatizaciones-del-plugin-configurables-y-avisando-antes-que-bloquear.md) |
-| 170 | 2026-11-01 | [Una tarea en curso con rama no vuelve a la cola](170-2026-11-01-una-tarea-en-curso-con-rama-no-vuelve-a-la-cola.md) |
 | 169 | 2026-11-01 | [cola.py recoge el subagente al dejar la tarea sin él](169-2026-11-01-cola-py-recoge-el-subagente-al-dejar-la-tarea-sin-el.md) |
 | 167 | 2026-11-01 | [Lo que pinta la SF y lo global no son del proyecto](167-2026-11-01-lo-que-pinta-la-sf-y-lo-global-no-son-del-proyecto.md) |
 | 166 | 2026-11-01 | [La línea gris del proyecto sale del panel](166-2026-11-01-la-linea-gris-del-proyecto-sale-del-panel.md) |

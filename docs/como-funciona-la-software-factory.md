@@ -371,7 +371,7 @@ Al pie del panel, **«Ver en el móvil»** abre otra entrada de `sf_proxy` en tu
 
 #### Todos los retoques, en una tarea {color=turquesa icono=rama}
 
-Los retoques se acumulan en **una sola tarea**: cada comentario es un paso suyo, con su referencia (c3). Claude no la cierra ni la parte: la cierras tú cuando quieras, y el siguiente retoque crea otra. Pasa igual con los cambios que pides comentando un documento abierto.
+Los retoques de pantalla se acumulan en **una sola tarea**: cada comentario es un paso suyo, con su referencia (c3). Claude no la cierra ni la parte: la cierras tú cuando quieras, y el siguiente retoque crea otra. Pasa igual con los cambios que pides comentando un documento abierto.
 
 La pantalla sale de la carpeta donde se arrancó Vite: si corre en el worktree donde trabaja el subagente, cada retoque se ve al guardar, sin commit; solo si corre en otra carpeta (la del proyecto) hace falta que el trabajo llegue a ella.
 :::
@@ -390,7 +390,7 @@ Salen de donde apunte la configuración de Vite (su `server.proxy`), por ejemplo
 
 Al pie del panel del kit, una línea dice de qué carpeta, rama y tarea es la pantalla y a qué dirección va la API, y se despliega para ver el detalle. Si la API no está en `localhost`, el kit lo avisa al abrir, antes de que guardes nada.
 
-**Si el retoque toca también la API**, la rama de la tarea se publica en la instalación de prueba antes de probarlo: Vite solo sirve la pantalla.
+**Si el cambio es de la API o del backend**, no va en la tarea de retoques: se anota en una tarea propia, con su rama, su prueba y su cierre normales, y es esa rama la que se publica en la instalación de prueba antes de probarlo. Vite solo sirve la pantalla.
 
 ### Preparar Vite
 
