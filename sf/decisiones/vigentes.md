@@ -4,6 +4,7 @@ Las decisiones que se aplican, la más reciente arriba. Las superadas están en 
 
 | Nº | Fecha | Decisión |
 | --- | --- | --- |
+| 609 | 2026-12-20 | [La web en caliente enseña juntas todas las tareas en curso, desde una carpeta de previsualización fija](609-2026-12-20-la-web-en-caliente-ensena-juntas-todas-las-tareas-en-curso-desde-una-carpeta-de-previsualizacion-fija.md) |
 | 608 | 2026-12-20 | [El botón «Ver en el móvil» se queda visible en la 2.2.0, sin anunciarlo](608-2026-12-20-el-boton-ver-en-el-movil-se-queda-visible-en-la-2-2-0-sin-anunciarlo.md) |
 | 607 | 2026-12-20 | [En las anotaciones en caliente, cada cambio de API o backend va en su propia tarea](607-2026-12-20-en-las-anotaciones-en-caliente-cada-cambio-de-api-o-backend-va-en-su-propia-tarea.md) |
 | 606 | 2026-12-20 | [Ver la aplicación en el móvil no se anuncia en la 2.2.0: tendrá su versión cuando esté bien probado](606-2026-12-20-ver-la-aplicacion-en-el-movil-no-se-anuncia-en-la-2-2-0-tendra-su-version-cuando-este-bien-probado.md) |
