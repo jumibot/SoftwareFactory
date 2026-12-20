@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
-import { asegurarHerramienta, avisoKitAnadido, CADUCAN_PAGINAS, CLAVE_PAGINAS, entradaPaginas, leerGuardadas, SOLO_PRINCIPAL, AVISO_ACABA, AVISO_EMPIEZA, CLAVE_PUERTOS, ESPEC_PAGINA, ESPERA_PROXY, leerLinea, mensajePeticion, TOOL_PAGINA } from '../hooks/proxy'
+import { diceLaPrevia, asegurarHerramienta, avisoKitAnadido, CADUCAN_PAGINAS, CLAVE_PAGINAS, entradaPaginas, leerGuardadas, SOLO_PRINCIPAL, AVISO_ACABA, AVISO_EMPIEZA, CLAVE_PUERTOS, ESPEC_PAGINA, ESPERA_PROXY, leerLinea, mensajePeticion, TOOL_PAGINA } from '../hooks/proxy'
 import { PRUEBA_PYTHON } from '../hooks/python'
 import { claveIncorporacion } from '../hooks/lectura'
 import { ENTRE_PASOS, anotarEncargo, comentarioDe, pasoDe, refsDe } from '../hooks/pasos'
@@ -287,7 +287,7 @@ test('herramienta: se declara con la ruta o la url de una aplicación y el aviso
   expect(ESPEC_PAGINA.name).toBe('abrir_pagina')
   expect(ESPEC_PAGINA.isDeferred).toBe(false)
   expect('required' in ESPEC_PAGINA.inputSchema).toBe(false)
-  expect(Object.keys(ESPEC_PAGINA.inputSchema.properties)).toEqual(['ruta', 'url', 'aviso', 'para', 'ref', 'estado', 'estimacion'])
+  expect(Object.keys(ESPEC_PAGINA.inputSchema.properties)).toEqual(['ruta', 'url', 'aplicacion', 'carpeta', 'aviso', 'para', 'ref', 'estado', 'estimacion'])
 })
 
 test('herramienta: enciende sf_proxy, registra la página, abre el navegador por el proxy y devuelve nombre y dirección', async (...m) => {
@@ -821,4 +821,49 @@ test('pasos: sf_proxy sin contestar no retiene la herramienta ni acumula peticio
   }
   await a.acaba()
   expect(a.pasos()).toEqual([paso('leyendo')])   // una sola, la que no contesta
+})
+
+// ── La web en caliente con todo lo que está en curso (tarea 598, decisión 609) ──
+const PREVIA = {
+  estado: 'lista', mensaje: '', aviso: '', api: [{ id: 287, carpetas: ['api'] }],
+  tareas: [{ id: 598, texto: 'Retoques', retoques: true }, { id: 287, texto: 'La lista' }],
+  fuera: [{ id: 290, texto: 'Otra', motivo: 'choca con la 287 en web/src/Lista.jsx' }],
+}
+const REGISTRO_PREVIA = { url: URL_APP, token: 'tok', reutilizada: false, aplicacion: 'http://127.0.0.1:5273' }
+
+test('herramienta: «aplicacion» abre la web en caliente del proyecto y dice qué se ve, qué no y por qué (598)', async (...m) => {
+  const a = preparar(m, { registro: { ...REGISTRO_PREVIA, previsualizacion: PREVIA }, proyecto: 'Demo' })
+  const r = String((await herramienta(m, { aplicacion: true, carpeta: ' web ' })).result)
+  expect(a.pedidos[0]!.cuerpo).toEqual({ previsualizacion: true, carpeta: 'web', nombre: 'Demo' })
+  expect(a.abiertos).toHaveLength(1)
+  expect(r).toContain('Se ve develop + 598, 287. Fuera: la 290 choca con la 287 en web/src/Lista.jsx.')
+  expect(r).toContain('la 287 cambia también api')
+  expect(r).toContain(`conectada a esta sesión: la web en caliente, en ${URL_APP}.`)
+  expect(r).toContain(`Dirección: ${URL_APP}\nPara mandarle un aviso: «url» = http://127.0.0.1:5273`)
+  await cerrarSesion(m)
+})
+
+test('herramienta: la web en caliente aún sin preparar dice qué se está haciendo; si no se puede, por qué (598)', async (...m) => {
+  const registro: Record<string, unknown> = { ...REGISTRO_PREVIA, previsualizacion: { ...PREVIA, estado: 'instalando', mensaje: 'Instalando las dependencias (npm ci)…', tareas: [], fuera: [] } }
+  const a = preparar(m, { registro })
+  expect(String((await herramienta(m, { aplicacion: true })).result)).toContain('Instalando las dependencias (npm ci)… La página se pone sola')
+  for (const k of Object.keys(registro)) delete registro[k]
+  registro.error = 'no hay ninguna aplicación de Vite'
+  const r = await herramienta(m, { aplicacion: true })
+  expect(r.isError).toBe(true)
+  expect(r.text).toContain('no hay ninguna aplicación de Vite')
+  expect(a.abiertos).toHaveLength(1)
+  delete registro.error
+  Object.assign(registro, REGISTRO_PREVIA, { reutilizada: true, previsualizacion: { ...PREVIA, deOtra: true } })
+  expect(String((await herramienta(m, { aplicacion: true })).result)).toContain('Esta web la lleva otra sesión de Claude')
+  for (const mal of [{ aplicacion: true, url: VITE }, { aplicacion: true, aviso: 'x' }, { carpeta: 'web' }]) expect((await herramienta(m, mal)).isError).toBe(true)
+  await cerrarSesion(m)
+})
+
+test('sf_proxy: la línea de la web en caliente y lo que dice de ella (598)', () => {
+  expect(leerLinea(JSON.stringify({ tipo: 'previsualizacion', previsualizacion: PREVIA }))).toEqual({ tipo: 'previsualizacion', previsualizacion: PREVIA })
+  expect(leerLinea('{"tipo":"previsualizacion","previsualizacion":null}')).toEqual({ tipo: 'previsualizacion', previsualizacion: null })
+  expect(diceLaPrevia(PREVIA)).toEqual({ seVe: 'develop + 598, 287', noSeVe: 'la 290 choca con la 287 en web/src/Lista.jsx', ahora: '' })
+  expect(diceLaPrevia({ ...PREVIA, estado: 'instalando', mensaje: 'Instalando…' }).ahora).toBe('Instalando…')
+  expect(leerLinea('{"tipo":"previsualizacion","previsualizacion":{"estado":1}}')).toBeNull()
 })

@@ -58,10 +58,22 @@ export function motivoCola(ruta: string, agentId: string | undefined): string | 
   return `Solo el principal escribe la cola (${normal(ruta)}). Pasa al principal lo que haya que anotar en ella.`
 }
 
+// La carpeta de la web en caliente (tools/previsualizacion.py, tarea 598) la escribe solo la SF: un cambio hecho ahí no es de
+// ninguna tarea. Se reconoce por su nombre y porque es una carpeta de trabajo del repositorio de al lado.
+export async function motivoPrevisualizacion($: $, ruta: string): Promise<string | null> {
+  const m = /^(.+)\/([^/]+)-previsualizacion\/.+$/i.exec(normal(ruta))
+  const repo = m ? await repoDeWorktree($, `${m[1]!}/${m[2]!}-previsualizacion`) : null
+  if (!m || !repo || !igual(repo, `${m[1]!}/${m[2]!}`)) return null
+  return `${m[2]!}-previsualizacion es la carpeta de la web en caliente: la rehace la SF y nada se cambia en ella. ` +
+    'Haz el cambio en la carpeta de trabajo de su tarea: aquí sale solo.'
+}
+
 export async function controlarEscritura($: $, ruta: string | undefined, agentId?: string): Promise<string | null> {
   if (!ruta) return null
   const cola = motivoCola(ruta, agentId)
   if (cola) return cola
+  const previa = await motivoPrevisualizacion($, ruta)
+  if (previa) return previa
   const destino = await proyectoDe($, ruta)
   if (destino === null) return null // fuera de cualquier proyecto: borradores, memoria, temporales
   const raiz = await raizSesion($)

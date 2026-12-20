@@ -20,6 +20,9 @@ const ARCHIVOS: Record<string, string> = {
   [`${DENTRO}/.sf/proyecto.json`]: '{}', [`${DENTRO}/.git`]: GIT('agent-1'),
   [`${OTRO}/.sf/proyecto.json`]: '{}', [`${OTRO}/.git`]: GIT('otro'),
 }
+const PREVIA = 'D:/Projectes/Proyecto-previsualizacion'
+ARCHIVOS[`${PREVIA}/.git`] = GIT('Proyecto-previsualizacion')
+ARCHIVOS[`${PREVIA}/.sf/proyecto.json`] = '{}'
 const motor = (raiz: string) => ({
   fs: {
     read: async (r: string) => (r in ARCHIVOS ? ARCHIVOS[r] : Promise.reject(new Error('no existe'))),
@@ -52,4 +55,11 @@ test('Worktrees: desde la sesión del proyecto se puede escribir en el hermano; 
     raicesConocidas.clear()
     expect(await controlarEscritura(motor(d.hermano), `${d.repo}/a.ts`)).toBeNull()
   }
+})
+
+test('Web en caliente: en su carpeta no escribe nadie; una con ese nombre que no es de este repositorio, sí', async () => {
+  raicesConocidas.clear()
+  expect(await controlarEscritura(motor(REPO), `${PREVIA}/web/src/App.jsx`)).toContain('la rehace la SF')
+  expect(await controlarEscritura(motor(REPO), `${PREVIA.replace(/\//g, '\\')}\\web\\src\\App.jsx`, 'agente')).toContain('la carpeta de trabajo de su tarea')
+  expect(await controlarEscritura(motor(REPO), 'D:/Projectes/Otra-previsualizacion/a.txt')).toBeNull()
 })

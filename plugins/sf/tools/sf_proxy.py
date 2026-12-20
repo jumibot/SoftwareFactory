@@ -25,6 +25,8 @@ Salida: una línea JSON por evento, en la salida estándar, que lee el mod:
                                                  tras cada registro, petición, acuse o cambio de un comentario: el mod la guarda y, tras un
                                                  /reload-plugins, se la pasa al nuevo en «paginas» para que las
                                                  páginas abiertas sigan siendo suyas, en el mismo puerto
+  {"tipo": "previsualizacion", "previsualizacion": {...} o null}
+                                                 qué enseña la web en caliente, cada vez que cambia (tarea 598)
   {"tipo": "latido"}                             cada LATIDO segundos; si no se puede escribir, el mod ya no está
                                                  y el servidor se para
   {"tipo": "parado"}                             al pararlo el mod
@@ -42,6 +44,10 @@ Rutas:
                                verificarlo), que se sirve en la raíz del puerto de sf_proxy. Solo vale una, la última; la
                                misma otra vez conserva su token. → {"url": http://127.0.0.1:<puerto>/…, "token",
                                "reutilizada", "aplicacion": su origen}.
+                               O {"previsualizacion": true, "carpeta", "nombre"} (tarea 598): la web en caliente del proyecto, con
+                               todo lo que está en curso; la prepara y lleva su Vite previsualizacion.py. «carpeta», solo si el
+                               proyecto tiene varias aplicaciones de Vite. → lo mismo, y "previsualizacion": qué se ve (su resumen).
+                               Se contesta antes de que esté lista: mientras, la página dice qué se está haciendo y se pone sola.
   POST /_mod/acuse      (mod)  {"id", "estado"}: en-el-chat, en-el-prompt o no-entregada.
   POST /_mod/aviso      (mod)  {"texto", "id", "archivo", "aplicacion", "para", "ref", "estado", "estimacion"}: (para: comentario o respuestas, y ref, el de un comentario; estado: en-curso o resuelto; estimacion, solo con en-curso: los minutos que se calculan, «2» o «5-10») un aviso para la página de la petición «id», o para la
                                página registrada de ese archivo (vale su ruta en cualquier carpeta de trabajo del
@@ -69,7 +75,11 @@ Rutas:
   GET  /sf/procedencia         con el X-SF-Token de una aplicación: de qué carpeta (en corto), rama y tarea es la pantalla, y a
                                qué dirección va la API (procedencia.py, tarea 577): {"pantalla": {"carpeta", "rama", "commit",
                                "tarea", "git"} o {"motivo"}, "api": {"archivo", "destinos", "motivo"}}. Solo lee; lo que no se
-                               sabe, con su motivo.
+                               sabe, con su motivo. En la web en caliente, la pantalla lleva «previsualizacion»: las tareas que se
+                               ven, las que se han quedado fuera y por qué, y las que tocan también la API.
+  GET  /sf/de-quien?archivo=…&linea=…  con el X-SF-Token de la web en caliente: {"tarea": de qué tarea en curso es ese sitio
+                               del código ({"id", "texto", "retoques", "por"}; con "id" null, ya está en develop), o null si no
+                               es seguro}.
   GET  /sf/movil               con el X-SF-Token de una aplicación: si está encendida la entrada para verla en el móvil
                                (entrada_movil.py, tarea 578): {"encendida", "url", "qr", "lugar", "minutos", "cortafuegos"} o
                                {"encendida": false, "motivo"}.
@@ -140,7 +150,9 @@ from typing import Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # con «python -I», la carpeta del script no está
 from entrada_movil import Movil, NoSePuede  # noqa: E402
-from procedencia import LOCALES, procedencia  # noqa: E402
+from mezcla import NoSePuede as SinPrevisualizacion  # noqa: E402
+from previsualizacion import Gestor  # noqa: E402
+from procedencia import LOCALES, api_de, procedencia  # noqa: E402
 from reenvio import MAX_CUERPO, Reenvio, extremo_de  # noqa: E402
 
 # Peticiones por página y en total, en una ventana de VENTANA segundos: una página con un fallo no llena el chat.
@@ -207,6 +219,7 @@ class Pagina:
         self.ultimo = 0
         self.recientes: deque[float] = deque()
         self.avisos: deque[dict] = deque(maxlen=MAX_AVISOS)
+        self.previa: str | None = None  # si es la web en caliente, la carpeta de su aplicación en el repositorio (tarea 598)
         self.visto: float | None = None  # cuándo consultó su pestaña /sf/estado por última vez
 
     @property
@@ -512,6 +525,16 @@ class Estado:
             self.tokens[pagina.token] = destino
             return pagina, False
 
+    def mudar_aplicacion(self, pagina: Pagina, destino: str) -> None:
+        """La misma aplicación, con el servidor en otra dirección: conserva su token, sus avisos y sus comentarios."""
+        with self.cerrojo:
+            if self.paginas.get(pagina.clave) is pagina:
+                del self.paginas[pagina.clave]
+                self.acuses = {i: (destino if a == pagina.destino else a, e) for i, (a, e) in self.acuses.items()}
+                pagina.destino = destino
+                self.paginas[destino] = pagina
+                self.tokens[pagina.token] = destino
+
     def aplicacion(self) -> Pagina | None:
         """La aplicación registrada, si hay una."""
         with self.cerrojo:
@@ -559,7 +582,7 @@ class Estado:
                         'documento': [str(p.documento[0]), p.documento[1]] if p.documento else None,
                         'copia': str(p.copia) if p.copia else None} if p.destino is None else
                        {'aplicacion': p.destino, 'titulo': p.titulo, 'nombre': p.nombre, 'token': p.token,
-                        'ultimo': p.ultimo, 'avisos': list(p.avisos)} for p in self.paginas.values()]
+                        'ultimo': p.ultimo, 'avisos': list(p.avisos), **({'previa': p.previa} if p.previa is not None else {})} for p in self.paginas.values()]
             acuses = {str(i): [a, e] for i, (a, e) in list(self.acuses.items())[-MAX_ACUSES:]}
             comentarios = {p: {r: {k: v for k, v in c.items() if k != 'paso'} for r, c in suyos.items()} for p, suyos in self.comentarios.items()}
             return {'paginas': paginas, 'acuses': acuses, 'comentarios': comentarios, 'siguiente': self.siguiente, 'siguiente_aviso': self.siguiente_aviso}
@@ -626,6 +649,7 @@ class Estado:
             return 0
         pagina = Pagina(None, None, str(d.get('titulo') or destino), str(d.get('nombre') or destino), token, destino)
         pagina.ultimo = d['ultimo'] if isinstance(d.get('ultimo'), int) else 0
+        pagina.previa = d['previa'] if isinstance(d.get('previa'), str) else None
         pagina.avisos.extend(a for a in (d.get('avisos') or []) if isinstance(a, dict) and isinstance(a.get('id'), int))
         with self.cerrojo:
             if any(p.destino is not None for p in self.paginas.values()):
@@ -991,6 +1015,14 @@ def con_kit_aplicacion(cuerpo: bytes, tipo: str) -> bytes:
         return cuerpo
 
 
+def pagina_de_espera(mensaje: str, fallo: bool) -> str:
+    return ('<!doctype html><html lang="es"><head><meta charset="utf-8"><meta http-equiv="refresh" content="2"><title>Web en caliente</title>'
+            '<style>body{font:16px/1.5 system-ui,sans-serif;max-width:42rem;margin:15vh auto;padding:0 1.5rem;color:#1c1c24;background:#fff}'
+            'h1{font-size:1.2rem}p{overflow-wrap:anywhere}@media(prefers-color-scheme:dark){body{color:#f4f4f6;background:#1c1c24}}</style></head>'
+            f'<body><h1>{"La web en caliente no está lista" if fallo else "Preparando la web en caliente"}</h1>'
+            f'<p role="status">{html.escape(mensaje)}</p><p>Esta página se pone sola en cuanto lo esté.</p></body></html>')
+
+
 def escuchan(puerto: int) -> bool:
     """Si algo acepta conexiones en 127.0.0.1:puerto ahora mismo."""
     try:
@@ -1048,12 +1080,67 @@ class Servidor(http.server.ThreadingHTTPServer):
         self.registro = registro
         self.salida = salida
         junto = registro.archivo.parent / 'movil' if registro.archivo else None
+        self.previa: Gestor | None = None
         self.movil = Movil(**{'carpeta': junto, **(movil or {})}, proyecto=registro.proyecto, reloj=reloj, apuntar=registro.apuntar)
 
     def server_close(self) -> None:
         if hasattr(self, 'movil'):  # si no llegó a escuchar, aún no la hay
             self.movil.acabar()
+            # Solo al cerrar la sesión (parar, del mod) se para Vite; si el mod se ha ido sin decirlo (/reload-plugins), el sf_proxy
+            # siguiente lo encuentra en marcha, y si no llega ninguno lo para su vigilante.
+            self.soltar_previa(self.del_todo)
         super().server_close()
+
+    # ── La web en caliente con todo lo que está en curso (tarea 598, previsualizacion.py) ──
+    del_todo = False
+
+    def soltar_previa(self, con_vite: bool = True) -> None:
+        previa, self.previa = self.previa, None
+        if previa:
+            previa.parar(con_vite)
+
+    def poner_previa(self, carpeta: str | None) -> Gestor:
+        """La previsualización del proyecto, en marcha. Lanza SinPrevisualizacion si no se puede."""
+        if self.previa and carpeta is None:
+            self.previa.reintentar()
+            return self.previa
+        nueva = Gestor(self.registro.proyecto, carpeta, self.al_cambiar_previa, self.al_servir_previa, self.alguien_mira)
+        if self.previa and self.previa.aplicacion == nueva.aplicacion:
+            self.previa.reintentar()
+            return self.previa
+        self.soltar_previa()
+        self.previa = nueva
+        return nueva
+
+    def de_la_previa(self) -> Pagina | None:
+        pagina = self.estado.aplicacion()
+        return pagina if pagina and pagina.previa is not None else None
+
+    def al_cambiar_previa(self, resumen: dict) -> None:
+        self.salida({'tipo': 'previsualizacion', 'previsualizacion': resumen})
+
+    def al_servir_previa(self, direccion: str) -> None:
+        pagina = self.de_la_previa()
+        if pagina:
+            self.estado.mudar_aplicacion(pagina, direccion)
+            self.salida({'tipo': 'paginas', **self.estado.instantanea()})
+
+    def alguien_mira(self) -> bool:
+        pagina = self.de_la_previa()
+        return pagina is not None and pagina.visto is not None and self.estado.reloj() - pagina.visto < ATENTA
+
+    def recuperar_previa(self) -> None:
+        """Tras recargar los plugins, la web en caliente que estaba abierta sigue."""
+        pagina = self.de_la_previa()
+        if not pagina:
+            return
+        try:
+            previa = self.poner_previa(pagina.previa or '.')
+        except SinPrevisualizacion:
+            return
+        if previa.direccion != pagina.destino:
+            self.estado.mudar_aplicacion(pagina, previa.direccion)
+        previa.empezar()
 
     def parar(self) -> None:
         threading.Thread(target=self.shutdown, daemon=True).start()
@@ -1070,6 +1157,17 @@ class Atender(Reenvio):
 
     def html(self, datos: bytes, tipo: str) -> bytes:
         return con_kit_aplicacion(datos, tipo)
+
+    def no_responde(self, destino: str, err: Exception) -> None:
+        previa = self.server.previa
+        if not previa or previa.direccion != destino or 'text/html' not in (self.headers.get('Accept') or ''):
+            return super().no_responde(destino, err)
+        self.esperando(previa)
+
+    def esperando(self, previa: Gestor) -> None:
+        """Mientras la web en caliente no está lista: qué se está haciendo, y se vuelve a pedir sola."""
+        self.close_connection = True
+        self.responder(503, pagina_de_espera(previa.mensaje or 'Arrancando Vite…', previa.estado == 'error').encode('utf-8'), 'text/html; charset=utf-8')
 
     def end_headers(self):
         if self.reenviando:  # lo de la aplicación va con sus cabeceras, tal cual
@@ -1122,6 +1220,9 @@ class Atender(Reenvio):
         aplicacion = s.estado.aplicacion()
         es_api = camino == '/api' or camino.startswith('/api/')
         if aplicacion and not (camino.startswith(('/sf/', '/__sf/')) or (es_api and self.headers.get('X-SF-Token') is not None)):
+            if (aplicacion.previa is not None and s.previa and s.previa.estado in ('preparando', 'instalando', 'arrancando')
+                    and self.command == 'GET' and 'text/html' in (self.headers.get('Accept') or '')):
+                return self.esperando(s.previa)
             return self.reenviar(aplicacion.destino)
         if sitio not in (None, 'same-origin'):
             return self.error(403, 'Origen ajeno.')
@@ -1145,6 +1246,8 @@ class Atender(Reenvio):
                 return self.error(405, 'Solo GET.')
             if not pagina:
                 return self.error(401, MENSAJE_TOKEN, motivo='token')
+            if pagina.previa is not None and s.previa and not s.alguien_mira():
+                s.previa.despertar.set()  # alguien vuelve a mirarla: al día ya
             s.estado.visto(pagina, con_el_nuevo=recargar is None)
             if s.estado.seguir(pagina):
                 s.registro.apuntar(tipo='cambia-de-archivo', pagina=pagina.titulo, ruta=pagina.nombre, archivo=str(pagina.archivo))
@@ -1162,7 +1265,23 @@ class Atender(Reenvio):
                 return self.error(401, MENSAJE_TOKEN, motivo='token')
             if pagina.destino is None:
                 return self.error(404, 'Solo de una aplicación.')
+            if pagina.previa is not None and s.previa:
+                previa = s.previa.resumen()
+                return self.enviar_json(200, {'api': api_de(s.previa.web), 'pantalla': {
+                    'carpeta': previa['carpeta'], 'rama': '', 'commit': '', 'tarea': None, 'git': True, 'previsualizacion': previa}})
             return self.enviar_json(200, s.estado.procedencia_de(pagina, s.registro.proyecto))
+        if camino == '/sf/de-quien':
+            if self.command != 'GET':
+                return self.error(405, 'Solo GET.')
+            if not pagina:
+                return self.error(401, MENSAJE_TOKEN, motivo='token')
+            if pagina.previa is None or not s.previa:
+                return self.error(404, 'Solo de la web en caliente.')
+            pedido = dict(urllib.parse.parse_qsl(partes.query))
+            linea = pedido.get('linea', '0')
+            if not pedido.get('archivo') or not re.fullmatch(r'\d{1,7}', linea):
+                return self.error(400, 'Hacen falta «archivo» y, si se sabe, «linea».')
+            return self.enviar_json(200, {'tarea': s.previa.de_quien(pedido['archivo'], int(linea))})
         if camino == '/sf/movil':
             return self.movil(pagina, origen)
         if es_api:
@@ -1207,7 +1326,7 @@ class Atender(Reenvio):
             return self.error(404, 'No hay ninguna aplicación registrada.')
         datos = {'token': aplicacion.token, 'pagina': aplicacion.titulo, 'ruta': aplicacion.nombre,
                  'aplicacion': aplicacion.destino, 'api': '/api/', 'acuses': '/sf/acuses', 'estado': '/sf/estado',
-                 'procedencia': '/sf/procedencia', 'movil': '/sf/movil', 'ultimo': aplicacion.ultimo,
+                 'procedencia': '/sf/procedencia', **({'deQuien': '/sf/de-quien'} if aplicacion.previa is not None else {}), 'movil': '/sf/movil', 'ultimo': aplicacion.ultimo,
                  **self.server.estado.comentarios_de(aplicacion)}
         js = json.dumps(datos, ensure_ascii=True).replace('</', '<\\/')
         try:  # el núcleo de comentarios de los documentos (en una aplicación no pinta nada) y el kit de aplicación
@@ -1281,6 +1400,9 @@ class Atender(Reenvio):
                 return self.error(400, f'Hace falta la página, la referencia y un paso de {", ".join(PASOS)} (o null).')
             return self.enviar_json(200, {'puesto': s.estado.poner_paso(nombre, ref, paso)})
         if orden == 'parar':
+            s.del_todo = True
+            if s.previa:
+                s.previa.despedir()
             self.enviar_json(200, {'parado': True})
             s.salida({'tipo': 'parado'})
             s.parar()
@@ -1299,20 +1421,45 @@ class Atender(Reenvio):
         extremo = extremo_de(destino)
         if extremo and extremo[0] == 'http' and extremo[2] == s.puerto:
             return self.error(400, 'Esa dirección es la de sf_proxy, no la de la aplicación.')
+        if s.previa and s.previa.direccion != destino:
+            s.soltar_previa()  # solo vale una aplicación
+            s.salida({'tipo': 'previsualizacion', 'previsualizacion': None})
+        self.poner_aplicacion(datos, url, destino)
+
+    def registrar_previsualizacion(self, datos: dict) -> None:
+        """Registra la web en caliente del proyecto (tarea 598): empieza a prepararse y se contesta sin esperarla."""
+        s = self.server
+        if datos.get('carpeta') is not None and not isinstance(datos['carpeta'], str):
+            return self.error(400, '«carpeta» es la de la aplicación, dentro del proyecto.')
+        try:
+            previa = s.poner_previa(datos.get('carpeta'))
+        except SinPrevisualizacion as err:
+            return self.error(400, str(err))
+        self.poner_aplicacion(datos, previa.direccion, previa.direccion, previa)
+        if not previa.hilo:
+            previa.empezar()
+
+    def poner_aplicacion(self, datos: dict, url: str, destino: str, previa: Gestor | None = None) -> None:
+        s = self.server
         nombre = datos.get('nombre') if isinstance(datos.get('nombre'), str) and datos['nombre'].strip() else destino
         pagina, reutilizada = s.estado.registrar_aplicacion(destino, nombre.strip(), destino)
+        if previa:
+            pagina.previa = previa.aplicacion
         if s.movil.entrada is not None and s.movil.entrada.destino != destino:
             s.movil.apagar('Se ha apagado al abrir otra aplicación.')
         p = urllib.parse.urlsplit(url.strip())
         direccion = s.origen + (p.path or '/') + (f'?{p.query}' if p.query else '')
         s.registro.apuntar(tipo='registrada', pagina=pagina.titulo, aplicacion=destino)
         s.salida({'tipo': 'paginas', **s.estado.instantanea()})
-        self.enviar_json(200, {'url': direccion, 'token': pagina.token, 'reutilizada': reutilizada, 'aplicacion': destino})
+        self.enviar_json(200, {'url': direccion, 'token': pagina.token, 'reutilizada': reutilizada, 'aplicacion': destino,
+                               **({'previsualizacion': previa.resumen()} if previa else {})})
 
     def registrar(self, datos: dict) -> None:
         s = self.server
         if 'aplicacion' in datos:
             return self.registrar_aplicacion(datos)
+        if datos.get('previsualizacion') is True:
+            return self.registrar_previsualizacion(datos)
         archivo = datos.get('archivo')
         if not isinstance(archivo, str) or not archivo:
             return self.error(400, 'Falta archivo.')
@@ -1472,6 +1619,7 @@ def main() -> int:
     salida({'tipo': 'listo', 'puerto': servidor.puerto, 'clave': servidor.clave, 'recuperadas': recuperadas})
     registro.apuntar(tipo='listo', puerto=servidor.puerto, recuperadas=recuperadas)
     threading.Thread(target=latir, args=(servidor,), daemon=True).start()
+    servidor.recuperar_previa()
     try:
         servidor.serve_forever()
     finally:

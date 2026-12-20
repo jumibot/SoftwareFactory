@@ -16,7 +16,7 @@ import { emergente, emergenteError, emergenteRespuesta } from './emergentes'
 import { actualizarPendientes, subirDevelop } from './cola'
 import { sfApagada } from './latido'
 import { arbolDocumentos } from './documentos'
-import { recuperarAlCargar } from './proxy'
+import { diceLaPrevia, previsualizacion, recuperarAlCargar } from './proxy'
 import type { PropsPulsable, TextoDatos } from './pulsable'
 
 // Valores de estado del mod: el motor exige declararlos en el archivo que los usa; con el mismo
@@ -1810,6 +1810,16 @@ export function registrarPanel(on: Parameters<Register>[0]): void {
         <Text dimColor>▷ ninguna tarea en curso</Text>
       </Box>
     )
+    // Con la web en caliente abierta (tarea 598), qué tareas se están viendo en ella y cuáles no, y por qué.
+    const previa = previsualizacion()
+    const dicePrevia = previa ? diceLaPrevia(previa) : null
+    const lineaPrevia = dicePrevia ? (
+      <Box flexDirection="column" marginTop={1}>
+        <Text>Web en caliente: {dicePrevia.seVe}</Text>
+        {dicePrevia.noSeVe ? <Text color="warning">Fuera: {dicePrevia.noSeVe}</Text> : null}
+        {dicePrevia.ahora ? <Text dimColor>{dicePrevia.ahora}</Text> : null}
+      </Box>
+    ) : null
     // Un solo bloque, con su fondo y sin rótulo (282), en el orden del ciclo de las tareas (decisión del propietario,
     // 2026-10-28): Pendientes, En observación y Cerradas; Propuestas, la última (decisión 197). Sin propuestas.md, sin
     // Propuestas.
@@ -2061,11 +2071,12 @@ export function registrarPanel(on: Parameters<Register>[0]): void {
     // Con la incorporación a medias, tampoco las tareas en curso de arriba: la caja las sustituye (tarea 493).
     const bajoCabecera = () => {
       const lineaArriba = inc && !terminada(inc) ? null : lineaTarea
-      return avisoPantalla || avisoPrueba || lineaArriba ? (
+      return avisoPantalla || avisoPrueba || lineaArriba || lineaPrevia ? (
         <Box flexDirection="column">
           {avisoPantalla}
           {avisoPrueba}
           {lineaArriba}
+          {lineaPrevia}
         </Box>
       ) : null
     }

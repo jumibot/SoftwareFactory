@@ -229,7 +229,7 @@ class Pistas(Aplicacion):
                 '    at Formulario (http://127.0.0.1:5173/src/pages/Formulario.tsx?t=17123:31:7)\n    at renderWithHooks (http://127.0.0.1:5173/node_modules/.vite/deps/react-dom_client.js:11:1)')
         r = p.evaluate('p => window.sfAplicacion.desdePila(p)', pila)
         # La línea de la pila es la del código transformado por Vite: no se da como la del archivo (tarea 566).
-        self.assertEqual(r, {'archivo': 'src/pages/Formulario.tsx', 'linea': 0, 'servido': {'url': 'http://127.0.0.1:5173/src/pages/Formulario.tsx?t=17123', 'linea': 31, 'columna': 7}})
+        self.assertEqual(r, {'archivo': 'src/pages/Formulario.tsx', 'ruta': '/src/pages/Formulario.tsx', 'linea': 0, 'servido': {'url': 'http://127.0.0.1:5173/src/pages/Formulario.tsx?t=17123', 'linea': 31, 'columna': 7}})
         firefox = 'jsxDEV@http://127.0.0.1:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:250:41\nFormulario@http://127.0.0.1:5173/src/pages/Formulario.tsx?t=1:44:9'
         r = p.evaluate('p => window.sfAplicacion.desdePila(p)', firefox)
         self.assertEqual((r['archivo'], r['linea'], r['servido']['linea']), ('src/pages/Formulario.tsx', 0, 44))

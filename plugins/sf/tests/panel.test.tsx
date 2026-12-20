@@ -9289,3 +9289,22 @@ test('Foco (579): si la cola no se puede escribir, el turno sigue igual y sin l�
   expect(colas).toEqual(['foco 2'])
   expect(contextos.at(-1)).toBe(undefined)
 })
+
+test('Web en caliente: con ella abierta, el panel dice qué tareas se ven y cuáles no, y por qué (598)', async (...m) => {
+  const previsualizacion = { estado: 'lista', mensaje: '', aviso: '', api: [], tareas: [{ id: 1, texto: 'a' }, { id: 4, texto: 'b' }], fuera: [{ id: 9, texto: 'c', motivo: 'choca con la 1 en web/a.jsx' }] }
+  m[1]('process.spawn', async function* (_: unknown, __: unknown, next: { signal: AbortSignal }) {
+    yield { stream: 'stdout' as const, text: `${JSON.stringify({ tipo: 'listo', puerto: 4567, clave: 'clave' })}\n${JSON.stringify({ tipo: 'previsualizacion', previsualizacion })}\n` }
+    await new Promise<void>(res => next.signal.addEventListener('abort', () => res()))
+    return { value: { code: 0, signal: null } }
+  } as never)
+  m[1]('http.fetch', (() => ({ value: { status: 200, ok: true, headers: {}, text: JSON.stringify({ url: URL_6, token: 'tok', aplicacion: 'http://127.0.0.1:5273', previsualizacion }) } })) as never)
+  await preparar(m, { reloj: true })
+  const antes = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
+  expect(await antes.find({ type: 'Text', text: /Web en caliente/ })).toBe(undefined)
+  await antes.unmount()
+  await m[0].tool.call({ tool: 'mcp__sf__abrir_pagina', aplicacion: true } as never)
+  const ui = await m[0].ui.mount({ ...PANEL, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text', text: 'Web en caliente: develop + 1, 4' })).not.toBe(undefined)
+  expect(await ui.find({ type: 'Text', text: 'Fuera: la 9 choca con la 1 en web/a.jsx' })).not.toBe(undefined)
+  await ui.unmount()
+})

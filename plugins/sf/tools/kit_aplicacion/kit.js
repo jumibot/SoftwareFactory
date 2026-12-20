@@ -1,7 +1,8 @@
 /* Kit de comentarios para una aplicación web en marcha (tareas 557 y 558, decisiones 537 y 567; informe «Comentar una aplicación web
  * en marcha»). sf_proxy lo sirve en /__sf/kit.js: primero la línea que pone window.SF (congelado)
  *   { token, pagina, ruta, aplicacion, api: '/api/', acuses: '/sf/acuses', estado: '/sf/estado',
- *   procedencia: '/sf/procedencia', movil: '/sf/movil', ultimo, comentarios (si hay, el estado de cada uno, tarea 530) },
+ *   procedencia: '/sf/procedencia', movil: '/sf/movil', deQuien (solo en la web en caliente, tarea 598), ultimo, comentarios (si hay, el
+ *   estado de cada uno, tarea 530) },
  * después kit_documentos/comentarios.js (en una aplicación solo deja window.sfComentariosNucleo: el envío con numeración, el
  * borrador en el navegador y el reintento al reconectar, los mismos de los documentos) y, al final, este archivo. El proxy mete
  * <script src="/__sf/kit.js"> al principio de <head>: corre antes que la aplicación y antes de que exista <body>, así que lo que
@@ -17,13 +18,15 @@
  * (para = comentario, ref, estado) los lee de SF.estado cada pocos segundos. Al pie del panel dice de qué carpeta, rama y tarea es la
  * pantalla y a dónde va la API (SF.procedencia, tarea 577), y avisa una vez por sesión si la API no está en localhost. El
  * botón «Ver en el móvil» (SF.movil, tarea 578) abre y cierra una entrada en la red local, y enseña su código QR; esa entrada da la
- * aplicación sin este kit. No sale al imprimir. Expone window.sfAplicacion. */
+ * aplicación sin este kit. En la web en caliente (tarea 598: develop y todas las tareas en curso a la vez), el pie dice qué tareas se
+ * ven y cuáles se han quedado fuera, y cada comentario dice de qué tarea en curso es el elemento, solo si es seguro (SF.deQuien). No sale
+ * al imprimir. Expone window.sfAplicacion. */
 (function () {
   const SF = window.SF && typeof window.SF === 'object' && typeof window.SF.token === 'string' && window.SF.aplicacion && location.protocol.startsWith('http') ? window.SF : null;
   if (!SF || window.sfAplicacion) return;
   const N = window.sfComentariosNucleo;
   if (!N) { try { console.warn('[SF] El kit de la aplicación necesita comentarios.js antes que él.'); } catch (_) {} return; }
-  const VERSION = '1.7.0', MAX = 4000, CADA = 3000, CADA_OCULTA = 10000, ESPERA_LINEAS = 1500, CADA_ORIGEN = 5000, AVISO_LEIDO = 8000, RECIENTE = 3 * 60 * 1000;
+  const VERSION = '1.8.0', MAX = 4000, CADA = 3000, CADA_OCULTA = 10000, ESPERA_LINEAS = 1500, CADA_ORIGEN = 5000, AVISO_LEIDO = 8000, RECIENTE = 3 * 60 * 1000;
   const RUTA = SF.ruta || SF.pagina || '';
   const limpio = s => String(s || '').replace(/\s+/g, ' ').trim();
   const corto = (s, n) => { s = limpio(s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
@@ -133,14 +136,14 @@
     const texto = pila && typeof pila === 'object' ? pila.stack : pila;
     for (const linea of String(texto || '').split('\n')) {
       const m = /([a-z][a-z-]*:\/\/\S+?):(\d+):(\d+)\)?\s*$/i.exec(linea.trim());
-      if (m && !SIN_ARCHIVO.test(m[1])) return { archivo: normalizar(m[1]), linea: 0, servido: { url: m[1], linea: Number(m[2]), columna: Number(m[3]) } };
+      if (m && !SIN_ARCHIVO.test(m[1])) return { archivo: normalizar(m[1]), ruta: m[1].replace(/^[a-z][a-z-]*:\/\/[^/]*/i, '').replace(/[?#].*$/, ''), linea: 0, servido: { url: m[1], linea: Number(m[2]), columna: Number(m[3]) } };
     }
     return null;
   }
   function fuenteDe(f) {
     if (!f) return null;
     try {
-      if (f._debugSource && f._debugSource.fileName) return { archivo: normalizar(f._debugSource.fileName), linea: f._debugSource.lineNumber || 0 };
+      if (f._debugSource && f._debugSource.fileName) return { archivo: normalizar(f._debugSource.fileName), ruta: f._debugSource.fileName, linea: f._debugSource.lineNumber || 0 };
       return desdePila(f._debugStack);
     } catch (_) { return null; }
   }
@@ -261,11 +264,23 @@
     }
     const i = cercanos.findIndex(c => c.fibra === dueno.fibra);
     const padre = i > 0 ? cercanos[i - 1].nombre : (cercanos.length > 1 && i < 0 ? cercanos[cercanos.length - 2].nombre : '');
-    const comp = { nombre: dueno.nombre, archivo: propia ? propia.archivo : '', linea: propia ? propia.linea : 0, dentroDe: padre,
+    const comp = { nombre: dueno.nombre, archivo: propia ? propia.archivo : '', ruta: propia ? propia.ruta : '', linea: propia ? propia.linea : 0, dentroDe: padre,
       cadena: cercanos.map(c => c.nombre), archivos };
     if (propia && propia.servido) faltan.push({ servido: propia.servido, poner: n => { comp.linea = n; if (archivos[comp.nombre]) archivos[comp.nombre] = propia.archivo + ':' + n; } });
     if (faltan.length) porResolver.set(comp, { faltan, promesa: null });
     return comp;
+  }
+
+  // De qué tarea en curso es el elemento, en la web en caliente: lo dice sf_proxy por el archivo y la línea, y solo si es seguro.
+  async function tareaDe(s) {
+    const c = s && s.componente;
+    if (!SF.deQuien || !c || !c.ruta || s.tarea) return s;
+    try {
+      const r = await fetch(SF.deQuien + '?archivo=' + encodeURIComponent(c.ruta) + '&linea=' + (c.linea || 0), { headers: { 'X-SF-Token': SF.token }, cache: 'no-store' });
+      const t = r.ok ? (await r.json()).tarea : null;
+      if (t) s.tarea = t;
+    } catch (_) {}
+    return s;
   }
 
   function pistasDe(el) {
@@ -286,6 +301,10 @@
     const s = c.sitio || {}, comp = s.componente, el = s.elemento || {};
     const donde = '«' + (s.resumen || 'elemento') + '»' + (comp ? ' (`' + comp.nombre + '`' + (comp.archivo ? ' en `' + comp.archivo + (comp.linea ? ':' + comp.linea : '') + '`' : '') + (comp.dentroDe ? ', dentro de `' + comp.dentroDe + '`' : '') + ')' : '');
     const lineas = ['Comentario desde la aplicación «' + SF.pagina + '» (' + SF.aplicacion + '), pantalla `' + (s.pantalla ? s.pantalla.ruta : '') + '`, en ' + donde + ':', '', c.texto, ''];
+    const t = s.tarea, otras = viendo ? viendo.tareas.filter(x => !x.retoques) : [];
+    if (t && t.id && !t.retoques) lineas.push('De la tarea ' + t.id + ' («' + t.texto + '»), en curso: ' + (t.por === 'linea' ? 'esa línea' : 'ese archivo') + ' lo trae su rama y aún no está en develop. El cambio va a esa tarea, no a la de retoques.');
+    else if (t && t.id) lineas.push('Es de la tarea de retoques (' + t.id + ').');
+    else if (!t && otras.length) lineas.push('En la pantalla se ven a la vez varias tareas en curso (' + otras.map(x => x.id).join(', ') + '), y no se sabe si este elemento es de alguna: míralo antes de cambiarlo.');
     if (s.cerca) lineas.push('Texto cercano: «' + s.cerca + '»' + (s.tituloCercano ? ' (título más próximo: «' + s.tituloCercano + '»)' : ''));
     if (s.selector) lineas.push('Selector: `' + s.selector + '`');
     const attrs = Object.entries(s.atributos || {}).map(([k, v]) => k + '="' + v + '"').join(' ');
@@ -360,7 +379,7 @@
     .fuera-aviso p { margin: 0 0 .5rem; overflow-wrap: anywhere; } .fuera-aviso b { display: block; color: #ffc46b; }
     .movil { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; padding: .45rem .75rem; border-top: 1px solid #34343f; }
     .movil p { flex: 1 1 100%; margin: 0; font-size: 12px; color: #ffd6a8; overflow-wrap: anywhere; }
-    .en-red { padding: 0 .45rem; font-size: 11px; color: #111; background: #f5a524; border-radius: 999px; }
+    .en-red, .sin-ver { padding: 0 .45rem; font-size: 11px; color: #111; background: #f5a524; border-radius: 999px; }
     .qr { position: fixed; width: min(21rem, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto; padding: .7rem .8rem; pointer-events: auto; font: 13px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #f4f4f6;
       background: #1c1c24; border: 1.5px solid #f5a524; border-radius: 10px; box-shadow: 0 10px 32px rgba(0, 0, 0, .4); }
     .qr:focus { outline: none; } .qr h2 { margin: 0 0 .5rem; font-size: 14px; } .qr p { margin: .5rem 0; overflow-wrap: anywhere; } .qr small { display: block; font-size: 11px; opacity: .8; }
@@ -369,7 +388,7 @@
     @media (prefers-reduced-motion: no-preference) { .panel { animation: entra .18s ease-out; } @keyframes entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } } }
   ` + '</style>' +
     '<div class="marco" aria-hidden="true"><span class="rotulo"></span></div>' +
-    '<button type="button" class="lanzador" aria-expanded="false" aria-label="Comentar esta aplicación a Claude"><span class="led" data-estado="conectada" role="img"></span><span>Comentar</span><span class="cuenta" hidden>0</span><span class="en-red" title="Se puede ver desde la red local" hidden>en el móvil</span></button>' +
+    '<button type="button" class="lanzador" aria-expanded="false" aria-label="Comentar esta aplicación a Claude"><span class="led" data-estado="conectada" role="img"></span><span>Comentar</span><span class="cuenta" hidden>0</span><span class="en-red" title="Se puede ver desde la red local" hidden>en el móvil</span><span class="sin-ver" hidden></span></button>' +
     '<section class="panel" role="region" aria-label="Comentarios de la aplicación para Claude" hidden>' +
       '<button type="button" class="agarre" aria-label="Cambiar el tamaño de la ventana" title="Arrastra para cambiar el tamaño · Flechas: tamaño · Mayús+flechas: mover · Inicio: volver al sitio inicial"></button>' +
       '<div class="cab" title="Arrastra para mover la ventana · Doble clic: volver al sitio inicial"><h2>Comentarios</h2><button type="button" class="senalar" aria-pressed="false" title="Señalar un elemento de la aplicación (también Ctrl+Mayús+clic)">Señalar</button><button type="button" class="cerrar" aria-label="Cerrar" title="Cerrar">×</button></div>' +
@@ -389,7 +408,7 @@
   const botonSenalar = q('.senalar'), form = q('.form'), donde = q('.donde'), area = q('textarea'), estadoEl = q('.estado');
   const enviarB = q('.enviar'), copiarB = q('.copiar'), lista = q('.lista'), vacio = q('.vacio'), avisoGeneral = q('.general'), nota = q('.nota'), agarre = q('.agarre'), cab = q('.cab'), ayudaSenalar = q('.ayuda-senalar');
   const origen = q('.origen'), avisoFuera = q('.fuera-aviso');
-  const movil = q('.movil'), verMovil = q('.ver-movil'), verQR = q('.ver-qr'), notaMovil = movil.querySelector('p'), enRed = q('.en-red'), ventanaQR = q('.qr');
+  const movil = q('.movil'), verMovil = q('.ver-movil'), verQR = q('.ver-qr'), notaMovil = movil.querySelector('p'), enRed = q('.en-red'), sinVer = q('.sin-ver'), ventanaQR = q('.qr');
 
   // ── Mover y cambiar de tamaño ──
   // Como la ventana del kit de documentos: el panel se mueve por su cabecera, con ratón o con el dedo, y no sale de la pantalla; su
@@ -526,11 +545,11 @@
   function describir(s) {
     donde.replaceChildren();
     const b = document.createElement('b'); b.textContent = s.resumen;
-    donde.append(b, ' · ' + s.pantalla.ruta + (s.componente ? ' · ' + s.componente.cadena.slice(-3).join(' › ') + (s.componente.archivo ? ' (' + s.componente.archivo + (s.componente.linea ? ':' + s.componente.linea : '') + ')' : '') : ''));
+    donde.append(b, ' · ' + s.pantalla.ruta + (s.componente ? ' · ' + s.componente.cadena.slice(-3).join(' › ') + (s.componente.archivo ? ' (' + s.componente.archivo + (s.componente.linea ? ':' + s.componente.linea : '') + ')' : '') : '') + (s.tarea && s.tarea.id ? ' · de la tarea ' + s.tarea.id : ''));
   }
   function ponerSitio(s) {   // enseña las pistas ya y, cuando se sepan, sus líneas
     sitio = s; describir(s);
-    if (s.componente && porResolver.has(s.componente)) lineasDe(s).then(() => { if (sitio === s) { describir(s); if (area.value) guardarBorrador(); } });
+    if (s.componente && (porResolver.has(s.componente) || SF.deQuien)) lineasDe(s).then(tareaDe).then(() => { if (sitio === s) { describir(s); if (area.value) guardarBorrador(); } });
   }
   function elegir(el, borrador) {
     elegido = el; objetivo = el; senalar(false);
@@ -615,7 +634,7 @@
     if (!texto || enviarB.disabled) { if (!texto) estadoEl.textContent = 'Escribe algo antes de enviar.'; return; }
     const c = { texto, sitio, ts: Date.now(), ref: N.nuevaRef() };
     enviarB.disabled = true; area.readOnly = true; estadoEl.textContent = 'Enviando…';
-    await Promise.race([lineasDe(c.sitio), new Promise(ok => setTimeout(ok, ESPERA_LINEAS))]);   // si tarda, sale sin línea
+    await Promise.race([lineasDe(c.sitio).then(tareaDe), new Promise(ok => setTimeout(ok, ESPERA_LINEAS))]);   // si tarda, sale sin línea y sin tarea
     const r = await N.enviar(c);
     pintarLista();
     if (r === 'ok') { estadoEl.textContent = 'Enviado a Claude.'; borrarBorrador(); setTimeout(() => { if (elegido && sitio === c.sitio) cerrarForm(false); }, 700); return; }
@@ -758,19 +777,36 @@
     const contar = () => { tLeido = setTimeout(() => { if (document.hidden) contar(); else { try { sessionStorage.setItem(CLAVE_FUERA, marca); } catch (_) {} } }, AVISO_LEIDO); };
     contar();
   }
+  // La web en caliente (tarea 598): qué tareas se ven a la vez, cuáles se han quedado fuera y cuáles tocan también la API.
+  let viendo = null;
+  const numeros = l => l.map(x => x.id).join(', ');
+  function filasDeLaPrevia(p, fila) {
+    if (p.estado !== 'lista' && p.mensaje) fila('Ahora', p.mensaje);
+    if (p.aviso) fila('Aviso', p.aviso);
+    if (p.deOtra) fila('Sesión', 'La lleva otra sesión de Claude de este proyecto', 'al cerrarla, sigue con esta');
+    for (const t of p.tareas) fila('Se ve', t.id + ' · ' + t.texto, t.retoques ? 'retoques: entra al guardar' : 'entra con cada commit', t.nota);
+    if (!p.tareas.length) fila('Se ve', 'Solo develop', 'ninguna tarea en curso ha cambiado aún la web');
+    for (const t of p.fuera) fila('Fuera', t.id + ' · ' + t.texto, t.motivo);
+    for (const t of p.api) fila('API', 'La ' + t.id + ' cambia también ' + t.carpetas.join(', '), 'eso no se ve aquí: la API es la de siempre hasta que se publique su rama');
+  }
   function pintarOrigen(o) {
     const nuevo = JSON.stringify(o);
     if (nuevo === loDeOrigen) return;
     loDeOrigen = nuevo;
+    const previa = o.pantalla.previsualizacion || null;
+    viendo = previa; sinVer.hidden = !(previa && previa.fuera.length);
+    if (previa) { sinVer.textContent = previa.fuera.length + ' fuera'; sinVer.title = 'No se ven: ' + numeros(previa.fuera) + '. El motivo, al pie del panel.'; }
     const { pantalla: s, api } = o, fuera = api.destinos.filter(d => d.local === false), sinSaber = !!api.motivo || api.destinos.some(d => !d.direccion);
     const rama = s.motivo ? 'no se sabe' : s.rama || (s.commit ? 'sin rama (commit ' + s.commit + ')' : s.git ? 'no se sabe la rama' : 'sin git');
     const direcciones = [...new Set(api.destinos.map(d => d.direccion || 'no se sabe'))];
     const laApi = direcciones.length ? direcciones.join(', ') : sinSaber ? 'no se sabe' : 'sin reenvío en Vite';
     const resumen = origen.querySelector('summary'), dl = origen.querySelector('dl');
-    resumen.replaceChildren('Pantalla: ' + rama + (s.tarea ? ' (tarea ' + s.tarea + ')' : '') + ' · ', nodo('span', 'API: ' + laApi, fuera.length ? 'fuera' : ''));
+    if (previa) resumen.replaceChildren('Viendo: develop' + (previa.tareas.length ? ' + ' + numeros(previa.tareas) : ''), previa.fuera.length ? nodo('span', ' · fuera: ' + numeros(previa.fuera), 'fuera') : '', ' · ', nodo('span', 'API: ' + laApi, fuera.length ? 'fuera' : ''));
+    else resumen.replaceChildren('Pantalla: ' + rama + (s.tarea ? ' (tarea ' + s.tarea + ')' : '') + ' · ', nodo('span', 'API: ' + laApi, fuera.length ? 'fuera' : ''));
     const fila = (t, texto, ...notas) => { const dd = nodo('dd', texto); for (const n of notas.filter(Boolean)) dd.append(nodo('small', n)); dl.append(nodo('dt', t), dd); };
     dl.replaceChildren();
-    if (s.motivo) fila('Pantalla', 'No se sabe', s.motivo);
+    if (previa) { filasDeLaPrevia(previa, fila); fila('Carpeta', s.carpeta, 'de la SF: nada se cambia en ella'); }
+    else if (s.motivo) fila('Pantalla', 'No se sabe', s.motivo);
     else { fila('Carpeta', s.carpeta); fila('Rama', rama); fila('Tarea', s.tarea ? String(s.tarea) : 'La rama no la dice'); }
     const segun = api.archivo ? 'según ' + api.archivo : '';
     for (const d of api.destinos) {

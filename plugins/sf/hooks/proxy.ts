@@ -81,7 +81,25 @@ export type LineaProxy =
   | { tipo: 'listo'; puerto: number; clave: string }
   | { tipo: 'peticion'; id: number; pagina: string; ruta: string; metodo: string; camino: string; n: number; tipoContenido?: string; cuerpo: string; aplicacion?: string }
   | { tipo: 'paginas'; paginas: unknown[] }
+  | { tipo: 'previsualizacion'; previsualizacion: Previsualizacion | null }
   | { tipo: 'latido' | 'parado' }
+
+// Qué enseña la web en caliente (tarea 598, decisión 609), como lo da previsualizacion.py: develop con las tareas en curso
+// que tocan la web, las que se han quedado fuera y por qué, y las que cambian también la API.
+export type EnLaWeb = { id: number; texto: string; retoques?: boolean; nota?: string; motivo?: string }
+export type Previsualizacion = { estado: string; mensaje: string; tareas: EnLaWeb[]; fuera: EnLaWeb[]; api: { id: number; carpetas: string[] }[]; aviso?: string; deOtra?: boolean }
+let previa: Previsualizacion | null = null
+export const previsualizacion = () => (vivo ? previa : null)
+const LISTAS = ['lista', 'ajena']
+
+// En dos frases como mucho: qué se ve y qué no. `corta`, para el panel.
+export function diceLaPrevia(p: Previsualizacion): { seVe: string; noSeVe: string; ahora: string } {
+  return {
+    seVe: `develop${p.tareas.length ? ` + ${p.tareas.map(t => t.id).join(', ')}` : ''}`,
+    noSeVe: p.fuera.map(t => `la ${String(t.id)} ${t.motivo ?? 'no se ve'}`).join('; '),
+    ahora: LISTAS.includes(p.estado) ? (p.aviso ?? '') : p.mensaje,
+  }
+}
 
 // Del módulo: el hijo muere con él, así que tras /reload-plugins se empieza de cero.
 let vivo: Vivo | null = null
@@ -139,6 +157,10 @@ export function leerLinea(linea: string): LineaProxy | null {
     if (!v || typeof v !== 'object' || typeof v.tipo !== 'string') return null
     if (v.tipo === 'listo') return typeof v.puerto === 'number' && typeof v.clave === 'string' ? (v as LineaProxy) : null
     if (v.tipo === 'peticion') return typeof v.id === 'number' && typeof v.cuerpo === 'string' ? (v as LineaProxy) : null
+    if (v.tipo === 'previsualizacion') {
+      const p = v.previsualizacion as Partial<Previsualizacion> | null
+      return p === null || (!!p && typeof p.estado === 'string' && Array.isArray(p.tareas) && Array.isArray(p.fuera)) ? (v as LineaProxy) : null
+    }
     if (v.tipo === 'paginas') return Array.isArray(v.paginas) ? (v as LineaProxy) : null
     return v.tipo === 'latido' || v.tipo === 'parado' ? (v as LineaProxy) : null
   } catch {
@@ -215,6 +237,12 @@ export async function alAcabarTurno($: $, turno: string): Promise<void> {
   await Promise.all(ids.map(id => avisarPagina($, id, AVISO_ACABA)))
 }
 
+function ponerPrevia($: $, p: Previsualizacion | null): void {
+  if (p === previa) return
+  previa = p
+  try { void Promise.resolve($.ui.invalidate('ui.render')).catch(() => undefined) } catch { /* sin interfaz */ }   // el panel la enseña
+}
+
 // Enciende sf_proxy si no lo está, y espera a que escuche. null si no se puede: la SF apagada en esta sesión, sin
 // Python o sin respuesta del hijo.
 export function encenderProxy($: $): Promise<Vivo | null> {
@@ -287,7 +315,9 @@ async function lanzar($: $): Promise<Vivo | null> {
               await $.store.set(CLAVE_PUERTOS, { ...puertos, [clave]: linea.puerto }).catch(() => undefined)
               resolver(listo)
             } else if (linea?.tipo === 'peticion' && listo) void entregarPeticion($, linea)
-            else if (linea?.tipo === 'paginas' && listo) {
+            else if (linea?.tipo === 'previsualizacion' && listo) {
+              if (vivo === listo) ponerPrevia($, linea.previsualizacion)
+            } else if (linea?.tipo === 'paginas' && listo) {
               const { tipo: _tipo, ...instantanea } = linea
               if (vivo === listo) ponerInstantanea(instantanea)
               const puertoVivo = listo.puerto
@@ -302,6 +332,7 @@ async function lanzar($: $): Promise<Vivo | null> {
         if (vivo && vivo === listo) {
           vivo = null
           ponerInstantanea(null)
+          ponerPrevia($, null)
         }
         if (!listo) resolver(null)
       }
@@ -327,6 +358,7 @@ export async function pararProxy($: $, olvidar = true, sesion?: string): Promise
   if (!v) return
   vivo = null
   ponerInstantanea(null)
+  ponerPrevia($, null)
   await alMod($, v, 'parar', {}).catch(() => undefined)
   await v.cerrar()
 }
@@ -414,25 +446,47 @@ export async function abrirPagina($: $, archivo: string, opciones: { raiz?: stri
 // reenvía y le mete el kit de comentarios. La aplicación sigue donde está; solo cambia por qué dirección se entra.
 // Se registra con el nombre del proyecto de la sesión (decisión 580): el de .sf/proyecto.json o, sin él, el de su carpeta.
 export async function abrirAplicacion($: $, direccion: string): Promise<Apertura> {
-  let nombre = direccion.trim()
+  return registrarYAbrir($, direccion.trim(), { aplicacion: direccion.trim() })
+}
+
+// Abre la web en caliente del proyecto (tarea 598, decisión 609): sf_proxy prepara su carpeta, arranca Vite en ella y la
+// mantiene al día. Se abre ya: la página dice lo que falta y se pone sola. `carpeta`, si el proyecto tiene varias.
+export async function abrirPrevisualizacion($: $, carpeta?: string): Promise<Apertura> {
+  return registrarYAbrir($, 'la web en caliente', { previsualizacion: true, ...(carpeta ? { carpeta } : {}) })
+}
+
+function comoEstaLaPrevia(v: unknown): string {
+  const p = v as Previsualizacion | undefined
+  if (!p || !Array.isArray(p.tareas) || !Array.isArray(p.fuera)) return ''
+  const d = diceLaPrevia(p)
+  if (!LISTAS.includes(p.estado)) return ` ${d.ahora} La página se pone sola en cuanto esté; las tareas que se ven salen al pie del kit y en el panel.`
+  const api = (p.api ?? []).map(t => `la ${String(t.id)} cambia también ${t.carpetas.join(', ')}`).join('; ')
+  return ` Se ve ${d.seVe}.${d.noSeVe ? ` Fuera: ${d.noSeVe}.` : ''}${api ? ` No se ve aquí, hasta publicar su rama: ${api}.` : ''}${d.ahora ? ` ${d.ahora}.` : ''}${p.deOtra ? ' Esta web la lleva otra sesión de Claude de este proyecto.' : ''}`
+}
+
+async function registrarYAbrir($: $, como: string, que: Record<string, unknown>): Promise<Apertura> {
+  let nombre = como
   const raiz = await raizSesion($).catch(() => '')
   const proyecto = (raiz ? (await configuracion($, raiz).catch(() => null))?.proyecto : null) ?? (raiz ? nombreCarpeta(raiz) : '')
   const v = await encenderProxy($).catch(() => null)
   let motivo = v ? '' : await motivoSinProxy($)
   if (v) {
-    const r = await alMod($, v, 'registrar', { aplicacion: nombre, ...(proyecto ? { nombre: proyecto } : {}) }).catch((err: unknown) => {
+    const r = await alMod($, v, 'registrar', { ...que, ...(proyecto ? { nombre: proyecto } : {}) }).catch((err: unknown) => {
       motivo = String(err)
       return null
     })
     const url = r?.ok && typeof r.datos.url === 'string' ? r.datos.url : null
     if (r && !url) motivo = typeof r.datos.error === 'string' ? r.datos.error : `sf_proxy respondió ${String(r.status)}`
     if (url && typeof r?.datos.aplicacion === 'string') nombre = r.datos.aplicacion
+    const previsto = comoEstaLaPrevia(r?.datos.previsualizacion)
+    // La dirección de Vite no es la que se abre: en la web en caliente, lo que se dice es la de sf_proxy.
+    const cual = que.previsualizacion && url ? `${como}, en ${url}` : nombre
     if (url && r?.datos.reutilizada === true) {
-      return { ok: true, nombre, url, mensaje: `Esa aplicación ya estaba abierta y viva por sf_proxy: no he abierto otra pestaña. Está en ${url}.` }
+      return { ok: true, nombre, url, mensaje: `Esa aplicación ya estaba abierta y viva por sf_proxy: no he abierto otra pestaña. Está en ${url}.${previsto}` }
     }
     if (url) {
       const error = await abrirArchivo($, url)
-      if (error === null) return { ok: true, nombre, url, mensaje: `Abierta por sf_proxy, con el kit de comentarios, conectada a esta sesión: ${nombre}.` }
+      if (error === null) return { ok: true, nombre, url, mensaje: `Abierta por sf_proxy, con el kit de comentarios, conectada a esta sesión: ${cual}.${previsto}` }
       return { ok: false, nombre, url, mensaje: `sf_proxy sirve ${nombre} en ${url}, pero no se ha podido abrir el navegador: ${error}.` }
     }
   }
@@ -477,12 +531,14 @@ export const TOOL_PAGINA = `mcp__sf__${HERRAMIENTA_PAGINA}` as const
 export const ESPEC_PAGINA = {
   name: HERRAMIENTA_PAGINA,
   description:
-    'Abre en el navegador una página HTML de la Software Factory conectada a esta sesión: enciende sf_proxy si hace falta, registra la página con un token nuevo y abre su dirección (http://127.0.0.1:…). Úsala siempre para abrir una página conectada (un informe o un documento con preguntas abiertas, una página de decisión; un documento antiguo se sirve con los comentarios del kit actual): nunca se abre desde el disco. Con «url» en vez de «ruta», abre una aplicación web en marcha en esta máquina (la dirección de su servidor de desarrollo, por ejemplo http://localhost:5173): sf_proxy la reenvía desde su propia dirección y le mete el kit de comentarios; solo una a la vez. Devuelve el nombre y la dirección de la página, y dice si abrió una pestaña nueva o recargó la que ya estaba abierta y viva (en ese caso no abre otra). Una página con preguntas abiertas solo se contesta abierta así: desde el disco se lee, pero dice «Para contestar, ábrela desde Claude». Con «aviso», no la abre: manda ese texto a la página (o a la aplicación de esa «url») ya abierta (abrirla otra vez le daría un token nuevo y dejaría sin conexión la abierta). La página lo enseña en la herramienta que corresponde: con «para» = comentario y «ref» = la referencia del comentario (el mensaje que recibes la trae: «Comentario c3»), junto a ese comentario y apagando su «Claude está con ello…»; con «para» = respuestas, en «Respuestas»; sin «para», en la herramienta del último envío pendiente de la página. A un comentario que pide un cambio, contesta al momento con «estado» = en-curso, lo que vas a hacer y, en «estimacion», los minutos que tardarás, que calculas tú según el tamaño (un retoque pequeño, «2»; una sección, «5-10»): su tarjeta dice «En curso» con esa estimación y, si se pasa, lo dice. En cuanto se regenere el documento, manda por cada comentario al que responda otro aviso con su «ref», sin «estado» y con lo cambiado: es la cita, y su tarjeta pasa a «Resuelto» cuando la página enseña esa versión. Sin esa cita, la página enseña la versión como «otra puesta al día» y el comentario sigue en curso.',
+    'Abre en el navegador una página HTML de la Software Factory conectada a esta sesión: enciende sf_proxy si hace falta, registra la página con un token nuevo y abre su dirección (http://127.0.0.1:…). Úsala siempre para abrir una página conectada (un informe o un documento con preguntas abiertas, una página de decisión; un documento antiguo se sirve con los comentarios del kit actual): nunca se abre desde el disco. Con «aplicacion» = true, abre la web en caliente del proyecto, con develop y todas las tareas en curso a la vez y el kit de comentarios: es lo que se abre con «ábreme la aplicación» o «para anotar» (la instalada, solo si se pide). La SF prepara su carpeta, arranca y vigila Vite, y la dirección no cambia; no arranques Vite a mano ni cambies nada en esa carpeta. Llamarla otra vez dice qué tareas se ven y cuáles no. Con «url», abre una aplicación en marcha en esta máquina que no lleva la SF (la dirección de su servidor de desarrollo, por ejemplo http://localhost:5173): sf_proxy la reenvía desde su propia dirección y le mete el kit. Solo una aplicación a la vez. Devuelve el nombre y la dirección de la página, y dice si abrió una pestaña nueva o recargó la que ya estaba abierta y viva (en ese caso no abre otra). Una página con preguntas abiertas solo se contesta abierta así: desde el disco se lee, pero dice «Para contestar, ábrela desde Claude». Con «aviso», no la abre: manda ese texto a la página (o a la aplicación de esa «url») ya abierta (abrirla otra vez le daría un token nuevo y dejaría sin conexión la abierta). La página lo enseña en la herramienta que corresponde: con «para» = comentario y «ref» = la referencia del comentario (el mensaje que recibes la trae: «Comentario c3»), junto a ese comentario y apagando su «Claude está con ello…»; con «para» = respuestas, en «Respuestas»; sin «para», en la herramienta del último envío pendiente de la página. A un comentario que pide un cambio, contesta al momento con «estado» = en-curso, lo que vas a hacer y, en «estimacion», los minutos que tardarás, que calculas tú según el tamaño (un retoque pequeño, «2»; una sección, «5-10»): su tarjeta dice «En curso» con esa estimación y, si se pasa, lo dice. En cuanto se regenere el documento, manda por cada comentario al que responda otro aviso con su «ref», sin «estado» y con lo cambiado: es la cita, y su tarjeta pasa a «Resuelto» cuando la página enseña esa versión. Sin esa cita, la página enseña la versión como «otra puesta al día» y el comentario sigue en curso.',
   inputSchema: {
     type: 'object',
     properties: {
       ruta: { type: 'string', description: 'El .html de la página: relativo a la carpeta del proyecto, o absoluto. Si el documento se regenera en otro worktree del repositorio, la página abierta pasa sola a ese archivo, sin volver a abrirla; para un «aviso» vale su ruta en cualquiera de los dos. Va «ruta» o «url», no las dos.' },
       url: { type: 'string', description: 'En vez de «ruta», la dirección de una aplicación web en marcha en esta máquina (http://localhost:<puerto>, 127.0.0.1 o [::1]), la de su servidor de desarrollo.' },
+      aplicacion: { type: 'boolean', description: 'En vez de «ruta» y «url», true: la web en caliente de este proyecto (necesita un package.json cuyo guion «dev» arranque Vite).' },
+      carpeta: { type: 'string', description: 'Opcional, con «aplicacion»: la carpeta de la aplicación en el proyecto, solo si tiene varias con Vite (el error las dice); se recuerda.' },
       aviso: { type: 'string', description: 'Opcional. Un aviso corto para la página ya abierta, en vez de abrirla (hasta 500 caracteres).' },
       para: { type: 'string', enum: ['comentario', 'respuestas'], description: 'Opcional, con «aviso»: a qué herramienta de la página va. comentario, junto a su comentario (con «ref»); respuestas, en «Respuestas». Sin él, al último envío pendiente.' },
       ref: { type: 'string', description: 'Opcional, con «para» = comentario: la referencia del comentario, la que trae el mensaje (por ejemplo c3), una por aviso. Hace falta si hay varios abiertos.' },
@@ -495,7 +551,16 @@ export const ESPEC_PAGINA = {
 }
 
 // Una llamada a la herramienta: su resultado (el mensaje, el nombre y la dirección), o el error que lee Claude.
-export async function usarHerramientaPagina($: $, entrada: { ruta?: unknown; url?: unknown; aviso?: unknown; para?: unknown; ref?: unknown; estado?: unknown; estimacion?: unknown }): Promise<{ result: string } | { deny: string }> {
+export async function usarHerramientaPagina($: $, entrada: { ruta?: unknown; url?: unknown; aplicacion?: unknown; carpeta?: unknown; aviso?: unknown; para?: unknown; ref?: unknown; estado?: unknown; estimacion?: unknown }): Promise<{ result: string } | { deny: string }> {
+  if (entrada.aplicacion === true) {
+    if (entrada.ruta !== undefined || entrada.url !== undefined) return { deny: '«aplicacion» va sola, sin «ruta» ni «url».' }
+    if (entrada.aviso !== undefined) return { deny: 'Un «aviso» a la web en caliente va con «url» = su dirección, la que trae el comentario.' }
+    if (entrada.carpeta !== undefined && (typeof entrada.carpeta !== 'string' || !entrada.carpeta.trim())) return { deny: '«carpeta», si va, es la de la aplicación en el proyecto.' }
+    const r = await abrirPrevisualizacion($, (entrada.carpeta as string | undefined)?.trim())
+    const texto = [r.mensaje, ...(r.url ? [`Dirección: ${r.url}`, `Para mandarle un aviso: «url» = ${r.nombre}`] : [])].join('\n')
+    return r.ok ? { result: texto } : { deny: texto }
+  }
+  if (entrada.carpeta !== undefined) return { deny: '«carpeta» va con «aplicacion» = true.' }
   const conUrl = entrada.url !== undefined
   if (conUrl && entrada.ruta !== undefined) return { deny: 'Va «ruta» (una página .html) o «url» (una aplicación en marcha), no las dos.' }
   if (conUrl && (typeof entrada.url !== 'string' || !/^https?:\/\/\S+$/i.test(entrada.url.trim()))) return { deny: '«url» es la dirección de la aplicación en esta máquina: http://localhost:<puerto>.' }
